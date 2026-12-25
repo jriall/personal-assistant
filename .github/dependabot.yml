@@ -1,0 +1,36 @@
+version: 2
+updates:
+  # The root entry covers every workspace package through the shared lockfile.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    # Avoid releases too new for problems to have been noticed.
+    cooldown:
+      default-days: 7
+    groups:
+      # Majors are left out, so each gets its own pull request.
+      minor-and-patch:
+        update-types: [minor, patch]
+    # These rules do not affect security updates.
+    ignore:
+      # Stays on 6.0.x until typescript-eslint supports 7.
+      - dependency-name: typescript
+        update-types:
+          ['version-update:semver-major', 'version-update:semver-minor']
+      # Moving to Prisma 8 is a deliberate migration.
+      - dependency-name: prisma
+        update-types: ['version-update:semver-major']
+      - dependency-name: '@prisma/*'
+        update-types: ['version-update:semver-major']
+      # Matches the Node version in .nvmrc.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
