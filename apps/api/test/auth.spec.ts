@@ -16,6 +16,7 @@ import { AuthCookies } from '../src/auth/auth-cookies.js';
 import { GOOGLE_ISSUER } from '../src/auth/google.service.js';
 import type { Env } from '../src/config/env.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { clearDatabase } from './clear-database.js';
 import { ConfigService } from '@nestjs/config';
 import { startFakeGoogle } from './fake-google.js';
 
@@ -53,8 +54,8 @@ describe('auth', () => {
     prisma = app.get(PrismaService);
   });
 
-  beforeEach(() => prisma.user.deleteMany());
-  afterEach(() => prisma.user.deleteMany());
+  beforeEach(() => clearDatabase(prisma));
+  afterEach(() => clearDatabase(prisma));
   afterAll(async () => {
     await app.close();
     await google.stop();

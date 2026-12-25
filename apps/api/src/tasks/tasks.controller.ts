@@ -1,0 +1,81 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { CurrentSession as Session } from '../auth/auth.guard.js';
+import { CurrentSession } from '../auth/current-session.decorator.js';
+import { ApiError } from '../errors/api-error.js';
+import { CreateTask, Task, TaskList, UpdateTask } from './task.dto.js';
+import { TasksService } from './tasks.service.js';
+
+@ApiTags('tasks')
+@ApiUnauthorizedResponse({ type: ApiError })
+@Controller('tasks')
+export class TasksController {
+  constructor(private readonly tasks: TasksService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Create a task' })
+  @ApiCreatedResponse({ type: Task })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  create(
+    @CurrentSession() { userId }: Session,
+    @Body() input: CreateTask,
+  ): Promise<Task> {
+    return this.tasks.create(userId, input);
+  }
+
+  @Get()
+  @ApiOperation({
+    summary: 'List all tasks, including archived ones, newest first',
+  })
+  @ApiOkResponse({ type: TaskList })
+  async list(@CurrentSession() { userId }: Session): Promise<TaskList> {
+    return { items: await this.tasks.list(userId) };
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Change the title or description of a task' })
+  @ApiOkResponse({ type: Task })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  update(
+    @CurrentSession() { userId }: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: UpdateTask,
+  ): Promise<Task> {
+    return this.tasks.update(userId, id, input);
+  }
+
+  @Post(':id/archive')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Archive a task' })
+  @ApiOkResponse({ type: Task })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  archive(
+    @CurrentSession() { userId }: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Task> {
+    return this.tasks.archive(userId, id);
+  }
+}
