@@ -1,6 +1,6 @@
 # personal-assistant
 
-A single-user personal assistant, starting with to-dos. See [CLAUDE.md](CLAUDE.md) for the architecture and roadmap.
+A single-user personal assistant, starting with to-dos. See [CLAUDE.md](CLAUDE.md) for the architecture and conventions, and [plan.md](plan.md) for the roadmap and progress.
 
 ## Setup
 

@@ -1,38 +1,69 @@
 # Personal assistant
 
-A personal assistant for one user, starting with to-dos. Feature and infrastructure milestones alternate. The to-do app succeeds if it replaces a Notion GTD database through faster capture, reliable reminders, and ownership of the data and code.
+A personal assistant for a single user, starting with to-dos and growing to cover notes, reminders, integrations and summaries. It has two purposes: to be useful every day, and to be a place to learn infrastructure. Prefer simple solutions, except where the infrastructure is itself what we want to learn.
+
+This file holds long-term decisions and conventions. Current work and progress are in [plan.md](plan.md): read it before starting implementation work. Setup and commands are in [README.md](README.md).
 
 ## Architecture
 
-Planned layout; directories are added as each piece is built.
+pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 
-- `apps/api`: NestJS REST API with a generated OpenAPI spec, PostgreSQL and Prisma
-- `apps/web`: Next.js, React and shadcn/ui; responsive, online only
-- `packages/api-client`: typed client generated from the OpenAPI spec
-- `apps/mobile`: possible future React Native / Expo app
+- `apps/api`: NestJS REST API, PostgreSQL, Prisma
+- `apps/web`: Next.js, React, shadcn/ui
+- `apps/mobile`: reserved for a native Android app, probably React Native with Expo
+- `packages/api-client`: typed client generated from the API's OpenAPI spec
 
-## Rules
+### Boundaries
 
-- Business logic lives in the API, never in Next.js, so a mobile client can use all of it.
-- The API owns Google sign-in, allows only the owner's account, and must support browser cookies and mobile tokens.
-- Every endpoint requires authentication unless deliberately public, such as health checks.
-- Notification channels are pluggable. Web push comes first.
-- Reminders must not rely on in-process timers: Cloud Run can scale to zero.
-- Never commit secrets. Document variables in `.env.example`.
+- **The API owns all business logic and data access.** The web app is one client among several. Do not put business rules in Next.js server actions or route handlers, or access the database from there.
+- **The OpenAPI spec is the contract.** Clients use the generated client, never handwritten requests or duplicated types. Never edit generated code; change the API and regenerate.
+- **Keep the Android app possible.** Shared packages must not depend on Next.js, browser-only or Node-only APIs. Do not design API features that only work in a browser.
+- **The web app is responsive and online only.** Offline support would affect the data design, so discuss it before adding any.
+- **Notification channels are pluggable.** Code that decides to notify must not know how the message is delivered.
 
-## Working practices
+### Hosting
 
-- Use Node 24 (`.nvmrc`) and pnpm.
-- TypeScript stays on 6.0.x until `typescript-eslint` supports 7.
-- Make small pull requests for review; do not commit directly to `master`.
-- Before pushing, run `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`.
-- Testing: unit tests for logic, API tests against real Postgres, and a few Playwright tests for key flows.
+- The target is Google Cloud: Cloud Run first, GKE later. Package services as ordinary containers, and keep provider-specific code at the edges.
+- Services are stateless and may be stopped or scaled to zero at any time. Do not rely on local disk, in-memory state or in-process timers for anything that matters.
+- Configuration comes from environment variables, validated at startup.
+- Keep running costs to about $30 a month. Raise anything that would exceed this before building it.
 
-## Roadmap
+## Security and privacy
 
-1. Thin slice: monorepo, CI, database, sign-in, and add/list/complete a to-do
-2. First deployment: Cloud Run and a small managed Postgres
-3. Real to-do app: GTD states, due dates, projects, priority, tags and fast capture. Review the existing Notion database for design input; do not import its data.
-4. Reminders: background jobs and web push
-5. Kubernetes and observability: GKE, Sentry, Grafana and logging, with a cloud budget of about $30 a month
-6. Later, order open: Expo app, notes, integrations, AI features, recurring tasks
+- Only the owner's Google account may sign in. The API owns authentication and supports browser cookies and mobile bearer tokens.
+- Endpoints are private by default. Making one public must be explicit and justified.
+- Never add an authentication bypass, even for tests or local development.
+- Never commit secrets or personal data, including in fixtures and screenshots. Document each variable in `.env.example` with a placeholder.
+- Never log tokens, cookies or the contents of to-dos, notes or messages.
+- Integrations request the narrowest permissions that work. Personal content may be sent to an AI provider's API when a feature needs it, but send only what is relevant.
+
+## Data
+
+- Every user-owned record has an owner, and every query filters by it, even though there is only one user.
+- Store moments in time in UTC. Keep date-only values, such as a due date without a time, as dates rather than midnight timestamps.
+- Change the schema only through committed Prisma migrations. Never edit a migration that has been merged.
+- Migrations must work with the version of the app already running. Split destructive changes over more than one release.
+
+## Code
+
+- Keep TypeScript strict. Avoid `any`, non-null assertions and disabled lint rules; if one is unavoidable, explain why in a comment.
+- Validate data where it enters the system: requests, environment variables and third-party responses.
+- Organise API code by feature, not by technical layer. Keep controllers thin and put logic in services.
+- Add an abstraction or dependency when there is a present need, not in anticipation of one.
+- Comments explain why, not what.
+- Use Node 24 (`.nvmrc`). TypeScript stays on 6.0.x until `typescript-eslint` supports 7.
+
+## Testing
+
+- Unit test logic with meaningful branches.
+- Test API behaviour over HTTP against a real PostgreSQL database; do not mock Prisma. Do mock third-party services.
+- Use Playwright for a few key user journeys, not every variation.
+- Fix a bug by first writing a test that fails because of it.
+- Tests must be independent of each other, the current time and the network.
+
+## Workflow
+
+- Work in small pull requests that the owner reviews. Do not commit directly to `master` or merge pull requests.
+- Before pushing, run all the checks listed in the README. Do not weaken or skip a check to make it pass.
+- Update documentation in the same pull request as the change it describes. Progress belongs in `plan.md`, lasting decisions here.
+- Ask before making a decision that would be hard to reverse.
