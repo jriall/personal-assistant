@@ -14,3 +14,4 @@ test-results/
 !.env.example
 .claude/settings.local.json
 apps/api/src/generated/
+next-env.d.ts
