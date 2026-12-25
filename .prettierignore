@@ -3,3 +3,4 @@ dist
 .next
 coverage
 apps/api/openapi.json
+packages/api-client/src/generated/
