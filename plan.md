@@ -44,7 +44,7 @@ A PR is ready for review when its items are done, tests cover the new behaviour,
 - [x] API tests running against a separate, real PostgreSQL test database
 - [ ] PostgreSQL available to the CI test job, with migrations applied
 - [x] README covers starting the database, migrating and running the API
-- [ ] Merged
+- [x] Merged
 
 ### PR 3: Google sign-in
 
