@@ -13,6 +13,20 @@ pnpm install
 cp apps/api/.env.example apps/api/.env
 ```
 
+Then fill in the empty values in `apps/api/.env`, as described next. Never commit this file.
+
+### Google sign-in
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/) and create a project, or choose an existing one.
+2. Go to **Google Auth Platform** and complete the initial setup, choosing **External** as the audience.
+3. Under **Audience**, leave the app in testing and add your Google account as a test user.
+4. Under **Clients**, create a client of type **Web application** with these authorized redirect URIs:
+   - `http://localhost:3001/auth/google/callback`
+   - `http://localhost:3000/api/auth/google/callback` (for the web app, once it exists)
+5. Copy the client ID and secret into `apps/api/.env`, and set `OWNER_EMAIL` to the same Google account.
+
+With the API running, sign in at <http://localhost:3001/auth/google>. You should end up at `/auth/me`, showing your email address.
+
 ## Running the API
 
 ```sh

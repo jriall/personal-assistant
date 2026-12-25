@@ -11,6 +11,7 @@ import { IsNotEmpty, IsString, ValidateNested } from 'class-validator';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { Public } from '../src/auth/public.decorator.js';
 import { AppModule } from '../src/app.module.js';
 
 class Inner {
@@ -27,6 +28,7 @@ class Input {
   inner: Inner;
 }
 
+@Public()
 @Controller('probe')
 class ProbeController {
   @Post()

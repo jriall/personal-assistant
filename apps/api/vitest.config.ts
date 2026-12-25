@@ -5,6 +5,14 @@ export default defineConfig({
   test: {
     include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
     globalSetup: ['test/global-setup.ts'],
-    env: { DATABASE_URL: testDatabaseUrl },
+    // Test files share one database.
+    fileParallelism: false,
+    env: {
+      DATABASE_URL: testDatabaseUrl,
+      PUBLIC_API_URL: 'http://localhost:3001',
+      GOOGLE_CLIENT_ID: 'test-client',
+      GOOGLE_CLIENT_SECRET: 'test-client-secret',
+      OWNER_EMAIL: 'owner@example.com',
+    },
   },
 });

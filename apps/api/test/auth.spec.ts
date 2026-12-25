@@ -1,0 +1,284 @@
+import { Controller, Get, Post, type INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+} from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { AuthCookies } from '../src/auth/auth-cookies.js';
+import { GOOGLE_ISSUER } from '../src/auth/google.service.js';
+import type { Env } from '../src/config/env.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { ConfigService } from '@nestjs/config';
+import { startFakeGoogle } from './fake-google.js';
+
+const ORIGIN = 'http://localhost:3001';
+
+@Controller('probe')
+class ProbeController {
+  @Get()
+  read() {
+    return {};
+  }
+
+  @Post()
+  change() {
+    return {};
+  }
+}
+
+describe('auth', () => {
+  let app: INestApplication<App>;
+  let google: Awaited<ReturnType<typeof startFakeGoogle>>;
+  let prisma: PrismaService;
+
+  beforeAll(async () => {
+    google = await startFakeGoogle();
+    const module = await Test.createTestingModule({
+      imports: [AppModule],
+      controllers: [ProbeController],
+    })
+      .overrideProvider(GOOGLE_ISSUER)
+      .useValue(google.issuer)
+      .compile();
+    app = module.createNestApplication({ logger: false });
+    await app.init();
+    prisma = app.get(PrismaService);
+  });
+
+  beforeEach(() => prisma.user.deleteMany());
+  afterEach(() => prisma.user.deleteMany());
+  afterAll(async () => {
+    await app.close();
+    await google.stop();
+  });
+
+  const api = () => request(app.getHttpServer());
+
+  /** Starts sign-in in a new browser. */
+  async function start() {
+    const browser = request.agent(app.getHttpServer());
+    const response = await browser.get('/auth/google').expect(302);
+    return { browser, url: response.headers.location as string };
+  }
+
+  async function signIn() {
+    const { browser, url } = await start();
+    const response = await browser
+      .get('/auth/google/callback')
+      .query(await google.approve(url))
+      .expect(302);
+    const cookies = response.headers['set-cookie'] as unknown as string[];
+    const cookie = cookies.find((value) => value.startsWith('session=')) ?? '';
+    const token = /^session=([^;]+)/.exec(cookie)?.[1] ?? '';
+    return { browser, response, cookie, token };
+  }
+
+  describe('sign-in', () => {
+    it('signs the owner in', async () => {
+      const { browser, response, cookie } = await signIn();
+
+      expect(response.headers.location).toBe(`${ORIGIN}/auth/me`);
+      expect(cookie).toMatch(/; HttpOnly/);
+      expect(cookie).toMatch(/; SameSite=Lax/);
+      const me = await browser.get('/auth/me').expect(200);
+      expect(me.body).toEqual({
+        id: expect.any(String),
+        email: 'owner@example.com',
+      });
+    });
+
+    it('asks Google for only the email, with PKCE', async () => {
+      const { url } = await start();
+      expect(Object.fromEntries(new URL(url).searchParams)).toMatchObject({
+        redirect_uri: `${ORIGIN}/auth/google/callback`,
+        response_type: 'code',
+        scope: 'openid email',
+        code_challenge_method: 'S256',
+      });
+    });
+
+    it('reuses the same user on later sign-ins', async () => {
+      await signIn();
+      await signIn();
+      expect(await prisma.user.count()).toBe(1);
+      expect(await prisma.session.count()).toBe(2);
+    });
+
+    it('ignores case when matching the owner', async () => {
+      const { browser, url } = await start();
+      await browser
+        .get('/auth/google/callback')
+        .query(await google.approve(url, { email: 'Owner@Example.com' }))
+        .expect(302);
+    });
+
+    it.each([
+      ['another account', { email: 'someone@example.com' }],
+      ['an unverified email', { email_verified: false }],
+      ['a missing verified flag', { email_verified: undefined }],
+      ['a missing email', { email: undefined }],
+    ])('rejects %s', async (_, claims) => {
+      const { browser, url } = await start();
+      await browser
+        .get('/auth/google/callback')
+        .query(await google.approve(url, claims))
+        .expect(403);
+      await browser.get('/auth/me').expect(401);
+      expect(await prisma.user.count()).toBe(0);
+    });
+
+    it.each([
+      ['nonce', { nonce: 'wrong' }],
+      ['audience', { aud: 'another-client' }],
+      ['issuer', { iss: 'https://example.com' }],
+    ])('rejects an ID token with the wrong %s', async (_, claims) => {
+      const { browser, url } = await start();
+      await browser
+        .get('/auth/google/callback')
+        .query(await google.approve(url, claims))
+        .expect(401);
+      expect(await prisma.session.count()).toBe(0);
+    });
+
+    it('rejects an ID token signed with an unknown key', async () => {
+      const { browser, url } = await start();
+      await browser
+        .get('/auth/google/callback')
+        .query(await google.approve(url, {}, { wrongKey: true }))
+        .expect(401);
+    });
+
+    it('rejects the wrong state', async () => {
+      const { browser, url } = await start();
+      const query = await google.approve(url);
+      await browser
+        .get('/auth/google/callback')
+        .query({ ...query, state: 'wrong' })
+        .expect(401);
+    });
+
+    it('rejects a response in a browser that did not start sign-in', async () => {
+      const { url } = await start();
+      const query = await google.approve(url);
+      await api().get('/auth/google/callback').query(query).expect(401);
+
+      const { browser: other } = await start();
+      await other.get('/auth/google/callback').query(query).expect(401);
+    });
+
+    it('rejects a response that is used twice', async () => {
+      const { browser, url } = await start();
+      const query = await google.approve(url);
+      await browser.get('/auth/google/callback').query(query).expect(302);
+      await browser.get('/auth/google/callback').query(query).expect(401);
+    });
+
+    it('handles the user cancelling', async () => {
+      const { browser, url } = await start();
+      const { state } = await google.approve(url);
+      await browser
+        .get('/auth/google/callback')
+        .query({ error: 'access_denied', state })
+        .expect(401, { statusCode: 401, message: 'Sign-in failed' });
+    });
+  });
+
+  describe('sessions', () => {
+    it('makes endpoints private by default', async () => {
+      await api()
+        .get('/probe')
+        .expect(401, { statusCode: 401, message: 'Not signed in' });
+      await api().post('/probe').expect(401);
+    });
+
+    it('accepts the token as a bearer token', async () => {
+      const { token } = await signIn();
+      await api().get('/probe').auth(token, { type: 'bearer' }).expect(200);
+      await api().post('/probe').auth(token, { type: 'bearer' }).expect(201);
+    });
+
+    it('rejects unknown and malformed tokens', async () => {
+      await api().get('/probe').auth('unknown', { type: 'bearer' }).expect(401);
+      await api().get('/probe').set('Authorization', 'Basic abc').expect(401);
+      await api().get('/probe').set('Cookie', 'session=unknown').expect(401);
+      await api().get('/probe').set('Cookie', 'session=j:{"a":1}').expect(401);
+    });
+
+    it('stores only a hash of the token', async () => {
+      const { token } = await signIn();
+      const session = await prisma.session.findFirstOrThrow();
+      expect(session.tokenHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(JSON.stringify(session)).not.toContain(token);
+    });
+
+    it('rejects an expired session, and removes it at the next sign-in', async () => {
+      const { browser } = await signIn();
+      await prisma.session.updateMany({ data: { expiresAt: new Date(0) } });
+      await browser.get('/probe').expect(401);
+      await signIn();
+      expect(await prisma.session.count()).toBe(1);
+    });
+
+    it('rejects sessions of a user who is no longer the owner', async () => {
+      const { browser } = await signIn();
+      await prisma.user.updateMany({ data: { email: 'old@example.com' } });
+      await browser.get('/probe').expect(401);
+    });
+
+    it('revokes only the current session on sign-out', async () => {
+      const first = await signIn();
+      const second = await signIn();
+      const response = await first.browser
+        .post('/auth/sign-out')
+        .set('Origin', ORIGIN)
+        .expect(204);
+
+      expect(response.headers['set-cookie']?.[0]).toMatch(/^session=;/);
+      await api()
+        .get('/probe')
+        .auth(first.token, { type: 'bearer' })
+        .expect(401);
+      await second.browser.get('/probe').expect(200);
+    });
+  });
+
+  describe('cross-site requests', () => {
+    it('allows changes only from our own origin', async () => {
+      const { browser } = await signIn();
+      await browser.post('/probe').set('Origin', ORIGIN).expect(201);
+      await browser.post('/probe').expect(403);
+      await browser.post('/probe').set('Origin', 'null').expect(403);
+      await browser
+        .post('/probe')
+        .set('Origin', 'https://evil.example')
+        .expect(403, {
+          statusCode: 403,
+          message: 'Cross-site request rejected',
+        });
+    });
+  });
+});
+
+it('uses secure, host-only cookies over HTTPS', () => {
+  const config = new ConfigService<Env, true>({
+    PUBLIC_API_URL: 'https://example.com/api',
+  });
+  const calls: unknown[][] = [];
+  const response = { cookie: (...args: unknown[]) => calls.push(args) };
+  new AuthCookies(config).setSession(response as never, 'token');
+  expect(calls).toEqual([
+    [
+      '__Host-session',
+      'token',
+      expect.objectContaining({ secure: true, httpOnly: true, path: '/' }),
+    ],
+  ]);
+});
