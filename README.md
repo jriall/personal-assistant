@@ -49,7 +49,7 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 ## Checks
 
-CI runs each of these on every pull request:
+CI runs each of these on every pull request, and also checks the Terraform files:
 
 ```sh
 pnpm format:check
@@ -86,49 +86,36 @@ Settings and secrets are passed when a container starts and are never built in. 
 
 ## Deployment
 
-The app runs on Google Cloud Run in London (`europe-west2`), with its database on [Neon](https://neon.com). Releases are made by hand until deployment is automated.
+The app runs on Google Cloud Run in London (`europe-west2`), with its database on [Neon](https://neon.com).
 
-| Resource                             | Purpose                                                                                   |
-| ------------------------------------ | ----------------------------------------------------------------------------------------- |
-| `personal-assistant-web`             | Cloud Run service for the web app. Use its address in the browser.                        |
-| `personal-assistant-api`             | Cloud Run service for the API. Publicly reachable, but endpoints need a session.          |
-| `personal-assistant-migrate`         | Cloud Run job that applies migrations.                                                    |
-| `app`                                | Artifact Registry repository. Deletes images after 7 days, except the latest 3 of each.   |
-| `database-url`                       | Secret holding Neon's direct connection string, not the pooled one.                       |
-| `google-client-secret`               | Secret from the Google OAuth client.                                                      |
-| `api-`, `web-` and `migrate-runtime` | Service accounts. Each can read only the secrets it needs, and the web app can read none. |
+### Releases
 
-The production Google OAuth client also needs the redirect URI `<web address>/api/auth/google/callback`.
+Merging to `master` releases the app. Once the checks pass, the `deploy` job in `.github/workflows/ci.yml` builds the images, applies database migrations, updates the API and then the web app, and checks that the live app responds. If a step fails, the later ones do not run and whatever was already live stays live.
 
-### Releasing
+GitHub signs in to Google Cloud with a short-lived token that is only issued for pushes to `master`, so no Google credentials are stored in GitHub.
 
-Requires the [`gcloud` CLI](https://cloud.google.com/sdk/docs/install), signed in with the project selected. Run once to let Docker push images:
+### Infrastructure
+
+[Terraform](https://developer.hashicorp.com/terraform/install) in `infra/` defines everything on Google Cloud except secret values, the Google OAuth client and the bucket holding Terraform's own state. It is run by hand, because it needs far more access than a release does.
 
 ```sh
-gcloud auth configure-docker europe-west2-docker.pkg.dev
+gcloud auth application-default login
+cp infra/terraform.tfvars.example infra/terraform.tfvars
 ```
 
-Then, from an up-to-date `master` with no local changes:
+Fill in `infra/terraform.tfvars`, which is not committed. Then, from `infra/`:
 
 ```sh
-export CLOUDSDK_RUN_REGION=europe-west2
-TAG=$(git rev-parse --short HEAD)
-IMAGES=europe-west2-docker.pkg.dev/$(gcloud config get project)/app
-
-for target in api migrate web; do
-  docker build --target $target -t $IMAGES/$target:$TAG . && docker push $IMAGES/$target:$TAG || break
-done
+terraform init
+terraform plan -out=changes.tfplan
+terraform apply changes.tfplan
 ```
 
-Apply migrations, and continue only if this succeeds:
+Read the plan before applying it. Releases change the images, which Terraform ignores.
 
-```sh
-gcloud run jobs deploy personal-assistant-migrate --image $IMAGES/migrate:$TAG --execute-now --wait
-```
+### Secrets
 
-```sh
-gcloud run deploy personal-assistant-api --image $IMAGES/api:$TAG
-gcloud run deploy personal-assistant-web --image $IMAGES/web:$TAG
-```
+Secret Manager holds two secrets. Add a new version by hand, then restart the API by releasing again:
 
-These keep each service's existing settings and secrets.
+- `database-url`: Neon's direct connection string, not the pooled one. Its settings must include `sslmode=verify-full&sslaccept=strict`. The API reads the first setting and Prisma's migration tool reads the second; without it, migrations do not check the database's certificate.
+- `google-client-secret`: from the Google OAuth client, which also needs the redirect URI `<web address>/api/auth/google/callback`.

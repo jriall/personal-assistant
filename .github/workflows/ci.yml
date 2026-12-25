@@ -93,8 +93,27 @@ jobs:
           path: apps/web/playwright-report
           retention-days: 7
 
+  terraform:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: ~1.17.0
+      - run: terraform fmt -check
+      - run: terraform init -backend=false -lockfile=readonly
+      - run: terraform validate
+
+  # On master, the deploy job builds the images instead.
   images:
     name: image (${{ matrix.target }})
+    if: github.event_name == 'pull_request'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     strategy:
@@ -106,3 +125,58 @@ jobs:
         with:
           persist-credentials: false
       - run: docker build --target ${{ matrix.target }} .
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [check, test, e2e, terraform]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Never run two releases at once, or stop one part-way.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # to sign in to Google Cloud without stored credentials
+    env:
+      CLOUDSDK_CORE_PROJECT: personal-assistant-518815
+      CLOUDSDK_RUN_REGION: europe-west2
+      IMAGES: europe-west2-docker.pkg.dev/personal-assistant-518815/app
+      TAG: ${{ github.sha }}
+      WEB_URL: https://personal-assistant-web-931112818529.europe-west2.run.app
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      # Built before signing in, so that dependencies' install scripts never run
+      # with access to Google Cloud.
+      - name: Build images
+        run: |
+          for target in api migrate web; do
+            docker build --target "$target" -t "$IMAGES/$target:$TAG" .
+          done
+      - uses: google-github-actions/auth@v3
+        with:
+          workload_identity_provider: projects/931112818529/locations/global/workloadIdentityPools/github/providers/github
+          service_account: deployer@personal-assistant-518815.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+      - name: Push images
+        run: |
+          gcloud auth configure-docker europe-west2-docker.pkg.dev --quiet
+          for target in api migrate web; do
+            docker push --quiet "$IMAGES/$target:$TAG"
+          done
+      # If this fails, the job stops and the current version keeps running.
+      - name: Migrate the database
+        run: |
+          gcloud run jobs update personal-assistant-migrate --image "$IMAGES/migrate:$TAG"
+          gcloud run jobs execute personal-assistant-migrate --wait
+      # Cloud Run moves traffic only once the new version has started.
+      - name: Release the API
+        run: gcloud run services update personal-assistant-api --image "$IMAGES/api:$TAG"
+      - name: Release the web app
+        run: gcloud run services update personal-assistant-web --image "$IMAGES/web:$TAG"
+      - name: Check the live app
+        run: |
+          curl --fail --silent --show-error --retry 5 --retry-all-errors "$WEB_URL/api/health/ready"
+          curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$WEB_URL/sign-in"

@@ -1,0 +1,4 @@
+# Copy to terraform.tfvars and fill in.
+owner_email      = "example@example.com"
+google_client_id = "example.apps.googleusercontent.com"
+billing_account  = "000000-000000-000000"

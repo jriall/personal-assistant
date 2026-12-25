@@ -26,6 +26,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 
 - The target is Google Cloud: Cloud Run first, GKE later. Package services as ordinary containers, and keep provider-specific code at the edges.
 - PostgreSQL is hosted by Neon in London until it moves into Kubernetes. Use only standard PostgreSQL features and a plain connection string, so that moving is a dump and restore.
+- Google Cloud resources are defined in `infra/` with Terraform and applied by hand. Do not change them in the console. GitHub Actions may only release: never give it permission to change infrastructure or read secrets.
 - Services are stateless and may be stopped or scaled to zero at any time. Do not rely on local disk, in-memory state or in-process timers for anything that matters.
 - Configuration comes from environment variables, validated at startup.
 - Keep running costs to about $30 a month. Raise anything that would exceed this before building it.

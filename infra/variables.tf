@@ -1,0 +1,30 @@
+# Personal values, set in terraform.tfvars, which is not committed.
+
+variable "owner_email" {
+  description = "The only Google account allowed to sign in."
+  type        = string
+}
+
+variable "google_client_id" {
+  description = "Client ID of the Google OAuth client used for sign-in."
+  type        = string
+}
+
+variable "billing_account" {
+  description = "ID of the billing account that pays for the project."
+  type        = string
+}
+
+locals {
+  project        = "personal-assistant-518815"
+  project_number = "931112818529"
+  region         = "europe-west2"
+
+  # Cloud Run addresses are predictable, which lets each service know the
+  # other's without a circular dependency.
+  web_url = "https://personal-assistant-web-${local.project_number}.${local.region}.run.app"
+  api_url = "https://personal-assistant-api-${local.project_number}.${local.region}.run.app"
+
+  # Only used to create a service. Releases change the image, not Terraform.
+  placeholder_image = "us-docker.pkg.dev/cloudrun/container/hello"
+}

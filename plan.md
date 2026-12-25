@@ -122,19 +122,15 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 - [x] Production OAuth redirect URL accepted by Google
 - [ ] Owner has signed in and used the app on their phone
 - [x] Commands recorded in the README
-- [ ] Merged
+- [x] Merged
 
 ### PR 8: automatic deployment
 
-**Next.** Start once PR 7 is merged and the owner has confirmed the app works on their phone.
-
-**Needs:** agreement on where Terraform keeps its state, and `gcloud auth application-default login` run by the owner.
-
-- [ ] Infrastructure defined in Terraform, adopting what PR 7 created rather than recreating it, with secret values kept out of its state
+- [x] Infrastructure defined in Terraform, adopting what PR 7 created rather than recreating it, with secret values kept out of its state
 - [ ] GitHub Actions deploys on merge to `master`, after the checks pass, without long-lived Google credentials
 - [ ] Migrations run before the new version receives traffic, and a failure stops the release
-- [ ] Database URL uses `sslmode=verify-full`. `require` checks the certificate today, but a future version of `pg` will weaken it
-- [ ] Release commands in the README replaced by the automatic process
+- [x] Database certificate checked by both the API and migrations, using `sslmode=verify-full&sslaccept=strict`
+- [x] Release commands in the README replaced by the automatic process
 - [ ] Merged
 
 ### PR 9: backups and rollback
