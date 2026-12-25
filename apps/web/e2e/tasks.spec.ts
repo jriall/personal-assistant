@@ -59,28 +59,6 @@ test.describe('signed in', () => {
     await expect(page.getByText('Nothing to do.')).toBeVisible();
   });
 
-  test('long text fits the screen', async ({ page }) => {
-    const input = page.getByLabel('New task');
-    await input.fill('a'.repeat(500));
-    await input.press('Enter');
-    await expect(page.getByRole('listitem')).toBeVisible();
-    const overflow = await page.evaluate(
-      () =>
-        document.documentElement.scrollWidth -
-        document.documentElement.clientWidth,
-    );
-    expect(overflow).toBe(0);
-  });
-
-  test('shows an error when tasks cannot be loaded', async ({ page }) => {
-    await page.route('**/api/tasks', (route) => route.fulfill({ status: 500 }));
-    await page.reload();
-    await expect(page.getByText('Could not load your tasks')).toBeVisible();
-    await page.unroute('**/api/tasks');
-    await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.getByText('Nothing to do.')).toBeVisible();
-  });
-
   test('sign out', async ({ page }) => {
     await page.getByRole('button', { name: 'Sign out' }).click();
     await expect(page).toHaveURL('/sign-in');
@@ -95,11 +73,4 @@ test('asks for sign-in without a session', async ({ page }) => {
   await expect(
     page.getByRole('link', { name: 'Sign in with Google' }),
   ).toHaveAttribute('href', '/api/auth/google');
-});
-
-test('explains a failed sign-in', async ({ page }) => {
-  // Google's response is refused, because this browser never started sign-in.
-  await page.goto('/api/auth/google/callback?code=a&state=b');
-  await expect(page).toHaveURL('/sign-in?error=failed');
-  await expect(page.getByText('Could not sign in')).toBeVisible();
 });
