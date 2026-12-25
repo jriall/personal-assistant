@@ -1,0 +1,14 @@
+.git
+**/node_modules
+**/dist
+**/.next
+**/coverage
+**/playwright-report
+**/test-results
+**/*.tsbuildinfo
+apps/api/src/generated
+
+# Secrets and local settings must never reach an image.
+**/.env
+**/.env.*
+.claude

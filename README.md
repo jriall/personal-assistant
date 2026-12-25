@@ -69,3 +69,17 @@ pnpm e2e
 ```
 
 `pnpm format` fixes formatting.
+
+## Production images
+
+The `Dockerfile` builds three images, chosen with `--target`:
+
+- `api`: the API. It needs the variables in `apps/api/.env.example`.
+- `web`: the web app. It needs `API_URL`, the API's address without `/api`.
+- `migrate`: applies database migrations and exits. It needs `DATABASE_URL`, and runs before a new version of the API is released.
+
+```sh
+docker build --target api -t personal-assistant-api .
+```
+
+Settings and secrets are passed when a container starts and are never built in. CI builds all three on every pull request.

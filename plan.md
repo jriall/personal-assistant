@@ -89,24 +89,52 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 - [ ] Playwright running in CI, keeping its report when a test fails
 - [x] One documented command that starts the web app and API together
 - [ ] Owner has tried the full flow locally
-- [ ] Merged
+- [x] Merged
 
 ## Milestone 2: first deployment
 
 **Outcome:** the owner can use the app securely from their phone, and merged changes can be released repeatably.
 
-**Open questions:** managed PostgreSQL provider, region, custom domain, and whether deployment is automatic on merge or manually approved. Check current prices against the budget in `CLAUDE.md`.
+**Decisions:** Cloud Run in London (`europe-west2`); PostgreSQL on Neon's free plan in London (`aws-eu-west-2`) until Milestone 5; the free `run.app` address, with no custom domain yet; automatic deployment on merge once PR 8 is done. The first deployment is done by hand to get the app live and to learn the parts before automating them.
 
-- [ ] Open questions settled and this milestone expanded into PRs
-- [ ] Production container images for the API and web app
-- [ ] Google Cloud project with a budget alert; infrastructure defined as code
-- [ ] Managed PostgreSQL with backups, and one restore tested
-- [ ] Secrets in Secret Manager
-- [ ] API and web app on Cloud Run
-- [ ] Deployment from GitHub Actions without long-lived Google credentials
-- [ ] Database migrations run as a controlled release step
+### PR 6: production containers
+
+- [x] Milestone expanded into PRs
+- [x] Images for the API, the web app and database migrations, running as a non-root user and containing no secrets
+- [x] Browser tests run the same web server as the production image
+- [x] Images run together locally against an empty database: migrations, health, the `/api` proxy and the redirect to Google
+- [ ] Images build in CI
+- [ ] Merged
+
+### PR 7: first deployment by hand
+
+**Needs:** a Google Cloud project with billing, a Neon account, and the `gcloud` CLI signed in. Claude provides the exact steps; the owner enters credentials directly, never in chat or git.
+
+- [ ] Budget alert on the Google Cloud project
+- [ ] Artifact Registry, with old images cleaned up automatically
+- [ ] Neon database in London, using TLS
+- [ ] Secrets in Secret Manager, readable only by the services that need them
+- [ ] Migrations run as a Cloud Run job
+- [ ] API and web app on Cloud Run, scaling to zero, with a low limit on instances
 - [ ] Production OAuth redirect URL, and sign-in tested on the owner's phone
+- [ ] Commands recorded in the README
+- [ ] Merged
+
+### PR 8: automatic deployment
+
+- [ ] Infrastructure defined in Terraform, adopting what PR 7 created
+- [ ] GitHub Actions deploys on merge to `master`, after the checks pass, without long-lived Google credentials
+- [ ] Migrations run before the new version receives traffic, and a failure stops the release
+- [ ] Merged
+
+### PR 9: backups and rollback
+
+The app should not hold to-dos the owner would miss until this is done.
+
+- [ ] Scheduled database backups stored outside Neon
+- [ ] One restore tested
 - [ ] Rollback steps written down and tried once
+- [ ] Merged
 
 ## Milestone 3: real to-do app
 
@@ -146,6 +174,8 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 
 - [ ] Open questions settled and this milestone expanded into PRs
 - [ ] App running on a local Kubernetes cluster
+- [ ] PostgreSQL running in Kubernetes with backups and a tested restore, replacing Neon
+- [ ] Background workers running in Kubernetes, once a feature needs them
 - [ ] App deployed to GKE, with costs measured
 - [ ] Sentry for the API and web app
 - [ ] Structured logs collected and searchable
