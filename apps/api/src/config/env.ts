@@ -1,6 +1,14 @@
 import 'reflect-metadata';
 import { plainToInstance, Type } from 'class-transformer';
-import { IsInt, Matches, Max, Min, validateSync } from 'class-validator';
+import {
+  IsEmail,
+  IsInt,
+  IsNotEmpty,
+  Matches,
+  Max,
+  Min,
+  validateSync,
+} from 'class-validator';
 
 export class Env {
   @Matches(/^postgres(ql)?:\/\//, {
@@ -13,6 +21,23 @@ export class Env {
   @Min(1)
   @Max(65535)
   PORT: number = 3001;
+
+  /** The API's address as the browser sees it, without a trailing slash. */
+  @Matches(/^(https:\/\/|http:\/\/localhost(?=[:/]|$))[^?#]*[^?#/]$/, {
+    message:
+      'PUBLIC_API_URL must be an https:// or http://localhost URL without a trailing slash',
+  })
+  PUBLIC_API_URL: string;
+
+  @IsNotEmpty()
+  GOOGLE_CLIENT_ID: string;
+
+  @IsNotEmpty()
+  GOOGLE_CLIENT_SECRET: string;
+
+  /** The only Google account allowed to sign in. */
+  @IsEmail()
+  OWNER_EMAIL: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {

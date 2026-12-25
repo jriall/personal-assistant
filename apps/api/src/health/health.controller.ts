@@ -11,6 +11,7 @@ import {
   ApiServiceUnavailableResponse,
   ApiTags,
 } from '@nestjs/swagger';
+import { Public } from '../auth/public.decorator.js';
 import { ApiError } from '../errors/api-error.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
@@ -19,6 +20,8 @@ class HealthStatus {
   status: 'ok';
 }
 
+// Public so that hosting platforms can check the service.
+@Public()
 @ApiTags('health')
 @Controller('health')
 export class HealthController {

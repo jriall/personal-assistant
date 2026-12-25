@@ -1,0 +1,106 @@
+import {
+  Controller,
+  Get,
+  Header,
+  HttpCode,
+  Post,
+  Redirect,
+  Req,
+  Res,
+  UnauthorizedException,
+} from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
+import {
+  ApiExcludeEndpoint,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiProperty,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { Request, Response } from 'express';
+import type { Env } from '../config/env.js';
+import { ApiError } from '../errors/api-error.js';
+import { AuthCookies } from './auth-cookies.js';
+import type { CurrentSession as Session } from './auth.guard.js';
+import { AuthService } from './auth.service.js';
+import { CurrentSession } from './current-session.decorator.js';
+import { GoogleService } from './google.service.js';
+import { Public } from './public.decorator.js';
+import { SessionService } from './session.service.js';
+
+class CurrentUser {
+  @ApiProperty({ format: 'uuid' })
+  id: string;
+
+  @ApiProperty({ format: 'email' })
+  email: string;
+}
+
+@ApiTags('auth')
+@Controller('auth')
+export class AuthController {
+  constructor(
+    private readonly auth: AuthService,
+    private readonly google: GoogleService,
+    private readonly sessions: SessionService,
+    private readonly cookies: AuthCookies,
+    private readonly config: ConfigService<Env, true>,
+  ) {}
+
+  // The two Google endpoints are visited by the browser, not called by clients.
+  @Public()
+  @Get('google')
+  @Redirect()
+  @Header('Cache-Control', 'no-store')
+  @ApiExcludeEndpoint()
+  async start(@Res({ passthrough: true }) response: Response) {
+    const { url, attempt } = await this.google.start();
+    this.cookies.setSignIn(response, attempt);
+    return { url };
+  }
+
+  @Public()
+  @Get('google/callback')
+  @Redirect()
+  @Header('Cache-Control', 'no-store')
+  @ApiExcludeEndpoint()
+  async callback(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const attempt = this.cookies.getSignIn(request);
+    this.cookies.clearSignIn(response);
+    if (!attempt) throw new UnauthorizedException('Sign-in expired');
+    const query = new URL(request.originalUrl, 'http://localhost').search;
+    this.cookies.setSession(response, await this.auth.signIn(query, attempt));
+    // There is no web app to return to yet, so show who signed in.
+    const url = this.config.get('PUBLIC_API_URL', { infer: true });
+    return { url: `${url}/auth/me` };
+  }
+
+  @Get('me')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({ summary: 'Get the signed-in user' })
+  @ApiOkResponse({ type: CurrentUser })
+  @ApiUnauthorizedResponse({ type: ApiError })
+  me(@CurrentSession() { user }: Session): CurrentUser {
+    return { id: user.id, email: user.email };
+  }
+
+  @Post('sign-out')
+  @HttpCode(204)
+  @ApiOperation({ summary: 'End the current session' })
+  @ApiNoContentResponse()
+  @ApiUnauthorizedResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  async signOut(
+    @CurrentSession() session: Session,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    await this.sessions.revoke(session.id);
+    this.cookies.clearSession(response);
+  }
+}

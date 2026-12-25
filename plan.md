@@ -50,15 +50,15 @@ A PR is ready for review when its items are done, tests cover the new behaviour,
 
 **Needs:** a Google OAuth client. Claude provides the exact steps and redirect URL; the owner creates it and puts the credentials in their local `.env`, never in chat or git.
 
-- [ ] Sign-in start and callback endpoints in the API, using the authorization code flow with `state`, `nonce` and PKCE
-- [ ] Google ID token verified, and only the configured owner account with a verified email accepted
-- [ ] `Session` model storing a hash of an opaque token, with an expiry
-- [ ] Browser session cookie that is `HttpOnly`, `SameSite=Lax`, and `Secure` in production
-- [ ] The same guard accepts a session token as a bearer token, ready for mobile; issuing tokens to mobile is left until that app exists
-- [ ] Guard applied globally, so endpoints are private unless marked public
-- [ ] Protection against cross-site request forgery on requests that change data
-- [ ] Current-user and sign-out endpoints; signing out revokes the session on the server
-- [ ] Tests for: owner accepted, other account rejected, unverified email rejected, bad `state` rejected, expired and revoked sessions rejected, unauthenticated request rejected
+- [x] Sign-in start and callback endpoints in the API, using the authorization code flow with `state`, `nonce` and PKCE
+- [x] Google ID token verified, and only the configured owner account with a verified email accepted
+- [x] `Session` model storing a hash of an opaque token, with an expiry
+- [x] Browser session cookie that is `HttpOnly`, `SameSite=Lax`, and `Secure` in production
+- [x] The same guard accepts a session token as a bearer token, ready for mobile; issuing tokens to mobile is left until that app exists
+- [x] Guard applied globally, so endpoints are private unless marked public
+- [x] Protection against cross-site request forgery on requests that change data
+- [x] Current-user and sign-out endpoints; signing out revokes the session on the server
+- [x] Tests for: owner accepted, other account rejected, unverified email rejected, bad `state` rejected, expired and revoked sessions rejected, unauthenticated request rejected
 - [ ] Owner has signed in successfully with their real account
 - [ ] Merged
 
@@ -80,6 +80,7 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 - [ ] Next.js app in `apps/web` with Tailwind CSS and shadcn/ui
 - [ ] API reached through the web app's own origin, so session cookies work without cross-origin setup
 - [ ] Sign-in page, sign-out, and redirect to sign-in when there is no valid session
+- [ ] Google sign-in returns to the web app, including after a failed attempt, instead of showing API responses
 - [ ] To-do page: add, list, complete, reopen and delete
 - [ ] Loading, empty and error states
 - [ ] Usable by keyboard and at phone width
