@@ -60,7 +60,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 
 - Unit test logic with meaningful branches.
 - Test API behaviour over HTTP against a real PostgreSQL database; do not mock Prisma. Do mock third-party services.
-- Use Playwright for a few key user journeys, not every variation.
+- Keep Playwright end-to-end tests to the core user flows, because they are slow to run. Cover variations and edge cases with unit or API tests, and extend an existing flow before adding a new test.
 - Fix a bug by first writing a test that fails because of it.
 - Tests must be independent of each other, the current time and the network.
 
