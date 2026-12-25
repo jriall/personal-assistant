@@ -86,7 +86,8 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 - [x] Loading, empty and error states
 - [x] Usable by keyboard and at phone width
 - [x] Playwright test covering add, archive, and persistence after a reload, using a session created directly in the test database rather than a sign-in bypass in the app
-- [ ] Playwright running in CI, keeping its report when a test fails
+- [x] Playwright running in CI
+- [ ] Playwright's report confirmed to be kept when a test fails in CI
 - [x] One documented command that starts the web app and API together
 - [ ] Owner has tried the full flow locally
 - [x] Merged
@@ -103,28 +104,37 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 - [x] Images for the API, the web app and database migrations, running as a non-root user and containing no secrets
 - [x] Browser tests run the same web server as the production image
 - [x] Images run together locally against an empty database: migrations, health, the `/api` proxy and the redirect to Google
-- [ ] Images build in CI
-- [ ] Merged
+- [x] Images build in CI
+- [x] Merged
 
 ### PR 7: first deployment by hand
 
+**Status:** the app is live. Its database has no backups of our own until PR 9.
+
 **Needs:** a Google Cloud project with billing, a Neon account, and the `gcloud` CLI signed in. Claude provides the exact steps; the owner enters credentials directly, never in chat or git.
 
-- [ ] Budget alert on the Google Cloud project
-- [ ] Artifact Registry, with old images cleaned up automatically
-- [ ] Neon database in London, using TLS
-- [ ] Secrets in Secret Manager, readable only by the services that need them
-- [ ] Migrations run as a Cloud Run job
-- [ ] API and web app on Cloud Run, scaling to zero, with a low limit on instances
-- [ ] Production OAuth redirect URL, and sign-in tested on the owner's phone
-- [ ] Commands recorded in the README
+- [x] Budget alert on the Google Cloud project
+- [x] Artifact Registry, with old images cleaned up automatically
+- [x] Neon database in London, using TLS
+- [x] Secrets in Secret Manager, readable only by the services that need them
+- [x] Migrations run as a Cloud Run job
+- [x] API and web app on Cloud Run, scaling to zero, with a low limit on instances
+- [x] Production OAuth redirect URL accepted by Google
+- [ ] Owner has signed in and used the app on their phone
+- [x] Commands recorded in the README
 - [ ] Merged
 
 ### PR 8: automatic deployment
 
-- [ ] Infrastructure defined in Terraform, adopting what PR 7 created
+**Next.** Start once PR 7 is merged and the owner has confirmed the app works on their phone.
+
+**Needs:** agreement on where Terraform keeps its state, and `gcloud auth application-default login` run by the owner.
+
+- [ ] Infrastructure defined in Terraform, adopting what PR 7 created rather than recreating it, with secret values kept out of its state
 - [ ] GitHub Actions deploys on merge to `master`, after the checks pass, without long-lived Google credentials
 - [ ] Migrations run before the new version receives traffic, and a failure stops the release
+- [ ] Database URL uses `sslmode=verify-full`. `require` checks the certificate today, but a future version of `pg` will weaken it
+- [ ] Release commands in the README replaced by the automatic process
 - [ ] Merged
 
 ### PR 9: backups and rollback
