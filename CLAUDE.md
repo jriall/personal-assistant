@@ -53,7 +53,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - Organise API code by feature, not by technical layer. Keep controllers thin and put logic in services.
 - Add an abstraction or dependency when there is a present need, not in anticipation of one.
 - Comments explain why, not what.
-- Use Node 24 (`.nvmrc`). TypeScript stays on 6.0.x until `typescript-eslint` supports 7. Prisma stays on 7: version 8 replaces `@prisma/client` with a different set of packages, so moving is a deliberate migration.
+- Use Node 24 (`.nvmrc`). TypeScript stays on 6.0.x until `typescript-eslint` supports 7. Prisma stays on 7: version 8 replaces `@prisma/client` with a different set of packages, so moving is a deliberate migration. `.github/dependabot.yml` repeats these limits, so change both together.
 
 ## Testing
 
