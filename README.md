@@ -42,7 +42,7 @@ The API runs at <http://localhost:3001>. `/health/live` shows that the process i
 ## Changing the API
 
 - After editing `apps/api/prisma/schema.prisma`, run `pnpm --filter @personal-assistant/api db:migrate` to create a migration, apply it and regenerate the Prisma client.
-- After changing endpoints, run `pnpm --filter @personal-assistant/api openapi` to update `apps/api/openapi.json`. The tests fail if it is out of date.
+- After changing endpoints, run `pnpm --filter @personal-assistant/api openapi` to update `apps/api/openapi.json`, then `pnpm --filter @personal-assistant/api-client generate` to update the typed client. The tests fail if either is out of date.
 
 ## Checks
 

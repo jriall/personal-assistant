@@ -18,7 +18,7 @@ A PR is ready for review when its items are done, tests cover the new behaviour,
 
 ## Milestone 1: thin end-to-end slice
 
-**Outcome:** running locally, the owner can sign in with Google, then add, list and complete a to-do. Nobody else can sign in.
+**Outcome:** running locally, the owner can sign in with Google, then add, list and archive a to-do. Nobody else can sign in.
 
 ### PR 1: repository foundation
 
@@ -60,19 +60,20 @@ A PR is ready for review when its items are done, tests cover the new behaviour,
 - [x] Current-user and sign-out endpoints; signing out revokes the session on the server
 - [x] Tests for: owner accepted, other account rejected, unverified email rejected, bad `state` rejected, expired and revoked sessions rejected, unauthenticated request rejected
 - [ ] Owner has signed in successfully with their real account
-- [ ] Merged
+- [x] Merged
 
-### PR 4: to-do API and generated client
+### PR 4: task API and generated client
 
 Keep the model minimal. GTD states, due dates, projects, priority and tags are designed in Milestone 3.
 
-- [ ] `Todo` model: ID, owner, title, optional notes, completed time, created and updated times
-- [ ] Endpoints to create, list, update, complete, reopen and delete a to-do
-- [ ] Every query limited to the signed-in user
-- [ ] Input validation, including empty and overlong titles
-- [ ] Tests for each endpoint, including invalid input, missing items and another user's items
-- [ ] `packages/api-client` with a typed client generated from the OpenAPI spec, usable from both browsers and React Native
-- [ ] CI fails if the generated client is out of date
+- [x] `Task` model: ID, owner, title, optional description, archived time, created and updated times
+- [x] Migration created once the owner has agreed the `Task` model
+- [x] Endpoints to create, list, update and archive a task; there is no deletion, and unarchiving comes later
+- [x] Every query limited to the signed-in user
+- [x] Input validation, including empty and overlong titles
+- [x] Tests for each endpoint, including invalid input, missing items and another user's items
+- [x] `packages/api-client` with a typed client generated from the OpenAPI spec, usable from both browsers and React Native
+- [x] CI fails if the generated client is out of date
 - [ ] Merged
 
 ### PR 5: web app
@@ -81,10 +82,10 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 - [ ] API reached through the web app's own origin, so session cookies work without cross-origin setup
 - [ ] Sign-in page, sign-out, and redirect to sign-in when there is no valid session
 - [ ] Google sign-in returns to the web app, including after a failed attempt, instead of showing API responses
-- [ ] To-do page: add, list, complete, reopen and delete
+- [ ] Task page: add, list, edit and archive, with archived tasks kept apart from active ones
 - [ ] Loading, empty and error states
 - [ ] Usable by keyboard and at phone width
-- [ ] Playwright test covering add, complete, and persistence after a reload, using a session created directly in the test database rather than a sign-in bypass in the app
+- [ ] Playwright test covering add, archive, and persistence after a reload, using a session created directly in the test database rather than a sign-in bypass in the app
 - [ ] Playwright running in CI, keeping its report when a test fails
 - [ ] One documented command that starts the web app and API together
 - [ ] Owner has tried the full flow locally
