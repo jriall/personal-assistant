@@ -31,9 +31,12 @@ export default defineConfig({
       },
     },
     {
-      command: 'exec node_modules/.bin/next start --port 3100',
+      // The same server as the production image, which needs the static files
+      // copied next to it.
+      command:
+        'cp -r .next/static .next/standalone/apps/web/.next/ && exec node .next/standalone/apps/web/server.js',
       url: `${webUrl}/sign-in`,
-      env: { API_URL: apiUrl },
+      env: { API_URL: apiUrl, PORT: '3100', HOSTNAME: 'localhost' },
     },
   ],
 });

@@ -25,6 +25,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 ### Hosting
 
 - The target is Google Cloud: Cloud Run first, GKE later. Package services as ordinary containers, and keep provider-specific code at the edges.
+- PostgreSQL is hosted by Neon in London until it moves into Kubernetes. Use only standard PostgreSQL features and a plain connection string, so that moving is a dump and restore.
 - Services are stateless and may be stopped or scaled to zero at any time. Do not rely on local disk, in-memory state or in-process timers for anything that matters.
 - Configuration comes from environment variables, validated at startup.
 - Keep running costs to about $30 a month. Raise anything that would exceed this before building it.
@@ -54,7 +55,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - Organise API code by feature, not by technical layer. Keep controllers thin and put logic in services.
 - Add an abstraction or dependency when there is a present need, not in anticipation of one.
 - Comments explain why, not what.
-- Use Node 24. pnpm downloads it and runs every script with it, whatever version the terminal has (`devEngines` in `package.json`). Keep `.nvmrc`, which CI uses, on the same major version. TypeScript stays on 6.0.x until `typescript-eslint` supports 7. Prisma stays on 7: version 8 replaces `@prisma/client` with a different set of packages, so moving is a deliberate migration. `.github/dependabot.yml` repeats these limits, so change both together.
+- Use Node 24. pnpm downloads it and runs every script with it, whatever version the terminal has (`devEngines` in `package.json`). Keep `.nvmrc`, which CI uses, and the `Dockerfile` on the same major version. TypeScript stays on 6.0.x until `typescript-eslint` supports 7. Prisma stays on 7: version 8 replaces `@prisma/client` with a different set of packages, so moving is a deliberate migration. `.github/dependabot.yml` repeats these limits, so change both together.
 
 ## Testing
 

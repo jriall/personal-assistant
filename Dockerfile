@@ -1,0 +1,64 @@
+# Production images. Choose one with --target: api, migrate or web.
+
+# Keep on the same major version as .nvmrc.
+FROM node:24-slim AS base
+
+# Prisma's migration engine needs OpenSSL. Which engine is downloaded depends on
+# the OpenSSL version found, so installing and running must both use this stage.
+FROM base AS openssl
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+
+FROM openssl AS workspace
+ENV NEXT_TELEMETRY_DISABLED=1
+WORKDIR /repo
+RUN corepack enable
+# Downloads packages using only the lockfile, so that this layer is reused until
+# dependencies change.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+RUN pnpm fetch
+COPY . .
+
+FROM workspace AS install-api
+RUN pnpm --filter @personal-assistant/api install --frozen-lockfile --prefer-offline
+
+FROM install-api AS build-api
+RUN pnpm --filter @personal-assistant/api build
+# Scripts are skipped because postinstall needs the Prisma CLI, which is a
+# development dependency. The generated client is already compiled into dist.
+RUN pnpm --filter @personal-assistant/api deploy --prod --ignore-scripts /out
+
+FROM install-api AS build-migrate
+RUN pnpm --filter @personal-assistant/api deploy /out
+
+FROM workspace AS build-web
+RUN pnpm --filter "@personal-assistant/web..." install --frozen-lockfile --prefer-offline
+RUN pnpm --filter @personal-assistant/web build
+
+# Applies database migrations, then exits. Kept apart from the API so that the
+# API does not ship the Prisma CLI or change the schema when it starts.
+FROM openssl AS migrate
+WORKDIR /app
+COPY --from=build-migrate /out ./
+USER node
+CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
+
+FROM base AS api
+ENV NODE_ENV=production
+WORKDIR /app
+COPY --from=build-api /out ./
+USER node
+EXPOSE 3001
+CMD ["node", "dist/main.js"]
+
+FROM base AS web
+# Without HOSTNAME, Next.js listens on the container's own name only.
+ENV HOSTNAME=0.0.0.0 PORT=3000
+ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1
+WORKDIR /app
+COPY --from=build-web /repo/apps/web/.next/standalone ./
+COPY --from=build-web /repo/apps/web/.next/static ./apps/web/.next/static
+USER node
+EXPOSE 3000
+CMD ["node", "apps/web/server.js"]
