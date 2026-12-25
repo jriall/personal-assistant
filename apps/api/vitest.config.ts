@@ -9,7 +9,7 @@ export default defineConfig({
     fileParallelism: false,
     env: {
       DATABASE_URL: testDatabaseUrl,
-      PUBLIC_API_URL: 'http://localhost:3001',
+      PUBLIC_API_URL: 'http://localhost:3000/api',
       GOOGLE_CLIENT_ID: 'test-client',
       GOOGLE_CLIENT_SECRET: 'test-client-secret',
       OWNER_EMAIL: 'owner@example.com',

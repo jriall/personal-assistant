@@ -20,7 +20,8 @@ import { clearDatabase } from './clear-database.js';
 import { ConfigService } from '@nestjs/config';
 import { startFakeGoogle } from './fake-google.js';
 
-const ORIGIN = 'http://localhost:3001';
+const ORIGIN = 'http://localhost:3000';
+const rejected = (error: string) => `${ORIGIN}/sign-in?error=${error}`;
 
 @Controller('probe')
 class ProbeController {
@@ -86,7 +87,7 @@ describe('auth', () => {
     it('signs the owner in', async () => {
       const { browser, response, cookie } = await signIn();
 
-      expect(response.headers.location).toBe(`${ORIGIN}/auth/me`);
+      expect(response.headers.location).toBe(`${ORIGIN}/`);
       expect(cookie).toMatch(/; HttpOnly/);
       expect(cookie).toMatch(/; SameSite=Lax/);
       const me = await browser.get('/auth/me').expect(200);
@@ -99,7 +100,7 @@ describe('auth', () => {
     it('asks Google for only the email, with PKCE', async () => {
       const { url } = await start();
       expect(Object.fromEntries(new URL(url).searchParams)).toMatchObject({
-        redirect_uri: `${ORIGIN}/auth/google/callback`,
+        redirect_uri: `${ORIGIN}/api/auth/google/callback`,
         response_type: 'code',
         scope: 'openid email',
         code_challenge_method: 'S256',
@@ -131,7 +132,7 @@ describe('auth', () => {
       await browser
         .get('/auth/google/callback')
         .query(await google.approve(url, claims))
-        .expect(403);
+        .expect('Location', rejected('not-allowed'));
       await browser.get('/auth/me').expect(401);
       expect(await prisma.user.count()).toBe(0);
     });
@@ -145,7 +146,7 @@ describe('auth', () => {
       await browser
         .get('/auth/google/callback')
         .query(await google.approve(url, claims))
-        .expect(401);
+        .expect('Location', rejected('failed'));
       expect(await prisma.session.count()).toBe(0);
     });
 
@@ -154,7 +155,7 @@ describe('auth', () => {
       await browser
         .get('/auth/google/callback')
         .query(await google.approve(url, {}, { wrongKey: true }))
-        .expect(401);
+        .expect('Location', rejected('failed'));
     });
 
     it('rejects the wrong state', async () => {
@@ -163,23 +164,32 @@ describe('auth', () => {
       await browser
         .get('/auth/google/callback')
         .query({ ...query, state: 'wrong' })
-        .expect(401);
+        .expect('Location', rejected('failed'));
     });
 
     it('rejects a response in a browser that did not start sign-in', async () => {
       const { url } = await start();
       const query = await google.approve(url);
-      await api().get('/auth/google/callback').query(query).expect(401);
+      await api()
+        .get('/auth/google/callback')
+        .query(query)
+        .expect('Location', rejected('failed'));
 
       const { browser: other } = await start();
-      await other.get('/auth/google/callback').query(query).expect(401);
+      await other
+        .get('/auth/google/callback')
+        .query(query)
+        .expect('Location', rejected('failed'));
     });
 
     it('rejects a response that is used twice', async () => {
       const { browser, url } = await start();
       const query = await google.approve(url);
       await browser.get('/auth/google/callback').query(query).expect(302);
-      await browser.get('/auth/google/callback').query(query).expect(401);
+      await browser
+        .get('/auth/google/callback')
+        .query(query)
+        .expect('Location', rejected('failed'));
     });
 
     it('handles the user cancelling', async () => {
@@ -188,7 +198,7 @@ describe('auth', () => {
       await browser
         .get('/auth/google/callback')
         .query({ error: 'access_denied', state })
-        .expect(401, { statusCode: 401, message: 'Sign-in failed' });
+        .expect('Location', rejected('failed'));
     });
   });
 
@@ -266,6 +276,22 @@ describe('auth', () => {
         });
     });
   });
+});
+
+it('returns to the sign-in page when Google is unavailable', async () => {
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(GOOGLE_ISSUER)
+    .useValue('http://127.0.0.1:1')
+    .compile();
+  const app: INestApplication<App> = module.createNestApplication({
+    logger: false,
+  });
+  await app.init();
+  await request(app.getHttpServer())
+    .get('/auth/google')
+    .expect(302)
+    .expect('Location', rejected('unavailable'));
+  await app.close();
 });
 
 it('uses secure, host-only cookies over HTTPS', () => {
