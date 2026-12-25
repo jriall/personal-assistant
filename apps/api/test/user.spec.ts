@@ -1,10 +1,11 @@
 import { ConfigService } from '@nestjs/config';
 import { afterAll, beforeEach, expect, it } from 'vitest';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { clearDatabase } from './clear-database.js';
 
 const prisma = new PrismaService(new ConfigService());
 
-beforeEach(() => prisma.user.deleteMany());
+beforeEach(() => clearDatabase(prisma));
 afterAll(() => prisma.$disconnect());
 
 it('stores a user and enforces a unique email', async () => {
