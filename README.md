@@ -11,9 +11,12 @@ nvm install
 corepack enable
 pnpm install
 cp apps/api/.env.example apps/api/.env
+git config core.hooksPath .githooks
 ```
 
 Then fill in the empty values in `apps/api/.env`, as described next. Never commit this file.
+
+The last command turns on the Git hooks in `.githooks`, which reject pushes to `master`. It applies to every worktree of the clone.
 
 ### Google sign-in
 

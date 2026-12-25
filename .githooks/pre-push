@@ -1,0 +1,12 @@
+#!/bin/sh
+# Changes reach master through pull requests. GitHub does not enforce this for
+# private repositories on the Free plan, so catch accidental pushes here.
+
+# Git passes one line per ref being pushed. Checking the destination rather than
+# the current branch also catches `git push origin HEAD:master`.
+while read -r _local_ref _local_oid remote_ref _remote_oid; do
+  if [ "$remote_ref" = 'refs/heads/master' ]; then
+    echo 'Push rejected: do not push directly to master. Push a branch and open a pull request.' >&2
+    exit 1
+  fi
+done
