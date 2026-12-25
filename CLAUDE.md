@@ -16,6 +16,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 ### Boundaries
 
 - **The API owns all business logic and data access.** The web app is one client among several. Do not put business rules in Next.js server actions or route handlers, or access the database from there.
+- **Browsers reach the API through the web app's own origin.** The web app forwards `/api`, which keeps session cookies same-site. Sign-in redirects rely on this too.
 - **The OpenAPI spec is the contract.** Clients use the generated client, never handwritten requests or duplicated types. Never edit generated code; change the API and regenerate.
 - **Keep the Android app possible.** Shared packages must not depend on Next.js, browser-only or Node-only APIs. Do not design API features that only work in a browser.
 - **The web app is responsive and online only.** Offline support would affect the data design, so discuss it before adding any.

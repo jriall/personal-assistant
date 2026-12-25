@@ -8,6 +8,7 @@ import {
   Req,
   Res,
   UnauthorizedException,
+  UseFilters,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -29,6 +30,7 @@ import { AuthService } from './auth.service.js';
 import { CurrentSession } from './current-session.decorator.js';
 import { GoogleService } from './google.service.js';
 import { Public } from './public.decorator.js';
+import { SignInRedirectFilter } from './sign-in-redirect.filter.js';
 import { SessionService } from './session.service.js';
 
 class CurrentUser {
@@ -55,6 +57,7 @@ export class AuthController {
   @Get('google')
   @Redirect()
   @Header('Cache-Control', 'no-store')
+  @UseFilters(SignInRedirectFilter)
   @ApiExcludeEndpoint()
   async start(@Res({ passthrough: true }) response: Response) {
     const { url, attempt } = await this.google.start();
@@ -66,6 +69,7 @@ export class AuthController {
   @Get('google/callback')
   @Redirect()
   @Header('Cache-Control', 'no-store')
+  @UseFilters(SignInRedirectFilter)
   @ApiExcludeEndpoint()
   async callback(
     @Req() request: Request,
@@ -76,9 +80,9 @@ export class AuthController {
     if (!attempt) throw new UnauthorizedException('Sign-in expired');
     const query = new URL(request.originalUrl, 'http://localhost').search;
     this.cookies.setSession(response, await this.auth.signIn(query, attempt));
-    // There is no web app to return to yet, so show who signed in.
-    const url = this.config.get('PUBLIC_API_URL', { infer: true });
-    return { url: `${url}/auth/me` };
+    // The web app is served from the same origin.
+    const publicUrl = this.config.get('PUBLIC_API_URL', { infer: true });
+    return { url: new URL('/', publicUrl).href };
   }
 
   @Get('me')

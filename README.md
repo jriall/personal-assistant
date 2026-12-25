@@ -23,22 +23,20 @@ The last command turns on the Git hooks in `.githooks`, which reject pushes to `
 1. Open the [Google Cloud console](https://console.cloud.google.com/) and create a project, or choose an existing one.
 2. Go to **Google Auth Platform** and complete the initial setup, choosing **External** as the audience.
 3. Under **Audience**, leave the app in testing and add your Google account as a test user.
-4. Under **Clients**, create a client of type **Web application** with these authorized redirect URIs:
-   - `http://localhost:3001/auth/google/callback`
-   - `http://localhost:3000/api/auth/google/callback` (for the web app, once it exists)
+4. Under **Clients**, create a client of type **Web application** with the authorized redirect URI `http://localhost:3000/api/auth/google/callback`.
 5. Copy the client ID and secret into `apps/api/.env`, and set `OWNER_EMAIL` to the same Google account.
 
-With the API running, sign in at <http://localhost:3001/auth/google>. You should end up at `/auth/me`, showing your email address.
-
-## Running the API
+## Running the app
 
 ```sh
 docker compose up -d --wait
 pnpm --filter @personal-assistant/api db:migrate
-pnpm --filter @personal-assistant/api dev
+pnpm dev
 ```
 
-The API runs at <http://localhost:3001>. `/health/live` shows that the process is up, and `/health/ready` that it can reach the database.
+This starts the web app at <http://localhost:3000> and the API at <http://localhost:3001>. Always use the web app's address in the browser: it forwards `/api` to the API, and sign-in only works there. Set `API_URL` for the web app if the API runs somewhere else.
+
+The API has two health checks: `/health/live` shows that the process is up, and `/health/ready` that it can reach the database.
 
 `docker compose down` stops the database and keeps its data.
 
@@ -60,5 +58,12 @@ pnpm build
 ```
 
 The tests need the database running. They use a separate `personal_assistant_test` database, which is created automatically.
+
+The browser tests build the apps and run them on their own ports and database, so they can run alongside `pnpm dev`. Install the browser once, which asks for your password to add system libraries:
+
+```sh
+pnpm --filter @personal-assistant/web exec playwright install --with-deps chromium
+pnpm e2e
+```
 
 `pnpm format` fixes formatting.
