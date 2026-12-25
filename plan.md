@@ -27,23 +27,23 @@ A PR is ready for review when its items are done, tests cover the new behaviour,
 - [x] GitHub Actions workflow for formatting, lint, typecheck, tests and build
 - [x] README, `CLAUDE.md` and this plan
 - [ ] CI passes on GitHub
-- [ ] Merged
+- [x] Merged
 - [ ] Owner: protect `master` so the CI checks must pass before merging (optional)
 
 ### PR 2: API and database
 
 **Needs:** Docker Desktop's WSL integration turned on for this distro.
 
-- [ ] Docker Compose file running PostgreSQL with a persistent volume and a health check
-- [ ] NestJS app in `apps/api`, with `typecheck`, `test` and `build` scripts so CI picks it up
-- [ ] Environment variables validated at startup, with a clear error when one is missing; `.env.example` added
-- [ ] Prisma connected to PostgreSQL, with a `User` model and the first migration
-- [ ] Public health endpoints: one showing the process is up, one showing the database is reachable
-- [ ] OpenAPI spec generated from the code
-- [ ] Global request validation and a consistent error response format
-- [ ] API tests running against a separate, real PostgreSQL test database
+- [x] Docker Compose file running PostgreSQL with a persistent volume and a health check
+- [x] NestJS app in `apps/api`, with `typecheck`, `test` and `build` scripts so CI picks it up
+- [x] Environment variables validated at startup, with a clear error when one is missing; `.env.example` added
+- [x] Prisma connected to PostgreSQL, with a `User` model and the first migration
+- [x] Public health endpoints: one showing the process is up, one showing the database is reachable
+- [x] OpenAPI spec generated from the code
+- [x] Global request validation and a consistent error response format
+- [x] API tests running against a separate, real PostgreSQL test database
 - [ ] PostgreSQL available to the CI test job, with migrations applied
-- [ ] README covers starting the database, migrating and running the API
+- [x] README covers starting the database, migrating and running the API
 - [ ] Merged
 
 ### PR 3: Google sign-in

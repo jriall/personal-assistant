@@ -1,3 +1,9 @@
 packages:
   - apps/*
   - packages/*
+
+# Dependencies may only run install scripts if they are allowed here.
+allowBuilds:
+  '@prisma/engines': true # downloads the engine used for migrations
+  '@scarf/scarf': false # install telemetry
+  prisma: false # only checks the Node version
