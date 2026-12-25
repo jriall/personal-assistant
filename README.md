@@ -83,3 +83,52 @@ docker build --target api -t personal-assistant-api .
 ```
 
 Settings and secrets are passed when a container starts and are never built in. CI builds all three on every pull request.
+
+## Deployment
+
+The app runs on Google Cloud Run in London (`europe-west2`), with its database on [Neon](https://neon.com). Releases are made by hand until deployment is automated.
+
+| Resource                             | Purpose                                                                                   |
+| ------------------------------------ | ----------------------------------------------------------------------------------------- |
+| `personal-assistant-web`             | Cloud Run service for the web app. Use its address in the browser.                        |
+| `personal-assistant-api`             | Cloud Run service for the API. Publicly reachable, but endpoints need a session.          |
+| `personal-assistant-migrate`         | Cloud Run job that applies migrations.                                                    |
+| `app`                                | Artifact Registry repository. Deletes images after 7 days, except the latest 3 of each.   |
+| `database-url`                       | Secret holding Neon's direct connection string, not the pooled one.                       |
+| `google-client-secret`               | Secret from the Google OAuth client.                                                      |
+| `api-`, `web-` and `migrate-runtime` | Service accounts. Each can read only the secrets it needs, and the web app can read none. |
+
+The production Google OAuth client also needs the redirect URI `<web address>/api/auth/google/callback`.
+
+### Releasing
+
+Requires the [`gcloud` CLI](https://cloud.google.com/sdk/docs/install), signed in with the project selected. Run once to let Docker push images:
+
+```sh
+gcloud auth configure-docker europe-west2-docker.pkg.dev
+```
+
+Then, from an up-to-date `master` with no local changes:
+
+```sh
+export CLOUDSDK_RUN_REGION=europe-west2
+TAG=$(git rev-parse --short HEAD)
+IMAGES=europe-west2-docker.pkg.dev/$(gcloud config get project)/app
+
+for target in api migrate web; do
+  docker build --target $target -t $IMAGES/$target:$TAG . && docker push $IMAGES/$target:$TAG || break
+done
+```
+
+Apply migrations, and continue only if this succeeds:
+
+```sh
+gcloud run jobs deploy personal-assistant-migrate --image $IMAGES/migrate:$TAG --execute-now --wait
+```
+
+```sh
+gcloud run deploy personal-assistant-api --image $IMAGES/api:$TAG
+gcloud run deploy personal-assistant-web --image $IMAGES/web:$TAG
+```
+
+These keep each service's existing settings and secrets.
