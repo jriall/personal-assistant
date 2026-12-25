@@ -1,0 +1,165 @@
+resource "google_service_account" "runtime" {
+  for_each     = toset(["api", "web", "migrate"])
+  account_id   = "${each.key}-runtime"
+  display_name = "Cloud Run: ${each.key}"
+}
+
+resource "google_cloud_run_v2_service" "api" {
+  name     = "personal-assistant-api"
+  location = local.region
+
+  template {
+    service_account = google_service_account.runtime["api"].email
+
+    scaling {
+      max_instance_count = 1
+    }
+
+    containers {
+      image = local.placeholder_image
+
+      ports {
+        container_port = 8080
+      }
+
+      resources {
+        limits            = { cpu = "1000m", memory = "512Mi" }
+        startup_cpu_boost = true
+        cpu_idle          = true # Pay for CPU only while handling requests.
+      }
+
+      env {
+        name  = "PUBLIC_API_URL"
+        value = "${local.web_url}/api"
+      }
+      env {
+        name  = "GOOGLE_CLIENT_ID"
+        value = var.google_client_id
+      }
+      env {
+        name  = "OWNER_EMAIL"
+        value = var.owner_email
+      }
+
+      dynamic "env" {
+        for_each = {
+          DATABASE_URL         = "database-url"
+          GOOGLE_CLIENT_SECRET = "google-client-secret"
+        }
+        content {
+          name = env.key
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.app[env.value].secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
+
+      # Checks only the process, so that starting does not depend on the database.
+      startup_probe {
+        period_seconds    = 2
+        timeout_seconds   = 2
+        failure_threshold = 30
+        http_get {
+          path = "/health/live"
+        }
+      }
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [client, client_version, template[0].containers[0].image]
+  }
+
+  depends_on = [google_secret_manager_secret_iam_member.reader]
+}
+
+resource "google_cloud_run_v2_service" "web" {
+  name     = "personal-assistant-web"
+  location = local.region
+
+  template {
+    service_account = google_service_account.runtime["web"].email
+
+    scaling {
+      max_instance_count = 1
+    }
+
+    containers {
+      image = local.placeholder_image
+
+      ports {
+        container_port = 8080
+      }
+
+      resources {
+        limits            = { cpu = "1000m", memory = "512Mi" }
+        startup_cpu_boost = true
+        cpu_idle          = true # Pay for CPU only while handling requests.
+      }
+
+      env {
+        name  = "API_URL"
+        value = local.api_url
+      }
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [client, client_version, template[0].containers[0].image]
+  }
+}
+
+# Both have public addresses. The API checks for a session itself, and the
+# browser and a future mobile app cannot use Google Cloud's own access control.
+resource "google_cloud_run_v2_service_iam_member" "public" {
+  for_each = {
+    api = google_cloud_run_v2_service.api.name
+    web = google_cloud_run_v2_service.web.name
+  }
+
+  name     = each.value
+  location = local.region
+  role     = "roles/run.invoker"
+  member   = "allUsers"
+}
+
+resource "google_cloud_run_v2_job" "migrate" {
+  name     = "personal-assistant-migrate"
+  location = local.region
+
+  template {
+    template {
+      service_account = google_service_account.runtime["migrate"].email
+      timeout         = "300s"
+      # A failed migration needs a person to look at it.
+      max_retries = 0
+
+      containers {
+        image = local.placeholder_image
+
+        resources {
+          limits = { cpu = "1000m", memory = "1Gi" }
+        }
+
+        env {
+          name = "DATABASE_URL"
+          value_source {
+            secret_key_ref {
+              secret  = google_secret_manager_secret.app["database-url"].secret_id
+              version = "latest"
+            }
+          }
+        }
+      }
+    }
+  }
+
+  lifecycle {
+    ignore_changes = [client, client_version, template[0].template[0].containers[0].image]
+  }
+
+  depends_on = [google_secret_manager_secret_iam_member.reader]
+}

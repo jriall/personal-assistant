@@ -12,3 +12,4 @@ apps/api/src/generated
 **/.env
 **/.env.*
 .claude
+infra

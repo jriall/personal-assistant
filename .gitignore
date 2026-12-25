@@ -15,3 +15,10 @@ test-results/
 .claude/settings.local.json
 apps/api/src/generated/
 next-env.d.ts
+
+# Terraform
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfvars
+*.tfplan
