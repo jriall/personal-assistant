@@ -14,6 +14,8 @@ cp apps/api/.env.example apps/api/.env
 git config core.hooksPath .githooks
 ```
 
+`pnpm install` also downloads Node 24 for this repo, and every `pnpm` command uses it. You don't need to run `nvm use` in each new terminal.
+
 Then fill in the empty values in `apps/api/.env`, as described next. Never commit this file.
 
 The last command turns on the Git hooks in `.githooks`, which reject pushes to `master`. It applies to every worktree of the clone.
