@@ -66,6 +66,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 ## Workflow
 
 - Work in small pull requests that the owner reviews. Do not commit directly to `master` or merge pull requests.
+- Write descriptive pull request descriptions: what the change does and how it works, the main decisions and why, what was left out, how it was tested, and where to focus the review.
 - Before pushing, run all the checks listed in the README. Do not weaken or skip a check to make it pass.
 - Update documentation in the same pull request as the change it describes. Progress belongs in `plan.md`, lasting decisions here.
 - Ask before making a decision that would be hard to reverse.
