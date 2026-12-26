@@ -19,12 +19,12 @@ import { listTasks } from '@/lib/api';
 
 const columns: Column<TaskSort>[] = [
   { label: 'Title', sortKey: 'title' },
+  { label: 'Action', sortKey: 'action', width: 'w-28' },
   { label: 'Status', sortKey: 'status', width: 'w-28' },
-  { label: 'Priority', sortKey: 'priority', width: 'w-26' },
   { label: 'Due date', sortKey: 'dueDate', width: 'w-44' },
+  { label: 'Priority', sortKey: 'priority', width: 'w-26' },
   { label: 'Project', sortKey: 'project', width: 'w-36' },
   { label: 'Area', sortKey: 'area', width: 'w-32' },
-  { label: 'Action', sortKey: 'action', width: 'w-28' },
 ];
 
 export const TaskTable = ({
@@ -53,12 +53,12 @@ export const TaskTable = ({
         address={`/tasks/${task.id}`}
         cells={[
           <TitleCell key="title" task={task} />,
+          <ActionCell key="action" task={task} />,
           <StatusCell key="status" task={task} />,
-          <PriorityCell key="priority" task={task} />,
           <DueDateCell key="due-date" task={task} />,
+          <PriorityCell key="priority" task={task} />,
           <ProjectCell key="project" task={task} projects={projects} />,
           <AreaCell key="area" task={task} areas={areas} />,
-          <ActionCell key="action" task={task} />,
         ]}
         archiveButton={<ArchiveTaskButton task={task} isIcon />}
       />
