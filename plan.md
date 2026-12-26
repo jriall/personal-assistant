@@ -109,7 +109,7 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 
 ### PR 7: first deployment by hand
 
-**Status:** the app is live. Its database has no backups of our own until PR 9.
+**Status:** the app is live. Its database has no backups of our own; see PR 9.
 
 **Needs:** a Google Cloud project with billing, a Neon account, and the `gcloud` CLI signed in. Claude provides the exact steps; the owner enters credentials directly, never in chat or git.
 
@@ -127,22 +127,24 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 ### PR 8: automatic deployment
 
 - [x] Infrastructure defined in Terraform, adopting what PR 7 created rather than recreating it, with secret values kept out of its state
-- [ ] GitHub Actions deploys on merge to `master`, after the checks pass, without long-lived Google credentials
-- [ ] Migrations run before the new version receives traffic, and a failure stops the release
+- [x] GitHub Actions deploys on merge to `master`, after the checks pass, without long-lived Google credentials
+- [x] Migrations run before the new version receives traffic, and a failure stops the release
 - [x] Database certificate checked by both the API and migrations, using `sslmode=verify-full&sslaccept=strict`
 - [x] Release commands in the README replaced by the automatic process
-- [ ] Merged
+- [x] Merged
 
-### PR 9: backups and rollback
+### PR 9: backups and rollback (deferred)
 
-The app should not hold to-dos the owner would miss until this is done.
+**Deferred until just before the owner starts keeping real to-dos in the app.** Skip this PR until then. The database holds only test tasks, and Kubernetes will replace most of this work. If the owner relies on the app before that move, do this small version first:
 
-- [ ] Scheduled database backups stored outside Neon
+- [ ] Daily database backup stored outside Neon, with an alert when it fails
 - [ ] One restore tested
 - [ ] Rollback steps written down and tried once
 - [ ] Merged
 
 ## Milestone 3: real to-do app
+
+**Next.** Start by settling the open questions with the owner.
 
 **Outcome:** the app is good enough to replace Notion for to-dos.
 
@@ -156,6 +158,7 @@ The app should not hold to-dos the owner would miss until this is done.
 - [ ] Priority and tags, with filtering
 - [ ] Fast capture to the Inbox on phone and desktop
 - [ ] App can be added to the phone's home screen
+- [ ] Backups in place and a restore tested (PR 9), before the switch from Notion
 - [ ] Owner has switched from Notion for to-dos
 
 ## Milestone 4: reminders
