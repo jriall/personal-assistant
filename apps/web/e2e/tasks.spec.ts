@@ -96,7 +96,16 @@ test.describe('signed in', () => {
     await create.click();
     const dueDate = dialog.getByLabel('Due date');
     await expect(dueDate).toBeFocused();
-    await dueDate.fill('2999-07-03');
+    await expect(
+      dialog.getByText('A scheduled task needs a due date'),
+    ).toBeVisible();
+    await dueDate.click();
+    const picker = page.getByRole('dialog', { name: 'Due date' });
+    await picker.getByLabel('Date', { exact: true }).fill('3/7/2999');
+    // Clicking elsewhere in the form keeps a typed date.
+    await dialog.getByRole('heading').click();
+    await expect(picker).toBeHidden();
+    await expect(dueDate).toHaveText('3 Jul 2999');
     await create.click();
 
     const row = page.getByRole('row', { name: /Fix the tap/ });
@@ -153,15 +162,21 @@ test.describe('signed in', () => {
     );
 
     const dueDate = row.getByRole('button', { name: 'Due date' });
-    const setDueDate = async (date: string) => {
-      await dueDate.click();
-      expect(await positions()).toEqual(before);
-      await row.getByLabel('Due date').fill(date);
-    };
-    await setDueDate('2026-07-02');
+    const picker = page.getByRole('dialog', { name: 'Due date of' });
+    await dueDate.click();
+    await picker.getByRole('button', { name: 'Today', exact: true }).click();
     await expect(dueDate).toHaveText('2 Jul 2026Overdue');
     expect(await positions()).toEqual(before);
-    await setDueDate('2026-07-03');
+    await dueDate.click();
+    await picker.getByRole('button', { name: 'Friday, 3 July 2026' }).click();
+    await expect(dueDate).toHaveText('3 Jul 2026');
+    // Clicking away closes the calendar, and does not also open the task.
+    await dueDate.click();
+    await picker.getByRole('button', { name: /next month/i }).click();
+    const cell = await row.getByRole('cell').first().boundingBox();
+    await page.mouse.click((cell?.x ?? 0) + 2, (cell?.y ?? 0) + 2);
+    await expect(picker).toBeHidden();
+    await expect(page).toHaveURL('/tasks');
     await expect(dueDate).toHaveText('3 Jul 2026');
 
     await choose('Action', 'Scheduled');
@@ -334,14 +349,34 @@ test.describe('signed in', () => {
       page.getByRole('button', { name: 'Title: Call the bank today' }),
     ).toBeFocused();
 
-    // A typed date is saved with Enter, not while it is being typed.
-    await tabTo(page.getByRole('button', { name: 'Due date of' }));
+    // A date can be typed, or chosen in the calendar with the arrow keys.
+    const dueDate = page.getByRole('button', { name: 'Due date of' });
+    const picker = page.getByRole('dialog', { name: 'Due date of' });
+    const date = picker.getByLabel('Date', { exact: true });
+    await tabTo(dueDate);
     await keyboard.press('Enter');
-    await expect(page.getByLabel('Due date')).toBeFocused();
-    await keyboard.type('07032026');
-    await expect(page.getByLabel('Due date')).toHaveValue('2026-07-03');
+    await expect(date).toBeFocused();
+    await keyboard.type('3 Jul');
     await keyboard.press('Enter');
-    const dueDate = page.getByRole('button', { name: /Due date.*3 Jul 2026/ });
+    await expect(picker.getByRole('alert')).toBeVisible();
+    await keyboard.type(' 2026');
+    await keyboard.press('Enter');
+    await expect(dueDate).toHaveText(/^3 Jul 2026/);
+    await expect(dueDate).toBeFocused();
+    await keyboard.press('Enter');
+    await tabTo(picker.getByRole('button', { name: 'Friday, 3 July 2026' }));
+    await keyboard.press('ArrowRight');
+    await expect(
+      picker.getByRole('button', { name: 'Saturday, 4 July 2026' }),
+    ).toBeFocused();
+    await keyboard.press('Enter');
+    await expect(dueDate).toHaveText(/^4 Jul 2026/);
+    await expect(dueDate).toBeFocused();
+    await keyboard.press('Enter');
+    await keyboard.type('5 Jul 2026');
+    await keyboard.press('Escape');
+    await expect(picker).toBeHidden();
+    await expect(dueDate).toHaveText(/^4 Jul 2026/);
     await expect(dueDate).toBeFocused();
 
     const open = page.getByRole('link', { name: 'Open Call the bank today' });
