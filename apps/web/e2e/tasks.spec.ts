@@ -164,6 +164,72 @@ test.describe('signed in', () => {
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
   });
 
+  test('organise tasks into projects and areas', async ({ page, baseURL }) => {
+    await page.getByRole('link', { name: 'Areas' }).click();
+    await expect(page.getByText('No areas yet.')).toBeVisible();
+    await page.getByRole('button', { name: 'New area' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('Home');
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByText('Area created successfully')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Projects' }).click();
+    await expect(page.getByText('No projects yet.')).toBeVisible();
+    await page.getByRole('button', { name: 'New project' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New project' });
+    await dialog.getByLabel('Name').fill('Kitchen');
+    await dialog.getByRole('button', { name: 'Create' }).click();
+    await expect(page.getByText('Project created successfully')).toBeVisible();
+
+    const kitchen = page.getByRole('row', { name: /Kitchen/ });
+    await kitchen.getByRole('combobox', { name: 'Area' }).click();
+    await page.getByRole('option', { name: 'Home' }).click();
+    await expect(
+      page.getByText('Project area updated successfully'),
+    ).toBeVisible();
+    await kitchen
+      .getByRole('cell')
+      .first()
+      .click({ position: { x: 2, y: 2 } });
+    await expect(page).toHaveURL(/\/projects\/[\w-]{36}$/);
+    await expect(page.getByText('No tasks in this project.')).toBeVisible();
+
+    const projectId = page.url().split('/').at(-1);
+    await page.request.post('/api/tasks', {
+      data: { title: 'Fix the tap', projectId },
+      headers: { origin: baseURL ?? '' },
+    });
+    await page.reload();
+    const task = page.getByRole('row', { name: /Fix the tap/ });
+    await expect(task).toContainText('Home');
+    await page.getByRole('button', { name: 'Name: Kitchen' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('New kitchen');
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByText('Project name updated successfully'),
+    ).toBeVisible();
+    await expect(task).toContainText('New kitchen');
+
+    // An area shows its projects, and the tasks in them.
+    await page.getByRole('link', { name: 'Areas' }).click();
+    await page.getByRole('link', { name: 'Open Home' }).press('Enter');
+    await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+    const projects = page.getByRole('region', { name: 'Projects' });
+    await expect(projects.getByRole('row', { name: /kitchen/ })).toBeVisible();
+    await expect(
+      page.getByRole('region', { name: 'Tasks' }).getByRole('row', {
+        name: /Fix the tap/,
+      }),
+    ).toBeVisible();
+
+    await page.getByRole('link', { name: 'Projects' }).click();
+    await page.getByRole('button', { name: 'Archive New kitchen' }).click();
+    await expect(page.getByText('Project archived successfully')).toBeVisible();
+    await expect(page.getByText('No projects yet.')).toBeVisible();
+    await page.getByRole('link', { name: 'Archived' }).click();
+    await page.getByRole('button', { name: 'Restore New kitchen' }).click();
+    await expect(page.getByText('Nothing is archived.')).toBeVisible();
+  });
+
   test('works with only a keyboard', async ({ page }) => {
     const { keyboard } = page;
     await page.getByRole('button', { name: 'New task' }).focus();

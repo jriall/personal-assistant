@@ -1,9 +1,8 @@
 'use client';
 
 import type { Area, Project, Task } from '@personal-assistant/api-client';
-import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react';
+import { ArchiveButton } from '@/components/archive-button';
 import { DateCell, SelectCell, TextCell } from '@/components/editable-cells';
-import { Button } from '@/components/ui/button';
 import {
   useArchiveOrRestoreTask,
   useUpdateTask,
@@ -105,25 +104,17 @@ export const AreaCell = ({ task, areas }: Props & { areas: Area[] }) =>
     />
   );
 
-/** One button for both, so that it keeps focus when it changes. */
-export function ArchiveButton({ task, isIcon }: Props & { isIcon?: boolean }) {
-  const change = useArchiveOrRestoreTask(task);
-  const label = task.archivedAt === null ? 'Archive' : 'Restore';
-  return (
-    <Button
-      variant={isIcon ? 'ghost' : 'outline'}
-      size={isIcon ? 'icon' : 'default'}
-      aria-label={isIcon ? `${label} ${task.title}` : undefined}
-      title={isIcon ? label : undefined}
-      // Disabling it would lose keyboard focus.
-      aria-disabled={change.isPending}
-      onClick={() => !change.isPending && change.mutate(undefined)}
-    >
-      {task.archivedAt === null ? <ArchiveIcon /> : <ArchiveRestoreIcon />}
-      {!isIcon && label}
-    </Button>
-  );
-}
+export const ArchiveTaskButton = ({
+  task,
+  isIcon,
+}: Props & { isIcon?: boolean }) => (
+  <ArchiveButton
+    name={task.title}
+    isArchived={task.archivedAt !== null}
+    change={useArchiveOrRestoreTask(task)}
+    isIcon={isIcon}
+  />
+);
 
 type ChoiceField = 'action' | 'status' | 'priority' | 'projectId' | 'areaId';
 

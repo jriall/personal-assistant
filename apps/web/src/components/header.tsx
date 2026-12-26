@@ -7,7 +7,11 @@ import { ErrorAlert } from '@/components/error-alert';
 import { Button } from '@/components/ui/button';
 import { getCurrentUser, signOut } from '@/lib/api';
 
-const pages = [{ href: '/tasks', label: 'Tasks' }];
+const pages = [
+  { href: '/tasks', label: 'Tasks' },
+  { href: '/projects', label: 'Projects' },
+  { href: '/areas', label: 'Areas' },
+];
 
 export function Header() {
   const pathname = usePathname();

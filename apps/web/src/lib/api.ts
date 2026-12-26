@@ -2,10 +2,14 @@ import {
   createApiClient,
   type ApiError,
   type Area,
+  type CreateArea,
+  type CreateProject,
   type CreateTask,
   type Project,
   type Task,
   type TaskView,
+  type UpdateArea,
+  type UpdateProject,
   type UpdateTask,
 } from '@personal-assistant/api-client';
 
@@ -47,9 +51,13 @@ export async function signOut() {
   if (!response.ok) throw toError(response, error);
 }
 
-export async function listTasks(view: TaskView): Promise<Task[]> {
-  return unwrap(await client.GET('/tasks', { params: { query: { view } } }))
-    .items;
+/** Without a view, includes finished and archived tasks. */
+export async function listTasks(query: {
+  view?: TaskView;
+  projectId?: string;
+  areaId?: string;
+}): Promise<Task[]> {
+  return unwrap(await client.GET('/tasks', { params: { query } })).items;
 }
 
 /** Also returns archived tasks. */
@@ -87,4 +95,48 @@ export async function listProjects(): Promise<Project[]> {
 /** Includes archived areas. */
 export async function listAreas(): Promise<Area[]> {
   return unwrap(await client.GET('/areas')).items;
+}
+
+export async function createProject(body: CreateProject) {
+  return unwrap(await client.POST('/projects', { body }));
+}
+
+export async function updateProject(id: string, body: UpdateProject) {
+  return unwrap(
+    await client.PATCH('/projects/{id}', { params: { path: { id } }, body }),
+  );
+}
+
+export async function archiveProject(id: string) {
+  return unwrap(
+    await client.POST('/projects/{id}/archive', { params: { path: { id } } }),
+  );
+}
+
+export async function restoreProject(id: string) {
+  return unwrap(
+    await client.POST('/projects/{id}/restore', { params: { path: { id } } }),
+  );
+}
+
+export async function createArea(body: CreateArea) {
+  return unwrap(await client.POST('/areas', { body }));
+}
+
+export async function updateArea(id: string, body: UpdateArea) {
+  return unwrap(
+    await client.PATCH('/areas/{id}', { params: { path: { id } }, body }),
+  );
+}
+
+export async function archiveArea(id: string) {
+  return unwrap(
+    await client.POST('/areas/{id}/archive', { params: { path: { id } } }),
+  );
+}
+
+export async function restoreArea(id: string) {
+  return unwrap(
+    await client.POST('/areas/{id}/restore', { params: { path: { id } } }),
+  );
 }
