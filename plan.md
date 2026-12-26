@@ -251,6 +251,7 @@ Tasks, Projects and Areas are all in the top bar. The tab and filters are kept i
 **Saving**, the same on lists and detail pages
 
 - Text saves on leaving the field. Dropdowns and dates save on selection. Only creating has a button.
+- A typed date saves with Enter or on clicking away, and Escape cancels. A date that is not complete is never saved.
 - In a name, Enter saves and Escape cancels. An empty name returns to the old one.
 - After a failure, typed text stays in place, and a dropdown or date returns to its saved value.
 - Leaving a field unchanged saves nothing and shows no message.
@@ -364,6 +365,14 @@ Kept separate because it will take several rounds with the owner.
 - [x] Original, realistic illustration of HMS Surprise under sail, drawn from scratch as an SVG in the theme's colours
 - [ ] Rigging, hull and flags checked against historical references
 - [x] Shown on every empty list, and hidden from screen readers because the wording already says everything
+- [ ] Merged
+
+#### PR 21: date picker
+
+Replaces the browser's own date field, which could not be styled.
+
+- [x] shadcn/ui's Calendar in a pop-up in the theme's colours, used in the task table, the task page and the create pop-up
+- [x] Buttons for Today, Tomorrow, In a week and Clear, and a field for typing a date
 - [ ] Merged
 
 ### Before switching from Notion

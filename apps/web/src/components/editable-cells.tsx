@@ -1,6 +1,7 @@
 'use client';
 
 import { useRef, useState, type KeyboardEvent } from 'react';
+import { DatePicker } from '@/components/date-picker';
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { EMPTY, type Option } from '@/lib/options';
@@ -104,63 +105,21 @@ export function DateCell({
   isOverdue: boolean;
   onSave: (value: string | null) => void;
 }) {
-  const { input, editing, returnFocus, open, close } = useEditing();
-  const isTyping = useRef(false);
-
-  function save() {
-    const field = input.current;
-    // A half-typed date is not a request to remove the saved one.
-    const date = field?.validity.valid ? field.value || null : value;
-    if (date !== value) onSave(date);
-    close();
-  }
-
-  function onKeyDown(event: KeyboardEvent) {
-    isTyping.current = true;
-    if (event.key === 'Enter') {
-      // Otherwise the same key press clicks the button that takes focus next.
-      event.preventDefault();
-      save();
-    }
-    if (event.key === 'Escape') close();
-  }
-
-  return editing ? (
-    <Input
-      ref={input}
-      type="date"
-      autoFocus
-      aria-label={label}
-      // Typing "2026" passes through the year 2.
-      min="2000-01-01"
-      max="9999-12-31"
-      className={cn(field, 'max-w-40')}
-      defaultValue={value ?? ''}
-      onPointerDown={() => (isTyping.current = false)}
-      onKeyDown={onKeyDown}
-      // Every key changes the date while typing, so only a date picked from
-      // the calendar is saved straight away.
-      onChange={() => !isTyping.current && save()}
-      onBlur={save}
-    />
-  ) : (
-    <button
-      type="button"
-      autoFocus={returnFocus}
+  return (
+    <DatePicker
+      label={label}
+      value={value}
+      onChange={onSave}
       aria-label={`${label}: ${value ? formatDate(value) : 'none'}`}
       className={cn(
         content,
         'whitespace-nowrap',
         isOverdue && 'text-destructive',
       )}
-      onClick={() => {
-        isTyping.current = false;
-        open();
-      }}
     >
       {value ? formatDate(value) : EMPTY}
       {isOverdue && <span className="ml-2 font-medium">Overdue</span>}
-    </button>
+    </DatePicker>
   );
 }
 
