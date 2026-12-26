@@ -1,0 +1,8 @@
+{
+  "extends": ["expo/tsconfig.base", "../../tsconfig.base.json"],
+  "compilerOptions": {
+    "types": ["jest", "expo/types"],
+    "paths": { "@/*": ["./src/*"] }
+  },
+  "include": ["app.config.ts", "src"]
+}

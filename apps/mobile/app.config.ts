@@ -1,0 +1,54 @@
+import type { ExpoConfig } from 'expo/config';
+
+// The development app uses the local API and the everyday app the live one. They
+// have separate IDs, so both can be installed. Only EAS builds the everyday app.
+const isEveryday = process.env.APP_VARIANT === 'everyday';
+const variant = isEveryday
+  ? {
+      name: 'Personal Assistant',
+      id: 'com.jriall.personalassistant',
+      scheme: 'personal-assistant',
+      icon: 'icon',
+      background: '#1c1b1a',
+    }
+  : {
+      name: 'Assistant Dev',
+      id: 'com.jriall.personalassistant.dev',
+      scheme: 'personal-assistant-dev',
+      icon: 'icon-dev',
+      background: '#c8963e',
+    };
+
+export default {
+  name: variant.name,
+  slug: 'personal-assistant',
+  version: '0.1.0',
+  scheme: variant.scheme,
+  platforms: ['android'],
+  orientation: 'portrait',
+  userInterfaceStyle: 'light',
+  backgroundColor: '#faf6ec',
+  icon: `./assets/${variant.icon}.png`,
+  android: {
+    package: variant.id,
+    adaptiveIcon: {
+      backgroundColor: variant.background,
+      foregroundImage: `./assets/${variant.icon}-foreground.png`,
+      monochromeImage: `./assets/${variant.icon}-foreground.png`,
+    },
+  },
+  plugins: [
+    'expo-router',
+    [
+      'expo-splash-screen',
+      {
+        backgroundColor: '#1c1b1a',
+        image: './assets/icon-foreground.png',
+        imageWidth: 200,
+      },
+    ],
+  ],
+  experiments: { reactCompiler: true },
+  // Identifies the project to EAS. Not a secret.
+  extra: { eas: { projectId: 'a78e52c1-c2fa-48ab-89bd-29abc30f3d46' } },
+} satisfies ExpoConfig;

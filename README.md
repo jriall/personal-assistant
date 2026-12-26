@@ -44,6 +44,42 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 `docker compose down` stops the database and keeps its data.
 
+## Android app
+
+`apps/mobile` is built with [Expo](https://docs.expo.dev). There are two versions, which can be installed side by side:
+
+| Version            | Uses          | EAS profile   |
+| ------------------ | ------------- | ------------- |
+| Assistant Dev      | The local API | `development` |
+| Personal Assistant | The live API  | `everyday`    |
+
+EAS builds them in the cloud, so Android Studio is not needed. Install its command-line tool with `npm install -g eas-cli`, then run `eas login`.
+
+### Installing the development app
+
+```sh
+cd apps/mobile
+eas build --platform android --profile development
+```
+
+EAS builds what is committed. When it finishes, open its link on the phone to install the app. Build again only after changing `app.config.ts`, the icons or a package with native code: everything else is loaded from the computer.
+
+### Using it
+
+Start the API and database as above, then run:
+
+```sh
+pnpm --filter @personal-assistant/mobile start
+```
+
+Scan the QR code with the phone, which must be on the same Wi-Fi. The app finds the API on the same computer, on port 3001.
+
+On Windows with WSL, set `networkingMode=mirrored` under `[wsl2]` in `.wslconfig`, and allow ports 8081 and 3001 through the Hyper-V firewall on private networks. In this mode, connecting to an unused local port hangs instead of failing, so `pnpm e2e` takes about four minutes longer to start.
+
+### Updating Expo
+
+Expo decides the versions of React and the React Native packages. To update them, run `pnpm --filter @personal-assistant/mobile exec expo install --fix`.
+
 ## Changing the API
 
 - After editing `apps/api/prisma/schema.prisma`, run `pnpm --filter @personal-assistant/api db:migrate` to create a migration, apply it and regenerate the Prisma client.

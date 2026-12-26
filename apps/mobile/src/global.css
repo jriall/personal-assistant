@@ -1,0 +1,31 @@
+@import 'tailwindcss';
+@import 'uniwind';
+
+/* The same colours as apps/web/src/app/globals.css, which explains them. There
+   is no dark mode. */
+@theme {
+  --radius: 10px;
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+  --radius-xl: 14px;
+
+  --color-background: #faf6ec;
+  --color-foreground: #1c1b1a;
+  --color-card: #fffdf8;
+  --color-card-foreground: #1c1b1a;
+  --color-primary: #c8963e;
+  --color-primary-foreground: #1c1b1a;
+  --color-secondary: #efe7d6;
+  --color-secondary-foreground: #1c1b1a;
+  --color-muted: #f1eadb;
+  --color-muted-foreground: #665e52;
+  --color-accent: #ede3cd;
+  --color-accent-foreground: #1c1b1a;
+  --color-destructive: #9c3d2e;
+  --color-border: #ddd2bc;
+  --color-input: #928569;
+  --color-ring: #8a6420;
+  --color-top-bar: #1c1b1a;
+  --color-top-bar-foreground: #d6cfc0;
+}
