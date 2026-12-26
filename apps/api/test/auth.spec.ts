@@ -15,7 +15,7 @@ import {
 import { AppModule } from '../src/app.module.js';
 import { AuthCookies } from '../src/auth/auth-cookies.js';
 import { SESSION_LIFETIME_MS } from '../src/auth/session.service.js';
-import { GOOGLE_ISSUER } from '../src/auth/google.service.js';
+import { GOOGLE_ISSUER, GoogleService } from '../src/auth/google.service.js';
 import type { Env } from '../src/config/env.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { clearDatabase } from './clear-database.js';
@@ -270,9 +270,29 @@ describe('auth', () => {
       expect(responses.map(({ status }) => status).sort()).toEqual([201, 401]);
     });
 
+    it('rejects a used token that expires while it is being checked', async () => {
+      const token = await google.idToken('test-client');
+      await exchange(token).expect(201);
+
+      const service = app.get(GoogleService);
+      const verify = service.verifyIdToken.bind(service);
+      const spy = vi
+        .spyOn(service, 'verifyIdToken')
+        .mockImplementation(async (idToken) => {
+          const claims = await verify(idToken);
+          const now = Date.now() + 5 * 60 * 1000 + 1000;
+          vi.useFakeTimers({ toFake: ['Date'], now });
+          return claims;
+        });
+      const response = await exchange(token);
+      spy.mockRestore();
+      expect(response.status).toBe(401);
+      expect(await prisma.session.count()).toBe(1);
+    });
+
     it('forgets used tokens once they have expired', async () => {
       await exchange(await google.idToken('test-client')).expect(201);
-      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 6 * 60 * 1000 });
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 11 * 60 * 1000 });
       await exchange(await google.idToken('test-client')).expect(201);
       expect(await prisma.usedIdToken.count()).toBe(1);
     });
