@@ -211,6 +211,13 @@ describe('auth', () => {
     const exchange = (idToken: unknown, deviceName: unknown = 'My phone') =>
       api().post('/auth/google/id-token').send({ idToken, deviceName });
 
+    const isWaitingForLock = async () => {
+      const waiting = await prisma.$queryRaw<unknown[]>`
+        SELECT pid FROM pg_stat_activity
+        WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+      return waiting.length > 0;
+    };
+
     it('signs the owner in', async () => {
       const response = await exchange(await google.idToken('test-client'));
       expect(response.status).toBe(201);
@@ -268,6 +275,20 @@ describe('auth', () => {
       const token = await google.idToken('test-client');
       const responses = await Promise.all([exchange(token), exchange(token)]);
       expect(responses.map(({ status }) => status).sort()).toEqual([201, 401]);
+    });
+
+    it('accepts a first sign-in while another one is creating the user', async () => {
+      const token = await google.idToken('test-client');
+      const { response } = await prisma.$transaction(async (other) => {
+        await other.user.create({ data: { email: 'owner@example.com' } });
+        // Wrapped in an object, so that the transaction does not wait for it.
+        const signIn = { response: exchange(token).then((sent) => sent) };
+        // The request can only finish once this transaction has.
+        await vi.waitUntil(isWaitingForLock, { timeout: 3000 });
+        return signIn;
+      });
+      expect((await response).status).toBe(201);
+      expect(await prisma.user.count()).toBe(1);
     });
 
     it('rejects a used token that expires while it is being checked', async () => {

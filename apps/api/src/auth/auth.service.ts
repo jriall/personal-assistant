@@ -65,7 +65,9 @@ export class AuthService {
     return this.prisma.user.upsert({
       where: { email },
       create: { email },
-      update: {},
+      // Not empty, because Prisma would then look for the user before creating
+      // it, and fail if another sign-in created it in between.
+      update: { email },
     });
   }
 
