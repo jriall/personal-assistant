@@ -520,18 +520,18 @@ The description is a plain text box showing Markdown for now, so every format is
 
 #### PR 27: filters and sorting
 
-- [ ] Project and area filters, and the same sorting as the web app
-- [ ] Everyday app ready to build: setup steps in the README, and a release version compiled without EAS
-- [ ] Merged
+- [x] Project and area filters, and the same sorting as the web app
+- [x] Everyday app ready to build: setup steps in the README, and a release version compiled without EAS
+- [x] Merged
 
 #### PR 33: first release
 
 **Needs:** the backup tests in PR 9, before the app holds real tasks.
 
-- [ ] Owner has created the everyday app's signing key and its Android OAuth client
-- [ ] `EXPO_PUBLIC_GOOGLE_CLIENT_ID` set for the everyday build
-- [ ] Everyday app built, installed on the owner's phone and signed in to the live API
-- [ ] README steps corrected with anything the release showed to be wrong
+- [x] Owner has created the everyday app's signing key and its Android OAuth client
+- [x] `EXPO_PUBLIC_GOOGLE_CLIENT_ID` set for the everyday build
+- [x] Everyday app built, installed on the owner's phone and signed in to the live API
+- [x] README steps followed for the release, and nothing needed correcting
 - [ ] Merged
 
 #### PR 31: rich description editor
