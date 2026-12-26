@@ -1,11 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import type { TaskChange } from './task-changes';
+import type { ItemChange } from './item-changes';
 
 export type Toast = {
   title: string;
   /** Why something failed. Makes the toast an error. */
   reason?: string;
-  undo?: TaskChange;
+  undo?: ItemChange;
 };
 
 // Only the latest is shown.

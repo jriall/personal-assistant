@@ -437,7 +437,7 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 **Decisions**
 
-- **Scope:** tasks only. A task's project and area can be set, shown and filtered by, but projects and areas are still managed on the web.
+- **Scope:** mainly tasks. Projects and areas can be listed, archived and restored, and a task's project and area can be set, shown and filtered by. Creating, opening and editing projects and areas is still done on the web.
 - **Online only.** Without a connection, the app says so and keeps what was typed. Reading and adding tasks offline come later.
 - **Two apps, installed side by side.** The development app uses the local API and the everyday app uses the live one, so testing never touches real tasks. There is no staging environment.
 - **Connection:** the app calls the API directly, not through the web app, using a bearer token kept in the phone's secure storage.
@@ -449,7 +449,7 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 **Screens**
 
-- The bottom bar has only Tasks for now, leaving room for Projects, Areas and others. An account button at the top right holds sign-out.
+- The bottom bar has Tasks, Projects and Areas, leaving room for others. The lists of projects and areas look and work like the task list, with Active and Archived views, but tapping a row does nothing yet. An account button at the top right holds sign-out.
 - A row of views at the top of the task list scrolls sideways: Inbox, Next, Waiting, Scheduled, Someday, Completed and Archived. The app opens on Next.
 - Tasks are a list, not a table. Each shows its title, with status, priority, due date, project and area beneath when they are set. Overdue dates are marked in words as well as colour.
 - Tapping a task opens it. Tapping the circle on its left marks it done, and swiping archives it. Both offer Undo, and both can be done without the gesture for screen readers.
@@ -524,9 +524,15 @@ Split from the task lists, so that each is easier to review.
 - [ ] Build, install and update steps in the README
 - [ ] Merged
 
+#### PR 32: project and area lists
+
+- [ ] Projects and Areas in the bottom bar, each with Active and Archived views and the same loading, empty, error and no-connection states as tasks
+- [ ] Archiving and restoring by swiping or with a screen reader, with Undo
+- [ ] Merged
+
 ### Left until later
 
-Managing projects and areas, reading and adding tasks offline, the Play Store, over-the-air updates, and automated tests on a phone or emulator.
+Creating, opening and editing projects and areas, reading and adding tasks offline, the Play Store, over-the-air updates, and automated tests on a phone or emulator.
 
 ## Milestone 5: reminders
 

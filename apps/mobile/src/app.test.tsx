@@ -1,4 +1,4 @@
-import type { Task } from '@personal-assistant/api-client';
+import type { Area, Project, Task } from '@personal-assistant/api-client';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
@@ -7,7 +7,9 @@ import type { SwipeableProps } from 'react-native-gesture-handler/ReanimatedSwip
 import Account from '@/app/account';
 import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
+import Areas from '@/app/(tabs)/areas';
 import Tasks from '@/app/(tabs)/index';
+import Projects from '@/app/(tabs)/projects';
 import SignIn from '@/app/sign-in';
 import { requestIdToken } from '@/lib/google-sign-in';
 import { endSession, startSession } from '@/lib/session';
@@ -135,6 +137,8 @@ const openApp = () =>
     _layout: RootLayout,
     '(tabs)/_layout': TabsLayout,
     '(tabs)/index': Tasks,
+    '(tabs)/projects': Projects,
+    '(tabs)/areas': Areas,
     account: Account,
     'sign-in': SignIn,
   });
@@ -398,5 +402,116 @@ describe('task lists', () => {
       await screen.findByText(/^Could not refresh/, {}, { timeout: 5000 }),
     ).toBeOnTheScreen();
     expect(screen.getByText('Buy milk')).toBeOnTheScreen();
+  });
+});
+
+describe('project and area lists', () => {
+  const time = '2026-07-01T09:00:00.000Z';
+  const times = { archivedAt: null, createdAt: time, updatedAt: time };
+  const home: Area = { id: 'r1', name: 'Home', ...times };
+  const house: Project = { id: 'p1', name: 'House', areaId: 'r1', ...times };
+
+  /** Answers like the API, keeping what is archived. */
+  function serve(data: { projects?: Project[]; areas?: Area[] }) {
+    const { projects = [], areas = [] } = data;
+    mockApi.mockImplementation(async (request) => {
+      const { pathname, searchParams } = new URL(request.url);
+      const [, collection, id, step] = pathname.split('/');
+      const items =
+        collection === 'projects'
+          ? projects
+          : collection === 'areas'
+            ? areas
+            : [];
+      const found = items.find((item) => item.id === id);
+      if (found) {
+        found.archivedAt = step === 'archive' ? time : null;
+        return reply(200, found);
+      }
+      const view = searchParams.get('view');
+      return reply(200, {
+        items: items.filter(
+          ({ archivedAt }) =>
+            !view || (view === 'archived') === (archivedAt !== null),
+        ),
+      });
+    });
+  }
+
+  const openTab = (name: string) =>
+    press(`${name}, tab, ${name === 'Projects' ? 2 : 3} of 3`);
+
+  beforeEach(() => startSession('session'));
+
+  it('shows projects with their areas, and areas', async () => {
+    serve({ projects: [{ ...house }], areas: [{ ...home }] });
+    await openApp();
+    await openTab('Projects');
+    expect(await screen.findByLabelText('House, area Home')).toBeOnTheScreen();
+    expect(screen.getByText('1 project')).toBeOnTheScreen();
+
+    await openTab('Areas');
+    expect(await screen.findByLabelText('Home')).toBeOnTheScreen();
+    expect(screen.getByText('1 area')).toBeOnTheScreen();
+  });
+
+  it('has its own message for each empty list', async () => {
+    serve({});
+    await openApp();
+    await openTab('Projects');
+    expect(await screen.findByText('No projects yet.')).toBeOnTheScreen();
+    await openView('Archived');
+    expect(await screen.findByText('Nothing is archived.')).toBeOnTheScreen();
+    await openTab('Areas');
+    expect(await screen.findByText('No areas yet.')).toBeOnTheScreen();
+  });
+
+  it('archives a project by swiping, and Undo restores it', async () => {
+    serve({ projects: [{ ...house }], areas: [{ ...home }] });
+    await openApp();
+    await openTab('Projects');
+    await screen.findByText('House');
+    await swipe();
+    expect(
+      await screen.findByText('Project archived successfully'),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('No projects yet.')).toBeOnTheScreen();
+
+    await press('Undo');
+    expect(await screen.findByText('House')).toBeOnTheScreen();
+  });
+
+  it('restores an archived area without swiping, for screen readers', async () => {
+    serve({ areas: [{ ...home, archivedAt: time }] });
+    await openApp();
+    await openTab('Areas');
+    await openView('Archived');
+    await fireEvent(
+      await screen.findByLabelText('Home'),
+      'accessibilityAction',
+      { nativeEvent: { actionName: 'archive' } },
+    );
+    expect(
+      await screen.findByText('Area restored successfully'),
+    ).toBeOnTheScreen();
+    await openView('Active');
+    expect(await screen.findByText('Home')).toBeOnTheScreen();
+  });
+
+  it('says when projects cannot be loaded, and can try again', async () => {
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+    await openApp();
+    await openTab('Projects');
+    expect(
+      await screen.findByText(
+        'Could not load your projects',
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
+
+    serve({ projects: [{ ...house }], areas: [{ ...home }] });
+    await press('Try again');
+    expect(await screen.findByText('House')).toBeOnTheScreen();
   });
 });
