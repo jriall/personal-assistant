@@ -12,6 +12,7 @@ export default defineConfig([
   globalIgnores([
     '**/dist/',
     '**/.next/',
+    '**/.expo/',
     '**/coverage/',
     '**/generated/',
     '**/next-env.d.ts',
@@ -35,6 +36,10 @@ export default defineConfig([
     files: ['apps/web/src/**'],
     extends: [reactHooks.configs.flat.recommended],
     languageOptions: { globals: globals.browser },
+  },
+  {
+    files: ['apps/mobile/src/**'],
+    extends: [reactHooks.configs.flat.recommended],
   },
   prettier,
 ]);

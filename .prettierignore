@@ -4,3 +4,4 @@ dist
 coverage
 apps/api/openapi.json
 packages/api-client/src/generated/
+apps/mobile/src/uniwind-types.d.ts
