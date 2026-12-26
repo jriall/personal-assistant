@@ -23,11 +23,20 @@ describe('tasks', () => {
       id: expect.any(String),
       title: 'Buy milk',
       description: 'Oat',
+      action: 'inbox',
+      status: 'not_started',
+      priority: null,
+      dueDate: null,
+      projectId: null,
+      areaId: null,
+      completedAt: null,
       archivedAt: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),
     });
     expect(await list()).toEqual([task]);
+    const { body } = await send('get', `/tasks/${task.id}`).expect(200);
+    expect(body).toEqual(task);
   });
 
   it("lists the user's own tasks, newest first", async () => {
@@ -51,6 +60,23 @@ describe('tasks', () => {
       { title: 'a', description: 'a'.repeat(10_001) },
       'description',
     ],
+    ['an unknown action', { title: 'a', action: 'later' }, 'action'],
+    ['a null action', { title: 'a', action: null }, 'action'],
+    ['an unknown status', { title: 'a', status: 'paused' }, 'status'],
+    ['a null status', { title: 'a', status: null }, 'status'],
+    ['an unknown priority', { title: 'a', priority: 'urgent' }, 'priority'],
+    [
+      'a due date that has a time',
+      { title: 'a', dueDate: '2026-01-31T00:00:00Z' },
+      'dueDate',
+    ],
+    [
+      'a due date that does not exist',
+      { title: 'a', dueDate: '2026-02-30' },
+      'dueDate',
+    ],
+    ['a due date in year 0', { title: 'a', dueDate: '0000-01-01' }, 'dueDate'],
+    ['a completion time', { title: 'a', completedAt: null }, 'completedAt'],
     ['an unknown field', { title: 'a', userId: UNKNOWN_ID }, 'userId'],
   ])('rejects creating with %s', async (_, input, field) => {
     const { body } = await send('post', '/tasks', input).expect(400);
@@ -96,6 +122,22 @@ describe('tasks', () => {
     expect(again.body.archivedAt).toBe(archivedAt.toISOString());
   });
 
+  it('restores a task, and does nothing the second time', async () => {
+    const { id } = await create();
+    await send('post', `/tasks/${id}/archive`).expect(200);
+    const first = await send('post', `/tasks/${id}/restore`).expect(200);
+    expect(first.body.archivedAt).toBeNull();
+    const second = await send('post', `/tasks/${id}/restore`).expect(200);
+    expect(second.body).toEqual(first.body);
+  });
+
+  it('returns an archived task', async () => {
+    const { id } = await create();
+    const archived = await send('post', `/tasks/${id}/archive`).expect(200);
+    const { body } = await send('get', `/tasks/${id}`).expect(200);
+    expect(body).toEqual(archived.body);
+  });
+
   it('blocks deleting a user who has tasks', async () => {
     const where = { email: 'other@example.com' };
     await expect(app.prisma.user.delete({ where })).rejects.toMatchObject({
@@ -111,8 +153,10 @@ describe('tasks', () => {
   });
 
   describe.each([
+    ['get', '', undefined],
     ['patch', '', { title: 'Changed' }],
     ['post', '/archive', undefined],
+    ['post', '/restore', undefined],
   ] as const)('%s /tasks/:id%s', (method, action, body) => {
     it('returns 404 for a missing task', () =>
       send(method, `/tasks/${UNKNOWN_ID}${action}`, body).expect(404));

@@ -180,7 +180,7 @@ Areas and projects also have an owner, and archived, created and updated times, 
 2. Next also shows Scheduled tasks due today or earlier.
 3. Next is sorted by priority, Scheduled by due date, Completed by most recently finished, and the rest newest first.
 4. A Scheduled task must have a due date.
-5. A task in a project takes the project's area. Only a task without a project has its own, so the two cannot disagree.
+5. A task in a project takes the project's area. Only a task without a project has its own, so the two cannot disagree. Joining or leaving a project removes the task's own area.
 6. Archiving a project or area leaves what is in it unchanged, but nothing new can be added to it. A project that is still active can be added to even if its area is archived.
 7. Anything archived can be restored.
 8. "Today" is worked out in the user's time zone.
@@ -191,14 +191,14 @@ Areas and projects also have an owner, and archived, created and updated times, 
 - [x] Create, list, get one, edit, archive and restore, for both
 - [x] Getting one item also returns archived items, and gives "not found" for another user's
 - [x] Tests for each endpoint, including another user's items and archived areas
-- [ ] Merged
+- [x] Merged
 
 #### PR 11: task fields and rules
 
-- [ ] Migration adding the new fields, with existing tasks in Inbox and Not started, and the live web app still working
-- [ ] `GET /tasks/:id` and restore
-- [ ] New fields accepted when creating and editing, with rules 4 to 6 enforced
-- [ ] Tests for each rule
+- [x] Migration adding the new fields, with existing tasks in Inbox and Not started, and the live web app still working
+- [x] `GET /tasks/:id` and restore
+- [x] New fields accepted when creating and editing, with rules 4 to 6 enforced
+- [x] Tests for each rule
 - [ ] Merged
 
 #### PR 12: task views and filters

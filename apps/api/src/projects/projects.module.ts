@@ -7,5 +7,6 @@ import { ProjectsService } from './projects.service.js';
   imports: [AreasModule],
   controllers: [ProjectsController],
   providers: [ProjectsService],
+  exports: [ProjectsService],
 })
 export class ProjectsModule {}

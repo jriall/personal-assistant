@@ -1,5 +1,11 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional } from 'class-validator';
+import { IsEnum, IsOptional, IsUUID } from 'class-validator';
+import {
+  TaskAction,
+  TaskPriority,
+  TaskStatus,
+} from '../generated/prisma/enums.js';
+import { IsDateOnly } from '../validation/date.js';
 import { IsOmittable, RequiredText, Text } from '../validation/text.js';
 
 const TITLE_MAX = 500;
@@ -18,6 +24,59 @@ export class CreateTask {
   @IsOptional()
   @Text(DESCRIPTION_MAX)
   description?: string | null;
+
+  @ApiPropertyOptional({
+    enum: TaskAction,
+    enumName: 'TaskAction',
+    default: TaskAction.inbox,
+  })
+  @IsOmittable()
+  @IsEnum(TaskAction)
+  action?: TaskAction;
+
+  @ApiPropertyOptional({
+    enum: TaskStatus,
+    enumName: 'TaskStatus',
+    default: TaskStatus.not_started,
+  })
+  @IsOmittable()
+  @IsEnum(TaskStatus)
+  status?: TaskStatus;
+
+  @ApiPropertyOptional({
+    enum: TaskPriority,
+    enumName: 'TaskPriority',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsEnum(TaskPriority)
+  priority?: TaskPriority | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'Required while the action is scheduled',
+  })
+  @IsOptional()
+  @IsDateOnly()
+  dueDate?: string | null;
+
+  @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
+  @IsOptional()
+  @IsUUID()
+  projectId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      "The task's own area. Not allowed for a task in a project, which takes the project's area",
+  })
+  @IsOptional()
+  @IsUUID()
+  areaId?: string | null;
 }
 
 /** Omitted fields are left unchanged. */
@@ -36,6 +95,56 @@ export class UpdateTask {
   @IsOptional()
   @Text(DESCRIPTION_MAX)
   description?: string | null;
+
+  @ApiPropertyOptional({ enum: TaskAction, enumName: 'TaskAction' })
+  @IsOmittable()
+  @IsEnum(TaskAction)
+  action?: TaskAction;
+
+  @ApiPropertyOptional({ enum: TaskStatus, enumName: 'TaskStatus' })
+  @IsOmittable()
+  @IsEnum(TaskStatus)
+  status?: TaskStatus;
+
+  @ApiPropertyOptional({
+    enum: TaskPriority,
+    enumName: 'TaskPriority',
+    nullable: true,
+  })
+  @IsOptional()
+  @IsEnum(TaskPriority)
+  priority?: TaskPriority | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'Required while the action is scheduled',
+  })
+  @IsOptional()
+  @IsDateOnly()
+  dueDate?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description: "Joining or leaving a project removes the task's own area",
+  })
+  @IsOptional()
+  @IsUUID()
+  projectId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      "The task's own area. Not allowed for a task in a project, which takes the project's area",
+  })
+  @IsOptional()
+  @IsUUID()
+  areaId?: string | null;
 }
 
 export class Task {
@@ -47,6 +156,39 @@ export class Task {
 
   @ApiProperty({ type: String, nullable: true })
   description: string | null;
+
+  @ApiProperty({ enum: TaskAction, enumName: 'TaskAction' })
+  action: TaskAction;
+
+  @ApiProperty({ enum: TaskStatus, enumName: 'TaskStatus' })
+  status: TaskStatus;
+
+  @ApiProperty({ enum: TaskPriority, enumName: 'TaskPriority', nullable: true })
+  priority: TaskPriority | null;
+
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  dueDate: string | null;
+
+  @ApiProperty({ type: String, format: 'uuid', nullable: true })
+  projectId: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'uuid',
+    nullable: true,
+    description:
+      "The project's area if the task is in a project, otherwise its own",
+  })
+  areaId: string | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date-time',
+    nullable: true,
+    description:
+      'When the task became done or not doing. Null while it is unfinished',
+  })
+  completedAt: Date | null;
 
   @ApiProperty({
     type: String,

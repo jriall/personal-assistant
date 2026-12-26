@@ -49,6 +49,7 @@ model Area {
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   projects Project[]
+  tasks    Task[]
 
   @@index([userId, createdAt])
   @@map("areas")
@@ -65,19 +66,56 @@ model Project {
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  tasks Task[]
+
   @@index([userId, createdAt])
   @@map("projects")
 }
 
+/// The list a task sits in.
+enum TaskAction {
+  inbox
+  next
+  waiting
+  scheduled
+  someday
+}
+
+enum TaskStatus {
+  not_started
+  in_progress
+  done
+  not_doing
+}
+
+/// PostgreSQL sorts by this order, so the most important comes first.
+enum TaskPriority {
+  high
+  medium
+  low
+}
+
+/// The migrations also add checks that Prisma cannot express: see
+/// `add_task_fields`.
 model Task {
-  id          String    @id @default(uuid(7)) @db.Uuid
-  userId      String    @map("user_id") @db.Uuid
-  user        User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  id          String        @id @default(uuid(7)) @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  user        User          @relation(fields: [userId], references: [id], onDelete: Restrict)
   title       String
   description String?
-  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
-  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  action      TaskAction    @default(inbox)
+  status      TaskStatus    @default(not_started)
+  priority    TaskPriority?
+  dueDate     DateTime?     @map("due_date") @db.Date
+  projectId   String?       @map("project_id") @db.Uuid
+  project     Project?      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  /// Only for a task without a project. Otherwise the project's area applies.
+  areaId      String?       @map("area_id") @db.Uuid
+  area        Area?         @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  completedAt DateTime?     @map("completed_at") @db.Timestamptz(3)
+  archivedAt  DateTime?     @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   @@index([userId, createdAt])
   @@map("tasks")

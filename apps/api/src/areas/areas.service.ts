@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ValidationException } from '../errors/validation.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Area, CreateArea, UpdateArea } from './area.dto.js';
 
@@ -70,8 +71,12 @@ export class AreasService {
   }
 
   /** Rejects a request that would put something in this area if it cannot. */
-  async checkCanAddTo(userId: string, id: string): Promise<void> {
-    const area = await this.prisma.area.findUnique({
+  async checkCanAddTo(
+    userId: string,
+    id: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
+    const area = await db.area.findUnique({
       where: { id, userId },
       select: { archivedAt: true },
     });
