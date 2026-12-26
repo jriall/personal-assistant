@@ -5,6 +5,7 @@ import {
   ProjectAreaCell,
   ProjectNameCell,
 } from '@/components/project-cells';
+import { nameOf } from '@/lib/options';
 
 export const ProjectTable = ({
   projects,
@@ -15,7 +16,14 @@ export const ProjectTable = ({
   areas: Area[];
   empty: string;
 }) => (
-  <ItemTable items={projects} columns={['Name', 'Area']} empty={empty}>
+  <ItemTable
+    items={projects}
+    columns={[
+      { label: 'Name', sortBy: (project) => project.name },
+      { label: 'Area', sortBy: (project) => nameOf(areas, project.areaId) },
+    ]}
+    empty={empty}
+  >
     {(project) => (
       <ItemRow
         key={project.id}

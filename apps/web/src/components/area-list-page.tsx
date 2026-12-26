@@ -1,22 +1,23 @@
 'use client';
 
-import { useSearchParams } from 'next/navigation';
 import { ArchiveAreaButton, AreaNameCell } from '@/components/area-cells';
 import { CreateArea } from '@/components/create-area';
 import { ItemRow, ItemTable } from '@/components/item-table';
 import { archiveTabs, ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
+import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas } from '@/hooks/use-lists';
 
 export function AreaListPage() {
-  const isArchived = useSearchParams().get('view') === 'archived';
+  const address = useListAddress('/areas');
+  const isArchived = address.get('view') === 'archived';
   const areas = useAreas();
 
   return (
     <ListPage
       title="Areas"
       createButton={<CreateArea />}
-      tabs={archiveTabs('/areas', isArchived)}
+      tabs={archiveTabs(address, isArchived)}
     >
       {areas.data ? (
         <ItemTable
@@ -24,7 +25,7 @@ export function AreaListPage() {
           items={areas.data.filter(
             ({ archivedAt }) => (archivedAt !== null) === isArchived,
           )}
-          columns={['Name']}
+          columns={[{ label: 'Name', sortBy: (area) => area.name }]}
           empty={isArchived ? 'Nothing is archived.' : 'No areas yet.'}
         >
           {(area) => (

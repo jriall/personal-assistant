@@ -1,5 +1,5 @@
 import type { Area, Project, Task } from '@personal-assistant/api-client';
-import { ItemRow, ItemTable } from '@/components/item-table';
+import { ItemRow, ItemTable, type Column } from '@/components/item-table';
 import {
   ActionCell,
   ArchiveTaskButton,
@@ -10,15 +10,24 @@ import {
   StatusCell,
   TitleCell,
 } from '@/components/task-cells';
+import { nameOf } from '@/lib/options';
+import { actionLabels, priorityLabels, statusLabels } from '@/lib/tasks';
 
-const columns = [
-  'Title',
-  'Status',
-  'Priority',
-  'Due date',
-  'Project',
-  'Area',
-  'Action',
+/** Sorts by the order the choices are listed in, not alphabetically. */
+const position = (labels: object, value: string | null) =>
+  value === null ? null : Object.keys(labels).indexOf(value);
+
+const getColumns = (projects: Project[], areas: Area[]): Column<Task>[] => [
+  { label: 'Title', sortBy: (task) => task.title },
+  { label: 'Status', sortBy: (task) => position(statusLabels, task.status) },
+  {
+    label: 'Priority',
+    sortBy: (task) => position(priorityLabels, task.priority),
+  },
+  { label: 'Due date', sortBy: (task) => task.dueDate },
+  { label: 'Project', sortBy: (task) => nameOf(projects, task.projectId) },
+  { label: 'Area', sortBy: (task) => nameOf(areas, task.areaId) },
+  { label: 'Action', sortBy: (task) => position(actionLabels, task.action) },
 ];
 
 export const TaskTable = ({
@@ -32,7 +41,7 @@ export const TaskTable = ({
   areas: Area[];
   empty: string;
 }) => (
-  <ItemTable items={tasks} columns={columns} empty={empty}>
+  <ItemTable items={tasks} columns={getColumns(projects, areas)} empty={empty}>
     {(task) => (
       <ItemRow
         key={task.id}

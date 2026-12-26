@@ -10,23 +10,27 @@ import {
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { useCreateProject } from '@/hooks/use-project-mutations';
-import { available } from '@/lib/options';
+import { available, ifActive } from '@/lib/options';
 
-export const CreateProject = ({ areas }: { areas: Area[] }) => (
+type FormProps = {
+  areas: Area[];
+  /** The area it starts in, unless that is archived. */
+  areaId: string | null;
+};
+
+export const CreateProject = (props: FormProps) => (
   <CreateDialog title="New project">
-    {(close) => <ProjectForm areas={areas} onCreated={close} />}
+    {(close) => <ProjectForm {...props} onCreated={close} />}
   </CreateDialog>
 );
 
 function ProjectForm({
   areas,
+  areaId: initialAreaId,
   onCreated,
-}: {
-  areas: Area[];
-  onCreated: () => void;
-}) {
+}: FormProps & { onCreated: () => void }) {
   const [name, setName] = useState('');
-  const [areaId, setAreaId] = useState<string | null>(null);
+  const [areaId, setAreaId] = useState(ifActive(areas, initialAreaId));
   const create = useCreateProject();
   return (
     <CreateForm

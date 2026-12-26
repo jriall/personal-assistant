@@ -2,6 +2,9 @@ import type { Area, Project } from '@personal-assistant/api-client';
 
 export const EMPTY = '—';
 
+/** Shown for an empty list that is filtered. */
+export const NO_MATCHES = 'Nothing matches these filters.';
+
 export type Option<Value> = { value: Value; label: string };
 
 export const NONE = { value: null, label: EMPTY };
@@ -24,3 +27,10 @@ export const available = (
     .filter(({ id, archivedAt }) => archivedAt === null || id === currentId)
     .map(({ id, name }) => ({ value: id, label: name })),
 ];
+
+export const nameOf = (items: (Project | Area)[], id: string | null) =>
+  items.find((item) => item.id === id)?.name ?? null;
+
+/** The ID, if it belongs to an item that something new can be added to. */
+export const ifActive = (items: (Project | Area)[], id: string | null) =>
+  items.some((item) => item.id === id && item.archivedAt === null) ? id : null;

@@ -66,13 +66,18 @@ export const Times = ({
 /** A list of what belongs to the item. */
 export const Section = ({
   title,
+  createButton,
   children,
 }: {
   title: string;
+  createButton: ReactNode;
   children: ReactNode;
 }) => (
   <section aria-label={title} className="flex flex-col gap-2">
-    <h2 className="text-lg font-semibold">{title}</h2>
+    <div className="flex items-center justify-between gap-4">
+      <h2 className="text-lg font-semibold">{title}</h2>
+      {createButton}
+    </div>
     {children}
   </section>
 );

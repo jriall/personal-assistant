@@ -1,8 +1,15 @@
 'use client';
 
+import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import {
+  useEffect,
+  useRef,
+  useState,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { buttonVariants } from '@/components/ui/button';
 import {
   Table,
@@ -12,7 +19,13 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { sortItems, type Direction, type SortValue } from '@/lib/sort';
 import { cn } from '@/lib/utils';
+
+export type Column<Item> = {
+  label: string;
+  sortBy: (item: Item) => SortValue;
+};
 
 /** A table of tasks, projects or areas that are edited in place. */
 export function ItemTable<Item>({
@@ -21,14 +34,27 @@ export function ItemTable<Item>({
   empty,
   children,
 }: {
+  /** In the order to use until a column is sorted. */
   items: Item[];
   /** The first column takes the spare width. */
-  columns: string[];
+  columns: Column<Item>[];
   empty: string;
   children: (item: Item) => ReactNode;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<Element>(null);
+  const [sort, setSort] = useState<{ label: string; direction: Direction }>();
+  const sortBy = columns.find(({ label }) => label === sort?.label)?.sortBy;
+  const sorted =
+    sort && sortBy ? sortItems(items, sortBy, sort.direction) : items;
+
+  /** Ascending, then descending, then back to the original order. */
+  function changeSort(label: string) {
+    if (sort?.label !== label) setSort({ label, direction: 'ascending' });
+    else if (sort.direction === 'ascending') {
+      setSort({ label, direction: 'descending' });
+    } else setSort(undefined);
+  }
 
   // A change can move the item being edited to another tab. Keep keyboard users
   // in the list instead of sending them back to the top of the page.
@@ -52,17 +78,37 @@ export function ItemTable<Item>({
         <Table>
           <TableHeader>
             <TableRow>
-              {columns.map((column) => (
-                <TableHead key={column} className="first:w-full">
-                  {column}
-                </TableHead>
-              ))}
+              {columns.map(({ label }) => {
+                const direction =
+                  sort?.label === label ? sort.direction : undefined;
+                return (
+                  <TableHead
+                    key={label}
+                    aria-sort={direction}
+                    className="first:w-full"
+                  >
+                    <button
+                      type="button"
+                      className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                      onClick={() => changeSort(label)}
+                    >
+                      {label}
+                      {direction === 'ascending' && (
+                        <ArrowUpIcon className="size-3.5" />
+                      )}
+                      {direction === 'descending' && (
+                        <ArrowDownIcon className="size-3.5" />
+                      )}
+                    </button>
+                  </TableHead>
+                );
+              })}
               <TableHead>
                 <span className="sr-only">Open or archive</span>
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>{items.map(children)}</TableBody>
+          <TableBody>{sorted.map(children)}</TableBody>
         </Table>
       )}
     </div>

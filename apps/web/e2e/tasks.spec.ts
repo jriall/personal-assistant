@@ -164,7 +164,7 @@ test.describe('signed in', () => {
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
   });
 
-  test('organise tasks into projects and areas', async ({ page, baseURL }) => {
+  test('organise tasks into projects and areas', async ({ page }) => {
     await page.getByRole('link', { name: 'Areas' }).click();
     await expect(page.getByText('No areas yet.')).toBeVisible();
     await page.getByRole('button', { name: 'New area' }).click();
@@ -193,12 +193,10 @@ test.describe('signed in', () => {
     await expect(page).toHaveURL(/\/projects\/[\w-]{36}$/);
     await expect(page.getByText('No tasks in this project.')).toBeVisible();
 
-    const projectId = page.url().split('/').at(-1);
-    await page.request.post('/api/tasks', {
-      data: { title: 'Fix the tap', projectId },
-      headers: { origin: baseURL ?? '' },
-    });
-    await page.reload();
+    // A task added here starts in the project.
+    await page.getByRole('button', { name: 'New task' }).click();
+    await page.getByRole('textbox', { name: 'Title' }).fill('Fix the tap');
+    await page.getByRole('button', { name: 'Create' }).click();
     const task = page.getByRole('row', { name: /Fix the tap/ });
     await expect(task).toContainText('Home');
     await page.getByRole('button', { name: 'Name: Kitchen' }).click();
@@ -228,6 +226,59 @@ test.describe('signed in', () => {
     await page.getByRole('link', { name: 'Archived' }).click();
     await page.getByRole('button', { name: 'Restore New kitchen' }).click();
     await expect(page.getByText('Nothing is archived.')).toBeVisible();
+  });
+
+  test('filter and sort tasks', async ({ page, baseURL }) => {
+    const add = async (path: string, data: object) => {
+      const headers = { origin: baseURL ?? '' };
+      const response = await page.request.post(path, { data, headers });
+      return ((await response.json()) as { id: string }).id;
+    };
+    const areaId = await add('/api/areas', { name: 'Home' });
+    const projectId = await add('/api/projects', { name: 'Kitchen', areaId });
+    await add('/api/tasks', { title: 'Cook', projectId, priority: 'low' });
+    await add('/api/tasks', { title: 'Arrange', areaId, priority: 'high' });
+    await add('/api/tasks', { title: 'Browse' });
+    await page.reload();
+
+    const titles = page.getByRole('button', { name: /^Title: / });
+    const priority = page.getByRole('columnheader', { name: 'Priority' });
+    await expect(titles).toHaveText(['Browse', 'Arrange', 'Cook']);
+    await priority.getByRole('button').click();
+    await expect(titles).toHaveText(['Arrange', 'Cook', 'Browse']);
+    await expect(priority).toHaveAttribute('aria-sort', 'ascending');
+    await priority.getByRole('button').click();
+    // Tasks without a priority stay at the end.
+    await expect(titles).toHaveText(['Cook', 'Arrange', 'Browse']);
+    await priority.getByRole('button').click();
+    await expect(titles).toHaveText(['Browse', 'Arrange', 'Cook']);
+
+    const filter = async (name: string, option: string) => {
+      await page.getByRole('combobox', { name: `Filter by ${name}` }).click();
+      await page.getByRole('option', { name: option, exact: true }).click();
+    };
+    // An area includes the tasks in its projects.
+    await filter('area', 'Home');
+    await expect(titles).toHaveText(['Arrange', 'Cook']);
+    await filter('project', 'Kitchen');
+    await expect(titles).toHaveText(['Cook']);
+    await page.reload();
+    await expect(titles).toHaveText(['Cook']);
+    await page.getByRole('link', { name: 'Next' }).click();
+    await expect(
+      page.getByText('Nothing matches these filters.'),
+    ).toBeVisible();
+
+    // A new task starts in the project being filtered by.
+    await page.getByRole('button', { name: 'New task' }).click();
+    await page.getByRole('textbox', { name: 'Title' }).fill('Bake');
+    await page.getByRole('button', { name: 'Create' }).click();
+    await expect(titles).toHaveText(['Bake']);
+
+    await page.goBack();
+    await expect(titles).toHaveText(['Cook']);
+    await filter('project', 'All projects');
+    await expect(titles).toHaveText(['Arrange', 'Cook']);
   });
 
   test('works with only a keyboard', async ({ page }) => {
@@ -261,7 +312,7 @@ test.describe('signed in', () => {
     ).toBeFocused();
 
     // A typed date is saved with Enter, not while it is being typed.
-    await tabTo(page.getByRole('button', { name: 'Due date' }));
+    await tabTo(page.getByRole('button', { name: 'Due date of' }));
     await keyboard.press('Enter');
     await expect(page.getByLabel('Due date')).toBeFocused();
     await keyboard.type('07032026');
