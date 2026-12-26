@@ -1,0 +1,114 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import type { CurrentSession as Session } from '../auth/auth.guard.js';
+import { CurrentSession } from '../auth/current-session.decorator.js';
+import { ApiError } from '../errors/api-error.js';
+import {
+  Project,
+  ProjectList,
+  CreateProject,
+  UpdateProject,
+} from './project.dto.js';
+import { ProjectsService } from './projects.service.js';
+
+@ApiTags('projects')
+@ApiUnauthorizedResponse({ type: ApiError })
+@Controller('projects')
+export class ProjectsController {
+  constructor(private readonly projects: ProjectsService) {}
+
+  @Post()
+  @ApiOperation({ summary: 'Create a project' })
+  @ApiCreatedResponse({ type: Project })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  create(
+    @CurrentSession() { userId }: Session,
+    @Body() input: CreateProject,
+  ): Promise<Project> {
+    return this.projects.create(userId, input);
+  }
+
+  @Get()
+  @ApiOperation({
+    summary: 'List all projects, including archived ones, newest first',
+  })
+  @ApiOkResponse({ type: ProjectList })
+  async list(@CurrentSession() { userId }: Session): Promise<ProjectList> {
+    return { items: await this.projects.list(userId) };
+  }
+
+  @Get(':id')
+  @ApiOperation({ summary: 'Get a project, even if it is archived' })
+  @ApiOkResponse({ type: Project })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  get(
+    @CurrentSession() { userId }: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Project> {
+    return this.projects.get(userId, id);
+  }
+
+  @Patch(':id')
+  @ApiOperation({ summary: 'Change the name or area of a project' })
+  @ApiOkResponse({ type: Project })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  update(
+    @CurrentSession() { userId }: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() input: UpdateProject,
+  ): Promise<Project> {
+    return this.projects.update(userId, id, input);
+  }
+
+  @Post(':id/archive')
+  @HttpCode(200)
+  @ApiOperation({
+    summary: 'Archive a project, leaving what is in it unchanged',
+  })
+  @ApiOkResponse({ type: Project })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  archive(
+    @CurrentSession() { userId }: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Project> {
+    return this.projects.archive(userId, id);
+  }
+
+  @Post(':id/restore')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Restore an archived project' })
+  @ApiOkResponse({ type: Project })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  restore(
+    @CurrentSession() { userId }: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Project> {
+    return this.projects.restore(userId, id);
+  }
+}

@@ -1,7 +1,9 @@
 import type { PrismaService } from '../src/prisma/prisma.service.js';
 
-/** Tasks go first, because the database will not delete a user who has any. */
+/** In this order, because the database will not delete anything still in use. */
 export async function clearDatabase(prisma: PrismaService) {
   await prisma.task.deleteMany();
+  await prisma.project.deleteMany();
+  await prisma.area.deleteMany();
   await prisma.user.deleteMany();
 }

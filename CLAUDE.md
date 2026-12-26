@@ -45,7 +45,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - Every user-owned record has an owner, and every query filters by it, even though there is only one user.
 - Store moments in time in UTC. Keep date-only values, such as a due date without a time, as dates rather than midnight timestamps.
 - A to-do is called a task in the code, API and database.
-- Tasks and users are archived, never deleted. The database blocks deleting a user who has tasks.
+- Tasks, projects, areas and users are archived, never deleted. The database blocks deleting anything that is still in use, such as a user who has tasks.
 - Change the schema only through committed Prisma migrations. Never edit a migration that has been merged.
 - Migrations must work with the version of the app already running. Split destructive changes over more than one release.
 
