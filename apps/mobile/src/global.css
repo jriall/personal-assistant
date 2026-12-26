@@ -28,4 +28,20 @@
   --color-ring: #8a6420;
   --color-top-bar: #1c1b1a;
   --color-top-bar-foreground: #d6cfc0;
+
+  /* The text of each pill. Its background is a tint of the same colour, except
+     where that looks too much like another pill. */
+  --color-pill-blue-grey: #46586b;
+  --color-pill-ochre: #664c00;
+  --color-pill-ochre-tint: #f3e0a0;
+  --color-pill-purple: #6b4580;
+  --color-pill-teal: #1f6262;
+  --color-pill-stone: #655c4e;
+  --color-pill-blue: #2c5688;
+  --color-pill-green: #35653a;
+  --color-pill-grey: #3a3c3f;
+  --color-pill-grey-tint: #cccdd0;
+  --color-pill-red: #9c3d2e;
+  --color-pill-amber: #8c4f0c;
+  --color-pill-sage: #55663f;
 }
