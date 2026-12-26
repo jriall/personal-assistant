@@ -1,6 +1,7 @@
 import type { ListProjects } from '@personal-assistant/api-client';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
+import { ListControls } from '@/components/list-controls';
 import { ViewTabs } from '@/components/view-tabs';
 
 export type ItemView = NonNullable<ListProjects['view']>;
@@ -12,14 +13,28 @@ const tabs: { view: ItemView; label: string }[] = [
 
 /** A screen for a list whose items are only active or archived. */
 export function ArchiveViews({
+  controls,
+  onChange,
   children,
 }: {
+  /** Filters and sorting. */
+  controls: ReactNode;
+  /** Called when the other view is chosen. */
+  onChange: () => void;
   children: (view: ItemView) => ReactNode;
 }) {
   const [view, setView] = useState<ItemView>('active');
   return (
     <View className="flex-1 bg-background">
-      <ViewTabs tabs={tabs} current={view} onChange={setView} />
+      <ViewTabs
+        tabs={tabs}
+        current={view}
+        onChange={(next) => {
+          setView(next);
+          onChange();
+        }}
+      />
+      <ListControls>{controls}</ListControls>
       {children(view)}
     </View>
   );

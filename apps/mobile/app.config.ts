@@ -3,6 +3,16 @@ import type { ExpoConfig } from 'expo/config';
 // The development app uses the local API and the everyday app the live one. They
 // have separate IDs, so both can be installed. Only EAS builds the everyday app.
 const isEveryday = process.env.APP_VARIANT === 'everyday';
+// Without it the app would build, but nobody could sign in. Only checked where
+// EAS builds, because other EAS commands read this file without the variables.
+if (
+  isEveryday &&
+  process.env.EAS_BUILD === 'true' &&
+  !process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID
+) {
+  throw new Error('EXPO_PUBLIC_GOOGLE_CLIENT_ID is not set in EAS');
+}
+
 const variant = isEveryday
   ? {
       name: 'Personal Assistant',

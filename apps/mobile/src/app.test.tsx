@@ -105,10 +105,14 @@ function serveTasks(...tasks: Task[]) {
     const { pathname, searchParams } = new URL(request.url);
     const [, collection, id, step] = pathname.split('/');
     if (collection === 'projects') {
-      return reply(200, { items: [{ id: 'p1', name: 'House' }] });
+      return reply(200, {
+        items: [{ id: 'p1', name: 'House', archivedAt: null }],
+      });
     }
     if (collection === 'areas') {
-      return reply(200, { items: [{ id: 'r1', name: 'Home' }] });
+      return reply(200, {
+        items: [{ id: 'r1', name: 'Home', archivedAt: null }],
+      });
     }
     if (collection !== 'tasks') return reply(200, user);
     if (request.method === 'POST' && !id) {
@@ -123,8 +127,13 @@ function serveTasks(...tasks: Task[]) {
     const found = tasks.find((item) => item.id === id);
     if (id && !found) return reply(404, { message: 'Task not found' });
     if (!found) {
+      const matches = (item: Task) =>
+        (['projectId', 'areaId'] as const).every(
+          (key) =>
+            !searchParams.has(key) || item[key] === searchParams.get(key),
+        );
       return reply(200, {
-        items: tasks.filter(isIn(searchParams.get('view'))),
+        items: tasks.filter(isIn(searchParams.get('view'))).filter(matches),
       });
     }
     if (step) found.archivedAt = step === 'archive' ? time : null;
@@ -417,6 +426,83 @@ describe('task lists', () => {
       await screen.findByText(/^Could not refresh/, {}, { timeout: 5000 }),
     ).toBeOnTheScreen();
     expect(screen.getByText('Buy milk')).toBeOnTheScreen();
+  });
+});
+
+describe('filters and sorting', () => {
+  /** What the latest request for a list asked for. */
+  const lastQuery = (path: string) => {
+    const urls = mockApi.mock.calls.map(([{ url }]) => new URL(url));
+    const url = urls.findLast(
+      ({ pathname, searchParams }) =>
+        pathname === path && searchParams.has('view'),
+    );
+    return Object.fromEntries(url?.searchParams ?? []);
+  };
+  const choose = async (name: string) =>
+    fireEvent.press(await screen.findByRole('radio', { name }));
+
+  beforeEach(() => startSession('session'));
+
+  it('filters tasks, keeps the filter in other views, and starts new tasks with it', async () => {
+    serveTasks(
+      { ...task, projectId: 'p1' },
+      { ...task, id: 'a2', title: 'Call Sam' },
+    );
+    await openApp();
+    await screen.findByText('Call Sam');
+    await press('Filter by project: All projects');
+    await choose('House');
+    await waitFor(() => expect(screen.queryByText('Call Sam')).toBeNull());
+    expect(screen.getByText('Buy milk')).toBeOnTheScreen();
+
+    await openView('Waiting');
+    expect(
+      await screen.findByText('Nothing matches these filters.'),
+    ).toBeOnTheScreen();
+    await press('New task');
+    expect(await screen.findByLabelText('Project: House')).toBeOnTheScreen();
+  });
+
+  it('sorts tasks both ways, until another view is opened', async () => {
+    serveTasks(task);
+    await openApp();
+    await press('Sort: default');
+    await choose('Due date');
+    await choose('Descending');
+    await press('Done');
+    await screen.findByLabelText('Sort: Due date, descending');
+    await waitFor(() =>
+      expect(lastQuery('/tasks')).toEqual({
+        view: 'next',
+        sort: 'dueDate',
+        direction: 'desc',
+      }),
+    );
+
+    await openView('Waiting');
+    expect(await screen.findByLabelText('Sort: default')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(lastQuery('/tasks')).toEqual({ view: 'waiting' }),
+    );
+  });
+
+  it('filters and sorts projects', async () => {
+    serveTasks();
+    await openApp();
+    await press('Projects, tab, 2 of 3');
+    await press('Filter by area: All areas');
+    await choose('Home');
+    await press('Sort: default');
+    await choose('Name');
+    await waitFor(() =>
+      expect(lastQuery('/projects')).toEqual({
+        view: 'active',
+        areaId: 'r1',
+        sort: 'name',
+        direction: 'asc',
+      }),
+    );
   });
 });
 

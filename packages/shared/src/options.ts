@@ -55,3 +55,20 @@ export const nameOf = (items: (Project | Area)[], id: string | null) =>
 /** The ID, if it belongs to an item that something new can be added to. */
 export const ifActive = (items: (Project | Area)[], id: string | null) =>
   items.some((item) => item.id === id && item.archivedAt === null) ? id : null;
+
+/** Archived items can be chosen too, because they still have tasks in them. */
+export const filterOptions = (
+  name: 'project' | 'area',
+  items: (Project | Area)[],
+): Option<string | null>[] => {
+  const isArchived = ({ archivedAt }: Project | Area) => archivedAt !== null;
+  return [
+    { value: null, label: `All ${name}s` },
+    ...[...items]
+      .sort((a, b) => Number(isArchived(a)) - Number(isArchived(b)))
+      .map((item) => ({
+        value: item.id,
+        label: isArchived(item) ? `${item.name} (archived)` : item.name,
+      })),
+  ];
+};
