@@ -280,8 +280,19 @@ test.describe('signed in', () => {
     await priority.getByRole('button').click();
     // Tasks without a priority stay at the end.
     await expect(titles).toHaveText(['Cook', 'Arrange', 'Browse']);
+    await expect(page).toHaveURL('/tasks?sort=priority&direction=desc');
+    await page.reload();
+    await expect(titles).toHaveText(['Cook', 'Arrange', 'Browse']);
+    await expect(priority).toHaveAttribute('aria-sort', 'descending');
+    // A tab opens in its own order, and going back restores the sort.
+    await page.getByRole('link', { name: 'Next' }).click();
+    await expect(page).toHaveURL('/tasks?view=next');
+    await page.goBack();
+    await expect(titles).toHaveText(['Cook', 'Arrange', 'Browse']);
     await priority.getByRole('button').click();
+    await expect(page).toHaveURL('/tasks');
     await expect(titles).toHaveText(['Browse', 'Arrange', 'Cook']);
+    await priority.getByRole('button').click();
 
     const filter = async (name: string, option: string) => {
       await page.getByRole('combobox', { name: `Filter by ${name}` }).click();
@@ -289,6 +300,7 @@ test.describe('signed in', () => {
     };
     // An area includes the tasks in its projects.
     await filter('area', 'Home');
+    await expect(page).toHaveURL(`/tasks?sort=priority&area=${areaId}`);
     await expect(titles).toHaveText(['Arrange', 'Cook']);
     await filter('project', 'Kitchen');
     await expect(titles).toHaveText(['Cook']);

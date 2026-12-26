@@ -230,11 +230,11 @@ Plain styling only. Desktop is the target: there is no phone layout, because a m
 | `/projects/:id` | A project's fields and its tasks, except archived ones                             |
 | `/areas/:id`    | An area's name, projects and tasks, except archived ones. More will be added later |
 
-Tasks, Projects and Areas are all in the top bar. The Tasks link always opens Next, without filters. The tab and filters are kept in the address, so refreshing, going back and bookmarks work.
+Tasks, Projects and Areas are all in the top bar. The Tasks link always opens Next, without filters. The tab, filters and sorting are kept in the address, so refreshing, going back and bookmarks work.
 
 **Lists**
 
-- The task table shows title, action, status, due date, priority, project and area, in that order. Columns can be sorted.
+- The task table shows title, action, status, due date, priority, project and area, in that order. Columns can be sorted. Changing tab returns to that tab's own order, and going back skips changes of order.
 - Every one of these can be edited in the row, as can the names of projects and areas and a project's area.
 - Clicking a cell's content edits it, including the "—" of an empty value. Clicking white space in a row opens the item.
 - An Open link appears when a row is reached by keyboard, because white space cannot be.
@@ -285,7 +285,7 @@ Tasks, Projects and Areas are all in the top bar. The Tasks link always opens Ne
 #### PR 16: filters and sorting
 
 - [x] Project and area filters, kept in the address
-- [x] Column sorting. It lasts while the list is open, and is not kept in the address
+- [x] Column sorting. At first it lasted only while the list was open; it is now kept in the address
 - [x] All filtering and sorting done by the database, for tasks, projects and areas
 - [x] **+** buttons on project and area pages
 - [x] Merged

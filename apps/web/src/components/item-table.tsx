@@ -18,7 +18,12 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useSort, type Sort } from '@/hooks/use-sort';
+import {
+  defaultSortParams,
+  useSort,
+  type Sort,
+  type SortParams,
+} from '@/hooks/use-sort';
 import { cn } from '@/lib/utils';
 
 const ariaSort = { asc: 'ascending', desc: 'descending' } as const;
@@ -36,6 +41,7 @@ export function ItemTable<Item, Key extends string>({
   queryKey,
   list,
   columns,
+  sortParams = defaultSortParams,
   empty,
   children,
 }: {
@@ -47,12 +53,17 @@ export function ItemTable<Item, Key extends string>({
   list: (sort: Sort<Key>) => Promise<Item[]>;
   /** One without a width takes the space that is left. */
   columns: Column<Key>[];
+  /** Needed when a page has more than one table. */
+  sortParams?: SortParams;
   empty: string;
   children: (item: Item) => ReactNode;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<Element>(null);
-  const { sort, changeSort } = useSort<Key>();
+  const { sort, changeSort } = useSort(
+    columns.map(({ sortKey }) => sortKey),
+    sortParams,
+  );
   const query = useQuery({
     queryKey: [...queryKey, sort],
     queryFn: () => list(sort),

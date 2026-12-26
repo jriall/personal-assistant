@@ -9,6 +9,7 @@ import {
   ProjectAreaCell,
   ProjectNameCell,
 } from '@/components/project-cells';
+import type { SortParams } from '@/hooks/use-sort';
 import { listProjects } from '@/lib/api';
 
 const columns: Column<ProjectSort>[] = [
@@ -19,11 +20,13 @@ const columns: Column<ProjectSort>[] = [
 export const ProjectTable = ({
   query,
   areas,
+  sortParams,
   empty,
 }: {
   /** Which projects to list. */
   query: ListProjects;
   areas: Area[];
+  sortParams?: SortParams;
   empty: string;
 }) => (
   <ItemTable
@@ -31,6 +34,7 @@ export const ProjectTable = ({
     queryKey={['projects', query]}
     list={(sort) => listProjects({ ...query, ...sort })}
     columns={columns}
+    sortParams={sortParams}
     empty={empty}
   >
     {(project) => (
