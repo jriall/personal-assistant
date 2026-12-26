@@ -44,7 +44,7 @@ model Session {
 }
 
 /// Google ID tokens that have been exchanged for a session. Each is kept until
-/// it expires, so that it cannot be used again.
+/// just after it expires, so that it cannot be used again.
 model UsedIdToken {
   /// SHA-256 of the token without its signature.
   hash      String   @id

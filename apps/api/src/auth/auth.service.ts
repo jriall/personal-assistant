@@ -10,6 +10,12 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { GoogleService, type SignInAttempt } from './google.service.js';
 import { hash, sameEmail, SessionService } from './session.service.js';
 
+/**
+ * How long used ID tokens are remembered after they expire. A token can expire
+ * just after it is checked, and must still be recognised as used.
+ */
+const KEEP_USED_FOR_MS = 5 * 60 * 1000;
+
 /** What an ID token says about the user. */
 type Claims = { email?: unknown; email_verified?: unknown; exp?: number };
 
@@ -68,7 +74,7 @@ export class AuthService {
     // one way. It covers the rest of the token, which therefore cannot change.
     const signed = idToken.slice(0, idToken.lastIndexOf('.'));
     await this.prisma.usedIdToken.deleteMany({
-      where: { expiresAt: { lte: new Date() } },
+      where: { expiresAt: { lte: new Date(Date.now() - KEEP_USED_FOR_MS) } },
     });
     const { count } = await this.prisma.usedIdToken.createMany({
       data: { hash: hash(signed), expiresAt: new Date(exp * 1000) },
