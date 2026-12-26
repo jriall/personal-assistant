@@ -2,6 +2,9 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
+/* Tailwind does not look for class names in packages unless told to. */
+@source '../../node_modules/@blocknote/shadcn';
+
 /* There is no dark mode. Without this, the dark styles in shadcn's components
    would follow the system's setting. */
 @custom-variant dark (&:is(.dark *));

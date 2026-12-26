@@ -26,6 +26,12 @@ export class RequestError extends Error {
   }
 }
 
+export const errorMessage = (error: Error) =>
+  error instanceof RequestError
+    ? error.message
+    : // Its own message is the browser's wording for an unreachable server.
+      'Could not reach the server. Please try again.';
+
 function toError(response: Response, body: unknown) {
   const { message, fields } = (body ?? {}) as Partial<ApiError>;
   const details = fields?.flatMap((field) => field.messages).join('. ');

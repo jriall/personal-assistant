@@ -1,5 +1,5 @@
 import { toast } from '@/components/ui/toast';
-import { RequestError } from '@/lib/api';
+import { errorMessage } from '@/lib/api';
 
 export type Change = {
   verb: 'create' | 'update' | 'archive' | 'restore';
@@ -22,11 +22,7 @@ export function notifyFailure({ verb, item, property }: Change, error: Error) {
   toast.add({
     type: 'error',
     title: `Couldn't ${verb} ${property ? `${item} ${property}` : item}`,
-    // Anything else is the browser's own wording for an unreachable server.
-    description:
-      error instanceof RequestError
-        ? error.message
-        : 'Could not reach the server. Please try again.',
+    description: errorMessage(error),
     priority: 'high',
     timeout: 10_000,
   });

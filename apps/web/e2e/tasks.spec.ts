@@ -42,18 +42,26 @@ test.describe('signed in', () => {
     const title = page.getByRole('heading', { name: 'Buy oat milk' });
     await expect(title).toBeVisible();
     await expect(page).toHaveTitle('Task - Buy oat milk');
-    const description = page.getByLabel('Description');
-    await expect(description).toHaveValue('Two cartons');
-    await description.fill('Three cartons');
-    await description.blur();
-    await expect(
-      page.getByText('Task description updated successfully'),
-    ).toBeVisible();
+    const description = page.getByRole('textbox', { name: 'Description' });
+    await expect(description).toHaveText('Two cartons');
+    await description.click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.press('Enter');
+    await page.keyboard.type('[] Barista edition');
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await description.getByRole('checkbox').check();
+    // Leaving straight away still saves.
+    await page.getByRole('link', { name: 'Tasks', exact: true }).click();
+    await expect(page).toHaveURL('/tasks?view=next');
+    await page.goBack();
+    await expect(description.getByRole('checkbox')).toBeChecked();
 
     await page.getByRole('button', { name: 'Archive' }).click();
     await expect(page.getByText('Task archived successfully')).toBeVisible();
     await page.reload();
-    await expect(description).toHaveValue('Three cartons');
+    await expect(description).toContainText('Two cartons');
+    await expect(description).toContainText('Barista edition');
+    await expect(description.getByRole('checkbox')).toBeChecked();
     await expect(page).toHaveTitle('Task - Buy oat milk');
     await page.getByRole('button', { name: 'Restore' }).click();
     await expect(page.getByText('Task restored successfully')).toBeVisible();
