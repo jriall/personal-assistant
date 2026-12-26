@@ -87,7 +87,7 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 - [x] Usable by keyboard and at phone width
 - [x] Playwright test covering add, archive, and persistence after a reload, using a session created directly in the test database rather than a sign-in bypass in the app
 - [x] Playwright running in CI
-- [ ] Playwright's report confirmed to be kept when a test fails in CI
+- [x] Playwright's report confirmed to be kept when a test fails in CI
 - [x] One documented command that starts the web app and API together
 - [ ] Owner has tried the full flow locally
 - [x] Merged
@@ -230,11 +230,11 @@ Plain styling only. Desktop is the target: there is no phone layout, because a m
 | `/projects/:id` | A project's fields and its tasks, except archived ones                             |
 | `/areas/:id`    | An area's name, projects and tasks, except archived ones. More will be added later |
 
-Tasks, Projects and Areas are all in the top bar. The Tasks link always opens Next, without filters. The tab and filters are kept in the address, so refreshing, going back and bookmarks work.
+Tasks, Projects and Areas are all in the top bar. The Tasks link always opens Next, without filters. The tab, filters and sorting are kept in the address, so refreshing, going back and bookmarks work.
 
 **Lists**
 
-- The task table shows title, action, status, due date, priority, project and area, in that order. Columns can be sorted.
+- The task table shows title, action, status, due date, priority, project and area, in that order. Columns can be sorted. Changing tab returns to that tab's own order, and going back skips changes of order.
 - Every one of these can be edited in the row, as can the names of projects and areas and a project's area.
 - Clicking a cell's content edits it, including the "—" of an empty value. Clicking white space in a row opens the item.
 - An Open link appears when a row is reached by keyboard, because white space cannot be.
@@ -285,7 +285,7 @@ Tasks, Projects and Areas are all in the top bar. The Tasks link always opens Ne
 #### PR 16: filters and sorting
 
 - [x] Project and area filters, kept in the address
-- [x] Column sorting. It lasts while the list is open, and is not kept in the address
+- [x] Column sorting. At first it lasted only while the list was open; it is now kept in the address
 - [x] All filtering and sorting done by the database, for tasks, projects and areas
 - [x] **+** buttons on project and area pages
 - [x] Merged
@@ -319,6 +319,7 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 **Layout**
 
 - Top bar: black, with "Personal Assistant" and links to Tasks, Projects and Areas in ochre. The current page is underlined, and the app name links to Tasks.
+- Browser tab icon: a black circle with the initials JR in yellow ochre, where the J and R share one vertical stem.
 - List pages: a large heading with the **+** button at the top right, then filters with labels above them, then tabs. Completed and Archived sit to the right of the tabs, with icons.
 - Tables: thin lines between rows, no outer box, generous spacing, a highlight on hover, and a count such as "2 tasks" at the bottom.
 - Create pop-up: over a blurred background, with an ochre button.
@@ -363,16 +364,50 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 Kept separate because it will take several rounds with the owner.
 
 - [x] Original, realistic illustration of HMS Surprise under sail, drawn from scratch as an SVG in the theme's colours
-- [ ] Rigging, hull and flags checked against historical references
 - [x] Shown on every empty list, and hidden from screen readers because the wording already says everything
-- [ ] Merged
+- [x] Merged
 
-#### PR 21: date picker
+#### PR 29: date picker
 
 Replaces the browser's own date field, which could not be styled.
 
 - [x] shadcn/ui's Calendar in a pop-up in the theme's colours, used in the task table, the task page and the create pop-up
 - [x] Buttons for Today, Tomorrow, In a week and Clear, and a field for typing a date
+- [x] Merged
+
+### Stage 4: rich descriptions
+
+**Outcome:** a task's description can hold headings, checklists and other formatting, edited in place as in Notion, on both the web and Android.
+
+Do the trial once the development app opens on the owner's phone (PR 21). It decides whether the rest goes ahead as planned. PR 28 can then be done at any point, but the trial must come before PR 26, which adds the same editing to the Android app.
+
+**Decisions**
+
+- **Stored as Markdown** in the existing `description` text column, so there is no migration and the API still sends and receives a string. Markdown is readable, searchable and not tied to one editor. Converting it to BlockNote's JSON later is straightforward, but the Android editor cannot read that format.
+- **Web editor:** BlockNote with its shadcn/ui package, which uses Base UI and Tailwind 4 as the web app does. Its `xl-*` packages are GPL or paid, so they are not used.
+- **Android editor:** `react-native-enriched-markdown`, because BlockNote is web only. It is a native editor with Markdown output. It has no block menu or dragging that we know of, and needs its own formatting buttons.
+- **Only what both editors can edit and Markdown can hold:** headings, bold, italic, strikethrough, links, bullet, numbered and nested lists, checklists, quotes and code blocks. Everything else is turned off in the web editor, so that nothing disappears on saving. That includes underline, colours, toggles, tables, images and mentions.
+- **Create pop-up:** its description stays a plain text box, and what is typed there is read as Markdown.
+
+**Trial on the phone.** A throwaway screen on its own branch, not merged.
+
+**Needs:** the development app from PR 21, rebuilt once with the new library.
+
+- [ ] The Android editor builds with our Expo version, with the Markdown it produces shown beneath it
+- [ ] Owner has tried typing, checklists and formatting on their phone, and is happy with how it feels
+- [ ] A sample with every supported format passes from BlockNote to the Android editor and back without losing anything. Any format that does not survive is dropped from the list above
+- [ ] Choice of editors and format confirmed, or this stage changed
+
+#### PR 28: rich descriptions on the web
+
+- [ ] BlockNote replaces the description box on the task page, in the app's colours, and is loaded only on pages that need it
+- [ ] Formats outside the list above cannot be added, including by pasting
+- [ ] Opening a task never saves it, although BlockNote may tidy the Markdown slightly
+- [ ] Saves after a short pause in typing and on leaving the page, because using an editor menu can count as leaving the field. Typed text stays after a failure, and saving does not show a message each time
+- [ ] Existing descriptions checked, because plain text will be read as Markdown and BlockNote can remove text that looks like HTML
+- [ ] The API's 10,000-character limit reviewed, since it now includes Markdown symbols
+- [ ] Usable by keyboard and screen reader
+- [ ] Tests that every supported format is unchanged after saving and reloading, with the main browser test extended to cover a checklist
 - [ ] Merged
 
 ### Before switching from Notion
@@ -458,6 +493,7 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 - [ ] **+** button and form with every field
 - [ ] Task screen that combines viewing and editing
+- [ ] Rich description editor with formatting buttons, using the library and formats settled in Milestone 3, Stage 4
 - [ ] Typed text kept when saving fails
 - [ ] Merged
 

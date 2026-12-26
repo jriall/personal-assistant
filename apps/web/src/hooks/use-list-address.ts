@@ -1,4 +1,5 @@
 import { useRouter, useSearchParams } from 'next/navigation';
+import { defaultSortParams } from '@/hooks/use-sort';
 
 type Param = 'view' | 'project' | 'area';
 
@@ -12,6 +13,11 @@ export function useListAddress(path: string) {
     const next = new URLSearchParams(params);
     if (value === null) next.delete(param);
     else next.set(param, value);
+    // Each tab opens in its own order.
+    if (param === 'view') {
+      next.delete(defaultSortParams.sort);
+      next.delete(defaultSortParams.direction);
+    }
     return next.size > 0 ? `${path}?${next}` : path;
   }
 

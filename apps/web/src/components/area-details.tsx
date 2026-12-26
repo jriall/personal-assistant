@@ -8,6 +8,7 @@ import {
   DetailsSkeleton,
   NotFound,
   Section,
+  TabTitle,
   Times,
 } from '@/components/details-page';
 import { LoadError } from '@/components/load-error';
@@ -28,6 +29,8 @@ export function AreaDetails({ id }: { id: string }) {
     const canAdd = area.archivedAt === null;
     return (
       <DetailsPage
+        item="area"
+        name={area.name}
         title={<AreaNameCell area={area} className="font-semibold" />}
         archiveButton={<ArchiveAreaButton area={area} />}
         properties={<Times item={area} />}
@@ -41,6 +44,8 @@ export function AreaDetails({ id }: { id: string }) {
           <ProjectTable
             query={{ view: 'active', areaId: id }}
             areas={lists.areas}
+            // The tasks below are sorted separately.
+            sortParams={{ sort: 'projectSort', direction: 'projectDirection' }}
             empty="No projects in this area."
           />
         </Section>
@@ -61,8 +66,11 @@ export function AreaDetails({ id }: { id: string }) {
   }
   const queries = [areas, projects];
   return queries.some((query) => query.error) ? (
-    <LoadError title="Could not load the area" queries={queries} />
+    <>
+      <TabTitle item="area" />
+      <LoadError title="Could not load the area" queries={queries} />
+    </>
   ) : (
-    <DetailsSkeleton label="Loading area" />
+    <DetailsSkeleton item="area" />
   );
 }

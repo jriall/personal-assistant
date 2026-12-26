@@ -5,6 +5,10 @@ import { databaseUrl } from './e2e/database';
 const webUrl = 'http://localhost:3100';
 const apiUrl = 'http://localhost:3101';
 
+// Playwright first checks that nothing is using these addresses. On WSL with
+// mirrored networking, that hangs for two minutes on 127.0.0.1, but not on ::1.
+const overIPv6 = (url: string) => url.replace('localhost', '[::1]');
+
 export default defineConfig({
   testDir: 'e2e',
   forbidOnly: !!process.env.CI,
@@ -17,7 +21,7 @@ export default defineConfig({
     {
       command: 'pnpm exec prisma migrate deploy && exec node dist/main.js',
       cwd: '../api',
-      url: `${apiUrl}/health/ready`,
+      url: overIPv6(`${apiUrl}/health/ready`),
       env: {
         DATABASE_URL: databaseUrl,
         PORT: '3101',
@@ -32,8 +36,8 @@ export default defineConfig({
       // copied next to it.
       command:
         'cp -r .next/static .next/standalone/apps/web/.next/ && exec node .next/standalone/apps/web/server.js',
-      url: `${webUrl}/sign-in`,
-      env: { API_URL: apiUrl, PORT: '3100', HOSTNAME: 'localhost' },
+      url: overIPv6(`${webUrl}/sign-in`),
+      env: { API_URL: apiUrl, PORT: '3100', HOSTNAME: '::1' },
     },
   ],
 });

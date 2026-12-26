@@ -9,6 +9,7 @@ test.describe('signed in', () => {
 
   test('create, edit, archive and restore a task', async ({ page }) => {
     await expect(page).toHaveURL('/tasks');
+    await expect(page).toHaveTitle('Tasks');
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
 
     await page.getByRole('button', { name: 'New task' }).click();
@@ -40,6 +41,7 @@ test.describe('signed in', () => {
     await expect(page).toHaveURL(/\/tasks\/[\w-]{36}$/);
     const title = page.getByRole('heading', { name: 'Buy oat milk' });
     await expect(title).toBeVisible();
+    await expect(page).toHaveTitle('Task - Buy oat milk');
     const description = page.getByLabel('Description');
     await expect(description).toHaveValue('Two cartons');
     await description.fill('Three cartons');
@@ -52,10 +54,12 @@ test.describe('signed in', () => {
     await expect(page.getByText('Task archived successfully')).toBeVisible();
     await page.reload();
     await expect(description).toHaveValue('Three cartons');
+    await expect(page).toHaveTitle('Task - Buy oat milk');
     await page.getByRole('button', { name: 'Restore' }).click();
     await expect(page.getByText('Task restored successfully')).toBeVisible();
     await page.goBack();
     await expect(row).toBeVisible();
+    await expect(page).toHaveTitle('Tasks');
 
     await row.getByRole('button', { name: 'Archive Buy oat milk' }).click();
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
@@ -193,6 +197,7 @@ test.describe('signed in', () => {
   test('organise tasks into projects and areas', async ({ page }) => {
     await page.getByRole('link', { name: 'Areas' }).click();
     await expect(page.getByText('No areas yet.')).toBeVisible();
+    await expect(page).toHaveTitle('Areas');
     await page.getByRole('button', { name: 'New area' }).click();
     await page.getByRole('textbox', { name: 'Name' }).fill('Home');
     await page.getByRole('button', { name: 'Create' }).click();
@@ -200,6 +205,7 @@ test.describe('signed in', () => {
 
     await page.getByRole('link', { name: 'Projects' }).click();
     await expect(page.getByText('No projects yet.')).toBeVisible();
+    await expect(page).toHaveTitle('Projects');
     await page.getByRole('button', { name: 'New project' }).click();
     const dialog = page.getByRole('dialog', { name: 'New project' });
     await dialog.getByLabel('Name').fill('Kitchen');
@@ -218,6 +224,7 @@ test.describe('signed in', () => {
       .click({ position: { x: 2, y: 2 } });
     await expect(page).toHaveURL(/\/projects\/[\w-]{36}$/);
     await expect(page.getByText('No tasks in this project.')).toBeVisible();
+    await expect(page).toHaveTitle('Project - Kitchen');
 
     // A task added here starts in the project.
     await page.getByRole('button', { name: 'New task' }).click();
@@ -232,11 +239,13 @@ test.describe('signed in', () => {
       page.getByText('Project name updated successfully'),
     ).toBeVisible();
     await expect(task).toContainText('New kitchen');
+    await expect(page).toHaveTitle('Project - New kitchen');
 
     // An area shows its projects, and the tasks in them.
     await page.getByRole('link', { name: 'Areas' }).click();
     await page.getByRole('link', { name: 'Open Home' }).press('Enter');
     await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
+    await expect(page).toHaveTitle('Area - Home');
     const projects = page.getByRole('region', { name: 'Projects' });
     await expect(projects.getByRole('row', { name: /kitchen/ })).toBeVisible();
     await expect(
@@ -280,8 +289,19 @@ test.describe('signed in', () => {
     await priority.getByRole('button').click();
     // Tasks without a priority stay at the end.
     await expect(titles).toHaveText(['Cook', 'Arrange', 'Browse']);
+    await expect(page).toHaveURL('/tasks?sort=priority&direction=desc');
+    await page.reload();
+    await expect(titles).toHaveText(['Cook', 'Arrange', 'Browse']);
+    await expect(priority).toHaveAttribute('aria-sort', 'descending');
+    // A tab opens in its own order, and going back restores the sort.
+    await page.getByRole('link', { name: 'Next' }).click();
+    await expect(page).toHaveURL('/tasks?view=next');
+    await page.goBack();
+    await expect(titles).toHaveText(['Cook', 'Arrange', 'Browse']);
     await priority.getByRole('button').click();
+    await expect(page).toHaveURL('/tasks');
     await expect(titles).toHaveText(['Browse', 'Arrange', 'Cook']);
+    await priority.getByRole('button').click();
 
     const filter = async (name: string, option: string) => {
       await page.getByRole('combobox', { name: `Filter by ${name}` }).click();
@@ -289,6 +309,7 @@ test.describe('signed in', () => {
     };
     // An area includes the tasks in its projects.
     await filter('area', 'Home');
+    await expect(page).toHaveURL(`/tasks?sort=priority&area=${areaId}`);
     await expect(titles).toHaveText(['Arrange', 'Cook']);
     await filter('project', 'Kitchen');
     await expect(titles).toHaveText(['Cook']);
@@ -403,6 +424,7 @@ test.describe('signed in', () => {
 test('asks for sign-in without a session', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL('/sign-in');
+  await expect(page).toHaveTitle('Personal assistant');
   await expect(
     page.getByRole('link', { name: 'Sign in with Google' }),
   ).toHaveAttribute('href', '/api/auth/google');

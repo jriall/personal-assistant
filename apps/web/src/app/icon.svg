@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <title>JR</title>
+  <!-- Black and yellow ochre, as in globals.css. The J and R share one stem. -->
+  <circle cx="32" cy="32" r="32" fill="#1c1b1a" />
+  <path d="M31.5 12V40.5a8.5 8.5 0 0 1-17 0M17 15.5h22.5a9 9 0 0 1 0 18h-8" fill="none" stroke="#c8963e" stroke-width="7" />
+  <path d="M35.5 33.5h8L53 52.5h-8z" fill="#c8963e" />
+</svg>
