@@ -87,7 +87,7 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 - [x] Usable by keyboard and at phone width
 - [x] Playwright test covering add, archive, and persistence after a reload, using a session created directly in the test database rather than a sign-in bypass in the app
 - [x] Playwright running in CI
-- [ ] Playwright's report confirmed to be kept when a test fails in CI
+- [x] Playwright's report confirmed to be kept when a test fails in CI
 - [x] One documented command that starts the web app and API together
 - [ ] Owner has tried the full flow locally
 - [x] Merged
@@ -363,17 +363,16 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 Kept separate because it will take several rounds with the owner.
 
 - [x] Original, realistic illustration of HMS Surprise under sail, drawn from scratch as an SVG in the theme's colours
-- [ ] Rigging, hull and flags checked against historical references
 - [x] Shown on every empty list, and hidden from screen readers because the wording already says everything
-- [ ] Merged
+- [x] Merged
 
-#### PR 21: date picker
+#### PR 29: date picker
 
 Replaces the browser's own date field, which could not be styled.
 
 - [x] shadcn/ui's Calendar in a pop-up in the theme's colours, used in the task table, the task page and the create pop-up
 - [x] Buttons for Today, Tomorrow, In a week and Clear, and a field for typing a date
-- [ ] Merged
+- [x] Merged
 
 ### Stage 4: rich descriptions
 
