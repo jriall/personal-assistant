@@ -1,3 +1,4 @@
+import { ArchiveIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
@@ -8,6 +9,7 @@ type Tab = {
   label: string;
   address: string;
   isCurrent: boolean;
+  icon?: LucideIcon;
   /** Starts the group of tabs on the right. */
   startsRight?: boolean;
 };
@@ -33,16 +35,17 @@ export const ListPage = ({
     </div>
     {filters && <div className="flex gap-4">{filters}</div>}
     <nav aria-label={`${title} lists`} className="flex gap-1 border-b">
-      {tabs.map(({ label, address, isCurrent, startsRight }) => (
+      {tabs.map(({ label, address, isCurrent, icon: Icon, startsRight }) => (
         <Link
           key={address}
           href={address}
           aria-current={isCurrent ? 'page' : undefined}
           className={cn(
-            '-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground',
+            '-mb-px inline-flex items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground',
             startsRight && 'ml-auto',
           )}
         >
+          {Icon && <Icon aria-hidden className="size-4" />}
           {label}
         </Link>
       ))}
@@ -65,6 +68,7 @@ export const archiveTabs = (
     label: 'Archived',
     address: address.withParam('view', 'archived'),
     isCurrent: isArchived,
+    icon: ArchiveIcon,
     startsRight: true,
   },
 ];

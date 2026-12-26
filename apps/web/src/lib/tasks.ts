@@ -1,4 +1,5 @@
 import type { Task, TaskView } from '@personal-assistant/api-client';
+import { ArchiveIcon, CircleCheckIcon, type LucideIcon } from 'lucide-react';
 import type { PillColor } from '@/components/pill';
 
 export const actionLabels: Record<Task['action'], string> = {
@@ -46,7 +47,12 @@ export const priorityColors: Record<
   low: 'sage',
 };
 
-type View = { view: TaskView; label: string; empty: string };
+type View = {
+  view: TaskView;
+  label: string;
+  empty: string;
+  icon?: LucideIcon;
+};
 
 const inbox: View = {
   view: 'inbox',
@@ -64,8 +70,18 @@ export const views: View[] = [
   },
   { view: 'scheduled', label: 'Scheduled', empty: 'Nothing is scheduled.' },
   { view: 'someday', label: 'Someday', empty: 'Nothing saved for someday.' },
-  { view: 'completed', label: 'Completed', empty: 'No completed tasks yet.' },
-  { view: 'archived', label: 'Archived', empty: 'Nothing is archived.' },
+  {
+    view: 'completed',
+    label: 'Completed',
+    empty: 'No completed tasks yet.',
+    icon: CircleCheckIcon,
+  },
+  {
+    view: 'archived',
+    label: 'Archived',
+    empty: 'Nothing is archived.',
+    icon: ArchiveIcon,
+  },
 ];
 
 /** Falls back to Inbox when the address names no tab, or one that is unknown. */
