@@ -61,6 +61,8 @@ pnpm test
 pnpm build
 ```
 
+GitHub blocks merging to `master` until they pass. The "Protect master" ruleset in the repository's settings lists the required checks by name, so update it when adding, renaming or removing a CI job. A required check that no longer runs blocks every pull request.
+
 The tests need the database running. They use a separate `personal_assistant_test` database, which is created automatically.
 
 The browser tests build the apps and run them on their own ports and database, so they can run alongside `pnpm dev`. Install the browser once, which asks for your password to add system libraries:
