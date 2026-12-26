@@ -8,6 +8,7 @@ import {
   DetailsSkeleton,
   NotFound,
   Property,
+  TabTitle,
   Times,
 } from '@/components/details-page';
 import { LoadError } from '@/components/load-error';
@@ -49,9 +50,14 @@ export function TaskDetails({ id }: { id: string }) {
     return <NotFound item="task" />;
   }
   if (queries.some((query) => query.error)) {
-    return <LoadError title="Could not load the task" queries={queries} />;
+    return (
+      <>
+        <TabTitle item="task" />
+        <LoadError title="Could not load the task" queries={queries} />
+      </>
+    );
   }
-  return <DetailsSkeleton label="Loading task" />;
+  return <DetailsSkeleton item="task" />;
 }
 
 function Details({
@@ -65,6 +71,8 @@ function Details({
 }) {
   return (
     <DetailsPage
+      item="task"
+      name={task.title}
       title={<TitleCell task={task} className="font-semibold" />}
       archiveButton={<ArchiveTaskButton task={task} />}
       properties={

@@ -1,5 +1,8 @@
+import type { Metadata } from 'next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
+
+export const metadata: Metadata = { title: 'Personal assistant' };
 
 const messages = new Map([
   ['not-allowed', 'That Google account is not allowed to use this app.'],

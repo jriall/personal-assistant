@@ -4,19 +4,37 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { formatTime } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 
+type Item = 'task' | 'project' | 'area';
+
+const capitalise = (item: Item) =>
+  `${item.charAt(0).toUpperCase()}${item.slice(1)}`;
+
+/**
+ * The title of the browser tab. Rendered rather than set as Next.js metadata,
+ * so that it changes when the item is renamed.
+ */
+export const TabTitle = ({ item, name }: { item: Item; name?: string }) => (
+  <title>{name ? `${capitalise(item)} - ${name}` : capitalise(item)}</title>
+);
+
 /** The layout shared by the pages of a single task, project or area. */
 export const DetailsPage = ({
+  item,
+  name,
   title,
   archiveButton,
   properties,
   children,
 }: {
+  item: Item;
+  name: string;
   title: ReactNode;
   archiveButton: ReactNode;
   properties: ReactNode;
   children: ReactNode;
 }) => (
   <article className="flex flex-col gap-8">
+    <TabTitle item={item} name={name} />
     <div className="flex items-start justify-between gap-4">
       <h1 className="min-w-0 flex-1 text-4xl">{title}</h1>
       {archiveButton}
@@ -98,10 +116,11 @@ export const Section = ({
   </section>
 );
 
-export const NotFound = ({ item }: { item: 'task' | 'project' | 'area' }) => (
+export const NotFound = ({ item }: { item: Item }) => (
   <div className="flex flex-col items-start gap-3">
+    <TabTitle item={item} />
     <h1 className="text-4xl font-semibold">
-      {`${item.charAt(0).toUpperCase()}${item.slice(1)} not found`}
+      {`${capitalise(item)} not found`}
     </h1>
     <Link href={`/${item}s`} className="underline underline-offset-4">
       {`Go to your ${item}s`}
@@ -109,8 +128,9 @@ export const NotFound = ({ item }: { item: 'task' | 'project' | 'area' }) => (
   </div>
 );
 
-export const DetailsSkeleton = ({ label }: { label: string }) => (
-  <div role="status" aria-label={label} className="space-y-4">
+export const DetailsSkeleton = ({ item }: { item: Item }) => (
+  <div role="status" aria-label={`Loading ${item}`} className="space-y-4">
+    <TabTitle item={item} />
     <Skeleton className="h-9 w-80" />
     <Skeleton className="h-60 w-96" />
   </div>
