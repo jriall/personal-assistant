@@ -1,0 +1,30 @@
+import type {
+  AreaSort,
+  ProjectSort,
+  TaskSort,
+} from '@personal-assistant/api-client';
+
+/** What a list can be sorted by. */
+export type SortChoice<Key> = { sortKey: Key; label: string };
+
+/** A list without a sort uses its view's own order. */
+export type Sort<Key> = { sort?: Key; direction?: 'asc' | 'desc' };
+
+export const taskSorts: SortChoice<TaskSort>[] = [
+  { sortKey: 'title', label: 'Title' },
+  { sortKey: 'action', label: 'Action' },
+  { sortKey: 'status', label: 'Status' },
+  { sortKey: 'dueDate', label: 'Due date' },
+  { sortKey: 'priority', label: 'Priority' },
+  { sortKey: 'project', label: 'Project' },
+  { sortKey: 'area', label: 'Area' },
+];
+
+export const projectSorts: SortChoice<ProjectSort>[] = [
+  { sortKey: 'name', label: 'Name' },
+  { sortKey: 'area', label: 'Area' },
+];
+
+export const areaSorts: SortChoice<AreaSort>[] = [
+  { sortKey: 'name', label: 'Name' },
+];

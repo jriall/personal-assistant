@@ -143,7 +143,7 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 - [x] Restore and rollback steps written down
 - [x] Owner has applied the Terraform changes, and a backup has succeeded
 - [x] Merged
-- [ ] A scheduled backup has run by itself
+- [x] A scheduled backup has run by itself
 - [ ] Restore tested: load a real backup into a spare Neon project and check the data, with the live app untouched
 - [ ] Switch-over tested: move the live app to a restored database, while it holds only test tasks
 - [ ] Alerts tested: pause the schedule for just over 7 hours, confirm that the email arrives, then turn it back on
@@ -451,6 +451,7 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 - The bottom bar has Tasks, Projects and Areas, leaving room for others. The lists of projects and areas look and work like the task list, with Active and Archived views, but tapping a row does nothing yet. An account button at the top right holds sign-out.
 - A row of views at the top of the task list scrolls sideways: Inbox, Next, Waiting, Scheduled, Someday, Completed and Archived. The app opens on Next.
+- Beneath the views, a row of buttons holds the project and area filters and the sorting. Filters stay when the view changes, but each view opens in its own order. Both last until the app is closed.
 - Tasks are a list, not a table. Each shows its title, with status, priority, due date, project and area beneath when they are set. Overdue dates are marked in words as well as colour.
 - Tapping a task opens it. Tapping the circle on its left marks it done, and swiping archives it. Both offer Undo, and both can be done without the gesture for screen readers.
 - A prominent **+** button adds a task. Only the title is required, and a due date for a Scheduled task. As on the web, it starts with the current view's action and any project or area being filtered by.
@@ -485,7 +486,7 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 #### PR 24: signing in on the phone
 
-**Needs:** an Android OAuth client in Google Cloud for the development app, created by the owner. The everyday app needs its own in PR 27, once EAS has made its signing key.
+**Needs:** an Android OAuth client in Google Cloud for the development app, created by the owner. The everyday app needs its own in PR 33, once EAS has made its signing key.
 
 The app must ask Google for a token meant for the API's own client ID, with a new random nonce each time, because the API accepts each token only once.
 
@@ -515,15 +516,22 @@ The description is a plain text box showing Markdown for now, so every format is
 - [x] Task screen that combines viewing and editing, opened by tapping a task
 - [x] Description as plain text, saved while typing
 - [x] Typed text kept when saving fails
-- [ ] Merged
+- [x] Merged
 
-#### PR 27: filters, sorting and first release
+#### PR 27: filters and sorting
 
 - [ ] Project and area filters, and the same sorting as the web app
+- [ ] Everyday app ready to build: setup steps in the README, and a release version compiled without EAS
+- [ ] Merged
+
+#### PR 33: first release
+
+**Needs:** the backup tests in PR 9, before the app holds real tasks.
+
 - [ ] Owner has created the everyday app's signing key and its Android OAuth client
 - [ ] `EXPO_PUBLIC_GOOGLE_CLIENT_ID` set for the everyday build
 - [ ] Everyday app built, installed on the owner's phone and signed in to the live API
-- [ ] Build, install and update steps in the README
+- [ ] README steps corrected with anything the release showed to be wrong
 - [ ] Merged
 
 #### PR 31: rich description editor
@@ -536,9 +544,9 @@ The description is a plain text box showing Markdown for now, so every format is
 
 #### PR 32: project and area lists
 
-- [ ] Projects and Areas in the bottom bar, each with Active and Archived views and the same loading, empty, error and no-connection states as tasks
-- [ ] Archiving and restoring by swiping or with a screen reader, with Undo
-- [ ] Merged
+- [x] Projects and Areas in the bottom bar, each with Active and Archived views and the same loading, empty, error and no-connection states as tasks
+- [x] Archiving and restoring by swiping or with a screen reader, with Undo
+- [x] Merged
 
 ### Left until later
 

@@ -1,5 +1,6 @@
 'use client';
 
+import type { Sort } from '@personal-assistant/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
 import Link from 'next/link';
@@ -18,12 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import {
-  defaultSortParams,
-  useSort,
-  type Sort,
-  type SortParams,
-} from '@/hooks/use-sort';
+import { defaultSortParams, useSort, type SortParams } from '@/hooks/use-sort';
 import { cn } from '@/lib/utils';
 
 const ariaSort = { asc: 'ascending', desc: 'descending' } as const;

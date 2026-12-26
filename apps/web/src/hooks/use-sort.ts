@@ -1,6 +1,5 @@
+import type { Sort } from '@personal-assistant/shared';
 import { useSearchParams } from 'next/navigation';
-
-export type Sort<Key> = { sort?: Key; direction?: 'asc' | 'desc' };
 
 /** Where the address keeps the sort of one table. */
 export type SortParams = { sort: string; direction: string };

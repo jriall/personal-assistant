@@ -74,6 +74,26 @@ The app needs the web client from [Google sign-in](#google-sign-in), and an Andr
 
 If choosing an account only says that sign-in was cancelled, check the fingerprint, the package name and that the ID is the web client's.
 
+### Installing the everyday app
+
+Set this up once, in `apps/mobile`. The app needs its own signing key and Android client, but uses the same web client as the live API.
+
+1. Run `eas credentials --platform android`, choose `everyday`, create a new keystore and copy its SHA-1 fingerprint. Losing this key means uninstalling the app before a newer version can be installed. EAS keeps it, and the same command can download a copy.
+2. Under **Clients** in Google Auth Platform, create a client of type **Android** with that fingerprint and the package name `com.jriall.personalassistant`.
+3. Give EAS the **web** client's ID, which is not a secret:
+
+   ```sh
+   eas env:set production --name EXPO_PUBLIC_GOOGLE_CLIENT_ID --value <web client ID> --visibility plaintext
+   ```
+
+Then build it from an up-to-date `master` with nothing uncommitted, and install it in the same way as the development app:
+
+```sh
+eas build --platform android --profile everyday
+```
+
+To update it, build again and install the new APK over the old one, which keeps the app signed in. Everything is inside the APK, so any change to the app needs a build. Release the API first if the app needs something new from it.
+
 ### Using it
 
 Start the API and database as above, then run:

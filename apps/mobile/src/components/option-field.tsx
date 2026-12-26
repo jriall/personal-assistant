@@ -1,12 +1,7 @@
 import type { Option } from '@personal-assistant/shared';
-import { CheckIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
 import { Field } from '@/components/field';
-import { Pill } from '@/components/pill';
-import { Sheet } from '@/components/ui/sheet';
-import { Text } from '@/components/ui/text';
-import { colors } from '@/lib/theme';
+import { OptionLabel, OptionSheet } from '@/components/option-sheet';
 
 export function OptionField<Value extends string | null>({
   label,
@@ -37,37 +32,14 @@ export function OptionField<Value extends string | null>({
       >
         <OptionLabel option={selected} />
       </Field>
-      <Sheet title={label} isOpen={isOpen} onClose={() => setIsOpen(false)}>
-        <View role="radiogroup">
-          {options.map((option) => (
-            <Pressable
-              key={option.value}
-              role="radio"
-              aria-checked={option.value === value}
-              accessibilityLabel={option.value === null ? 'None' : option.label}
-              className="min-h-14 flex-row items-center justify-between gap-4 px-6 active:bg-accent"
-              onPress={() => {
-                setIsOpen(false);
-                if (option.value !== value) onChange(option.value);
-              }}
-            >
-              <View className="shrink flex-row">
-                <OptionLabel option={option} />
-              </View>
-              {option.value === value && (
-                <CheckIcon size={20} color={colors.ring} />
-              )}
-            </Pressable>
-          ))}
-        </View>
-      </Sheet>
+      <OptionSheet
+        title={label}
+        value={value}
+        options={options}
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        onChange={onChange}
+      />
     </>
   );
 }
-
-const OptionLabel = ({ option }: { option: Option<string | null> }) =>
-  option.color ? (
-    <Pill color={option.color} label={option.label} />
-  ) : (
-    <Text className="shrink">{option.label}</Text>
-  );

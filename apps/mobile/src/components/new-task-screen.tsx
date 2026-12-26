@@ -4,6 +4,7 @@ import {
   DESCRIPTION_MAX,
   TITLE_MAX,
   findView,
+  ifActive,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
@@ -43,7 +44,11 @@ export function NewTaskScreen() {
 
 function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
   const router = useRouter();
-  const params = useLocalSearchParams<{ action?: string }>();
+  const params = useLocalSearchParams<{
+    action?: string;
+    projectId?: string;
+    areaId?: string;
+  }>();
   const { mutate, isPending, isSuccess } = useItemChange();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
@@ -52,8 +57,8 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
     status: 'not_started',
     priority: null,
     dueDate: null,
-    projectId: null,
-    areaId: null,
+    projectId: ifActive(projects, params.projectId ?? null),
+    areaId: ifActive(areas, params.areaId ?? null),
   });
   const [isDiscarded, setIsDiscarded] = useState(false);
   const [showsMissing, setShowsMissing] = useState(false);
