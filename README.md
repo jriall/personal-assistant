@@ -53,7 +53,7 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 | Assistant Dev      | The local API | `development` |
 | Personal Assistant | The live API  | `everyday`    |
 
-EAS builds them in the cloud, so Android Studio is not needed. Install its command-line tool with `npm install -g eas-cli`, then run `eas login`.
+EAS builds them in the cloud, so Android Studio is not needed. EAS needs the pnpm version in `eas.json`, so keep it the same as `packageManager` in `package.json`. Install its command-line tool with `npm install -g eas-cli`, then run `eas login`.
 
 ### Installing the development app
 
@@ -74,11 +74,16 @@ pnpm --filter @personal-assistant/mobile start
 
 Scan the QR code with the phone, which must be on the same Wi-Fi. The app finds the API on the same computer, on port 3001.
 
-On Windows with WSL, set `networkingMode=mirrored` under `[wsl2]` in `.wslconfig`, and allow ports 8081 and 3001 through the Hyper-V firewall on private networks. In this mode, connecting to an unused local port hangs instead of failing, so `pnpm e2e` takes about four minutes longer to start.
+On Windows with WSL, set `networkingMode=mirrored` under `[wsl2]` in `.wslconfig`, and allow ports 8081 and 3001 through the Hyper-V firewall on private networks.
 
 ### Updating Expo
 
-Expo decides the versions of React and the React Native packages. To update them, run `pnpm --filter @personal-assistant/mobile exec expo install --fix`.
+Expo decides the versions of React and the React Native packages. Dependabot leaves them alone, except for security updates. To update them, then the web app's React:
+
+```sh
+pnpm --filter @personal-assistant/mobile exec expo install --fix
+pnpm --filter @personal-assistant/web update react react-dom
+```
 
 ## Changing the API
 

@@ -12,7 +12,8 @@ updates:
       # Majors are left out, so each gets its own pull request.
       minor-and-patch:
         update-types: [minor, patch]
-    # These rules do not affect security updates.
+    # Every rule lists update types, because one without them would also block
+    # security updates.
     ignore:
       # Stays on 6.0.x until typescript-eslint supports 7.
       - dependency-name: typescript
@@ -25,15 +26,47 @@ updates:
         update-types: ['version-update:semver-major']
       # Each Expo version works with particular versions of these, so
       # `expo install --fix` updates them together. These rules cannot tell the
-      # Android app from the web app, so the web app's React is updated by hand.
+      # Android app from the web app, so the web app's React is updated at the same time.
       - dependency-name: expo
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
       - dependency-name: 'expo-*'
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
       - dependency-name: jest-expo
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
       - dependency-name: react
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
       - dependency-name: react-dom
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
       - dependency-name: react-native
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
       - dependency-name: 'react-native-*'
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
       - dependency-name: '@react-native/*'
+        update-types:
+          - version-update:semver-major
+          - version-update:semver-minor
+          - version-update:semver-patch
       # Matches the Node version in .nvmrc.
       - dependency-name: '@types/node'
         update-types: ['version-update:semver-major']
