@@ -176,7 +176,7 @@ Areas and projects also have an owner, and archived, created and updated times, 
 
 **Rules, all enforced by the API**
 
-1. The five action views show only tasks that are unfinished and not archived. Completed shows Done and Not doing. Archived shows archived tasks, whatever their status.
+1. The five action views show only tasks that are unfinished and not archived. Completed shows Done and Not doing, unless archived. Archived shows archived tasks, whatever their status.
 2. Next also shows Scheduled tasks due today or earlier.
 3. Next is sorted by priority, Scheduled by due date, Completed by most recently finished, and the rest newest first.
 4. A Scheduled task must have a due date.
@@ -203,8 +203,8 @@ Areas and projects also have an owner, and archived, created and updated times, 
 
 #### PR 12: task views and filters
 
-- [ ] `GET /tasks` accepts a view, a project and an area; without a view it still returns every task
-- [ ] Rules 1 to 3 and 8, tested with a fixed clock, including either side of midnight and daylight saving changes
+- [x] `GET /tasks` accepts a view, a project and an area; without a view it still returns every task
+- [x] Rules 1 to 3 and 8, tested with a fixed clock, including either side of midnight and daylight saving changes
 - [ ] Merged
 
 ### Stage 2: working screens

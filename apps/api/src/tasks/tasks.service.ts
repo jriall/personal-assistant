@@ -6,7 +6,9 @@ import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ProjectsService } from '../projects/projects.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
-import type { CreateTask, Task, UpdateTask } from './task.dto.js';
+import type { CreateTask, ListTasks, Task, UpdateTask } from './task.dto.js';
+import { viewQuery } from './task-views.js';
+import { today } from './today.js';
 
 const select = {
   id: true,
@@ -65,11 +67,24 @@ export class TasksService {
     return toTask(task);
   }
 
-  /** Newest first, including archived tasks. */
-  async list(userId: string): Promise<Task[]> {
+  /** Without a view, returns every task, including archived ones. */
+  async list(
+    userId: string,
+    timeZone: string,
+    { view, projectId, areaId }: ListTasks,
+  ): Promise<Task[]> {
+    const { where, orderBy } = view
+      ? viewQuery(view, today(timeZone))
+      : { where: {} };
+    // The area that applies to a task is its project's, if it has one.
+    const inArea = areaId && { OR: [{ areaId }, { project: { areaId } }] };
     const tasks = await this.prisma.task.findMany({
-      where: { userId },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+      where: { userId, projectId, AND: [where, inArea || {}] },
+      orderBy: [
+        ...(orderBy ? [orderBy] : []),
+        { createdAt: 'desc' },
+        { id: 'desc' },
+      ],
       select,
     });
     return tasks.map(toTask);

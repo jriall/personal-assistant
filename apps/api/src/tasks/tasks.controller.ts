@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -21,7 +22,13 @@ import {
 import type { CurrentSession as Session } from '../auth/auth.guard.js';
 import { CurrentSession } from '../auth/current-session.decorator.js';
 import { ApiError } from '../errors/api-error.js';
-import { CreateTask, Task, TaskList, UpdateTask } from './task.dto.js';
+import {
+  CreateTask,
+  ListTasks,
+  Task,
+  TaskList,
+  UpdateTask,
+} from './task.dto.js';
 import { TasksService } from './tasks.service.js';
 
 @ApiTags('tasks')
@@ -44,11 +51,17 @@ export class TasksController {
 
   @Get()
   @ApiOperation({
-    summary: 'List all tasks, including archived ones, newest first',
+    summary: 'List tasks, optionally limited to a view, project or area',
+    description:
+      'Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.',
   })
   @ApiOkResponse({ type: TaskList })
-  async list(@CurrentSession() { userId }: Session): Promise<TaskList> {
-    return { items: await this.tasks.list(userId) };
+  @ApiBadRequestResponse({ type: ApiError })
+  async list(
+    @CurrentSession() { userId, user }: Session,
+    @Query() query: ListTasks,
+  ): Promise<TaskList> {
+    return { items: await this.tasks.list(userId, user.timeZone, query) };
   }
 
   @Get(':id')
