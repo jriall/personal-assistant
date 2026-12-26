@@ -1,9 +1,12 @@
 import type { Task } from '@personal-assistant/api-client';
-import { DESCRIPTION_MAX, RequestError } from '@personal-assistant/shared';
+import {
+  Autosave,
+  DESCRIPTION_MAX,
+  RequestError,
+} from '@personal-assistant/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState } from 'react';
 import { updateTask } from '@/lib/api';
-import { Autosave } from '@/lib/autosave';
 import { notifyFailure } from '@/lib/notify';
 
 /**

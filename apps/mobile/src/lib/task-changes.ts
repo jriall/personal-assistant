@@ -1,6 +1,10 @@
-import type { Task } from '@personal-assistant/api-client';
+import type {
+  CreateTask,
+  Task,
+  UpdateTask,
+} from '@personal-assistant/api-client';
 import type { Change } from '@personal-assistant/shared';
-import { archiveTask, restoreTask, updateTask } from './api';
+import { archiveTask, createTask, restoreTask, updateTask } from './api';
 
 /** Something to do to a task, and how to undo it. */
 export type TaskChange = {
@@ -10,10 +14,23 @@ export type TaskChange = {
   undo?: TaskChange;
 };
 
-const setStatus = (task: Task, status: Task['status']): TaskChange => ({
-  change: { verb: 'update', item: 'task', property: 'status' },
-  run: () => updateTask(task.id, { status }),
+export const create = (body: CreateTask): TaskChange => ({
+  change: { verb: 'create', item: 'task' },
+  run: () => createTask(body),
 });
+
+/** `property` names what is being changed, for the message. */
+export const update = (
+  id: string,
+  body: UpdateTask,
+  property: string,
+): TaskChange => ({
+  change: { verb: 'update', item: 'task', property },
+  run: () => updateTask(id, body),
+});
+
+const setStatus = (task: Task, status: Task['status']): TaskChange =>
+  update(task.id, { status }, 'status');
 
 const archive = (task: Task): TaskChange => ({
   change: { verb: 'archive', item: 'task' },

@@ -4,8 +4,8 @@ import { useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { HmsSurprise } from '@/components/hms-surprise';
+import { LoadError } from '@/components/load-error';
 import { TaskRow } from '@/components/task-row';
-import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useToday } from '@/hooks/use-today';
 import { areasQuery, projectsQuery, tasksQuery } from '@/lib/api';
@@ -42,7 +42,7 @@ export function TaskList({ view, empty }: { view: TaskView; empty: string }) {
           today={today}
         />
       )}
-      // Leaves room to scroll the last task clear of a toast.
+      // Leaves room to scroll the last task clear of the + button.
       contentContainerClassName="grow pb-24"
       refreshControl={
         <RefreshControl
@@ -67,23 +67,12 @@ export function TaskList({ view, empty }: { view: TaskView; empty: string }) {
             </Text>
           </View>
         ) : error ? (
-          <View className="grow justify-center gap-6 p-6">
-            <View role="alert" className="gap-1">
-              <Text className="text-center text-lg font-medium text-destructive">
-                Could not load your tasks
-              </Text>
-              <Text className="text-center text-muted-foreground">
-                {errorMessage(error)}
-              </Text>
-            </View>
-            <Button
-              variant="outline"
-              disabled={isRefreshing}
-              onPress={() => void refresh()}
-            >
-              <Text>{isRefreshing ? 'Trying again…' : 'Try again'}</Text>
-            </Button>
-          </View>
+          <LoadError
+            title="Could not load your tasks"
+            error={error}
+            isRetrying={isRefreshing}
+            onRetry={() => void refresh()}
+          />
         ) : (
           <View
             accessible

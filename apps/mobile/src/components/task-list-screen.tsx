@@ -1,10 +1,12 @@
-import { findView, views } from '@personal-assistant/shared';
+import { actionForNewTask, findView, views } from '@personal-assistant/shared';
 import type { TaskView } from '@personal-assistant/api-client';
 import {
   ArchiveIcon,
   CircleCheckIcon,
+  PlusIcon,
   type LucideIcon,
 } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { TaskList } from '@/components/task-list';
@@ -20,6 +22,7 @@ const icons: Partial<Record<TaskView, LucideIcon>> = {
 export function TaskListScreen() {
   // The web app's Tasks link opens Next too.
   const [current, setCurrent] = useState<TaskView>('next');
+  const router = useRouter();
   const { view, empty } = findView(current);
   return (
     <View className="flex-1 bg-background">
@@ -58,6 +61,19 @@ export function TaskListScreen() {
         })}
       </ScrollView>
       <TaskList key={view} view={view} empty={empty} />
+      <Pressable
+        role="button"
+        accessibilityLabel="New task"
+        className="absolute right-4 bottom-4 size-14 items-center justify-center rounded-full bg-primary shadow-lg active:bg-primary/90"
+        onPress={() =>
+          router.navigate({
+            pathname: '/tasks/new',
+            params: { action: actionForNewTask(view) },
+          })
+        }
+      >
+        <PlusIcon size={28} color={colors.foreground} />
+      </Pressable>
     </View>
   );
 }
