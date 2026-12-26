@@ -511,10 +511,10 @@ Split from the task lists, so that each is easier to review.
 
 The description is a plain text box showing Markdown for now, so every format is kept. PR 31 adds rich editing.
 
-- [ ] **+** button and form with every field
-- [ ] Task screen that combines viewing and editing, opened by tapping a task
-- [ ] Description as plain text, saved while typing
-- [ ] Typed text kept when saving fails
+- [x] **+** button and form with every field
+- [x] Task screen that combines viewing and editing, opened by tapping a task
+- [x] Description as plain text, saved while typing
+- [x] Typed text kept when saving fails
 - [ ] Merged
 
 #### PR 27: filters, sorting and first release
