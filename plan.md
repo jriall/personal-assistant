@@ -375,21 +375,109 @@ Kept separate because it will take several rounds with the owner.
 
 Due times (with reminders), tags, recurring tasks, project status and deadlines, and quick capture beyond the **+** button.
 
-## Milestone 4: reminders
+## Milestone 4: Android app
+
+**Outcome:** the owner can do everything with tasks on their Android phone that they can in the web app.
+
+Development can start at any time, but the backup tests in PR 9 must be finished before the everyday app holds real tasks.
+
+**Decisions**
+
+- **Scope:** tasks only. A task's project and area can be set, shown and filtered by, but projects and areas are still managed on the web.
+- **Online only.** Without a connection, the app says so and keeps what was typed. Reading and adding tasks offline come later.
+- **Two apps, installed side by side.** The development app uses the local API and the everyday app uses the live one, so testing never touches real tasks. There is no staging environment.
+- **Connection:** the app calls the API directly, not through the web app, using a bearer token kept in the phone's secure storage.
+- **Sign-in** uses Android's own Google account picker, because the owner often blocks Chrome on their phone. No step may need a browser. The library is `react-native-nitro-google-signin`: it is free and uses Google's current Credential Manager, but it is new and has a single maintainer. Only one file may import it, so that it can be replaced. The alternative costs $79 a year.
+- **Sessions** last 30 days from when they were last used, on the web as well as the phone. A lost phone is signed out from the web app.
+- **Styling:** React Native Reusables, a version of shadcn/ui for React Native, with Uniwind, which uses the same Tailwind version as the web app. PR 21 tries them first. If they do not work with the current Expo version, use React Native's own styles instead.
+- **Releases:** the owner starts EAS builds by hand and installs them directly. The Play Store and over-the-air updates come later, if needed.
+- **Tests:** component tests in CI. Automated tests on a phone or emulator are undecided.
+
+**Screens**
+
+- The bottom bar has only Tasks for now, leaving room for Projects, Areas and others. An account button at the top right holds sign-out.
+- A row of views at the top of the task list scrolls sideways: Inbox, Next, Waiting, Scheduled, Someday, Completed and Archived.
+- Tasks are a list, not a table. Each shows its title, with status, priority, due date, project and area beneath when they are set. Overdue dates are marked in words as well as colour.
+- Tapping a task opens it. Tapping the circle on its left marks it done, and swiping archives it. Both offer Undo, and both can be done without the gesture for screen readers.
+- A prominent **+** button adds a task. Only the title is required, and a due date for a Scheduled task. As on the web, it starts with the current view's action and any project or area being filtered by.
+- Colours, wording, saving and empty lists follow the web app, including HMS Surprise.
+
+#### PR 21: app on the phone
+
+**Needs:** the owner's Expo account, signed in with `eas login`.
+
+- [ ] Expo app in `apps/mobile`, with development and everyday versions that have their own names and icons
+- [ ] Reusables and Uniwind tried, and the choice of styling settled
+- [ ] Theme colours and the bottom bar
+- [ ] Checks and a first component test running in CI, and Dependabot limits updated for Expo
+- [ ] Development app opens on the owner's phone and reaches the local API's health check
+- [ ] Setup steps in the README
+- [ ] Merged
+
+#### PR 22: mobile sign-in API
+
+- [ ] Endpoint that exchanges a Google ID token for a session token, for the owner's verified account only
+- [ ] The token's signature, issuer, audience and expiry checked, and a used one cannot be used again
+- [ ] Sessions extended with use, for cookies and bearer tokens
+- [ ] Sessions record a device name and when they were last used
+- [ ] Tests for each reason to reject a sign-in, and for expiry with a fixed clock
+- [ ] Merged
+
+#### PR 23: devices page
+
+- [ ] Endpoints to list the user's sessions and end one, never returning tokens
+- [ ] Devices page in the web app, showing each session's device, when it was last used and which one is current, with a sign-out button
+- [ ] Merged
+
+#### PR 24: signing in on the phone
+
+**Needs:** Android OAuth clients in Google Cloud for both versions of the app, created by the owner.
+
+- [ ] Sign-in with the account picker, with Chrome blocked
+- [ ] Token kept in secure storage, and removed on sign-out
+- [ ] Return to sign-in when the session has ended or been revoked
+- [ ] Merged
+
+#### PR 25: task lists
+
+- [ ] Labels, overdue rules and error wording moved from the web app into a shared package
+- [ ] Every view, with pull to refresh and loading, empty, error and no-connection states
+- [ ] Marking done, archiving and restoring, with Undo
+- [ ] Merged
+
+#### PR 26: adding and editing tasks
+
+- [ ] **+** button and form with every field
+- [ ] Task screen that combines viewing and editing
+- [ ] Typed text kept when saving fails
+- [ ] Merged
+
+#### PR 27: filters, sorting and first release
+
+- [ ] Project and area filters, and the same sorting as the web app
+- [ ] Everyday app built, installed on the owner's phone and signed in to the live API
+- [ ] Build, install and update steps in the README
+- [ ] Merged
+
+### Left until later
+
+Managing projects and areas, reading and adding tasks offline, the Play Store, over-the-air updates, and automated tests on a phone or emulator.
+
+## Milestone 5: reminders
 
 **Outcome:** reminders arrive on time on desktop and phone without the app being open.
 
 **Open questions:** Cloud Tasks, Cloud Scheduler or another job mechanism; default reminder times; snoozing; quiet hours.
 
 - [ ] Open questions settled and this milestone expanded into PRs
-- [ ] Notification channel interface, with web push as the first channel
+- [ ] Notification channel interface, with native notifications on the phone and web push on the desktop
 - [ ] Permission prompt and management of subscribed devices
 - [ ] Reminders scheduled by something that works when Cloud Run has scaled to zero
 - [ ] Retries that do not send duplicates, and failures that are visible
 - [ ] Correct behaviour across time zones and daylight saving changes
 - [ ] Delivery confirmed on the owner's desktop and Android phone
 
-## Milestone 5: observability
+## Milestone 6: observability
 
 **Outcome:** problems in production are easy to see and diagnose.
 
@@ -402,7 +490,6 @@ Due times (with reminders), tags, recurring tasks, project status and deadlines,
 
 ## Later, order undecided
 
-- Native Android app, probably React Native with Expo
 - Notes
 - Integrations such as Google Calendar and Gmail
 - AI features such as summaries and a daily briefing
