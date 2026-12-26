@@ -2,9 +2,11 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
+import Image from 'next/image';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import hmsSurprise from '@/components/hms-surprise.svg';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { buttonVariants } from '@/components/ui/button';
@@ -84,7 +86,11 @@ export function ItemTable<Item, Key extends string>({
       onFocus={(event) => (lastFocused.current = event.target)}
     >
       {items.length === 0 ? (
-        <p className="py-12 text-center text-muted-foreground">{empty}</p>
+        <div className="flex flex-col items-center gap-4 py-6 text-lg text-muted-foreground">
+          {/* Decorative: the wording already says everything. */}
+          <Image src={hmsSurprise} alt="" className="h-auto w-md" unoptimized />
+          <p>{empty}</p>
+        </div>
       ) : (
         <Table className="min-w-5xl table-fixed">
           <TableHeader>

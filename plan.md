@@ -347,7 +347,7 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 #### PR 19: detail pages
 
 - [x] Task, project and area pages
-- [ ] Merged
+- [x] Merged
 
 #### PR 20: HMS Surprise illustration
 
@@ -355,7 +355,7 @@ Kept separate because it will take several rounds with the owner.
 
 - [ ] Original, realistic illustration of HMS Surprise under sail, drawn from scratch as an SVG in the theme's colours
 - [ ] Rigging, hull and flags checked against historical references
-- [ ] Shown on every empty list, and hidden from screen readers because the wording already says everything
+- [x] Shown on every empty list, and hidden from screen readers because the wording already says everything
 - [ ] Merged
 
 ### Before switching from Notion
