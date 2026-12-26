@@ -1,0 +1,213 @@
+import { describe, expect, it } from 'vitest';
+import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
+
+type Item = { id: string; archivedAt: string | null; areaId?: string | null };
+
+const app = useSignedInApp();
+const { send } = app;
+
+async function create(path: string, input: object = { name: 'Home' }) {
+  const { body } = await send('post', path, input).expect(201);
+  return body as Item;
+}
+
+async function list(path: string) {
+  const { body } = await send('get', path).expect(200);
+  return (body as { items: Item[] }).items;
+}
+
+const archive = (path: string, id: string) =>
+  send('post', `${path}/${id}/archive`).expect(200);
+
+describe.each([
+  { path: '/areas', kind: 'areas', extra: {} },
+  { path: '/projects', kind: 'projects', extra: { areaId: null } },
+] as const)('$path', ({ path, kind, extra }) => {
+  // The two models have the same methods, but TypeScript cannot call a union.
+  const find = (id: string) =>
+    kind === 'areas'
+      ? app.prisma.area.findUnique({ where: { id } })
+      : app.prisma.project.findUnique({ where: { id } });
+  const change = (id: string, data: { createdAt?: Date; archivedAt?: Date }) =>
+    kind === 'areas'
+      ? app.prisma.area.update({ where: { id }, data })
+      : app.prisma.project.update({ where: { id }, data });
+
+  it('requires sign-in', () => app.sendSignedOut('get', path).expect(401));
+
+  it('creates, gets and lists an item', async () => {
+    const item = await create(path, { name: '  Home ' });
+    expect(item).toEqual({
+      id: expect.any(String),
+      name: 'Home',
+      ...extra,
+      archivedAt: null,
+      createdAt: expect.any(String),
+      updatedAt: expect.any(String),
+    });
+    const { body } = await send('get', `${path}/${item.id}`).expect(200);
+    expect(body).toEqual(item);
+    expect(await list(path)).toEqual([item]);
+  });
+
+  it("lists the user's own items, newest first", async () => {
+    const newer = await create(path);
+    const older = await create(path);
+    await change(older.id, { createdAt: new Date('2026-01-01T00:00:00Z') });
+    expect((await list(path)).map(({ id }) => id)).toEqual([
+      newer.id,
+      older.id,
+    ]);
+  });
+
+  it.each([
+    ['a missing name', {}, 'name'],
+    ['a blank name', { name: '   ' }, 'name'],
+    ['an overlong name', { name: 'a'.repeat(201) }, 'name'],
+    ['a null name', { name: null }, 'name'],
+    ['a null character', { name: 'a\0b' }, 'name'],
+    ['an unknown field', { name: 'a', userId: UNKNOWN_ID }, 'userId'],
+  ])('rejects creating with %s', async (_, input, field) => {
+    const { body } = await send('post', path, input).expect(400);
+    expect(body).toMatchObject({ fields: [{ field }] });
+    expect(await list(path)).toEqual([]);
+  });
+
+  it('renames an item, even when archived', async () => {
+    const { id } = await create(path);
+    await archive(path, id);
+    const { body } = await send('patch', `${path}/${id}`, { name: 'Work' });
+    expect(body).toMatchObject({ id, name: 'Work' });
+    expect(await list(path)).toEqual([body]);
+  });
+
+  it.each([{ name: '' }, { name: null }, { archivedAt: null }])(
+    'rejects updating with %j',
+    async (input) => {
+      const { id } = await create(path);
+      await send('patch', `${path}/${id}`, input).expect(400);
+    },
+  );
+
+  it('archives an item, which can still be listed and got', async () => {
+    const { id } = await create(path);
+    const { body } = await archive(path, id);
+    expect(body.archivedAt).toEqual(expect.any(String));
+    expect(await list(path)).toEqual([body]);
+    const got = await send('get', `${path}/${id}`).expect(200);
+    expect(got.body).toEqual(body);
+  });
+
+  it('keeps the original time when archived twice', async () => {
+    const { id } = await create(path);
+    const archivedAt = new Date('2026-01-01T00:00:00Z');
+    await change(id, { archivedAt });
+    const { body } = await archive(path, id);
+    expect(body.archivedAt).toBe(archivedAt.toISOString());
+  });
+
+  it('restores an item, and does nothing the second time', async () => {
+    const { id } = await create(path);
+    await archive(path, id);
+    const first = await send('post', `${path}/${id}/restore`).expect(200);
+    expect(first.body.archivedAt).toBeNull();
+    const second = await send('post', `${path}/${id}/restore`).expect(200);
+    expect(second.body).toEqual(first.body);
+  });
+
+  it('does not support deletion', async () => {
+    const { id } = await create(path);
+    await send('delete', `${path}/${id}`).expect(404);
+    expect(await list(path)).toHaveLength(1);
+  });
+
+  describe.each([
+    ['get', '', undefined],
+    ['patch', '', { name: 'Changed' }],
+    ['post', '/archive', undefined],
+    ['post', '/restore', undefined],
+  ] as const)('%s /:id%s', (method, action, body) => {
+    it('returns 404 for a missing item', () =>
+      send(method, `${path}/${UNKNOWN_ID}${action}`, body).expect(404));
+
+    it("returns 404 for another user's item and leaves it alone", async () => {
+      const id = app.others[kind];
+      const before = await find(id);
+      await send(method, `${path}/${id}${action}`, body).expect(404);
+      expect(before).not.toBeNull();
+      expect(await find(id)).toEqual(before);
+    });
+
+    it('returns 400 for a malformed ID', () =>
+      send(method, `${path}/nope${action}`, body).expect(400));
+  });
+});
+
+describe("a project's area", () => {
+  it('is set, kept, changed and removed', async () => {
+    const home = await create('/areas');
+    const work = await create('/areas');
+    const { id, areaId } = await create('/projects', {
+      name: 'Garden',
+      areaId: home.id,
+    });
+    expect(areaId).toBe(home.id);
+
+    const update = async (input: object) =>
+      (await send('patch', `/projects/${id}`, input).expect(200)).body;
+    expect(await update({ name: 'Shed' })).toMatchObject({ areaId: home.id });
+    expect(await update({ areaId: work.id })).toMatchObject({
+      name: 'Shed',
+      areaId: work.id,
+    });
+    expect(await update({ areaId: null })).toMatchObject({ areaId: null });
+  });
+
+  it.each([
+    ['malformed', () => 'nope'],
+    ['missing', () => UNKNOWN_ID],
+    ["another user's", () => app.others.areas],
+    [
+      'archived',
+      async () => {
+        const { id } = await create('/areas');
+        await archive('/areas', id);
+        return id;
+      },
+    ],
+  ])('cannot be one that is %s', async (_, getAreaId) => {
+    const areaId = await getAreaId();
+    const project = await create('/projects');
+    const rejected = { fields: [{ field: 'areaId' }] };
+
+    const input = { name: 'Garden', areaId };
+    const created = await send('post', '/projects', input).expect(400);
+    expect(created.body).toMatchObject(rejected);
+    const updated = await send('patch', `/projects/${project.id}`, {
+      areaId,
+    }).expect(400);
+    expect(updated.body).toMatchObject(rejected);
+    expect(await list('/projects')).toEqual([project]);
+  });
+
+  it('is unaffected by archiving the area', async () => {
+    const area = await create('/areas');
+    const project = await create('/projects', {
+      name: 'Garden',
+      areaId: area.id,
+    });
+    await archive('/areas', area.id);
+    expect(await list('/projects')).toEqual([project]);
+
+    // Such as when a form sends every field.
+    const input = { name: 'Shed', areaId: area.id };
+    const { body } = await send('patch', `/projects/${project.id}`, input);
+    expect(body).toMatchObject(input);
+  });
+});
+
+it('gives users the London time zone by default', async () => {
+  const where = { email: 'owner@example.com' };
+  const user = await app.prisma.user.findUnique({ where });
+  expect(user?.timeZone).toBe('Europe/London');
+});

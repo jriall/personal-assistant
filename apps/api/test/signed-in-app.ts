@@ -1,0 +1,73 @@
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import type { App } from 'supertest/types.js';
+import { afterAll, beforeAll, beforeEach } from 'vitest';
+import { AppModule } from '../src/app.module.js';
+import { SessionService } from '../src/auth/session.service.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
+import { clearDatabase } from './clear-database.js';
+
+export const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+
+type Method = 'get' | 'post' | 'patch' | 'delete';
+
+/**
+ * Runs the API for a test file. Each test starts with a signed-in owner who
+ * has no data, and another user who has one of everything.
+ */
+export function useSignedInApp() {
+  let app: INestApplication<App>;
+  let prisma: PrismaService;
+  let token: string;
+  let others: { areas: string; projects: string; tasks: string };
+
+  beforeAll(async () => {
+    const module = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
+    app = module.createNestApplication({ logger: false });
+    await app.init();
+    prisma = app.get(PrismaService);
+  });
+
+  beforeEach(async () => {
+    await clearDatabase(prisma);
+    const owner = await prisma.user.create({
+      data: { email: 'owner@example.com' },
+    });
+    token = await app.get(SessionService).create(owner.id);
+    const { id: userId } = await prisma.user.create({
+      data: { email: 'other@example.com' },
+    });
+    const data = { userId, name: 'Private' };
+    const area = await prisma.area.create({ data });
+    const project = await prisma.project.create({ data });
+    const task = await prisma.task.create({
+      data: { userId, title: 'Private' },
+    });
+    others = { areas: area.id, projects: project.id, tasks: task.id };
+  });
+
+  afterAll(async () => {
+    await clearDatabase(prisma);
+    await app.close();
+  });
+
+  return {
+    get prisma() {
+      return prisma;
+    },
+    /** IDs of the other user's items. */
+    get others() {
+      return others;
+    },
+    sendSignedOut: (method: Method, path: string) =>
+      request(app.getHttpServer())[method](path),
+    send: (method: Method, path: string, body?: object) =>
+      request(app.getHttpServer())
+        [method](path)
+        .auth(token, { type: 'bearer' })
+        .send(body),
+  };
+}

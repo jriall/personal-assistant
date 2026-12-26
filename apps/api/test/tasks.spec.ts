@@ -1,60 +1,9 @@
-import type { INestApplication } from '@nestjs/common';
-import { Test } from '@nestjs/testing';
-import request from 'supertest';
-import type { App } from 'supertest/types.js';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { AppModule } from '../src/app.module.js';
-import { SessionService } from '../src/auth/session.service.js';
-import { PrismaService } from '../src/prisma/prisma.service.js';
-import { clearDatabase } from './clear-database.js';
-
-const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
+import { describe, expect, it } from 'vitest';
+import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 
 describe('tasks', () => {
-  let app: INestApplication<App>;
-  let prisma: PrismaService;
-  let token: string;
-  let othersId: string;
-
-  beforeAll(async () => {
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = module.createNestApplication({ logger: false });
-    await app.init();
-    prisma = app.get(PrismaService);
-  });
-
-  beforeEach(async () => {
-    await clearDatabase(prisma);
-    const owner = await prisma.user.create({
-      data: { email: 'owner@example.com' },
-    });
-    token = await app.get(SessionService).create(owner.id);
-    const other = await prisma.user.create({
-      data: {
-        email: 'other@example.com',
-        tasks: { create: { title: 'Private' } },
-      },
-      include: { tasks: true },
-    });
-    othersId = other.tasks[0]?.id ?? '';
-  });
-
-  afterAll(async () => {
-    await clearDatabase(prisma);
-    await app.close();
-  });
-
-  const send = (
-    method: 'get' | 'post' | 'patch' | 'delete',
-    path: string,
-    body?: object,
-  ) =>
-    request(app.getHttpServer())
-      [method](path)
-      .auth(token, { type: 'bearer' })
-      .send(body);
+  const app = useSignedInApp();
+  const { send } = app;
 
   async function create(input: object = { title: 'Buy milk' }) {
     const { body } = await send('post', '/tasks', input).expect(201);
@@ -66,8 +15,7 @@ describe('tasks', () => {
     return (body as { items: { id: string }[] }).items;
   }
 
-  it('requires sign-in', () =>
-    request(app.getHttpServer()).get('/tasks').expect(401));
+  it('requires sign-in', () => app.sendSignedOut('get', '/tasks').expect(401));
 
   it('creates a task', async () => {
     const task = await create({ title: '  Buy milk ', description: 'Oat' });
@@ -85,7 +33,7 @@ describe('tasks', () => {
   it("lists the user's own tasks, newest first", async () => {
     const newer = await create();
     const older = await create();
-    await prisma.task.update({
+    await app.prisma.task.update({
       where: { id: older.id },
       data: { createdAt: new Date('2026-01-01T00:00:00Z') },
     });
@@ -143,17 +91,17 @@ describe('tasks', () => {
   it('keeps the original time when archived twice', async () => {
     const { id } = await create();
     const archivedAt = new Date('2026-01-01T00:00:00Z');
-    await prisma.task.update({ where: { id }, data: { archivedAt } });
+    await app.prisma.task.update({ where: { id }, data: { archivedAt } });
     const again = await send('post', `/tasks/${id}/archive`).expect(200);
     expect(again.body.archivedAt).toBe(archivedAt.toISOString());
   });
 
   it('blocks deleting a user who has tasks', async () => {
     const where = { email: 'other@example.com' };
-    await expect(prisma.user.delete({ where })).rejects.toMatchObject({
+    await expect(app.prisma.user.delete({ where })).rejects.toMatchObject({
       code: 'P2003',
     });
-    expect(await prisma.user.count({ where })).toBe(1);
+    expect(await app.prisma.user.count({ where })).toBe(1);
   });
 
   it('does not support deletion', async () => {
@@ -170,11 +118,13 @@ describe('tasks', () => {
       send(method, `/tasks/${UNKNOWN_ID}${action}`, body).expect(404));
 
     it("returns 404 for another user's task and leaves it alone", async () => {
-      const where = { id: othersId };
-      const before = await prisma.task.findUnique({ where });
-      await send(method, `/tasks/${othersId}${action}`, body).expect(404);
+      const where = { id: app.others.tasks };
+      const before = await app.prisma.task.findUnique({ where });
+      await send(method, `/tasks/${app.others.tasks}${action}`, body).expect(
+        404,
+      );
       expect(before).not.toBeNull();
-      expect(await prisma.task.findUnique({ where })).toEqual(before);
+      expect(await app.prisma.task.findUnique({ where })).toEqual(before);
     });
 
     it('returns 400 for a malformed ID', () =>

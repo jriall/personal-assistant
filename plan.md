@@ -181,16 +181,16 @@ Areas and projects also have an owner, and archived, created and updated times, 
 3. Next is sorted by priority, Scheduled by due date, Completed by most recently finished, and the rest newest first.
 4. A Scheduled task must have a due date.
 5. A task in a project takes the project's area. Only a task without a project has its own, so the two cannot disagree.
-6. Archiving a project or area leaves what is in it unchanged, but nothing new can be added to it.
+6. Archiving a project or area leaves what is in it unchanged, but nothing new can be added to it. A project that is still active can be added to even if its area is archived.
 7. Anything archived can be restored.
 8. "Today" is worked out in the user's time zone.
 
 #### PR 10: areas and projects API
 
-- [ ] `Area` and `Project` models and migration, with the user's time zone
-- [ ] Create, list, get one, edit, archive and restore, for both
-- [ ] Getting one item also returns archived items, and gives "not found" for another user's
-- [ ] Tests for each endpoint, including another user's items and archived areas
+- [x] `Area` and `Project` models and migration, with the user's time zone
+- [x] Create, list, get one, edit, archive and restore, for both
+- [x] Getting one item also returns archived items, and gives "not found" for another user's
+- [x] Tests for each endpoint, including another user's items and archived areas
 - [ ] Merged
 
 #### PR 11: task fields and rules

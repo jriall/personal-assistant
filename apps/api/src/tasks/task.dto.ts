@@ -1,33 +1,13 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { Transform } from 'class-transformer';
-import {
-  IsNotEmpty,
-  IsOptional,
-  IsString,
-  MaxLength,
-  NotContains,
-  ValidateIf,
-} from 'class-validator';
+import { IsOptional } from 'class-validator';
+import { IsOmittable, RequiredText, Text } from '../validation/text.js';
 
 const TITLE_MAX = 500;
 const DESCRIPTION_MAX = 10_000;
 
-const Trim = () =>
-  Transform(({ value }: { value: unknown }) =>
-    typeof value === 'string' ? value.trim() : value,
-  );
-
-// PostgreSQL cannot store this character in text.
-const NoNullCharacter = () =>
-  NotContains('\0', { message: '$property must not contain null characters' });
-
 export class CreateTask {
   @ApiProperty({ minLength: 1, maxLength: TITLE_MAX })
-  @Trim()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(TITLE_MAX)
-  @NoNullCharacter()
+  @RequiredText(TITLE_MAX)
   title: string;
 
   @ApiPropertyOptional({
@@ -36,22 +16,15 @@ export class CreateTask {
     maxLength: DESCRIPTION_MAX,
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(DESCRIPTION_MAX)
-  @NoNullCharacter()
+  @Text(DESCRIPTION_MAX)
   description?: string | null;
 }
 
 /** Omitted fields are left unchanged. */
 export class UpdateTask {
   @ApiPropertyOptional({ minLength: 1, maxLength: TITLE_MAX })
-  // Unlike IsOptional, this rejects null.
-  @ValidateIf((input: UpdateTask) => input.title !== undefined)
-  @Trim()
-  @IsString()
-  @IsNotEmpty()
-  @MaxLength(TITLE_MAX)
-  @NoNullCharacter()
+  @IsOmittable()
+  @RequiredText(TITLE_MAX)
   title?: string;
 
   @ApiPropertyOptional({
@@ -61,9 +34,7 @@ export class UpdateTask {
     description: 'Null removes the description',
   })
   @IsOptional()
-  @IsString()
-  @MaxLength(DESCRIPTION_MAX)
-  @NoNullCharacter()
+  @Text(DESCRIPTION_MAX)
   description?: string | null;
 }
 
