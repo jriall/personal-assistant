@@ -14,7 +14,7 @@ WIND = (0.86, 0.51)          # where the wind blows to
 out=[]
 # ---------- layers
 W0,H0,W,H=-428,-662,864,752
-layers=[]; bounds=[]; FPS=12
+layers=[]; bounds=[]; FPS=12; WAVE_FPS=16
 def seen(x,y): bounds.append((x,y))
 def finish(motion='still',box=None,**extra):
     '''Ends the current layer. Its box is around everything projected for it.'''
@@ -396,22 +396,24 @@ X0,X1=-430,440
 Y0=n(S((0,-60,0))[1])
 out.append('<defs><linearGradient id="s"><stop offset=".02" stop-color="#6d808b" stop-opacity="0"/><stop offset=".28" stop-color="#6d808b" stop-opacity=".55"/><stop offset=".72" stop-color="#6d808b" stop-opacity=".5"/><stop offset=".97" stop-color="#6d808b" stop-opacity="0"/></linearGradient><linearGradient id="v" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m"><rect x="-430" y="'+Y0+'" width="870" height="92" fill="url(#v)"/></mask></defs>')
 out.append(f'<rect x="{X0}" y="{Y0}" width="{X1-X0}" height="92" fill="url(#s)" mask="url(#m)"/>')
-seen(X0,float(Y0)); seen(X1,float(Y0)+92); finish(); sea_back=layers; layers=[]; sea=[[] for _ in range(4)]
-for i in range(190):
+seen(X0,float(Y0)); seen(X1,float(Y0)+92); finish(); sea_back=layers; layers=[]; sea=[[] for _ in range(9)]     # three distances, each at three moments
+for i in range(360):
     y=16+165*R.random()**1.05; X=R.gauss(0,150); e=max(0,1-(X/400)**2)*(1-(y-16)/190)
     if e<.12: continue
     x=8+(X/SCALE+y*sin(VIEW))/cos(VIEW); k=1+y/120
-    wave(x,y,R.uniform(18,58)*k*.8,R.uniform(1.4,3.4)*k,R.choice(['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']),f'{.12+.5*e:.2f}'); sea[i%4].append(out.pop())
+    wave(x,y,R.uniform(18,58)*k*.8,R.uniform(1.4,3.4)*k,R.choice(['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']),f'{.12+.5*e:.2f}'); sea[min(2,int((y-16)/38))*3+i%3].append(out.pop())
 everything=bounds
-for i,(waves,x,y) in enumerate(zip(sea,(1.1,-1,1.5,-1.4),(1.8,2.2,-2,-1.7))):
-    bounds=list(everything); out.extend(waves); finish('wave',style={'--x':f'{x}%','--y':f'{y}%',**timing(i,4.1)})
+for i,waves in enumerate(sea):
+    far,moment=divmod(i,3); time=6; half_time=time*WAVE_FPS//2
+    bounds=list(everything); out.extend(waves)
+    finish('wave',style={'--x':f'{(3.6,5.6,8)[far]}%','animationDuration':f'{time}s','animationDelay':f'-{moment*time/3:.4g}s','animationTimingFunction':f'steps({half_time})'})
 note('Foam along the waterline and at the bow')
 def foam(lo,hi,c,o,x0=-61,x1=58.5,k=150):
     xs=[x0+(x1-x0)*i/k for i in range(k+1)]
     poly([(x,half(x,1)+.1,hi(x)) for x in xs]+[(x,half(x,1)+lo(x),-.2) for x in xs[::-1]],c,f' opacity="{o}"',cam)
 bow=lambda x:max(0,(x-34)/24)**2
 wob=lambda x:.35*sin(x*.9)+.25*sin(x*2.3+1)+.2*sin(x*.31)
-foam(lambda x:5.5+2*wob(x*.7)+7*bow(x),lambda x:.3,'#c9d3d1',.75); finish('wave',style={'--x':'.4%','--y':'3%',**timing(1,3)})
+foam(lambda x:5.5+2*wob(x*.7)+7*bow(x),lambda x:.3,'#c9d3d1',.75); finish('wash',style={'--x':'.9%','--y':'5%',**timing(1,2)})
 foam(lambda x:2.6+1.5*wob(x)+5*bow(x),lambda x:.75+.6*wob(x)+2.6*bow(x),'#fffdf6',.95)
 finish()
 c=[(48,14,1.5),(52,11,3),(55,8,4.4),(58,4,5.4),(60.5,3,5.6),(62,5,4.3),(65,6,3.6),(64,8,2.2),(68,10,1.3),(66,13,.3),(61,16,-.2),(54,18,-.3),(46,18,-.2)]
