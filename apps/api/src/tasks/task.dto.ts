@@ -7,6 +7,7 @@ import {
 } from '../generated/prisma/enums.js';
 import { IsDateOnly } from '../validation/date.js';
 import { IsOmittable, RequiredText, Text } from '../validation/text.js';
+import { TaskView } from './task-views.js';
 
 const TITLE_MAX = 500;
 const DESCRIPTION_MAX = 10_000;
@@ -145,6 +146,31 @@ export class UpdateTask {
   @IsOptional()
   @IsUUID()
   areaId?: string | null;
+}
+
+export class ListTasks {
+  @ApiPropertyOptional({
+    enum: TaskView,
+    enumName: 'TaskView',
+    description:
+      'Next also shows scheduled tasks that are due. Without a view, every task is returned, including archived ones',
+  })
+  @IsOmittable()
+  @IsEnum(TaskView)
+  view?: TaskView;
+
+  @ApiPropertyOptional({ format: 'uuid' })
+  @IsOmittable()
+  @IsUUID()
+  projectId?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'Includes tasks in projects that belong to the area',
+  })
+  @IsOmittable()
+  @IsUUID()
+  areaId?: string;
 }
 
 export class Task {
