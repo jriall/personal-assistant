@@ -144,22 +144,154 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 
 ## Milestone 3: real to-do app
 
-**Next.** Start by settling the open questions with the owner.
+**Next.** Work through the stages in order.
 
 **Outcome:** the app is good enough to replace Notion for to-dos.
 
-**Open questions:** how closely to follow the Notion states (Inbox, Next, Waiting, Scheduled, Someday), how projects and tags relate, the priority scale, and what "fast capture" means on phone and desktop.
+The design follows the owner's Notion task manager and photos of an app called SecondBrain. Notion data is not imported.
 
-- [ ] Existing Notion database structure reviewed for design input; its data is not imported
-- [ ] Data model and screens agreed, and this milestone expanded into PRs
-- [ ] GTD states
-- [ ] Due dates with an optional time, plus today and overdue views
-- [ ] Lists or projects
-- [ ] Priority and tags, with filtering
-- [ ] Fast capture to the Inbox on phone and desktop
-- [ ] App can be added to the phone's home screen
-- [ ] Backups in place and a restore tested (PR 9), before the switch from Notion
+- **Area** is what SecondBrain calls Team: a part of life such as work or home. Areas group projects and tasks.
+- **Action** is the list a task sits in. **Status** is its progress. They are separate.
+- **Not doing** records a decision not to do a task. Archiving only puts it away.
+
+### Stage 1: database and API
+
+**Data**
+
+| Model   | Field        | Values                                              | Default       |
+| ------- | ------------ | --------------------------------------------------- | ------------- |
+| Area    | Name         | Text                                                | Required      |
+| Project | Name         | Text                                                | Required      |
+| Project | Area         | One or none                                         | None          |
+| Task    | Action       | Inbox, Next, Waiting, Scheduled, Someday            | Inbox         |
+| Task    | Status       | Not started, In progress, Done, Not doing           | Not started   |
+| Task    | Priority     | High, Medium, Low or none                           | None          |
+| Task    | Due date     | A date without a time                               | None          |
+| Task    | Project      | One or none                                         | None          |
+| Task    | Area         | One or none                                         | None          |
+| Task    | Completed at | Set by the API when finished, cleared when reopened | None          |
+| User    | Time zone    | IANA name                                           | Europe/London |
+
+Areas and projects also have an owner, and archived, created and updated times, like tasks.
+
+**Rules, all enforced by the API**
+
+1. The five action views show only tasks that are unfinished and not archived. Completed shows Done and Not doing. Archived shows archived tasks, whatever their status.
+2. Next also shows Scheduled tasks due today or earlier.
+3. Next is sorted by priority, Scheduled by due date, Completed by most recently finished, and the rest newest first.
+4. A Scheduled task must have a due date.
+5. A task in a project takes the project's area. Only a task without a project has its own, so the two cannot disagree.
+6. Archiving a project or area leaves what is in it unchanged, but nothing new can be added to it.
+7. Anything archived can be restored.
+8. "Today" is worked out in the user's time zone.
+
+#### PR 10: areas and projects API
+
+- [ ] `Area` and `Project` models and migration, with the user's time zone
+- [ ] Create, list, get one, edit, archive and restore, for both
+- [ ] Getting one item also returns archived items, and gives "not found" for another user's
+- [ ] Tests for each endpoint, including another user's items and archived areas
+- [ ] Merged
+
+#### PR 11: task fields and rules
+
+- [ ] Migration adding the new fields, with existing tasks in Inbox and Not started, and the live web app still working
+- [ ] `GET /tasks/:id` and restore
+- [ ] New fields accepted when creating and editing, with rules 4 to 6 enforced
+- [ ] Tests for each rule
+- [ ] Merged
+
+#### PR 12: task views and filters
+
+- [ ] `GET /tasks` accepts a view, a project and an area; without a view it still returns every task
+- [ ] Rules 1 to 3 and 8, tested with a fixed clock, including either side of midnight and daylight saving changes
+- [ ] Merged
+
+### Stage 2: working screens
+
+Plain styling only. Desktop is the target: there is no phone layout, because a mobile app is planned.
+
+**Pages**
+
+| Address         | Shows                                                                             |
+| --------------- | --------------------------------------------------------------------------------- |
+| `/tasks`        | A tab for each action, plus Completed and Archived, with project and area filters |
+| `/projects`     | Active and archived projects, with an area filter                                 |
+| `/areas`        | Active and archived areas                                                         |
+| `/tasks/:id`    | Every field of a task, including created and updated times                        |
+| `/projects/:id` | A project's fields and its tasks                                                  |
+| `/areas/:id`    | An area's name, projects and tasks. More will be added later                      |
+
+Tasks, Projects and Areas are all in the top bar. The tab and filters are kept in the address, so refreshing, going back and bookmarks work.
+
+**Lists**
+
+- The task table shows title, status, priority, due date, project, area and action. Columns can be sorted.
+- Every one of these can be edited in the row, as can the names of projects and areas and a project's area.
+- Clicking a cell's content edits it, including the "—" of an empty value. Clicking white space in a row opens the item.
+- An Open link appears when a row is reached by keyboard, because white space cannot be.
+- Overdue dates are marked in words as well as colour.
+
+**Detail pages** combine viewing and editing, as Notion does. They replace the edit pop-up.
+
+**Creating**
+
+- A **+** button on each list page opens a pop-up. Only the title or name is required, and a due date for a Scheduled task.
+- A new task starts with the current tab's action, or Inbox from Completed and Archived, and with any project or area being filtered by.
+- Choosing a project fills in its area and locks it.
+
+**Saving**, the same on lists and detail pages
+
+- Text saves on leaving the field. Dropdowns and dates save on selection. Only creating has a button.
+- In a name, Enter saves and Escape cancels. An empty name returns to the old one.
+- After a failure, typed text stays in place, and a dropdown or date returns to its saved value.
+- Leaving a field unchanged saves nothing and shows no message.
+
+**Toast messages** name the item and property but never the value, and are announced by screen readers.
+
+| Event                          | Success                            | Failure                       |
+| ------------------------------ | ---------------------------------- | ----------------------------- |
+| Editing                        | "Task status updated successfully" | "Couldn't update task status" |
+| Creating, archiving, restoring | "Project created successfully"     | "Couldn't create project"     |
+
+#### PR 13: task list and toasts
+
+- [ ] Top bar navigation, task tabs and table, with the tab kept in the address
+- [ ] Toasts, with one shared way of wording them
+- [ ] Editing in the row, and opening a task by mouse and keyboard
+- [ ] Merged
+
+#### PR 14: creating tasks and the task page
+
+- [ ] Create pop-up with every field
+- [ ] `/tasks/:id`, replacing the edit pop-up, with archive and restore
+- [ ] Merged
+
+#### PR 15: projects and areas
+
+- [ ] List and detail pages for both, with creating, editing in the row, archiving and restoring
+- [ ] Merged
+
+#### PR 16: filters and sorting
+
+- [ ] Project and area filters, kept in the address
+- [ ] Column sorting
+- [ ] Merged
+
+Each of these includes loading, empty and error states, and works by keyboard. Browser tests cover only the main flows, on desktop.
+
+### Stage 3: styling
+
+- [ ] Agreed with the owner and expanded into PRs
+
+### Before switching from Notion
+
+- [ ] Backups in place and a restore tested (PR 9)
 - [ ] Owner has switched from Notion for to-dos
+
+### Left until later
+
+Due times (with reminders), tags, recurring tasks, project status and deadlines, and quick capture beyond the **+** button.
 
 ## Milestone 4: reminders
 
