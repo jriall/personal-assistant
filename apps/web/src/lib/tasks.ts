@@ -1,0 +1,72 @@
+import type { Task, TaskView } from '@personal-assistant/api-client';
+
+export const actionLabels: Record<Task['action'], string> = {
+  inbox: 'Inbox',
+  next: 'Next',
+  waiting: 'Waiting',
+  scheduled: 'Scheduled',
+  someday: 'Someday',
+};
+
+export const statusLabels: Record<Task['status'], string> = {
+  not_started: 'Not started',
+  in_progress: 'In progress',
+  done: 'Done',
+  not_doing: 'Not doing',
+};
+
+export const priorityLabels: Record<NonNullable<Task['priority']>, string> = {
+  high: 'High',
+  medium: 'Medium',
+  low: 'Low',
+};
+
+type View = { view: TaskView; label: string; empty: string };
+
+const inbox: View = {
+  view: 'inbox',
+  label: 'Inbox',
+  empty: 'Your inbox is empty.',
+};
+
+export const views: View[] = [
+  inbox,
+  { view: 'next', label: 'Next', empty: 'Nothing to do next.' },
+  {
+    view: 'waiting',
+    label: 'Waiting',
+    empty: "You're not waiting on anything.",
+  },
+  { view: 'scheduled', label: 'Scheduled', empty: 'Nothing is scheduled.' },
+  { view: 'someday', label: 'Someday', empty: 'Nothing saved for someday.' },
+  { view: 'completed', label: 'Completed', empty: 'No completed tasks yet.' },
+  { view: 'archived', label: 'Archived', empty: 'Nothing is archived.' },
+];
+
+/** Falls back to Inbox when the address names no tab, or one that is unknown. */
+export const findView = (name: string | null) =>
+  views.find(({ view }) => view === name) ?? inbox;
+
+/** The date where the browser is, as YYYY-MM-DD. */
+function today() {
+  const now = new Date();
+  const pad = (value: number) => String(value).padStart(2, '0');
+  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+}
+
+/** Due today counts as overdue. Finished and archived tasks never are. */
+export const isOverdue = (task: Task) =>
+  task.dueDate !== null &&
+  task.dueDate <= today() &&
+  task.completedAt === null &&
+  task.archivedAt === null;
+
+const dateFormat = new Intl.DateTimeFormat('en-GB', {
+  day: 'numeric',
+  month: 'short',
+  year: 'numeric',
+  // A date without a time is read as midnight UTC.
+  timeZone: 'UTC',
+});
+
+export const formatDate = (date: string) => dateFormat.format(new Date(date));

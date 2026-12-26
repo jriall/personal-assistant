@@ -1,32 +1,47 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { ErrorAlert } from '@/components/error-alert';
 import { Button } from '@/components/ui/button';
 import { getCurrentUser, signOut } from '@/lib/api';
 
+const pages = [{ href: '/tasks', label: 'Tasks' }];
+
 export function Header() {
+  const pathname = usePathname();
   const user = useQuery({ queryKey: ['me'], queryFn: getCurrentUser });
   const leave = useMutation({
     mutationFn: signOut,
     onSuccess: () => window.location.assign('/sign-in'),
   });
   return (
-    <header className="flex flex-col gap-3">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">Tasks</h1>
-        <div className="flex min-w-0 items-center gap-2">
-          <span className="truncate text-sm text-muted-foreground">
-            {user.data?.email}
-          </span>
-          <Button
-            variant="outline"
-            disabled={leave.isPending}
-            onClick={() => leave.mutate()}
-          >
-            Sign out
-          </Button>
-        </div>
+    <header className="border-b">
+      <div className="mx-auto flex h-14 max-w-7xl items-center gap-8 px-6">
+        <span className="font-semibold">Personal Assistant</span>
+        <nav aria-label="Main" className="flex gap-4">
+          {pages.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              aria-current={pathname === href ? 'page' : undefined}
+              className="text-sm underline-offset-4 hover:underline aria-[current=page]:underline"
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <span className="ml-auto truncate text-sm text-muted-foreground">
+          {user.data?.email}
+        </span>
+        <Button
+          variant="outline"
+          disabled={leave.isPending}
+          onClick={() => leave.mutate()}
+        >
+          Sign out
+        </Button>
       </div>
       <ErrorAlert title="Could not sign out" error={leave.error} />
     </header>

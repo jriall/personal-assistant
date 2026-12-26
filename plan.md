@@ -205,7 +205,7 @@ Areas and projects also have an owner, and archived, created and updated times, 
 
 - [x] `GET /tasks` accepts a view, a project and an area; without a view it still returns every task
 - [x] Rules 1 to 3 and 8, tested with a fixed clock, including either side of midnight and daylight saving changes
-- [ ] Merged
+- [x] Merged
 
 ### Stage 2: working screens
 
@@ -230,7 +230,7 @@ Tasks, Projects and Areas are all in the top bar. The tab and filters are kept i
 - Every one of these can be edited in the row, as can the names of projects and areas and a project's area.
 - Clicking a cell's content edits it, including the "—" of an empty value. Clicking white space in a row opens the item.
 - An Open link appears when a row is reached by keyboard, because white space cannot be.
-- Overdue dates are marked in words as well as colour.
+- Overdue dates are marked in words as well as colour. An unfinished task is overdue from the day it is due. The web app works this out from the browser's date.
 
 **Detail pages** combine viewing and editing, as Notion does. They replace the edit pop-up.
 
@@ -256,9 +256,9 @@ Tasks, Projects and Areas are all in the top bar. The tab and filters are kept i
 
 #### PR 13: task list and toasts
 
-- [ ] Top bar navigation, task tabs and table, with the tab kept in the address
-- [ ] Toasts, with one shared way of wording them
-- [ ] Editing in the row, and opening a task by mouse and keyboard
+- [x] Top bar navigation, task tabs and table, with the tab kept in the address
+- [x] Toasts, with one shared way of wording them
+- [x] Editing in the row, and opening a task by mouse and keyboard. It opens the edit pop-up until PR 14
 - [ ] Merged
 
 #### PR 14: creating tasks and the task page
@@ -270,6 +270,7 @@ Tasks, Projects and Areas are all in the top bar. The tab and filters are kept i
 #### PR 15: projects and areas
 
 - [ ] List and detail pages for both, with creating, editing in the row, archiving and restoring
+- [ ] Projects and Areas links in the top bar
 - [ ] Merged
 
 #### PR 16: filters and sorting
