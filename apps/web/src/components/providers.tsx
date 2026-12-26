@@ -1,5 +1,6 @@
 'use client';
 
+import { isRefusal, RequestError } from '@personal-assistant/shared';
 import {
   MutationCache,
   QueryCache,
@@ -8,10 +9,6 @@ import {
 } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Toaster } from '@/components/ui/toast';
-import { RequestError } from '@/lib/api';
-
-const isClientError = (error: Error) =>
-  error instanceof RequestError && error.status < 500;
 
 function createQueryClient() {
   const onError = (error: Error) => {
@@ -25,7 +22,7 @@ function createQueryClient() {
     mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       queries: {
-        retry: (count, error) => !isClientError(error) && count < 2,
+        retry: (count, error) => !isRefusal(error) && count < 2,
       },
     },
   });

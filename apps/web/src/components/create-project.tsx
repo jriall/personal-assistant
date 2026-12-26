@@ -1,6 +1,7 @@
 'use client';
 
 import type { Area } from '@personal-assistant/api-client';
+import { available, ifActive } from '@personal-assistant/shared';
 import { useState } from 'react';
 import {
   CreateDialog,
@@ -10,7 +11,6 @@ import {
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { useCreateProject } from '@/hooks/use-project-mutations';
-import { available, ifActive } from '@/lib/options';
 
 type FormProps = {
   areas: Area[];

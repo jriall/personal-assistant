@@ -1,5 +1,18 @@
 import type { Area, Project } from '@personal-assistant/api-client';
-import type { PillColor } from '@/components/pill';
+
+/** Names of the pill colours, which each app defines in its own theme. */
+export type PillColor =
+  | 'blue-grey'
+  | 'ochre'
+  | 'purple'
+  | 'teal'
+  | 'stone'
+  | 'blue'
+  | 'green'
+  | 'grey'
+  | 'red'
+  | 'amber'
+  | 'sage';
 
 export const EMPTY = '—';
 

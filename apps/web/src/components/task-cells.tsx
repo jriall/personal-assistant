@@ -1,29 +1,27 @@
 'use client';
 
 import type { Area, Project, Task } from '@personal-assistant/api-client';
+import {
+  actionColors,
+  actionLabels,
+  available,
+  EMPTY,
+  isOverdue,
+  nameOf,
+  NONE,
+  type Option,
+  priorityColors,
+  priorityLabels,
+  statusColors,
+  statusLabels,
+  toOptions,
+} from '@personal-assistant/shared';
 import { ArchiveButton } from '@/components/archive-button';
 import { DateCell, SelectCell, TextCell } from '@/components/editable-cells';
 import {
   useArchiveOrRestoreTask,
   useUpdateTask,
 } from '@/hooks/use-task-mutations';
-import {
-  available,
-  EMPTY,
-  nameOf,
-  NONE,
-  toOptions,
-  type Option,
-} from '@/lib/options';
-import {
-  actionColors,
-  actionLabels,
-  isOverdue,
-  priorityColors,
-  priorityLabels,
-  statusColors,
-  statusLabels,
-} from '@/lib/tasks';
 
 // Each property of a task, shown and edited in place. Used by both the table
 // and the task's own page, so that saving works the same in each.

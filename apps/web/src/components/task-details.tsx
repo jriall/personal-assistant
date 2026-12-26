@@ -1,6 +1,7 @@
 'use client';
 
 import type { Area, Project, Task } from '@personal-assistant/api-client';
+import { RequestError } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Description } from '@/components/description';
 import {
@@ -23,7 +24,7 @@ import {
   TitleCell,
 } from '@/components/task-cells';
 import { useAreas, useProjects } from '@/hooks/use-lists';
-import { getTask, RequestError } from '@/lib/api';
+import { getTask } from '@/lib/api';
 
 export function TaskDetails({ id }: { id: string }) {
   const task = useQuery({

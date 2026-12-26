@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    // No browser or Node types, so using anything that only one of them has is
+    // an error. Both apps depend on this package.
+    "lib": ["ES2024"],
+    "types": []
+  },
+  "include": ["src"],
+  // Vitest brings in Node types.
+  "exclude": ["src/**/*.spec.ts"]
+}

@@ -1,7 +1,7 @@
+import { formatTime } from '@personal-assistant/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { formatTime } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 
 type Item = 'task' | 'project' | 'area';

@@ -1,10 +1,10 @@
+import { UserError } from '@personal-assistant/shared';
 import {
   GoogleOneTapSignIn,
   isCancelledResponse,
   isErrorWithCode,
   isSuccessResponse,
 } from 'react-native-nitro-google-signin';
-import { UserError } from './errors';
 
 // The only file that may import this library, so that it is easy to replace.
 

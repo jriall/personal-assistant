@@ -1,5 +1,13 @@
 'use client';
 
+import type { TaskView } from '@personal-assistant/api-client';
+import {
+  actionForNewTask,
+  findView,
+  NO_MATCHES,
+  views,
+} from '@personal-assistant/shared';
+import { ArchiveIcon, CircleCheckIcon, type LucideIcon } from 'lucide-react';
 import { CreateTask } from '@/components/create-task';
 import { FilterSelect } from '@/components/filter-select';
 import { ListPage, ListSkeleton } from '@/components/list-page';
@@ -7,8 +15,11 @@ import { LoadError } from '@/components/load-error';
 import { TaskTable } from '@/components/task-table';
 import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas, useProjects } from '@/hooks/use-lists';
-import { NO_MATCHES } from '@/lib/options';
-import { actionForNewTask, findView, views } from '@/lib/tasks';
+
+const icons: Partial<Record<TaskView, LucideIcon>> = {
+  completed: CircleCheckIcon,
+  archived: ArchiveIcon,
+};
 
 export function TaskListPage() {
   const address = useListAddress('/tasks');
@@ -62,7 +73,7 @@ export function TaskListPage() {
         label: tab.label,
         address: address.withParam('view', tab.view),
         isCurrent: tab.view === view,
-        icon: tab.icon,
+        icon: icons[tab.view],
         startsRight: tab.view === 'completed',
       }))}
     >

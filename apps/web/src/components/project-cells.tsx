@@ -1,13 +1,13 @@
 'use client';
 
 import type { Area, Project } from '@personal-assistant/api-client';
+import { available } from '@personal-assistant/shared';
 import { ArchiveButton } from '@/components/archive-button';
 import { SelectCell, TextCell } from '@/components/editable-cells';
 import {
   useArchiveOrRestoreProject,
   useUpdateProject,
 } from '@/hooks/use-project-mutations';
-import { available } from '@/lib/options';
 
 type Props = { project: Project };
 

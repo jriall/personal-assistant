@@ -1,7 +1,6 @@
 import type { Task, TaskView } from '@personal-assistant/api-client';
-import { ArchiveIcon, CircleCheckIcon, type LucideIcon } from 'lucide-react';
-import type { PillColor } from '@/components/pill';
-import { fromDate } from '@/lib/dates';
+import type { PillColor } from './options';
+import { today } from './dates';
 
 /** The most characters the API accepts, including Markdown symbols. */
 export const DESCRIPTION_MAX = 20_000;
@@ -55,7 +54,6 @@ type View = {
   view: TaskView;
   label: string;
   empty: string;
-  icon?: LucideIcon;
 };
 
 const inbox: View = {
@@ -78,17 +76,15 @@ export const views: View[] = [
     view: 'completed',
     label: 'Completed',
     empty: 'No completed tasks yet.',
-    icon: CircleCheckIcon,
   },
   {
     view: 'archived',
     label: 'Archived',
     empty: 'Nothing is archived.',
-    icon: ArchiveIcon,
   },
 ];
 
-/** Falls back to Inbox when the address names no tab, or one that is unknown. */
+/** Falls back to Inbox when there is no name, or it is unknown. */
 export const findView = (name: string | null) =>
   views.find(({ view }) => view === name) ?? inbox;
 
@@ -97,27 +93,11 @@ export const actionForNewTask = (view: TaskView): Task['action'] =>
   view in actionLabels ? (view as Task['action']) : 'inbox';
 
 /** Due today counts as overdue. Finished and archived tasks never are. */
-export const isOverdue = (task: Task) =>
+export const isOverdue = (
+  task: Pick<Task, 'dueDate' | 'completedAt' | 'archivedAt'>,
+  currentDate = today(),
+) =>
   task.dueDate !== null &&
-  // Today where the browser is.
-  task.dueDate <= fromDate(new Date()) &&
+  task.dueDate <= currentDate &&
   task.completedAt === null &&
   task.archivedAt === null;
-
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
-  day: 'numeric',
-  month: 'short',
-  year: 'numeric',
-  // A date without a time is read as midnight UTC.
-  timeZone: 'UTC',
-});
-
-export const formatDate = (date: string) => dateFormat.format(new Date(date));
-
-const timeFormat = new Intl.DateTimeFormat('en-GB', {
-  dateStyle: 'medium',
-  timeStyle: 'short',
-});
-
-/** A moment in time, shown in the browser's time zone. */
-export const formatTime = (time: string) => timeFormat.format(new Date(time));

@@ -1,8 +1,9 @@
+import type { PillColor } from '@personal-assistant/shared';
 import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 // Written out in full, because Tailwind only finds complete class names.
-const colors = {
+const colors: Record<PillColor, string> = {
   'blue-grey': 'text-pill-blue-grey',
   ochre: 'bg-pill-ochre-tint text-pill-ochre',
   purple: 'text-pill-purple',
@@ -15,8 +16,6 @@ const colors = {
   amber: 'text-pill-amber',
   sage: 'text-pill-sage',
 };
-
-export type PillColor = keyof typeof colors;
 
 /** A coloured label. The colour only repeats what the words say. */
 export const Pill = ({

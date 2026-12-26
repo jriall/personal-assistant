@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { fromDate, parseTypedDate, toDate } from './dates';
+import { describe, expect, it } from 'vitest';
+import { parseTypedDate } from './dates';
 
 describe('parseTypedDate', () => {
   it.each([
@@ -21,19 +21,6 @@ describe('parseTypedDate', () => {
     'does not accept "%s"',
     (text) => {
       expect(parseTypedDate(text)).toBeUndefined();
-    },
-  );
-});
-
-describe('converting dates', () => {
-  afterEach(() => vi.unstubAllEnvs());
-
-  it.each(['Pacific/Kiritimati', 'Europe/London', 'Pacific/Pago_Pago'])(
-    'keeps the same day in %s',
-    (timeZone) => {
-      vi.stubEnv('TZ', timeZone);
-      expect(toDate('2026-07-03').getDate()).toBe(3);
-      expect(fromDate(toDate('2026-07-03'))).toBe('2026-07-03');
     },
   );
 });

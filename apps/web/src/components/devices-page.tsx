@@ -1,5 +1,6 @@
 'use client';
 
+import { formatTime } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { ListSkeleton } from '@/components/list-page';
@@ -15,7 +16,6 @@ import {
 } from '@/components/ui/table';
 import { useChange } from '@/hooks/use-change';
 import { endSession, listSessions } from '@/lib/api';
-import { formatTime } from '@/lib/tasks';
 
 /** Where the user is signed in, so that they can sign out a lost phone. */
 export function DevicesPage() {

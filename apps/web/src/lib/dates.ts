@@ -1,12 +1,5 @@
-import { format, isValid, parse, parseISO } from 'date-fns';
-
-// The API's dates have no time and look like 2026-07-03. The calendar needs
-// Date objects, which these read and write in the browser's own time zone.
-// Going through UTC instead could move a date by a day.
-
-export const toDate = (date: string) => parseISO(date);
-
-export const fromDate = (date: Date) => format(date, 'yyyy-MM-dd');
+import { fromDate } from '@personal-assistant/shared';
+import { isValid, parse } from 'date-fns';
 
 const typedFormats = ['d MMM yyyy', 'd MMMM yyyy', 'd/M/yyyy', 'yyyy-MM-dd'];
 

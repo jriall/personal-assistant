@@ -10,5 +10,8 @@ export default {
   // packages and dependencies stored outside this directory.
   output: 'standalone',
   outputFileTracingRoot: join(import.meta.dirname, '../..'),
-  transpilePackages: ['@personal-assistant/api-client'],
+  transpilePackages: [
+    '@personal-assistant/api-client',
+    '@personal-assistant/shared',
+  ],
 } satisfies NextConfig;

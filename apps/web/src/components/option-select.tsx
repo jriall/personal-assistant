@@ -1,5 +1,6 @@
 'use client';
 
+import type { Option } from '@personal-assistant/shared';
 import type { ComponentProps } from 'react';
 import {
   Select,
@@ -9,7 +10,6 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Pill } from '@/components/pill';
-import type { Option } from '@/lib/options';
 
 /** A dropdown. Other props go to the button that opens it. */
 export function OptionSelect<Value extends string | null>({

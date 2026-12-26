@@ -1,5 +1,6 @@
 'use client';
 
+import { NO_MATCHES } from '@personal-assistant/shared';
 import { CreateProject } from '@/components/create-project';
 import { FilterSelect } from '@/components/filter-select';
 import { archiveTabs, ListPage, ListSkeleton } from '@/components/list-page';
@@ -7,7 +8,6 @@ import { LoadError } from '@/components/load-error';
 import { ProjectTable } from '@/components/project-table';
 import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas } from '@/hooks/use-lists';
-import { NO_MATCHES } from '@/lib/options';
 
 export function ProjectListPage() {
   const address = useListAddress('/projects');

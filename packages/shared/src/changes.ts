@@ -1,0 +1,27 @@
+const pastTense = {
+  create: 'created',
+  update: 'updated',
+  archive: 'archived',
+  restore: 'restored',
+  'sign out': 'signed out',
+};
+
+export type Change = {
+  verb: keyof typeof pastTense;
+  item: 'task' | 'project' | 'area' | 'device';
+  /** Names what changed, never its value. */
+  property?: string;
+};
+
+const subjectOf = ({ item, property }: Change) =>
+  property ? `${item} ${property}` : item;
+
+/** "Task due date updated successfully" */
+export function successMessage(change: Change) {
+  const subject = subjectOf(change);
+  return `${subject.charAt(0).toUpperCase()}${subject.slice(1)} ${pastTense[change.verb]} successfully`;
+}
+
+/** "Couldn't update task due date". Show the reason after it. */
+export const failureMessage = (change: Change) =>
+  `Couldn't ${change.verb} ${subjectOf(change)}`;
