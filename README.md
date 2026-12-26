@@ -115,6 +115,27 @@ terraform apply changes.tfplan
 
 Read the plan before applying it. Releases change the images, which Terraform ignores.
 
+### Unexpected traffic or costs
+
+Normal use should cost well under £1 a month. Emails warn the owner when:
+
+- the month's spending reaches 10%, 50%, 90% or 100% of the £23 budget. Billing data can be hours late.
+- the app gets more than 2,000 requests, or sends more than 500 MB, within an hour. These arrive within minutes.
+
+None of them stops the traffic. If it is not yours, take the app offline by removing public access from both services:
+
+```sh
+for service in web api; do
+  gcloud run services remove-iam-policy-binding "personal-assistant-$service" \
+    --project personal-assistant-518815 --region europe-west2 \
+    --member allUsers --role roles/run.invoker
+done
+```
+
+Within a few minutes, Google refuses every request with a 403 error before it reaches the app. Nobody can use the app, including you, but its data is not affected.
+
+This is the one change to make outside Terraform. To bring the app back, plan and apply in `infra/`, which restores public access. Until then, do not apply anything else, and expect releases to fail at their last step.
+
 ### Secrets
 
 Secret Manager holds two secrets. Add a new version by hand, then restart the API by releasing again:

@@ -5,6 +5,7 @@ resource "google_project_service" "enabled" {
     "cloudresourcemanager.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
+    "monitoring.googleapis.com",
     "run.googleapis.com",
     "secretmanager.googleapis.com",
     "sts.googleapis.com",
@@ -14,7 +15,8 @@ resource "google_project_service" "enabled" {
   disable_on_destroy = false
 }
 
-# Sends email alerts. It does not stop spending.
+# Sends email alerts. It does not stop spending. Normal use costs well under £1,
+# so the first alert, at 10%, already means that something is wrong.
 resource "google_billing_budget" "monthly" {
   billing_account = var.billing_account
   display_name    = "Personal assistant"
@@ -31,7 +33,7 @@ resource "google_billing_budget" "monthly" {
   }
 
   dynamic "threshold_rules" {
-    for_each = [0.5, 0.9, 1.0]
+    for_each = [0.1, 0.5, 0.9, 1.0]
     content {
       threshold_percent = threshold_rules.value
     }
