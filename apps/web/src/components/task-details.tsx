@@ -111,11 +111,15 @@ function Description({ task }: { task: Task }) {
 
   return (
     <div className="flex max-w-3xl flex-col gap-2">
-      <Label htmlFor="description">Description</Label>
+      <Label htmlFor="description" className="text-2xl font-semibold">
+        Description
+      </Label>
       <Textarea
         id="description"
         maxLength={10_000}
-        className="min-h-32"
+        placeholder="Add a description"
+        // Reads as part of the page until it is being edited.
+        className="-mx-2.5 min-h-32 w-[calc(100%+1.25rem)] resize-none border-transparent bg-transparent md:text-base hover:not-focus:bg-muted focus:bg-card"
         readOnly={save.isPending}
         value={draft ?? task.description ?? ''}
         onChange={(event) => setDraft(event.target.value)}
