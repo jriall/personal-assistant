@@ -60,6 +60,18 @@ export default function RootLayout() {
                 title: 'Account',
               }}
             />
+            <Stack.Screen
+              name="tasks/new"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'New task',
+              }}
+            />
+            <Stack.Screen
+              name="tasks/[id]"
+              options={{ ...headerOptions, headerShown: true, title: 'Task' }}
+            />
           </Stack.Protected>
           <Stack.Protected guard={!isSignedIn}>
             <Stack.Screen name="sign-in" />

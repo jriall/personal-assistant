@@ -19,10 +19,13 @@ import {
 } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/shadcn';
 import type { Task } from '@personal-assistant/api-client';
-import { errorMessage, RequestError } from '@personal-assistant/shared';
+import {
+  errorMessage,
+  RequestError,
+  type Autosave,
+} from '@personal-assistant/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useDescriptionAutosave } from '@/hooks/use-description-autosave';
-import type { Autosave } from '@/lib/autosave';
 import { createEditor, getMarkdown } from '@/lib/rich-text';
 
 export default function DescriptionEditor({ task }: { task: Task }) {

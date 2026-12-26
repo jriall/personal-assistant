@@ -10,8 +10,8 @@ import { hideToast, useToast } from '@/lib/toast';
 
 const DURATION = 5_000;
 const ERROR_DURATION = 10_000;
-/** Keeps it above the bottom bar. */
-const BOTTOM = 72;
+/** Keeps it above the bottom bar and the + button. */
+const BOTTOM = 136;
 
 /** Shows the latest toast on top of every screen. */
 export function Toaster() {

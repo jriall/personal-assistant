@@ -5,6 +5,8 @@ import { today } from './dates';
 /** The most characters the API accepts, including Markdown symbols. */
 export const DESCRIPTION_MAX = 20_000;
 
+export const TITLE_MAX = 500;
+
 export const actionLabels: Record<Task['action'], string> = {
   inbox: 'Inbox',
   next: 'Next',
