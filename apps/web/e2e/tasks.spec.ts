@@ -295,6 +295,13 @@ test.describe('signed in', () => {
     await expect(titles).toHaveText(['Cook']);
     await filter('project', 'All projects');
     await expect(titles).toHaveText(['Arrange', 'Cook']);
+
+    // The link in the top bar always opens Next, without filters.
+    const tasksLink = page.getByRole('link', { name: 'Tasks', exact: true });
+    await tasksLink.click();
+    await expect(page).toHaveURL('/tasks?view=next');
+    await expect(titles).toHaveText(['Bake']);
+    await expect(tasksLink).toHaveAttribute('aria-current', 'page');
   });
 
   test('works with only a keyboard', async ({ page }) => {

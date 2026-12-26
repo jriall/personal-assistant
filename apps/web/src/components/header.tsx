@@ -8,9 +8,9 @@ import { Button } from '@/components/ui/button';
 import { getCurrentUser, signOut } from '@/lib/api';
 
 const pages = [
-  { href: '/tasks', label: 'Tasks' },
-  { href: '/projects', label: 'Projects' },
-  { href: '/areas', label: 'Areas' },
+  { path: '/tasks', href: '/tasks?view=next', label: 'Tasks' },
+  { path: '/projects', href: '/projects', label: 'Projects' },
+  { path: '/areas', href: '/areas', label: 'Areas' },
 ];
 
 export function Header() {
@@ -29,15 +29,15 @@ export function Header() {
             Personal Assistant
           </Link>
           <nav aria-label="Main" className="flex gap-6">
-            {pages.map(({ href, label }) => (
+            {pages.map(({ path, href, label }) => (
               <Link
-                key={href}
+                key={path}
                 href={href}
                 aria-current={
-                  pathname === href
+                  pathname === path
                     ? 'page'
                     : // On the page of one item from the list.
-                      pathname.startsWith(`${href}/`) || undefined
+                      pathname.startsWith(`${path}/`) || undefined
                 }
                 className="text-lg underline-offset-4 hover:underline aria-[current]:underline"
               >

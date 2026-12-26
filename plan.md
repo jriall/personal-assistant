@@ -230,7 +230,7 @@ Plain styling only. Desktop is the target: there is no phone layout, because a m
 | `/projects/:id` | A project's fields and its tasks, except archived ones                             |
 | `/areas/:id`    | An area's name, projects and tasks, except archived ones. More will be added later |
 
-Tasks, Projects and Areas are all in the top bar. The tab and filters are kept in the address, so refreshing, going back and bookmarks work.
+Tasks, Projects and Areas are all in the top bar. The Tasks link always opens Next, without filters. The tab and filters are kept in the address, so refreshing, going back and bookmarks work.
 
 **Lists**
 
