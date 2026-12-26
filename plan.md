@@ -28,7 +28,7 @@ A PR is ready for review when its items are done, tests cover the new behaviour,
 - [x] README, `CLAUDE.md` and this plan
 - [x] CI passes on GitHub
 - [x] Merged
-- [ ] Owner: protect `master` so the CI checks must pass before merging (optional)
+- [x] `master` protected, so the CI checks must pass before merging
 
 ### PR 2: API and database
 
