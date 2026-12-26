@@ -1,9 +1,9 @@
+import { errorMessage } from '@personal-assistant/shared';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { currentUserQuery, signOut } from '@/lib/api';
-import { messageFor } from '@/lib/errors';
 
 export function AccountScreen() {
   const { data: user } = useQuery(currentUserQuery);
@@ -18,7 +18,7 @@ export function AccountScreen() {
       )}
       {error && (
         <Text role="alert" className="text-destructive">
-          {messageFor(error)}
+          {errorMessage(error)}
         </Text>
       )}
       <Button variant="outline" disabled={isPending} onPress={() => mutate()}>

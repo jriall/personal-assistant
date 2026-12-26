@@ -12,6 +12,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - `apps/web`: Next.js, React, shadcn/ui
 - `apps/mobile`: Android app, React Native with Expo, React Native Reusables (shadcn/ui for React Native) and Uniwind (Tailwind)
 - `packages/api-client`: typed client generated from the API's OpenAPI spec
+- `packages/shared`: labels, date rules and error wording that the web and Android apps have in common
 
 ### Boundaries
 

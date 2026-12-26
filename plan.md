@@ -492,11 +492,17 @@ The app must ask Google for a token meant for the API's own client ID, with a ne
 - [x] Sign-in with the account picker, with Chrome blocked
 - [x] Token kept in secure storage, and removed on sign-out
 - [x] Return to sign-in when the session has ended or been revoked
+- [x] Merged
+
+#### PR 25: shared package
+
+Split from the task lists, so that each is easier to review.
+
+- [x] Labels, overdue rules and error wording moved from the web app into `packages/shared`, and used by both apps
 - [ ] Merged
 
-#### PR 25: task lists
+#### PR 30: task lists
 
-- [ ] Labels, overdue rules and error wording moved from the web app into a shared package
 - [ ] Every view, with pull to refresh and loading, empty, error and no-connection states
 - [ ] Marking done, archiving and restoring, with Undo
 - [ ] Merged

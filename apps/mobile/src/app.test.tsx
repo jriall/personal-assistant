@@ -131,9 +131,7 @@ it('signs out from the account screen', async () => {
 
   mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
-  expect(
-    await screen.findByText(/Can't reach the API\. Please/),
-  ).toBeOnTheScreen();
+  expect(await screen.findByText(/Can't reach the server/)).toBeOnTheScreen();
 
   mockApi.mockResolvedValueOnce(reply(204));
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));

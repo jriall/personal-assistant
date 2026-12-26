@@ -1,10 +1,10 @@
+import { errorMessage } from '@personal-assistant/shared';
 import { useMutation } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { signIn } from '@/lib/api';
-import { messageFor } from '@/lib/errors';
 
 export function SignInScreen() {
   const { mutate, isPending, error } = useMutation({ mutationFn: signIn });
@@ -21,7 +21,7 @@ export function SignInScreen() {
       </View>
       {error && (
         <Text role="alert" className="text-center text-destructive">
-          {messageFor(error)}
+          {errorMessage(error)}
         </Text>
       )}
       <Button disabled={isPending} onPress={() => mutate()}>

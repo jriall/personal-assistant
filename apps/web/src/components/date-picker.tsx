@@ -1,5 +1,6 @@
 'use client';
 
+import { formatDate, fromDate, toDate } from '@personal-assistant/shared';
 import { addDays } from 'date-fns';
 import { enGB } from 'date-fns/locale/en-GB';
 import { useState, type ComponentProps, type KeyboardEvent } from 'react';
@@ -11,8 +12,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from '@/components/ui/popover';
-import { fromDate, parseTypedDate, toDate } from '@/lib/dates';
-import { formatDate } from '@/lib/tasks';
+import { parseTypedDate } from '@/lib/dates';
 
 const shortcuts = [
   { label: 'Today', days: 0 },

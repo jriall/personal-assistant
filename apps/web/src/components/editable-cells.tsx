@@ -1,11 +1,10 @@
 'use client';
 
+import { EMPTY, formatDate, type Option } from '@personal-assistant/shared';
 import { useRef, useState, type KeyboardEvent } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import { EMPTY, type Option } from '@/lib/options';
-import { formatDate } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 
 // Only as wide as its content, because the space around it opens the row.

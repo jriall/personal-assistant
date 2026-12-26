@@ -1,6 +1,21 @@
 'use client';
 
 import type { Area, Project, Task } from '@personal-assistant/api-client';
+import {
+  actionColors,
+  actionLabels,
+  available,
+  DESCRIPTION_MAX,
+  EMPTY,
+  formatDate,
+  ifActive,
+  NONE,
+  priorityColors,
+  priorityLabels,
+  statusColors,
+  statusLabels,
+  toOptions,
+} from '@personal-assistant/shared';
 import { CalendarIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
@@ -14,17 +29,6 @@ import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateTask } from '@/hooks/use-task-mutations';
-import { available, EMPTY, ifActive, NONE, toOptions } from '@/lib/options';
-import {
-  actionColors,
-  actionLabels,
-  formatDate,
-  priorityColors,
-  priorityLabels,
-  statusColors,
-  statusLabels,
-  DESCRIPTION_MAX,
-} from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 
 type FormProps = {

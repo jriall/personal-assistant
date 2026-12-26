@@ -1,10 +1,10 @@
 import type { Task } from '@personal-assistant/api-client';
+import { DESCRIPTION_MAX, RequestError } from '@personal-assistant/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { RequestError, updateTask } from '@/lib/api';
+import { updateTask } from '@/lib/api';
 import { Autosave } from '@/lib/autosave';
 import { notifyFailure } from '@/lib/notify';
-import { DESCRIPTION_MAX } from '@/lib/tasks';
 
 /**
  * Descriptions that are open or not yet saved, by task ID. One that could not

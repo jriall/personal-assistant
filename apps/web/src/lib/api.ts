@@ -1,6 +1,5 @@
 import {
   createApiClient,
-  type ApiError,
   type Area,
   type CreateArea,
   type CreateProject,
@@ -15,39 +14,18 @@ import {
   type UpdateProject,
   type UpdateTask,
 } from '@personal-assistant/api-client';
+import { ConnectionError, toRequestError } from '@personal-assistant/shared';
 
 const client = createApiClient({ baseUrl: '/api' });
 
-export class RequestError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-  ) {
-    super(message);
-  }
-}
-
-export const errorMessage = (error: Error) =>
-  error instanceof RequestError
-    ? error.message
-    : // Its own message is the browser's wording for an unreachable server.
-      'Could not reach the server. Please try again.';
-
-function toError(response: Response, body: unknown) {
-  const { message, fields } = (body ?? {}) as Partial<ApiError>;
-  const details = fields?.flatMap((field) => field.messages).join('. ');
-  // Server errors and unreachable servers have nothing useful to show.
-  const text = response.status < 500 ? details || message : undefined;
-  return new RequestError(
-    text ?? 'Something went wrong. Please try again.',
-    response.status,
-  );
-}
+// Browsers' own errors for an unreachable server are not written for users.
+client.use({ onError: () => new ConnectionError() });
 
 type Result<T> = { data?: T; error?: unknown; response: Response };
 
 function unwrap<T>({ data, error, response }: Result<T>): T {
-  if (!response.ok || data === undefined) throw toError(response, error);
+  if (!response.ok || data === undefined)
+    throw toRequestError(response.status, error);
   return data;
 }
 
@@ -57,7 +35,7 @@ export async function getCurrentUser() {
 
 export async function signOut() {
   const { response, error } = await client.POST('/auth/sign-out');
-  if (!response.ok) throw toError(response, error);
+  if (!response.ok) throw toRequestError(response.status, error);
 }
 
 /** Where the user is signed in. */
@@ -69,7 +47,7 @@ export async function endSession(id: string) {
   const { response, error } = await client.DELETE('/sessions/{id}', {
     params: { path: { id } },
   });
-  if (!response.ok) throw toError(response, error);
+  if (!response.ok) throw toRequestError(response.status, error);
 }
 
 /** Without a view, includes finished and archived tasks. */

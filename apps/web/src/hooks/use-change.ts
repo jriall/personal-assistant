@@ -1,5 +1,6 @@
+import type { Change } from '@personal-assistant/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { notifyFailure, notifySuccess, type Change } from '@/lib/notify';
+import { notifyFailure, notifySuccess } from '@/lib/notify';
 
 /** Makes a change, reports the result in a toast, and refreshes `affects`. */
 export function useChange<Result, Variables = void>(
