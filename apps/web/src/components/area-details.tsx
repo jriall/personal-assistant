@@ -41,6 +41,8 @@ export function AreaDetails({ id }: { id: string }) {
           <ProjectTable
             query={{ view: 'active', areaId: id }}
             areas={lists.areas}
+            // The tasks below are sorted separately.
+            sortParams={{ sort: 'projectSort', direction: 'projectDirection' }}
             empty="No projects in this area."
           />
         </Section>
