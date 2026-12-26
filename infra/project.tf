@@ -3,6 +3,7 @@ resource "google_project_service" "enabled" {
     "artifactregistry.googleapis.com",
     "billingbudgets.googleapis.com",
     "cloudresourcemanager.googleapis.com",
+    "cloudscheduler.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
     "monitoring.googleapis.com",
@@ -15,7 +16,7 @@ resource "google_project_service" "enabled" {
   disable_on_destroy = false
 }
 
-# Sends email alerts. It does not stop spending. Normal use costs well under £1,
+# Sends email alerts. It does not stop spending. Normal use costs under £2,
 # so the first alert, at 10%, already means that something is wrong.
 resource "google_billing_budget" "monthly" {
   billing_account = var.billing_account

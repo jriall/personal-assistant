@@ -109,6 +109,8 @@ jobs:
       - run: terraform fmt -check
       - run: terraform init -backend=false -lockfile=readonly
       - run: terraform validate
+      - name: Test the backup script
+        run: docker run --rm --user postgres -v "$PWD:/infra:ro" postgres:18-alpine sh /infra/backup.test.sh
 
   # On master, the deploy job builds the images instead.
   images:

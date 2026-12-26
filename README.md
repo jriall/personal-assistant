@@ -51,7 +51,7 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 ## Checks
 
-CI runs each of these on every pull request, and also checks the Terraform files:
+CI runs each of these on every pull request, and also checks the Terraform files and tests the backup script:
 
 ```sh
 pnpm format:check
@@ -115,9 +115,86 @@ terraform apply changes.tfplan
 
 Read the plan before applying it. Releases change the images, which Terraform ignores.
 
+### Rolling back a release
+
+Normally, revert the pull request and merge that, which releases the previous code. If it cannot wait, send traffic back to an earlier version, which takes seconds:
+
+```sh
+gcloud config set project personal-assistant-518815
+gcloud config set run/region europe-west2
+gcloud run revisions list --service personal-assistant-api
+gcloud run services update-traffic personal-assistant-api --to-revisions <revision>=100
+```
+
+Do the same for `personal-assistant-web` if it is affected. The database is not rolled back, but earlier code still works with it, because migrations must be compatible with the version already running.
+
+**Afterwards, send traffic to the latest version again**, once the fix has been released. Until then, releases appear to succeed but do not go live:
+
+```sh
+gcloud run services update-traffic personal-assistant-api --to-latest
+```
+
+### Backups
+
+A Cloud Run job, `personal-assistant-backup`, saves the database to a private bucket at 03:00, 09:00, 15:00 and 21:00 UTC. Backups are kept for 90 days, and can be recovered for 30 days after being deleted. `infra/backup.sh` does the work.
+
+Emails warn the owner when a backup fails, when there has been none for 7 hours, and when there are fewer users, areas, projects or tasks than in the last backup. These are never deleted, so fewer means that data has been lost. That backup is still saved, and the email is sent only once. They do not notice data that was changed by mistake.
+
+To back up now, for example before something risky:
+
+```sh
+gcloud run jobs execute personal-assistant-backup --project personal-assistant-518815 --region europe-west2 --wait
+```
+
+### Restoring a backup
+
+Restore when data is lost or damaged. If the data is intact but the app is failing, roll back the release or wait for the database to recover instead.
+
+The backup goes into a new database, so the original is not touched until you are sure. Changes made since the backup are lost unless you copy them across. To recover only a few records, leave the app online, follow steps 3 to 5, and copy them by hand.
+
+1. Take the app offline, as described in [Unexpected traffic or costs](#unexpected-traffic-or-costs), so that no more changes are made.
+2. Back up now, if the database can be reached. Even damaged data may include newer records. If this reports fewer records, the backup was still saved.
+3. Choose the last backup from before the problem, and download it to an empty folder outside this repository:
+
+   ```sh
+   gcloud storage ls gs://personal-assistant-518815-backups
+   gcloud storage cp gs://personal-assistant-518815-backups/<name>.dump backup.dump
+   ```
+
+4. Create an empty database, either with `CREATE DATABASE` on the same server or on a new host. Then load the backup, pasting the new database's direct connection string when asked. It must include `sslmode=verify-full`, but not `sslaccept`:
+
+   ```sh
+   read -rs RESTORE_URL && export RESTORE_URL
+   docker run --rm -i -e RESTORE_URL -e PGSSLROOTCERT=system postgres:18-alpine \
+     sh -c 'pg_restore --exit-on-error --single-transaction --no-owner --no-acl -d "$RESTORE_URL"' < backup.dump
+   ```
+
+5. Check the data. The backup's `.counts` file in the bucket has the numbers to expect:
+
+   ```sh
+   docker run --rm -it -e RESTORE_URL -e PGSSLROOTCERT=system postgres:18-alpine sh -c 'psql "$RESTORE_URL"'
+   ```
+
+   ```sql
+   SELECT count(*) FROM tasks;
+   SELECT title, updated_at FROM tasks ORDER BY updated_at DESC LIMIT 20;
+   ```
+
+6. In the same place, run `DELETE FROM sessions;`, so that sessions you had signed out of do not work again.
+7. Switch the app to the new database:
+
+   ```sh
+   printf %s "$RESTORE_URL&sslaccept=strict" |
+     gcloud secrets versions add database-url --project personal-assistant-518815 --data-file=-
+   ```
+
+8. Release again by re-running the latest `deploy` job on `master` in GitHub Actions. This also applies any migrations newer than the backup. Its last step fails, because the app is still offline.
+9. Bring the app back by planning and applying in `infra/`, then sign in and check it. Back up now, which may report fewer records than before the restore.
+10. Delete `backup.dump`, and run `unset RESTORE_URL`. Keep the original database for a week or so. To go back to it, add its connection string as a new version of the secret and release again.
+
 ### Unexpected traffic or costs
 
-Normal use should cost well under £1 a month. Emails warn the owner when:
+Normal use should cost under £2 a month, mostly for the alerts. Emails warn the owner when:
 
 - the month's spending reaches 10%, 50%, 90% or 100% of the £23 budget. Billing data can be hours late.
 - the app gets more than 2,000 requests, or sends more than 500 MB, within an hour. These arrive within minutes.

@@ -135,11 +135,16 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 
 ### PR 9: backups and rollback
 
-**Next**, once PR 20 is merged. It was deferred while the database held only test tasks, and must be finished before the owner starts keeping real to-dos in the app.
+**In progress.** Must be finished before the owner starts keeping real to-dos in the app.
 
-- [ ] Daily database backup stored outside Neon, with an alert when it fails
+**Decisions:** a dump to Cloud Storage every 6 hours, kept for 90 days. Neon's own backup features are not used, so the same restore works on any host.
+
+- [x] Backup job, bucket, schedule and alerts defined, and the script tested
+- [x] Restore and rollback steps written down
+- [ ] Owner has applied the Terraform changes, and a backup has succeeded
+- [ ] Alerts confirmed to arrive, by pausing the schedule
 - [ ] One restore tested
-- [ ] Rollback steps written down and tried once
+- [ ] Rollback steps tried once
 - [ ] Merged
 
 ## Milestone 3: real to-do app
