@@ -379,7 +379,7 @@ Replaces the browser's own date field, which could not be styled.
 
 **Outcome:** a task's description can hold headings, checklists and other formatting, edited in place as in Notion, on both the web and Android.
 
-Do the trial once the development app opens on the owner's phone (PR 21). It decides whether the rest goes ahead as planned. PR 28 can then be done at any point, but the trial must come before PR 26, which adds the same editing to the Android app.
+The web editor (PR 28) comes first. The trial of the Android editor follows once the development app opens on the owner's phone (PR 21), and before PR 26, which adds the same editing to the Android app. Any format that fails the trial is then turned off on the web too.
 
 **Decisions**
 
@@ -388,8 +388,30 @@ Do the trial once the development app opens on the owner's phone (PR 21). It dec
 - **Android editor:** `react-native-enriched-markdown`, because BlockNote is web only. It is a native editor with Markdown output. It has no block menu or dragging that we know of, and needs its own formatting buttons.
 - **Only what both editors can edit and Markdown can hold:** headings, bold, italic, strikethrough, links, bullet, numbered and nested lists, checklists, quotes and code blocks. Everything else is turned off in the web editor, so that nothing disappears on saving. That includes underline, colours, toggles, tables, images and mentions.
 - **Create pop-up:** its description stays a plain text box, and what is typed there is read as Markdown.
+- **Saving:** a second after typing stops, and at once on leaving the field or page or hiding the tab. Saves go one at a time, always followed by the latest text if it has changed since, so an older save can never land last.
+- **Two devices:** the last save wins. A page with nothing unsaved shows the newest description when the owner returns to it.
+- **Failed saves:** the text stays on screen, saving is retried, and the browser warns before closing the page. Unsaved text is not kept in browser storage.
+- **Length:** 20,000 characters including Markdown symbols, up from 10,000.
+- **Not included:** version history, and editing descriptions offline. Undo lasts until the owner leaves the page.
+- **Images and tables** may come later. Before the web app can add any new format, the installed Android app must be able to show it and keep it when saving, or editing on the phone could remove it.
 
-**Trial on the phone.** A throwaway screen on its own branch, not merged.
+#### PR 28: rich descriptions on the web
+
+- [ ] API limit raised to 20,000 characters, and the generated client updated
+- [ ] BlockNote replaces the description title and box on the task page, in the app's colours. It spans the page, with lines kept to a readable length, and is loaded only on pages that need it
+- [ ] Formats outside the list above cannot be added by typing, by pasting or by loading a saved description. Tests cover unsafe links and HTML
+- [ ] Text that looks like HTML, such as `List<string>`, is kept. BlockNote removes it when reading Markdown, which would affect existing descriptions and the create pop-up
+- [ ] Opening a task never saves it, although BlockNote may tidy the Markdown when it is next edited
+- [ ] Saving works as decided above, with tests for typing during a save, a failed save and leaving the page
+- [ ] A refetch never replaces unsaved text or moves the cursor
+- [ ] A small "Saving", "Saved" or "Couldn't save" status replaces the pop-up messages, and typing is never blocked while saving
+- [ ] Usable by keyboard and screen reader, including a name for the editor now that its title is gone
+- [ ] Tests that every supported format is unchanged after saving and reloading, with the main browser test extended to cover a checklist
+- [ ] Merged
+
+#### Trial of the Android editor
+
+A throwaway screen on its own branch, not merged.
 
 **Needs:** the development app from PR 21, rebuilt once with the new library.
 
@@ -397,18 +419,6 @@ Do the trial once the development app opens on the owner's phone (PR 21). It dec
 - [ ] Owner has tried typing, checklists and formatting on their phone, and is happy with how it feels
 - [ ] A sample with every supported format passes from BlockNote to the Android editor and back without losing anything. Any format that does not survive is dropped from the list above
 - [ ] Choice of editors and format confirmed, or this stage changed
-
-#### PR 28: rich descriptions on the web
-
-- [ ] BlockNote replaces the description box on the task page, in the app's colours, and is loaded only on pages that need it
-- [ ] Formats outside the list above cannot be added, including by pasting
-- [ ] Opening a task never saves it, although BlockNote may tidy the Markdown slightly
-- [ ] Saves after a short pause in typing and on leaving the page, because using an editor menu can count as leaving the field. Typed text stays after a failure, and saving does not show a message each time
-- [ ] Existing descriptions checked, because plain text will be read as Markdown and BlockNote can remove text that looks like HTML
-- [ ] The API's 10,000-character limit reviewed, since it now includes Markdown symbols
-- [ ] Usable by keyboard and screen reader
-- [ ] Tests that every supported format is unchanged after saving and reloading, with the main browser test extended to cover a checklist
-- [ ] Merged
 
 ### Before switching from Notion
 
