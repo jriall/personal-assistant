@@ -1,0 +1,39 @@
+#!/bin/sh
+# Backs up the database to BACKUP_DIR, which is a Cloud Storage bucket in
+# production. Runs in the official PostgreSQL image; see backup.tf.
+set -eu
+
+# Prisma's own setting, which PostgreSQL's tools reject.
+url=$(printf %s "$DATABASE_URL" | sed -E 's/([?&])sslaccept=[^&]*(&|$)/\1/; s/[?&]$//')
+name=$(date -u +%Y-%m-%dT%H%M%SZ)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+previous=$(find "$BACKUP_DIR" -name '*.counts' | sort | tail -n 1)
+
+psql "$url" -X -At -F ' ' -v ON_ERROR_STOP=1 > "$work/counts" <<'SQL'
+SELECT 'users', count(*) FROM users
+UNION ALL SELECT 'areas', count(*) FROM areas
+UNION ALL SELECT 'projects', count(*) FROM projects
+UNION ALL SELECT 'tasks', count(*) FROM tasks
+ORDER BY 1;
+SQL
+
+pg_dump "$url" --format=custom --no-owner --no-acl --file="$work/dump"
+# Reads the whole file, so a damaged backup fails here and not in a restore.
+pg_restore --file=/dev/null "$work/dump"
+
+cp "$work/dump" "$BACKUP_DIR/$name.dump"
+cmp "$work/dump" "$BACKUP_DIR/$name.dump"
+cp "$work/counts" "$BACKUP_DIR/$name.counts"
+echo "Saved $name.dump"
+
+# These records are archived, never deleted, so a fall means lost data. The
+# backup is kept either way, and the next one is compared with this one.
+if [ -n "$previous" ]; then
+  awk '
+    NR == FNR { before[$1] = $2; next }
+    $2 < before[$1] { print "Fewer " $1 ": " before[$1] " before, " $2 " now"; lost = 1 }
+    END { exit lost }
+  ' "$previous" "$work/counts" >&2
+fi

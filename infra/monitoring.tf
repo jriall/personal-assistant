@@ -54,3 +54,52 @@ resource "google_monitoring_alert_policy" "traffic" {
 
   notification_channels = [google_monitoring_notification_channel.owner.id]
 }
+
+# Signs that data may be lost, or that it is not being backed up.
+
+locals {
+  backup_runs = "run_googleapis_com:job_completed_execution_count{monitored_resource=\"cloud_run_job\", job_name=\"${google_cloud_run_v2_job.backup.name}\"}"
+
+  health_alerts = {
+    backup-failed = {
+      display_name = "A database backup failed or found missing data"
+      query        = "sum(increase(${replace(local.backup_runs, "}", ", result=\"failed\"}")}[15m])) > 0"
+      advice       = "The job's log says whether the backup failed or there are fewer records than before. See \"Backups\" in the README."
+    }
+    # Also notices backups that never start. Without a run there is no data, so
+    # count that as zero.
+    backup-missing = {
+      display_name = "No database backup for 7 hours"
+      query        = "(sum(increase(${replace(local.backup_runs, "}", ", result=\"succeeded\"}")}[7h])) or vector(0)) < 1"
+      advice       = "Backups should run every 6 hours. Check the schedule and the job's log. See \"Backups\" in the README."
+    }
+    api-errors = {
+      display_name = "Over 4 API errors in 10 minutes"
+      query        = "sum(increase(run_googleapis_com:request_count{monitored_resource=\"cloud_run_revision\", service_name=\"${google_cloud_run_v2_service.api.name}\", response_code_class=\"5xx\"}[10m])) > 4"
+      advice       = "The database may be unreachable, or a release may be faulty. Check the API's log. See \"Rolling back a release\" in the README."
+    }
+  }
+}
+
+resource "google_monitoring_alert_policy" "health" {
+  for_each     = local.health_alerts
+  display_name = each.value.display_name
+  combiner     = "OR"
+
+  conditions {
+    display_name = each.value.display_name
+
+    condition_prometheus_query_language {
+      query               = each.value.query
+      duration            = "0s"
+      evaluation_interval = "60s"
+    }
+  }
+
+  documentation {
+    mime_type = "text/markdown"
+    content   = each.value.advice
+  }
+
+  notification_channels = [google_monitoring_notification_channel.owner.id]
+}
