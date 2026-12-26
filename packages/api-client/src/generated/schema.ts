@@ -219,7 +219,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List all tasks, including archived ones, newest first */
+        /**
+         * List tasks, optionally limited to a view, project or area
+         * @description Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.
+         */
         get: operations["TasksController_list"];
         put?: never;
         /** Create a task */
@@ -428,6 +431,8 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @enum {string} */
+        TaskView: "inbox" | "next" | "waiting" | "scheduled" | "someday" | "completed" | "archived";
         TaskList: {
             items: components["schemas"]["Task"][];
         };
@@ -1135,7 +1140,13 @@ export interface operations {
     };
     TasksController_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Next also shows scheduled tasks that are due. Without a view, every task is returned, including archived ones */
+                view?: components["schemas"]["TaskView"];
+                projectId?: string;
+                /** @description Includes tasks in projects that belong to the area */
+                areaId?: string;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -1148,6 +1159,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["TaskList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             401: {

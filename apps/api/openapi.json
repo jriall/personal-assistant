@@ -938,8 +938,38 @@
         ]
       },
       "get": {
+        "description": "Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.",
         "operationId": "TasksController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "description": "Next also shows scheduled tasks that are due. Without a view, every task is returned, including archived ones",
+            "schema": {
+              "$ref": "#/components/schemas/TaskView"
+            }
+          },
+          {
+            "name": "projectId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "areaId",
+            "required": false,
+            "in": "query",
+            "description": "Includes tasks in projects that belong to the area",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -947,6 +977,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/TaskList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -962,7 +1002,7 @@
             }
           }
         },
-        "summary": "List all tasks, including archived ones, newest first",
+        "summary": "List tasks, optionally limited to a view, project or area",
         "tags": [
           "tasks"
         ]
@@ -1675,6 +1715,18 @@
           "archivedAt",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "TaskView": {
+        "type": "string",
+        "enum": [
+          "inbox",
+          "next",
+          "waiting",
+          "scheduled",
+          "someday",
+          "completed",
+          "archived"
         ]
       },
       "TaskList": {
