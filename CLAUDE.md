@@ -36,7 +36,9 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - Only the owner's Google account may sign in. The API owns authentication and supports browser cookies and mobile bearer tokens.
 - Endpoints are private by default. Making one public must be explicit and justified.
 - Never add an authentication bypass, even for tests or local development.
-- Never commit secrets or personal data, including in fixtures and screenshots. Document each variable in `.env.example` with a placeholder.
+- **This repository is public.** Anyone can read its files, full history, branches, pull requests, issues and Actions logs. Deleting something later does not remove it from the history.
+- Never put secrets or personal data in any of those places, including in fixtures, screenshots, commit messages and CI output. This covers the owner's email address, billing account and real to-dos. Document each variable in `.env.example` with a placeholder.
+- If a secret is ever pushed, replace it with a new one straight away. Removing the commit is not enough.
 - Never log tokens, cookies or the contents of to-dos, notes or messages.
 - Integrations request the narrowest permissions that work. Personal content may be sent to an AI provider's API when a feature needs it, but send only what is relevant.
 
