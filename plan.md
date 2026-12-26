@@ -443,7 +443,7 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 - **Connection:** the app calls the API directly, not through the web app, using a bearer token kept in the phone's secure storage.
 - **Sign-in** uses Android's own Google account picker, because the owner often blocks Chrome on their phone. No step may need a browser. The library is `react-native-nitro-google-signin`: it is free and uses Google's current Credential Manager, but it is new and has a single maintainer. Only one file may import it, so that it can be replaced. The alternative costs $79 a year.
 - **Sessions** last 30 days from when they were last used, on the web as well as the phone. A lost phone is signed out from the web app.
-- **Styling:** React Native Reusables, a version of shadcn/ui for React Native, with Uniwind, which uses the same Tailwind version as the web app. PR 21 tries them first. If they do not work with the current Expo version, use React Native's own styles instead.
+- **Styling:** React Native Reusables, a version of shadcn/ui for React Native, with Uniwind, which uses the same Tailwind version as the web app. PR 21 confirmed that they build with Expo 58.
 - **Releases:** the owner starts EAS builds by hand and installs them directly. The Play Store and over-the-air updates come later, if needed.
 - **Tests:** component tests in CI. Automated tests on a phone or emulator are undecided.
 
@@ -460,12 +460,12 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 **Needs:** the owner's Expo account, signed in with `eas login`.
 
-- [ ] Expo app in `apps/mobile`, with development and everyday versions that have their own names and icons
-- [ ] Reusables and Uniwind tried, and the choice of styling settled
-- [ ] Theme colours and the bottom bar
-- [ ] Checks and a first component test running in CI, and Dependabot limits updated for Expo
-- [ ] Development app opens on the owner's phone and reaches the local API's health check
-- [ ] Setup steps in the README
+- [x] Expo app in `apps/mobile`, with development and everyday versions that have their own names and icons
+- [x] Reusables and Uniwind tried, and the choice of styling settled
+- [x] Theme colours and the bottom bar
+- [x] Checks and a first component test running in CI, and Dependabot limits updated for Expo
+- [x] Development app opens on the owner's phone and reaches the local API's health check
+- [x] Setup steps in the README
 - [ ] Merged
 
 #### PR 22: mobile sign-in API
