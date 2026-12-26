@@ -1,20 +1,14 @@
 'use client';
 
 import type { Area, Project, Task } from '@personal-assistant/api-client';
-import { PlusIcon } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
-import { OptionSelect } from '@/components/option-select';
-import { Button } from '@/components/ui/button';
+import { useState } from 'react';
 import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+  CreateDialog,
+  CreateForm,
+  FormField,
+} from '@/components/create-dialog';
+import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateTask } from '@/hooks/use-task-mutations';
 import { available, NONE, toOptions } from '@/lib/options';
@@ -27,26 +21,13 @@ type FormProps = {
   areas: Area[];
 };
 
-export function CreateTask(props: FormProps) {
-  const [open, setOpen] = useState(false);
-  return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={<Button size="icon" aria-label="New task" title="New task" />}
-      >
-        <PlusIcon />
-      </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>New task</DialogTitle>
-        </DialogHeader>
-        <CreateForm {...props} onCreated={() => setOpen(false)} />
-      </DialogContent>
-    </Dialog>
-  );
-}
+export const CreateTask = (props: FormProps) => (
+  <CreateDialog title="New task">
+    {(close) => <TaskForm {...props} onCreated={close} />}
+  </CreateDialog>
+);
 
-function CreateForm({
+function TaskForm({
   action: initialAction,
   projects,
   areas,
@@ -63,9 +44,7 @@ function CreateForm({
   const create = useCreateTask();
   const project = projects.find(({ id }) => id === projectId);
 
-  function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!title.trim() || create.isPending) return;
+  function submit() {
     create.mutate(
       {
         title,
@@ -83,8 +62,11 @@ function CreateForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4">
-      <Field id="title" label="Title">
+    <CreateForm
+      canSubmit={title.trim() !== '' && !create.isPending}
+      onSubmit={submit}
+    >
+      <FormField id="title" label="Title">
         <Input
           id="title"
           required
@@ -93,8 +75,8 @@ function CreateForm({
           value={title}
           onChange={(event) => setTitle(event.target.value)}
         />
-      </Field>
-      <Field id="description" label="Description">
+      </FormField>
+      <FormField id="description" label="Description">
         <Textarea
           id="description"
           maxLength={10_000}
@@ -102,9 +84,9 @@ function CreateForm({
           value={description}
           onChange={(event) => setDescription(event.target.value)}
         />
-      </Field>
+      </FormField>
       <div className="grid grid-cols-2 gap-4">
-        <Field id="action" label="Action">
+        <FormField id="action" label="Action">
           <OptionSelect
             id="action"
             className="w-full"
@@ -112,8 +94,8 @@ function CreateForm({
             options={toOptions(actionLabels)}
             onChange={setAction}
           />
-        </Field>
-        <Field id="status" label="Status">
+        </FormField>
+        <FormField id="status" label="Status">
           <OptionSelect
             id="status"
             className="w-full"
@@ -121,8 +103,8 @@ function CreateForm({
             options={toOptions(statusLabels)}
             onChange={setStatus}
           />
-        </Field>
-        <Field id="priority" label="Priority">
+        </FormField>
+        <FormField id="priority" label="Priority">
           <OptionSelect
             id="priority"
             className="w-full"
@@ -130,8 +112,8 @@ function CreateForm({
             options={[NONE, ...toOptions(priorityLabels)]}
             onChange={setPriority}
           />
-        </Field>
-        <Field id="due-date" label="Due date">
+        </FormField>
+        <FormField id="due-date" label="Due date">
           <Input
             id="due-date"
             type="date"
@@ -141,8 +123,8 @@ function CreateForm({
             value={dueDate}
             onChange={(event) => setDueDate(event.target.value)}
           />
-        </Field>
-        <Field id="project" label="Project">
+        </FormField>
+        <FormField id="project" label="Project">
           <OptionSelect
             id="project"
             className="w-full"
@@ -150,8 +132,8 @@ function CreateForm({
             options={available(projects)}
             onChange={setProjectId}
           />
-        </Field>
-        <Field id="area" label="Area">
+        </FormField>
+        <FormField id="area" label="Area">
           <OptionSelect
             id="area"
             className="w-full"
@@ -160,28 +142,8 @@ function CreateForm({
             options={available(areas, project?.areaId)}
             onChange={setOwnAreaId}
           />
-        </Field>
+        </FormField>
       </div>
-      <DialogFooter>
-        <Button type="submit" disabled={!title.trim() || create.isPending}>
-          Create
-        </Button>
-      </DialogFooter>
-    </form>
+    </CreateForm>
   );
 }
-
-const Field = ({
-  id,
-  label,
-  children,
-}: {
-  id: string;
-  label: string;
-  children: ReactNode;
-}) => (
-  <div className="flex min-w-0 flex-col gap-2">
-    <Label htmlFor={id}>{label}</Label>
-    {children}
-  </div>
-);

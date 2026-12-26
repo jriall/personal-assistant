@@ -1,9 +1,9 @@
 import { toast } from '@/components/ui/toast';
 import { RequestError } from '@/lib/api';
 
-type Change = {
+export type Change = {
   verb: 'create' | 'update' | 'archive' | 'restore';
-  item: 'task';
+  item: 'task' | 'project' | 'area';
   /** Names what changed, never its value. */
   property?: string;
 };

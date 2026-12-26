@@ -213,14 +213,14 @@ Plain styling only. Desktop is the target: there is no phone layout, because a m
 
 **Pages**
 
-| Address         | Shows                                                                             |
-| --------------- | --------------------------------------------------------------------------------- |
-| `/tasks`        | A tab for each action, plus Completed and Archived, with project and area filters |
-| `/projects`     | Active and archived projects, with an area filter                                 |
-| `/areas`        | Active and archived areas                                                         |
-| `/tasks/:id`    | Every field of a task, including created and updated times                        |
-| `/projects/:id` | A project's fields and its tasks                                                  |
-| `/areas/:id`    | An area's name, projects and tasks. More will be added later                      |
+| Address         | Shows                                                                              |
+| --------------- | ---------------------------------------------------------------------------------- |
+| `/tasks`        | A tab for each action, plus Completed and Archived, with project and area filters  |
+| `/projects`     | Active and archived projects, with an area filter                                  |
+| `/areas`        | Active and archived areas                                                          |
+| `/tasks/:id`    | Every field of a task, including created and updated times                         |
+| `/projects/:id` | A project's fields and its tasks, except archived ones                             |
+| `/areas/:id`    | An area's name, projects and tasks, except archived ones. More will be added later |
 
 Tasks, Projects and Areas are all in the top bar. The tab and filters are kept in the address, so refreshing, going back and bookmarks work.
 
@@ -265,12 +265,12 @@ Tasks, Projects and Areas are all in the top bar. The tab and filters are kept i
 
 - [x] Create pop-up with every field
 - [x] `/tasks/:id`, replacing the edit pop-up, with archive and restore. Archived tasks can also be restored from the list
-- [ ] Merged
+- [x] Merged
 
 #### PR 15: projects and areas
 
-- [ ] List and detail pages for both, with creating, editing in the row, archiving and restoring
-- [ ] Projects and Areas links in the top bar
+- [x] List and detail pages for both, with creating, editing in the row, archiving and restoring
+- [x] Projects and Areas links in the top bar
 - [ ] Merged
 
 #### PR 16: filters and sorting
