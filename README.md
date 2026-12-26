@@ -62,7 +62,7 @@ cd apps/mobile
 eas build --platform android --profile development
 ```
 
-EAS builds what is committed. When it finishes, open its link on the phone to install the app. Build again only after changing `app.config.ts`, the icons or a package with native code: everything else is loaded from the computer.
+EAS builds what is committed. When it finishes, open its link on the phone to install the app. Without a browser on the phone, download the APK on the computer and copy it across by USB or Google Drive. Build again only after changing `app.config.ts`, the icons or a package with native code: everything else is loaded from the computer.
 
 ### Using it
 

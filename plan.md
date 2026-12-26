@@ -451,10 +451,10 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 **Needs:** the owner's Expo account, signed in with `eas login`.
 
 - [x] Expo app in `apps/mobile`, with development and everyday versions that have their own names and icons
-- [ ] Reusables and Uniwind tried, and the choice of styling settled
+- [x] Reusables and Uniwind tried, and the choice of styling settled
 - [x] Theme colours and the bottom bar
-- [ ] Checks and a first component test running in CI, and Dependabot limits updated for Expo
-- [ ] Development app opens on the owner's phone and reaches the local API's health check
+- [x] Checks and a first component test running in CI, and Dependabot limits updated for Expo
+- [x] Development app opens on the owner's phone and reaches the local API's health check
 - [x] Setup steps in the README
 - [ ] Merged
 
