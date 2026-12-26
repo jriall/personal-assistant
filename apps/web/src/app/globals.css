@@ -106,8 +106,7 @@
   html {
     @apply font-sans;
   }
-  button:not(:disabled),
-  ::-webkit-calendar-picker-indicator {
+  button:not(:disabled) {
     cursor: pointer;
   }
 }

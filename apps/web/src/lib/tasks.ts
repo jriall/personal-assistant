@@ -1,6 +1,7 @@
 import type { Task, TaskView } from '@personal-assistant/api-client';
 import { ArchiveIcon, CircleCheckIcon, type LucideIcon } from 'lucide-react';
 import type { PillColor } from '@/components/pill';
+import { fromDate } from '@/lib/dates';
 
 export const actionLabels: Record<Task['action'], string> = {
   inbox: 'Inbox',
@@ -92,17 +93,11 @@ export const findView = (name: string | null) =>
 export const actionForNewTask = (view: TaskView): Task['action'] =>
   view in actionLabels ? (view as Task['action']) : 'inbox';
 
-/** The date where the browser is, as YYYY-MM-DD. */
-function today() {
-  const now = new Date();
-  const pad = (value: number) => String(value).padStart(2, '0');
-  return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
-
 /** Due today counts as overdue. Finished and archived tasks never are. */
 export const isOverdue = (task: Task) =>
   task.dueDate !== null &&
-  task.dueDate <= today() &&
+  // Today where the browser is.
+  task.dueDate <= fromDate(new Date()) &&
   task.completedAt === null &&
   task.archivedAt === null;
 

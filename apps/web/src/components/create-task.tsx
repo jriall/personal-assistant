@@ -1,25 +1,30 @@
 'use client';
 
 import type { Area, Project, Task } from '@personal-assistant/api-client';
-import { useState } from 'react';
+import { CalendarIcon } from 'lucide-react';
+import { useRef, useState } from 'react';
 import {
   CreateDialog,
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
+import { DatePicker } from '@/components/date-picker';
 import { OptionSelect } from '@/components/option-select';
+import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateTask } from '@/hooks/use-task-mutations';
-import { available, ifActive, NONE, toOptions } from '@/lib/options';
+import { available, EMPTY, ifActive, NONE, toOptions } from '@/lib/options';
 import {
   actionColors,
   actionLabels,
+  formatDate,
   priorityColors,
   priorityLabels,
   statusColors,
   statusLabels,
 } from '@/lib/tasks';
+import { cn } from '@/lib/utils';
 
 type FormProps = {
   /** The action a new task starts with. */
@@ -50,7 +55,9 @@ function TaskForm({
   const [action, setAction] = useState(initialAction);
   const [status, setStatus] = useState<Task['status']>('not_started');
   const [priority, setPriority] = useState<Task['priority']>(null);
-  const [dueDate, setDueDate] = useState('');
+  const [dueDate, setDueDate] = useState<string | null>(null);
+  const [showsMissing, setShowsMissing] = useState(false);
+  const dueDateButton = useRef<HTMLButtonElement>(null);
   const [projectId, setProjectId] = useState(
     ifActive(projects, initialProjectId),
   );
@@ -58,7 +65,15 @@ function TaskForm({
   const create = useCreateTask();
   const project = projects.find(({ id }) => id === projectId);
 
+  const isDueDateMissing = action === 'scheduled' && dueDate === null;
+  const showDueDateError = showsMissing && isDueDateMissing;
+
   function submit() {
+    if (isDueDateMissing) {
+      setShowsMissing(true);
+      dueDateButton.current?.focus();
+      return;
+    }
     create.mutate(
       {
         title,
@@ -66,7 +81,7 @@ function TaskForm({
         action,
         status,
         priority,
-        dueDate: dueDate || null,
+        dueDate,
         projectId,
         // A task in a project takes the project's area.
         areaId: project ? null : ownAreaId,
@@ -128,15 +143,31 @@ function TaskForm({
           />
         </FormField>
         <FormField id="due-date" label="Due date">
-          <Input
+          <DatePicker
+            ref={dueDateButton}
             id="due-date"
-            type="date"
-            required={action === 'scheduled'}
-            min="2000-01-01"
-            max="9999-12-31"
+            label="Due date"
             value={dueDate}
-            onChange={(event) => setDueDate(event.target.value)}
-          />
+            onChange={setDueDate}
+            aria-invalid={showDueDateError}
+            aria-describedby={showDueDateError ? 'due-date-error' : undefined}
+            className={cn(
+              buttonVariants({ variant: 'outline' }),
+              'w-full justify-between border-input bg-card font-normal hover:bg-card aria-expanded:bg-card',
+            )}
+          >
+            {dueDate ? formatDate(dueDate) : EMPTY}
+            <CalendarIcon className="text-muted-foreground" />
+          </DatePicker>
+          {showDueDateError && (
+            <p
+              id="due-date-error"
+              role="alert"
+              className="text-sm text-destructive"
+            >
+              A scheduled task needs a due date
+            </p>
+          )}
         </FormField>
         <FormField id="project" label="Project">
           <OptionSelect
