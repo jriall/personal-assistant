@@ -21,7 +21,12 @@ import { cn } from '@/lib/utils';
 
 const ariaSort = { asc: 'ascending', desc: 'descending' } as const;
 
-export type Column<Key> = { label: string; sortKey: Key };
+export type Column<Key> = {
+  label: string;
+  sortKey: Key;
+  /** A fixed width, so that editing never moves the other columns. */
+  width?: string;
+};
 
 /** A list of tasks, projects or areas that are edited in place. */
 export function ItemTable<Item, Key extends string>({
@@ -38,7 +43,7 @@ export function ItemTable<Item, Key extends string>({
   queryKey: [string, object];
   /** Asks the API for the items, in order. */
   list: (sort: Sort<Key>) => Promise<Item[]>;
-  /** The first column takes the spare width. */
+  /** One without a width takes the space that is left. */
   columns: Column<Key>[];
   empty: string;
   children: (item: Item) => ReactNode;
@@ -80,17 +85,17 @@ export function ItemTable<Item, Key extends string>({
       {items.length === 0 ? (
         <p className="py-12 text-center text-muted-foreground">{empty}</p>
       ) : (
-        <Table>
+        <Table className="min-w-5xl table-fixed">
           <TableHeader>
             <TableRow>
-              {columns.map(({ label, sortKey }) => {
+              {columns.map(({ label, sortKey, width }) => {
                 const direction =
                   sort.sort === sortKey ? sort.direction : undefined;
                 return (
                   <TableHead
                     key={label}
                     aria-sort={direction && ariaSort[direction]}
-                    className="first:w-full"
+                    className={width}
                   >
                     <button
                       type="button"
@@ -108,7 +113,7 @@ export function ItemTable<Item, Key extends string>({
                   </TableHead>
                 );
               })}
-              <TableHead>
+              <TableHead className="w-26">
                 <span className="sr-only">Open or archive</span>
               </TableHead>
             </TableRow>
@@ -154,10 +159,7 @@ export function ItemRow({
       onClick={openFromWhiteSpace}
     >
       {cells.map((cell, index) => (
-        <TableCell
-          key={index}
-          className="first:min-w-60 first:whitespace-normal"
-        >
+        <TableCell key={index} className="first:whitespace-normal">
           {cell}
         </TableCell>
       ))}

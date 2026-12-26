@@ -22,9 +22,9 @@ export function Header() {
   });
   return (
     <header className="border-b">
-      <div className="mx-auto flex h-14 max-w-7xl items-center gap-8 px-6">
-        <span className="font-semibold">Personal Assistant</span>
-        <nav aria-label="Main" className="flex gap-4">
+      <div className="mx-auto flex h-18 max-w-7xl items-center gap-8 px-6">
+        <span className="text-2xl font-semibold">Personal Assistant</span>
+        <nav aria-label="Main" className="flex gap-6">
           {pages.map(({ href, label }) => (
             <Link
               key={href}
@@ -35,13 +35,13 @@ export function Header() {
                   : // On the page of one item from the list.
                     pathname.startsWith(`${href}/`) || undefined
               }
-              className="text-sm underline-offset-4 hover:underline aria-[current]:underline"
+              className="text-lg underline-offset-4 hover:underline aria-[current]:underline"
             >
               {label}
             </Link>
           ))}
         </nav>
-        <span className="ml-auto truncate text-sm text-muted-foreground">
+        <span className="ml-auto truncate text-muted-foreground">
           {user.data?.email}
         </span>
         <Button

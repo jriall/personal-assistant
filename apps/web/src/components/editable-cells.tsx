@@ -11,6 +11,10 @@ import { cn } from '@/lib/utils';
 const content =
   '-mx-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
 
+// Puts the text being edited exactly where it was, at the same size.
+const field =
+  '-mx-1.5 h-auto w-[calc(100%+0.75rem)] rounded-md px-[5px] py-[3px] text-[length:inherit] leading-[inherit] md:text-[length:inherit]';
+
 /** Swaps between showing a value and editing it, keeping keyboard focus. */
 function useEditing() {
   const input = useRef<HTMLInputElement>(null);
@@ -68,6 +72,7 @@ export function TextCell({
       ref={input}
       autoFocus
       aria-label={label}
+      className={cn(field, 'font-medium', className)}
       autoComplete="off"
       maxLength={maxLength}
       readOnly={isSaving}
@@ -129,7 +134,7 @@ export function DateCell({
       // Typing "2026" passes through the year 2.
       min="2000-01-01"
       max="9999-12-31"
-      className="w-36"
+      className={cn(field, 'max-w-40')}
       defaultValue={value ?? ''}
       onPointerDown={() => (isTyping.current = false)}
       onKeyDown={onKeyDown}
@@ -169,7 +174,10 @@ export function SelectCell<Value extends string | null>({
   return (
     <OptionSelect
       aria-label={label}
-      className={cn(content, 'data-[size=default]:h-auto [&>svg]:hidden')}
+      className={cn(
+        content,
+        'max-w-[calc(100%+0.75rem)] data-[size=default]:h-auto *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate [&>svg]:hidden',
+      )}
       value={value}
       options={options}
       onChange={onSave}

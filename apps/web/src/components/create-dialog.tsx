@@ -25,9 +25,9 @@ export function CreateDialog({
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={<Button size="icon" aria-label={title} title={title} />}
+        render={<Button className="size-11" aria-label={title} title={title} />}
       >
-        <PlusIcon />
+        <PlusIcon className="size-6" />
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

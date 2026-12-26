@@ -130,4 +130,8 @@
   html {
     @apply font-sans;
   }
+  button:not(:disabled),
+  ::-webkit-calendar-picker-indicator {
+    cursor: pointer;
+  }
 }

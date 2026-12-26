@@ -2,8 +2,15 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { useListAddress } from '@/hooks/use-list-address';
+import { cn } from '@/lib/utils';
 
-type Tab = { label: string; address: string; isCurrent: boolean };
+type Tab = {
+  label: string;
+  address: string;
+  isCurrent: boolean;
+  /** Starts the group of tabs on the right. */
+  startsRight?: boolean;
+};
 
 /** The heading, + button, filters and tabs shared by the list pages. */
 export const ListPage = ({
@@ -21,17 +28,20 @@ export const ListPage = ({
 }) => (
   <div className="flex flex-col gap-6">
     <div className="flex items-center justify-between gap-4">
-      <h1 className="text-2xl font-semibold">{title}</h1>
+      <h1 className="text-4xl font-semibold">{title}</h1>
       {createButton}
     </div>
     {filters && <div className="flex gap-2">{filters}</div>}
     <nav aria-label={`${title} lists`} className="flex gap-1 border-b">
-      {tabs.map(({ label, address, isCurrent }) => (
+      {tabs.map(({ label, address, isCurrent, startsRight }) => (
         <Link
           key={address}
           href={address}
           aria-current={isCurrent ? 'page' : undefined}
-          className="-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground"
+          className={cn(
+            '-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground',
+            startsRight && 'ml-auto',
+          )}
         >
           {label}
         </Link>
@@ -55,6 +65,7 @@ export const archiveTabs = (
     label: 'Archived',
     address: address.withParam('view', 'archived'),
     isCurrent: isArchived,
+    startsRight: true,
   },
 ];
 

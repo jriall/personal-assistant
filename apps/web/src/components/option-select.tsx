@@ -39,7 +39,11 @@ export function OptionSelect<Value extends string | null>({
       </SelectTrigger>
       <SelectContent alignItemWithTrigger={false} align="start">
         {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            className="cursor-pointer"
+          >
             {option.label}
           </SelectItem>
         ))}

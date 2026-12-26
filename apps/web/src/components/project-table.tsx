@@ -13,7 +13,7 @@ import { listProjects } from '@/lib/api';
 
 const columns: Column<ProjectSort>[] = [
   { label: 'Name', sortKey: 'name' },
-  { label: 'Area', sortKey: 'area' },
+  { label: 'Area', sortKey: 'area', width: 'w-60' },
 ];
 
 export const ProjectTable = ({

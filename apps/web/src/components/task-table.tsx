@@ -19,12 +19,12 @@ import { listTasks } from '@/lib/api';
 
 const columns: Column<TaskSort>[] = [
   { label: 'Title', sortKey: 'title' },
-  { label: 'Status', sortKey: 'status' },
-  { label: 'Priority', sortKey: 'priority' },
-  { label: 'Due date', sortKey: 'dueDate' },
-  { label: 'Project', sortKey: 'project' },
-  { label: 'Area', sortKey: 'area' },
-  { label: 'Action', sortKey: 'action' },
+  { label: 'Status', sortKey: 'status', width: 'w-28' },
+  { label: 'Priority', sortKey: 'priority', width: 'w-26' },
+  { label: 'Due date', sortKey: 'dueDate', width: 'w-44' },
+  { label: 'Project', sortKey: 'project', width: 'w-36' },
+  { label: 'Area', sortKey: 'area', width: 'w-32' },
+  { label: 'Action', sortKey: 'action', width: 'w-28' },
 ];
 
 export const TaskTable = ({
