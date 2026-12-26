@@ -234,7 +234,7 @@ Tasks, Projects and Areas are all in the top bar. The Tasks link always opens Ne
 
 **Lists**
 
-- The task table shows title, status, priority, due date, project, area and action. Columns can be sorted.
+- The task table shows title, action, status, due date, priority, project and area, in that order. Columns can be sorted.
 - Every one of these can be edited in the row, as can the names of projects and areas and a project's area.
 - Clicking a cell's content edits it, including the "—" of an empty value. Clicking white space in a row opens the item.
 - An Open link appears when a row is reached by keyboard, because white space cannot be.
