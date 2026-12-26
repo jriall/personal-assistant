@@ -10,9 +10,11 @@ import {
   describe,
   expect,
   it,
+  vi,
 } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { AuthCookies } from '../src/auth/auth-cookies.js';
+import { SESSION_LIFETIME_MS } from '../src/auth/session.service.js';
 import { GOOGLE_ISSUER } from '../src/auth/google.service.js';
 import type { Env } from '../src/config/env.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -56,7 +58,10 @@ describe('auth', () => {
   });
 
   beforeEach(() => clearDatabase(prisma));
-  afterEach(() => clearDatabase(prisma));
+  afterEach(async () => {
+    vi.useRealTimers();
+    await clearDatabase(prisma);
+  });
   afterAll(async () => {
     await app.close();
     await google.stop();
@@ -202,7 +207,147 @@ describe('auth', () => {
     });
   });
 
+  describe('sign-in with an ID token', () => {
+    const exchange = (idToken: unknown, deviceName: unknown = 'My phone') =>
+      api().post('/auth/google/id-token').send({ idToken, deviceName });
+
+    it('signs the owner in', async () => {
+      const response = await exchange(await google.idToken('test-client'));
+      expect(response.status).toBe(201);
+      expect(response.body).toEqual({ token: expect.any(String) });
+      expect(response.headers['cache-control']).toBe('no-store');
+      expect(response.headers['set-cookie']).toBeUndefined();
+
+      const { token } = response.body as { token: string };
+      const me = await api().get('/auth/me').auth(token, { type: 'bearer' });
+      expect(me.body).toMatchObject({ email: 'owner@example.com' });
+      const session = await prisma.session.findFirstOrThrow();
+      expect(session.deviceName).toBe('My phone');
+    });
+
+    it.each([
+      ['another account', { email: 'someone@example.com' }],
+      ['an unverified email', { email_verified: false }],
+      ['a missing verified flag', { email_verified: undefined }],
+      ['a missing email', { email: undefined }],
+    ])('rejects %s', async (_, claims) => {
+      await exchange(await google.idToken('test-client', claims)).expect(403);
+      expect(await prisma.user.count()).toBe(0);
+    });
+
+    it.each([
+      ['for another audience', { aud: 'another-client' }, {}],
+      ['from another issuer', { iss: 'https://example.com' }, {}],
+      ['signed with an unknown key', {}, { wrongKey: true }],
+      ['that has expired', {}, { expires: '-1s' }],
+    ])('rejects a token %s', async (_, claims, options) => {
+      const token = await google.idToken('test-client', claims, options);
+      await exchange(token).expect(401, {
+        statusCode: 401,
+        message: 'Sign-in failed',
+      });
+      expect(await prisma.session.count()).toBe(0);
+    });
+
+    it('rejects a token that is not signed, or not a token', async () => {
+      const [, payload] = (await google.idToken('test-client')).split('.');
+      const header = Buffer.from('{"alg":"none"}').toString('base64url');
+      await exchange(`${header}.${payload}.`).expect(401);
+      await exchange('nonsense').expect(401);
+    });
+
+    it('rejects a token that is used twice, however it is written', async () => {
+      const token = await google.idToken('test-client');
+      await exchange(token).expect(201);
+      await exchange(token).expect(401);
+      await exchange(`${token}==`).expect(401);
+      expect(await prisma.session.count()).toBe(1);
+    });
+
+    it('accepts a token only once when it is sent twice at once', async () => {
+      const token = await google.idToken('test-client');
+      const responses = await Promise.all([exchange(token), exchange(token)]);
+      expect(responses.map(({ status }) => status).sort()).toEqual([201, 401]);
+    });
+
+    it('forgets used tokens once they have expired', async () => {
+      await exchange(await google.idToken('test-client')).expect(201);
+      vi.useFakeTimers({ toFake: ['Date'], now: Date.now() + 6 * 60 * 1000 });
+      await exchange(await google.idToken('test-client')).expect(201);
+      expect(await prisma.usedIdToken.count()).toBe(1);
+    });
+
+    it('needs a token and a device name', async () => {
+      const token = await google.idToken('test-client');
+      await exchange(undefined).expect(400);
+      await exchange({}).expect(400);
+      await exchange(token, ' ').expect(400);
+      await exchange(token, 'x'.repeat(101)).expect(400);
+    });
+  });
+
   describe('sessions', () => {
+    const HOUR = 60 * 60 * 1000;
+    const setTime = (now: number) =>
+      vi.useFakeTimers({ toFake: ['Date'], now });
+
+    it('last until 30 days after they were last used', async () => {
+      const start = Date.now();
+      setTime(start);
+      const { token } = await signIn();
+      const read = () => api().get('/probe').auth(token, { type: 'bearer' });
+
+      setTime(start + SESSION_LIFETIME_MS - 1000);
+      await read().expect(200);
+      setTime(start + 2 * SESSION_LIFETIME_MS - 2000);
+      await read().expect(200);
+      setTime(start + 3 * SESSION_LIFETIME_MS);
+      await read().expect(401);
+    });
+
+    it('are extended at most once an hour, along with the cookie', async () => {
+      const start = Date.now();
+      setTime(start);
+      const { browser, token } = await signIn();
+
+      setTime(start + HOUR - 1000);
+      const early = await browser.get('/probe').expect(200);
+      expect(early.headers['set-cookie']).toBeUndefined();
+      const before = await prisma.session.findFirstOrThrow();
+      expect(before.lastUsedAt.getTime()).toBeLessThan(start + HOUR - 1000);
+
+      setTime(start + HOUR + 1000);
+      const later = await browser.get('/probe').expect(200);
+      expect(later.headers['set-cookie']?.[0]).toMatch(`session=${token};`);
+      expect(await prisma.session.findFirstOrThrow()).toMatchObject({
+        lastUsedAt: new Date(start + HOUR + 1000),
+        expiresAt: new Date(start + HOUR + 1000 + SESSION_LIFETIME_MS),
+      });
+    });
+
+    it('do not set a cookie for a bearer token', async () => {
+      const { token } = await signIn();
+      setTime(Date.now() + 2 * HOUR);
+      const response = await api()
+        .get('/probe')
+        .auth(token, { type: 'bearer' })
+        .expect(200);
+      expect(response.headers['set-cookie']).toBeUndefined();
+    });
+
+    it('can be ended by the request that would extend them', async () => {
+      const { browser } = await signIn();
+      setTime(Date.now() + 2 * HOUR);
+      const response = await browser
+        .post('/auth/sign-out')
+        .set('Origin', ORIGIN)
+        .expect(204);
+      // Browsers keep the last cookie with the same name.
+      const cookies = response.headers['set-cookie'] as unknown as string[];
+      expect(cookies.at(-1)).toMatch(/^session=;/);
+      expect(await prisma.session.count()).toBe(0);
+    });
+
     it('makes endpoints private by default', async () => {
       await api()
         .get('/probe')
@@ -291,6 +436,31 @@ it('returns to the sign-in page when Google is unavailable', async () => {
     .get('/auth/google')
     .expect(302)
     .expect('Location', rejected('unavailable'));
+  await request(app.getHttpServer())
+    .post('/auth/google/id-token')
+    .send({ idToken: 'token', deviceName: 'My phone' })
+    .expect(503);
+  await app.close();
+});
+
+it('does not blame the token when keys cannot be fetched', async () => {
+  const google = await startFakeGoogle();
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(GOOGLE_ISSUER)
+    .useValue(google.issuer)
+    .compile();
+  const app: INestApplication<App> = module.createNestApplication({
+    logger: false,
+  });
+  await app.init();
+  // Finds out where the keys are, without fetching them.
+  await request(app.getHttpServer()).get('/auth/google').expect(302);
+  const idToken = await google.idToken('test-client');
+  await google.stop();
+  await request(app.getHttpServer())
+    .post('/auth/google/id-token')
+    .send({ idToken, deviceName: 'My phone' })
+    .expect(503);
   await app.close();
 });
 

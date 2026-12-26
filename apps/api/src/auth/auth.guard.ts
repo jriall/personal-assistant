@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
-import type { Request } from 'express';
+import type { Request, Response } from 'express';
 import type { Env } from '../config/env.js';
 import { AuthCookies } from './auth-cookies.js';
 import { IS_PUBLIC } from './public.decorator.js';
@@ -57,6 +57,12 @@ export class AuthGuard implements CanActivate {
       request.headers.origin !== this.origin
     ) {
       throw new ForbiddenException('Cross-site request rejected');
+    }
+
+    const extended = await this.sessions.extend(session);
+    if (extended && token && authorization === undefined) {
+      const response = context.switchToHttp().getResponse<Response>();
+      this.cookies.setSession(response, token);
     }
 
     request.session = session;
