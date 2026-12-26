@@ -25,24 +25,26 @@
 
 /* Its frames are side by side, and one shows at a time. */
 .flag img {
-  width: 800%;
+  width: calc(var(--frames) * 100%);
 }
 
 /* Only whole layers move, in small steps, so that this uses little power. */
 @media (prefers-reduced-motion: no-preference) {
-  .sail,
-  .wash,
-  .spray {
-    animation: 4s steps(48) infinite alternate;
+  /* The build turns a shorthand without a name into "none", so each has one. */
+  .sail {
+    animation: sway 4s steps(48) infinite alternate;
     will-change: transform;
   }
 
-  .sail {
-    animation-name: sway;
+  .wash {
+    animation: drift 2s steps(24) infinite alternate;
+    will-change: transform;
   }
 
-  .wash {
-    animation-name: drift;
+  .spray {
+    animation: spray 2s steps(24) infinite alternate;
+    transform-origin: 50% 90%;
+    will-change: transform;
   }
 
   /* Three sets take turns, so that the water always streams past the ship. */
@@ -51,19 +53,15 @@
     will-change: transform, opacity;
   }
 
-  .spray {
-    animation-name: spray;
-    transform-origin: 50% 90%;
-  }
-
   .shade {
-    animation: fill 5s steps(60) infinite alternate;
+    animation: fill 4s steps(48) infinite alternate;
     will-change: opacity;
   }
 
   .flag img {
-    animation: frames steps(8) infinite;
+    animation: frames infinite;
     animation-duration: inherit;
+    animation-timing-function: inherit;
     will-change: transform;
   }
 }
@@ -82,7 +80,7 @@
     opacity: 0;
   }
   to {
-    opacity: 0.6;
+    opacity: 0.85;
   }
 }
 
