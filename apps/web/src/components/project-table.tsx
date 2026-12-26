@@ -1,27 +1,36 @@
-import type { Area, Project } from '@personal-assistant/api-client';
-import { ItemRow, ItemTable } from '@/components/item-table';
+import type {
+  Area,
+  ListProjects,
+  ProjectSort,
+} from '@personal-assistant/api-client';
+import { ItemRow, ItemTable, type Column } from '@/components/item-table';
 import {
   ArchiveProjectButton,
   ProjectAreaCell,
   ProjectNameCell,
 } from '@/components/project-cells';
-import { nameOf } from '@/lib/options';
+import { listProjects } from '@/lib/api';
+
+const columns: Column<ProjectSort>[] = [
+  { label: 'Name', sortKey: 'name' },
+  { label: 'Area', sortKey: 'area' },
+];
 
 export const ProjectTable = ({
-  projects,
+  query,
   areas,
   empty,
 }: {
-  projects: Project[];
+  /** Which projects to list. */
+  query: ListProjects;
   areas: Area[];
   empty: string;
 }) => (
   <ItemTable
-    items={projects}
-    columns={[
-      { label: 'Name', sortBy: (project) => project.name },
-      { label: 'Area', sortBy: (project) => nameOf(areas, project.areaId) },
-    ]}
+    name="projects"
+    queryKey={['projects', query]}
+    list={(sort) => listProjects({ ...query, ...sort })}
+    columns={columns}
     empty={empty}
   >
     {(project) => (

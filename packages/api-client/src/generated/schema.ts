@@ -79,7 +79,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List all areas, including archived ones, newest first */
+        /** List areas, newest first unless sorted */
         get: operations["AreasController_list"];
         put?: never;
         /** Create an area */
@@ -149,7 +149,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List all projects, including archived ones, newest first */
+        /** List projects, newest first unless sorted */
         get: operations["ProjectsController_list"];
         put?: never;
         /** Create a project */
@@ -220,8 +220,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List tasks, optionally limited to a view, project or area
-         * @description Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.
+         * List tasks, optionally sorted and limited to a view, project or area
+         * @description Unless a sort is given, Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.
          */
         get: operations["TasksController_list"];
         put?: never;
@@ -334,6 +334,12 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @enum {string} */
+        ItemView: "active" | "archived";
+        /** @enum {string} */
+        AreaSort: "name";
+        /** @enum {string} */
+        SortDirection: "asc" | "desc";
         AreaList: {
             items: components["schemas"]["Area"][];
         };
@@ -361,6 +367,8 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @enum {string} */
+        ProjectSort: "name" | "area";
         ProjectList: {
             items: components["schemas"]["Project"][];
         };
@@ -432,7 +440,9 @@ export interface components {
             updatedAt: string;
         };
         /** @enum {string} */
-        TaskView: "inbox" | "next" | "waiting" | "scheduled" | "someday" | "completed" | "archived";
+        TaskView: "inbox" | "next" | "waiting" | "scheduled" | "someday" | "completed" | "archived" | "active";
+        /** @enum {string} */
+        TaskSort: "title" | "status" | "priority" | "dueDate" | "project" | "area" | "action";
         TaskList: {
             items: components["schemas"]["Task"][];
         };
@@ -576,7 +586,14 @@ export interface operations {
     };
     AreasController_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Both active and archived unless given */
+                view?: components["schemas"]["ItemView"];
+                /** @description Newest first unless given */
+                sort?: components["schemas"]["AreaSort"];
+                /** @description Ascending unless given. Empty values come last in both directions */
+                direction?: components["schemas"]["SortDirection"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -589,6 +606,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AreaList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             401: {
@@ -858,7 +883,15 @@ export interface operations {
     };
     ProjectsController_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description Both active and archived unless given */
+                view?: components["schemas"]["ItemView"];
+                areaId?: string;
+                /** @description Newest first unless given */
+                sort?: components["schemas"]["ProjectSort"];
+                /** @description Ascending unless given. Empty values come last in both directions */
+                direction?: components["schemas"]["SortDirection"];
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -871,6 +904,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProjectList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             401: {
@@ -1141,11 +1182,15 @@ export interface operations {
     TasksController_list: {
         parameters: {
             query?: {
-                /** @description Next also shows scheduled tasks that are due. Without a view, every task is returned, including archived ones */
+                /** @description Next also shows scheduled tasks that are due, and active is everything not archived. Without a view, every task is returned, including archived ones */
                 view?: components["schemas"]["TaskView"];
                 projectId?: string;
                 /** @description Includes tasks in projects that belong to the area */
                 areaId?: string;
+                /** @description Used before the view's own order */
+                sort?: components["schemas"]["TaskSort"];
+                /** @description Ascending unless given. Empty values come last in both directions */
+                direction?: components["schemas"]["SortDirection"];
             };
             header?: never;
             path?: never;

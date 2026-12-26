@@ -9,7 +9,8 @@ export const useCreateArea = () =>
 export const useUpdateArea = (area: Area, property: string) =>
   useChange(
     { verb: 'update', item: 'area', property },
-    ['areas'],
+    // Projects and tasks can be sorted by the name of their area.
+    ['areas', 'projects', 'tasks'],
     (body: UpdateArea) => updateArea(area.id, body),
   );
 

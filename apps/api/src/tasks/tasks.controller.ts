@@ -51,9 +51,10 @@ export class TasksController {
 
   @Get()
   @ApiOperation({
-    summary: 'List tasks, optionally limited to a view, project or area',
+    summary:
+      'List tasks, optionally sorted and limited to a view, project or area',
     description:
-      'Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.',
+      'Unless a sort is given, Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.',
   })
   @ApiOkResponse({ type: TaskList })
   @ApiBadRequestResponse({ type: ApiError })

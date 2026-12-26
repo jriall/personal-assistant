@@ -49,7 +49,7 @@ export const findView = (name: string | null) =>
 
 /** A new task starts in the current tab, unless that tab is not an action. */
 export const actionForNewTask = (view: TaskView): Task['action'] =>
-  view === 'completed' || view === 'archived' ? 'inbox' : view;
+  view in actionLabels ? (view as Task['action']) : 'inbox';
 
 /** The date where the browser is, as YYYY-MM-DD. */
 function today() {

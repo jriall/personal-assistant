@@ -16,17 +16,16 @@ import {
   ProjectNameCell,
 } from '@/components/project-cells';
 import { TaskTable } from '@/components/task-table';
-import { useAreas, useProjects, useTasksIn } from '@/hooks/use-lists';
+import { useAreas, useProjects } from '@/hooks/use-lists';
 
 export function ProjectDetails({ id }: { id: string }) {
   const projects = useProjects();
   const areas = useAreas();
-  const tasks = useTasksIn({ projectId: id });
 
   // The list holds every project, so there is no need to ask for this one.
   const project = projects.data?.find((candidate) => candidate.id === id);
   if (projects.data && !project) return <NotFound item="project" />;
-  if (project && areas.data && tasks.data) {
+  if (project && areas.data) {
     return (
       <DetailsPage
         title={<ProjectNameCell project={project} className="font-semibold" />}
@@ -55,7 +54,7 @@ export function ProjectDetails({ id }: { id: string }) {
           }
         >
           <TaskTable
-            tasks={tasks.data}
+            query={{ view: 'active', projectId: id }}
             projects={projects.data ?? []}
             areas={areas.data}
             empty="No tasks in this project."
@@ -64,7 +63,7 @@ export function ProjectDetails({ id }: { id: string }) {
       </DetailsPage>
     );
   }
-  const queries = [projects, areas, tasks];
+  const queries = [projects, areas];
   return queries.some((query) => query.error) ? (
     <LoadError title="Could not load the project" queries={queries} />
   ) : (

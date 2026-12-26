@@ -7,7 +7,12 @@ import {
 } from '../generated/prisma/enums.js';
 import { IsDateOnly } from '../validation/date.js';
 import { IsOmittable, RequiredText, Text } from '../validation/text.js';
-import { TaskView } from './task-views.js';
+import {
+  OptionalEnum,
+  SortDirectionParam,
+  type SortDirection,
+} from '../validation/list.js';
+import { TaskSort, TaskView } from './task-views.js';
 
 const TITLE_MAX = 500;
 const DESCRIPTION_MAX = 10_000;
@@ -153,7 +158,7 @@ export class ListTasks {
     enum: TaskView,
     enumName: 'TaskView',
     description:
-      'Next also shows scheduled tasks that are due. Without a view, every task is returned, including archived ones',
+      'Next also shows scheduled tasks that are due, and active is everything not archived. Without a view, every task is returned, including archived ones',
   })
   @IsOmittable()
   @IsEnum(TaskView)
@@ -171,6 +176,12 @@ export class ListTasks {
   @IsOmittable()
   @IsUUID()
   areaId?: string;
+
+  @OptionalEnum(TaskSort, 'TaskSort', "Used before the view's own order")
+  sort?: TaskSort;
+
+  @SortDirectionParam()
+  direction?: SortDirection;
 }
 
 export class Task {
