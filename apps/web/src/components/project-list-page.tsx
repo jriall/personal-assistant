@@ -6,15 +6,14 @@ import { archiveTabs, ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { ProjectTable } from '@/components/project-table';
 import { useListAddress } from '@/hooks/use-list-address';
-import { useAreas, useProjects } from '@/hooks/use-lists';
+import { useAreas } from '@/hooks/use-lists';
 import { NO_MATCHES } from '@/lib/options';
 
 export function ProjectListPage() {
   const address = useListAddress('/projects');
   const isArchived = address.get('view') === 'archived';
-  const projects = useProjects();
+  const view = isArchived ? 'archived' : 'active';
   const areas = useAreas();
-  const queries = [projects, areas];
   const area = areas.data?.find(({ id }) => id === address.get('area'));
 
   return (
@@ -37,14 +36,10 @@ export function ProjectListPage() {
       }
       tabs={archiveTabs(address, isArchived)}
     >
-      {projects.data && areas.data ? (
+      {areas.data ? (
         <ProjectTable
-          key={String(isArchived)}
-          projects={projects.data.filter(
-            ({ archivedAt, areaId }) =>
-              (archivedAt !== null) === isArchived &&
-              (!area || areaId === area.id),
-          )}
+          key={view}
+          query={{ view, areaId: area?.id }}
           areas={areas.data}
           empty={
             area
@@ -54,8 +49,8 @@ export function ProjectListPage() {
                 : 'No projects yet.'
           }
         />
-      ) : queries.some((query) => query.error) ? (
-        <LoadError title="Could not load your projects" queries={queries} />
+      ) : areas.error ? (
+        <LoadError title="Could not load your projects" queries={[areas]} />
       ) : (
         <ListSkeleton label="Loading projects" />
       )}

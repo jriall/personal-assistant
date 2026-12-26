@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 
-type Item = { id: string; archivedAt: string | null; areaId?: string | null };
+type Item = {
+  id: string;
+  name: string;
+  archivedAt: string | null;
+  areaId?: string | null;
+};
 
 const app = useSignedInApp();
 const { send } = app;
@@ -58,6 +63,36 @@ describe.each([
       newer.id,
       older.id,
     ]);
+  });
+
+  it('lists active or archived items, sorted by name', async () => {
+    for (const name of ['banana', 'Apple', 'cherry']) {
+      await create(path, { name });
+    }
+    await archive(path, (await create(path, { name: 'Old' })).id);
+    const names = async (query: string) =>
+      (await list(`${path}${query}`)).map(({ name }) => name);
+    expect(await names('?view=active&sort=name')).toEqual([
+      'Apple',
+      'banana',
+      'cherry',
+    ]);
+    expect(await names('?view=active&sort=name&direction=desc')).toEqual([
+      'cherry',
+      'banana',
+      'Apple',
+    ]);
+    expect(await names('?view=archived')).toEqual(['Old']);
+    expect(await names('')).toHaveLength(4);
+  });
+
+  it.each([
+    ['view', '?view=inbox'],
+    ['sort', '?sort=title'],
+    ['direction', '?sort=name&direction=up'],
+  ])('rejects an invalid %s', async (field, query) => {
+    const { body } = await send('get', `${path}${query}`).expect(400);
+    expect(body).toMatchObject({ fields: [{ field }] });
   });
 
   it.each([
@@ -144,6 +179,25 @@ describe.each([
 });
 
 describe("a project's area", () => {
+  it('filters and sorts projects', async () => {
+    const work = await create('/areas', { name: 'work' });
+    const home = await create('/areas', { name: 'Home' });
+    await create('/projects', { name: 'Report', areaId: work.id });
+    await create('/projects', { name: 'Loose' });
+    await create('/projects', { name: 'Garden', areaId: home.id });
+    const names = async (query: string) =>
+      (await list(`/projects${query}`)).map(({ name }) => name);
+    expect(await names(`?areaId=${home.id}`)).toEqual(['Garden']);
+    expect(await names(`?areaId=${app.others.areas}`)).toEqual([]);
+    // A project without an area is last in both directions.
+    expect(await names('?sort=area')).toEqual(['Garden', 'Report', 'Loose']);
+    expect(await names('?sort=area&direction=desc')).toEqual([
+      'Report',
+      'Garden',
+      'Loose',
+    ]);
+  });
+
   it('is set, kept, changed and removed', async () => {
     const home = await create('/areas');
     const work = await create('/areas');

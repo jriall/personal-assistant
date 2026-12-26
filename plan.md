@@ -277,6 +277,7 @@ Tasks, Projects and Areas are all in the top bar. The tab and filters are kept i
 
 - [x] Project and area filters, kept in the address
 - [x] Column sorting. It lasts while the list is open, and is not kept in the address
+- [x] All filtering and sorting done by the database, for tasks, projects and areas
 - [x] **+** buttons on project and area pages
 - [ ] Merged
 

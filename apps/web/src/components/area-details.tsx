@@ -13,17 +13,16 @@ import {
 import { LoadError } from '@/components/load-error';
 import { ProjectTable } from '@/components/project-table';
 import { TaskTable } from '@/components/task-table';
-import { useAreas, useProjects, useTasksIn } from '@/hooks/use-lists';
+import { useAreas, useProjects } from '@/hooks/use-lists';
 
 export function AreaDetails({ id }: { id: string }) {
   const areas = useAreas();
   const projects = useProjects();
-  const tasks = useTasksIn({ areaId: id });
 
   // The list holds every area, so there is no need to ask for this one.
   const area = areas.data?.find((candidate) => candidate.id === id);
   if (areas.data && !area) return <NotFound item="area" />;
-  if (area && projects.data && tasks.data) {
+  if (area && projects.data) {
     const lists = { projects: projects.data, areas: areas.data ?? [] };
     // Nothing can be added to an archived area.
     const canAdd = area.archivedAt === null;
@@ -40,10 +39,8 @@ export function AreaDetails({ id }: { id: string }) {
           }
         >
           <ProjectTable
-            {...lists}
-            projects={projects.data.filter(
-              ({ areaId, archivedAt }) => areaId === id && archivedAt === null,
-            )}
+            query={{ view: 'active', areaId: id }}
+            areas={lists.areas}
             empty="No projects in this area."
           />
         </Section>
@@ -55,14 +52,14 @@ export function AreaDetails({ id }: { id: string }) {
         >
           <TaskTable
             {...lists}
-            tasks={tasks.data}
+            query={{ view: 'active', areaId: id }}
             empty="No tasks in this area."
           />
         </Section>
       </DetailsPage>
     );
   }
-  const queries = [areas, projects, tasks];
+  const queries = [areas, projects];
   return queries.some((query) => query.error) ? (
     <LoadError title="Could not load the area" queries={queries} />
   ) : (

@@ -1,13 +1,14 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AreasService } from '../areas/areas.service.js';
 import { ValidationException } from '../errors/validation.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ProjectsService } from '../projects/projects.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { sortSql } from '../validation/list.js';
 import type { CreateTask, ListTasks, Task, UpdateTask } from './task.dto.js';
-import { viewQuery } from './task-views.js';
+import { sortColumns, viewQuery } from './task-views.js';
 import { today } from './today.js';
 
 const select = {
@@ -28,6 +29,9 @@ const select = {
 } satisfies Prisma.TaskSelect;
 
 type TaskRow = Prisma.TaskGetPayload<{ select: typeof select }>;
+
+/** A row of a list, whose area is already the one that applies. */
+type ListedTask = Omit<TaskRow, 'project'>;
 
 const toTask = ({ project, ...task }: TaskRow): Task => ({
   ...task,
@@ -71,23 +75,39 @@ export class TasksService {
   async list(
     userId: string,
     timeZone: string,
-    { view, projectId, areaId }: ListTasks,
+    { view, projectId, areaId, sort, direction }: ListTasks,
   ): Promise<Task[]> {
     const { where, orderBy } = view
       ? viewQuery(view, today(timeZone))
-      : { where: {} };
-    // The area that applies to a task is its project's, if it has one.
-    const inArea = areaId && { OR: [{ areaId }, { project: { areaId } }] };
-    const tasks = await this.prisma.task.findMany({
-      where: { userId, projectId, AND: [where, inArea || {}] },
-      orderBy: [
-        ...(orderBy ? [orderBy] : []),
-        { createdAt: 'desc' },
-        { id: 'desc' },
-      ],
-      select,
-    });
-    return tasks.map(toTask);
+      : { where: Prisma.sql`TRUE` };
+    const filters = [
+      Prisma.sql`t.user_id = ${userId}::uuid`,
+      where,
+      ...(projectId ? [Prisma.sql`t.project_id = ${projectId}::uuid`] : []),
+      ...(areaId ? [Prisma.sql`a.id = ${areaId}::uuid`] : []),
+    ];
+    const order = [
+      ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
+      ...(orderBy ? [orderBy] : []),
+      Prisma.sql`t.created_at DESC`,
+      Prisma.sql`t.id DESC`,
+    ];
+    // Prisma cannot sort by the area that applies to a task, which is its
+    // project's if it has one.
+    const tasks = await this.prisma.$queryRaw<ListedTask[]>`
+      SELECT
+        t.id, t.title, t.description, t.action, t.status, t.priority,
+        t.due_date AS "dueDate", t.project_id AS "projectId",
+        a.id AS "areaId", t.completed_at AS "completedAt",
+        t.archived_at AS "archivedAt", t.created_at AS "createdAt",
+        t.updated_at AS "updatedAt"
+      FROM tasks t
+      LEFT JOIN projects p ON p.id = t.project_id
+      LEFT JOIN areas a ON a.id =
+        CASE WHEN t.project_id IS NULL THEN t.area_id ELSE p.area_id END
+      WHERE ${Prisma.join(filters, ' AND ')}
+      ORDER BY ${Prisma.join(order)}`;
+    return tasks.map((task) => toTask({ ...task, project: null }));
   }
 
   /** Also returns archived tasks. */

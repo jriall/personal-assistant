@@ -1,9 +1,16 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AreasService } from '../areas/areas.service.js';
 import { ValidationException } from '../errors/validation.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { Project, CreateProject, UpdateProject } from './project.dto.js';
+import { itemViewSql, sortSql } from '../validation/list.js';
+import type {
+  Project,
+  CreateProject,
+  UpdateProject,
+  ListProjects,
+  ProjectSort,
+} from './project.dto.js';
 
 const select = {
   id: true,
@@ -12,6 +19,11 @@ const select = {
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
+};
+
+const sortColumns: Record<ProjectSort, Prisma.Sql> = {
+  name: Prisma.sql`lower(p.name)`,
+  area: Prisma.sql`lower(a.name)`,
 };
 
 /** Every method is limited to one user's projects. */
@@ -33,13 +45,29 @@ export class ProjectsService {
     });
   }
 
-  /** Newest first, including archived projects. */
-  list(userId: string): Promise<Project[]> {
-    return this.prisma.project.findMany({
-      where: { userId },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      select,
-    });
+  /** Newest first unless sorted, and including archived projects by default. */
+  list(
+    userId: string,
+    { view, areaId, sort, direction }: ListProjects = {},
+  ): Promise<Project[]> {
+    const filters = [
+      Prisma.sql`p.user_id = ${userId}::uuid`,
+      itemViewSql(Prisma.sql`p.archived_at`, view),
+      ...(areaId ? [Prisma.sql`p.area_id = ${areaId}::uuid`] : []),
+    ];
+    const order = [
+      ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
+      Prisma.sql`p.created_at DESC`,
+      Prisma.sql`p.id DESC`,
+    ];
+    return this.prisma.$queryRaw<Project[]>`
+      SELECT
+        p.id, p.name, p.area_id AS "areaId", p.archived_at AS "archivedAt",
+        p.created_at AS "createdAt", p.updated_at AS "updatedAt"
+      FROM projects p
+      LEFT JOIN areas a ON a.id = p.area_id
+      WHERE ${Prisma.join(filters, ' AND ')}
+      ORDER BY ${Prisma.join(order)}`;
   }
 
   /** Also returns archived projects. */
