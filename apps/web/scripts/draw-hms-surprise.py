@@ -1,0 +1,339 @@
+"""Draws HMS Surprise as an SVG from a simple 3D model. Units are feet.
+x is forward, y is to starboard (towards the viewer), z is up from the water."""
+import math, sys
+from math import sin, cos, radians as rad
+VIEW, HEEL, DIST, EYE, SCALE = rad(24), rad(3.5), 620, 24, 4.2
+BRACE = rad(27)              # how far the yards are swung round
+WIND = (0.86, 0.51)          # where the wind blows to
+out=[]
+def heel(p):
+    x,y,z=p; return x, y*cos(HEEL)+z*sin(HEEL), z*cos(HEEL)-y*sin(HEEL)
+def cam(p):
+    x,y,z=p; r=(x-8)*cos(VIEW)-y*sin(VIEW); d=(x-8)*sin(VIEW)+y*cos(VIEW)
+    k=DIST/(DIST-d)*SCALE
+    return r*k, -(z-EYE)*k-EYE*SCALE
+def P(p): return cam(heel(p))
+def n(v):
+    t=f"{v:.1f}"; return t[:-2] if t.endswith('.0') else t
+def path(pts,close=True,proj=P):
+    q=[proj(p) for p in pts]; X=[(round(a,1),round(b,1)) for a,b in q]
+    s=f"M{n(X[0][0])} {n(X[0][1])}"; prev=X[0]
+    for a in X[1:]:
+        dx,dy=round(a[0]-prev[0],1),round(a[1]-prev[1],1)
+        if dx==0 and dy==0: continue
+        s+=f"l{n(dx)} {n(dy)}"; prev=a
+    return (s+('z' if close else '')).replace(' -','-')
+def poly(pts,fill,extra='',proj=P): out.append(f'<path d="{path(pts,True,proj)}" fill="{fill}"{extra}/>')
+class Lines:
+    def __init__(s): s.g={}
+    def add(s,pts,color,w): s.g.setdefault((color,w),[]).append(path(pts,False))
+    def flush(s):
+        for (c,w),d in s.g.items(): out.append(f'<path d="{"".join(d)}" fill="none" stroke="{c}" stroke-width="{w}"/>')
+        s.g={}
+L=Lines()
+def lerp(a,b,t): return tuple(p+(q-p)*t for p,q in zip(a,b))
+def mix(a,b,t):
+    t=max(0,min(1,t)); A=[int(a[i:i+2],16) for i in(1,3,5)]; B=[int(b[i:i+2],16) for i in(1,3,5)]
+    return '#'+''.join(f'{round(p+(q-p)*t):02x}' for p,q in zip(A,B))
+def note(t): out.append(f'<!-- {t} -->')
+BLACK,OCHRE,RED,INK='#1c1b1a','#c8963e','#9c3d2e','#3a332a'
+SPAR,SPARD='#a87b35','#5e451d'
+
+# ---------- hull: 126 ft long, 31 ft 8 in wide
+def sheer(x): return 2.6*(x/60)**2 if x>0 else 3.4*(x/60)**2
+def stem(z): return 57+min(z,8)*.55+max(z-8,0)*.12
+def sternx(z): return -58-z*.28
+def half(x,z):
+    zz=max(0,z); tumble=1-.11*max(0,min(1,(zz-6)/12))**1.3
+    if x>8:
+        u=min(1,(x-8)/(stem(zz)-8)); p=2.3+zz*.085
+        return 15.8*tumble*(max(0,1-u**p))**(.72-.012*zz)
+    w=min(1,(8-x)/66); a=.55-.022*min(zz,14)
+    return 15.8*tumble*(1-a*w**3)
+def side(x,z,s=1,off=0): return (x,s*(half(x,z)+off),z)
+def edge(zf,x0,x1,s,sheered=True,k=40,off=0):
+    r=[]
+    for i in range(k+1):
+        t=i/k; t=t if x1<50 else 1-(1-t)**1.7
+        x=x0+(x1-x0)*t; z=zf+(sheer(x) if sheered else 0); x=min(x,stem(z)); r.append(side(x,z,s,off))
+    return r
+def band(z0,z1,color,s,x0=None,x1=None,sh0=True,off=0,extra=''):
+    a=sternx(z0) if x0 is None else x0; b=stem(z0)+1 if x1 is None else x1
+    a2=sternx(z1) if x0 is None else x0; b2=stem(z1)+1 if x1 is None else x1
+    poly(edge(z0,a,b,s,sh0,off=off)+edge(z1,a2,b2,s,True,off=off)[::-1],color,extra)
+def hullside(s):
+    band(.5,2.3,'#7c5136',s,sh0=False)
+    band(2.2,6.2,BLACK,s,sh0=False)
+    band(6.2,11.6,OCHRE if s>0 else '#8f6a2b',s)
+    band(11.6,14.8,BLACK,s)
+    band(14.7,17.2,BLACK,s,None,-10); band(14.7,16.6,BLACK,s,36,None)
+    if s>0:
+        band(6.1,6.5,'#3b2f1c',s); band(11.3,11.7,'#8a6420',s)
+        for z in (3.2,4.8): L.add(edge(z,-59,59,1),'#4b4844',.7)
+        for z in (8,9.6): L.add(edge(z,-59,60,1),'#a87b30',.4)
+        L.add(edge(12.6,-61,63,1),OCHRE,.8)
+        L.add(edge(17,-62,-10,1),OCHRE,.8); L.add(edge(16.4,36,64,1),OCHRE,.7)
+        L.add(edge(14.7,-10,36,1),OCHRE,.8)
+def box(x,z,w,h,color,off=0,extra=''):
+    a=sheer(x); poly([side(x-w/2,z-h/2+a,1,off),side(x+w/2,z-h/2+a,1,off),side(x+w/2,z+h/2+a,1,off),side(x-w/2,z+h/2+a,1,off)],color,extra)
+def port(x,z,w,h,lid=True):
+    box(x,z,w+.7,h+.7,'#6f501d' if lid else '#4b4844'); box(x,z,w,h,'#0f0e0d')
+    a=sheer(x)
+    if lid:   # raised, showing its red inner face
+        o=half(x,z+a); t=z+h/2+a+.3
+        poly([(x-w/2,o,t),(x+w/2,o,t),(x+w/2,o+2.1,t+1.5),(x-w/2,o+2.1,t+1.5)],RED,' stroke="#1c1b1a" stroke-width=".5"')
+    o=half(x,z+a); A=(x,o-.5,z+a-.2); B=(x,o+3.1 if lid else o+1.9,z+a)
+    a1,b1=P(A),P(B); out.append(f'<path d="M{n(a1[0])} {n(a1[1])}L{n(b1[0])} {n(b1[1])}" stroke="#2c2a28" stroke-width="{4 if lid else 3}"/><circle cx="{n(b1[0])}" cy="{n(b1[1])}" r="{1.9 if lid else 1.4}" fill="#4b4844"/>')
+
+# ---------- spars
+def spar(a,b,r0,r1,color=SPAR,dark=SPARD):
+    A,B=P(a),P(b); dx,dy=B[0]-A[0],B[1]-A[1]; l=math.hypot(dx,dy) or 1; nx,ny=-dy/l,dx/l
+    if ny<0 or (abs(ny)<.05 and nx<0): nx,ny=-nx,-ny
+    r0*=SCALE; r1*=SCALE
+    q=lambda p,r:(p[0]+nx*r,p[1]+ny*r); same=lambda p:p
+    poly([q(A,-r0),q(B,-r1),q(B,r1),q(A,r0)],color,proj=same)
+    poly([q(A,r0*.15),q(B,r1*.15),q(B,r1),q(A,r0)],dark,proj=same)
+class Mast:
+    def __init__(m,x,rake,deck,top,cap,tmhead,tghead,truck): m.__dict__.update(locals())
+    def at(m,z,dx=0,y=0): return (m.x-(z-10)*math.tan(rad(m.rake))+dx,y,z)
+fore=Mast(43,0,16,53,63,96,111,124)
+main=Mast(-7,1.2,16,62,74,115,132,148)
+miz =Mast(-41,3,18,47,56,83,96,107)
+def yard(m,z,h,r=.55,fwd=2.2):
+    c=m.at(z,fwd); d=(-sin(BRACE),cos(BRACE))
+    e=[(c[0]+d[0]*h*t,c[1]+d[1]*h*t,z) for t in(-1,0,1)]
+    spar(e[1],e[0],r,r*.45,'#4a4032','#1c1b1a'); spar(e[1],e[2],r,r*.45,'#4a4032','#1c1b1a')
+def yardarm(m,z,h,s,fwd=2.2):
+    c=m.at(z,fwd); return (c[0]-s*sin(BRACE)*h,c[1]+s*cos(BRACE)*h,z)
+
+# ---------- sails
+LIGHT=(.66,.12,.74)
+HF,SF=-1,-1
+CL,CM,CD='#fffdf6','#ece0c4','#a8946b'
+def shade(a,b,c,d,flip=1,extra=0):  # few steps, to keep the file small
+    step=lambda t:round(max(0,min(1,t))*16)/16
+    u=[c[i]-a[i] for i in range(3)]; v=[d[i]-b[i] for i in range(3)]
+    N=[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]]; l=math.sqrt(sum(k*k for k in N)) or 1
+    k=flip*sum(p*q for p,q in zip(N,LIGHT))/l-extra
+    return mix(CM,CL,step((k-.5)/.38)) if k>.5 else mix(CD,CM,step((k+.25)/.75))
+def surface(f,cols,rows,flip=1,seam=True,extra=lambda u,v:0):
+    G=[[f(i/cols,j/rows) for i in range(cols+1)] for j in range(rows+1)]
+    rim=G[0]+[r[-1] for r in G[1:]]+G[-1][::-1][1:]+[r[0] for r in G[::-1][1:]]
+    poly(rim,CM)
+    cells={}
+    for j in range(rows):
+        for i in range(cols):
+            q=(G[j][i],G[j][i+1],G[j+1][i+1],G[j+1][i])
+            c=shade(*q,flip,extra((i+.5)/cols,(j+.5)/rows))
+            cells.setdefault(c,[]).append(path(q))
+    for c,d in cells.items(): out.append(f'<path d="{"".join(d)}" fill="{c}" stroke="{c}" stroke-width=".4"/>')
+    if seam:
+        for i in range(1,cols): L.add([G[j][i] for j in range(rows+1)],'#b7a47c',.3)
+    L.flush()
+    out.append(f'<path d="{path(rim)}" fill="none" stroke="#7d6b48" stroke-width=".7"/>')
+def square(m,zt,ht,zb,hb,depth,roach,cols,rows=7,reefs=0,shadow=.35):
+    c0=m.at(zt,3); c1=m.at(zb,3); d=(-sin(BRACE),cos(BRACE)); nrm=(cos(BRACE),sin(BRACE))
+    def f(u,v):
+        s=2*u-1; h=ht+(hb-ht)*v
+        h*=1-.05*sin(math.pi*v)                       # hollow leeches
+        z=zt+(zb-zt)*v+roach*(1-s*s)*v**3             # arched foot
+        belly=depth*(1-abs(s)**2.3)*(sin(math.pi*min(1,v*.62+.03)))+depth*.25*v
+        cx=c0[0]+(c1[0]-c0[0])*v
+        return cx+d[0]*h*s+nrm[0]*belly, d[1]*h*s+nrm[1]*belly, z-.6*(v<.01)
+    surface(f,cols,rows,flip=-1,extra=lambda u,v:shadow*max(0,1-v*7)+.10*max(0,v-.6))
+    for r in range(reefs):
+        v=.12+.12*r; L.add([f(i/16,v) for i in range(17)],'#a39068',.5)
+        for i in range(1,cols*2): 
+            a=f(i/(cols*2),v-.018); b=f(i/(cols*2),v+.035); L.add([a,b],'#8a7650',.35)
+    L.flush()
+    return f
+def triangle(tack,head,clew,depth,cols=7,rows=8):
+    def f(u,v):    # v runs from head to foot, u from the stay to the leech
+        a=lerp(head,tack,v); b=lerp(head,clew,v); p=lerp(a,b,u)
+        w=v*depth*4*u*(1-u)*(1-.3*v); sag=(0,1.2*sin(math.pi*v)*(1-u),0)
+        return p[0]+.35*w,p[1]+w+sag[1],p[2]-2.2*4*u*(1-u)*max(0,v-.75)*3
+    surface(f,cols,rows,flip=HF,extra=lambda u,v:.3*u-.42)
+
+# ---------- rigging
+def shrouds(m,count,zt,zbase,s,spread,start,ratline=True):
+    foot=[]
+    for i in range(count):
+        x=m.x-start-i*spread; z=zbase+sheer(x); foot.append((x,s*(half(x,z)+1.6),z))
+    head=m.at(zt,-.3,s*.8); c=INK if s>0 else '#8b8069'
+    for p in foot: L.add([p,head],c,.6 if s>0 else .4)
+    if ratline:
+        k=int((zt-zbase)/2.1)
+        for j in range(2,k): t=j/k; L.add([lerp(p,head,t) for p in foot],c,.28)
+    if s>0:
+        for p in foot: L.add([(p[0],p[1]-1.2,p[2]-3.6),p],INK,.7); 
+        a,b=foot[0],foot[-1]
+        poly([(a[0]+1,a[1]-1.5,a[2]),(a[0]+1,a[1]+.3,a[2]),(b[0]-1,b[1]+.3,b[2]),(b[0]-1,b[1]-1.5,b[2])],'#2c2a28',' stroke="#c8963e" stroke-width=".4"')
+def topshrouds(m,s,r=5.2):
+    head=m.at(m.tmhead-7,-.3); c=INK if s>0 else '#8b8069'; ft=[m.at(m.top+.6,-dx,s*r) for dx in(.5,2,3.5,5)]
+    for p in ft: L.add([p,head],c,.45)
+    for j in range(2,14): L.add([lerp(p,head,j/15) for p in ft],c,.25)
+    tg=m.at(m.tghead,-.2)
+    for dx in(.3,1.8): L.add([m.at(m.tmhead-7,-dx,s*2.4),tg],c,.35)
+    for i,(z,dx) in enumerate(((m.tmhead-6,15),(m.tghead,18),(m.truck-3,20))):
+        x=m.x-dx; zb=14+sheer(x); L.add([(x,s*(half(x,zb)+1.2),zb),m.at(z,-.3)],c,.45-.07*i)
+def maststick(m):
+    b=m.deck+(3.6 if m is not main else 3)
+    spar(m.at(b),m.at(m.cap),1.25,1.0,'#d0a453','#8a6420')
+    for z in range(int(b)+9,int(m.top)-3,6): L.add([m.at(z,-1.1),m.at(z,1.1)],INK,1)
+    L.flush()
+    spar(m.at(m.top-1,.9),m.at(m.tmhead),.75,.5,'#c39a4d','#7a5a22')
+    spar(m.at(m.tmhead-6,1.4),m.at(m.truck),.45,.2,'#c39a4d','#7a5a22')
+    r=6; poly([m.at(m.top,-5,-r),m.at(m.top,3,-r*.8),m.at(m.top,4,0),m.at(m.top,3,r*.8),m.at(m.top,-5,r),m.at(m.top-1,-4,r*.7),m.at(m.top-2.2,0,0)],BLACK)
+    spar(m.at(m.cap,-1.4),m.at(m.cap,2),.5,.5,BLACK,BLACK); spar(m.at(m.tmhead,-1),m.at(m.tmhead,1.8),.35,.35,BLACK,BLACK)
+    a=P(m.at(m.truck)); out.append(f'<circle cx="{n(a[0])}" cy="{n(a[1])}" r="1.4" fill="{OCHRE}"/>')
+def flag(at,length,hoist,cells,amp=1.0,cols=12):
+    def f(u,v):
+        w=amp*sin(u*8.5+.6)*u**.6; dn=u*u*hoist*.22
+        return (at[0]+WIND[0]*length*u-WIND[1]*w, at[1]+WIND[1]*length*u+WIND[0]*w, at[2]-hoist*v-dn)
+    def patch(u0,u1,v0,v1,color,k=8):
+        a=[f(u0+(u1-u0)*i/k,v0) for i in range(k+1)]; b=[f(u0+(u1-u0)*i/k,v1) for i in range(k+1)]; poly(a+b[::-1],color)
+    cells(f,patch)
+    for i in range(cols):
+        k=cos((i+.5)/cols*8.5+.6)
+        if k<-.1: poly([f(i/cols,0),f((i+1)/cols,0),f((i+1)/cols,1),f(i/cols,1)],BLACK,f' opacity="{-k*.2:.2f}"')
+    L.add([f(i/20,0) for i in range(21)]+[f(1-i/20,1) for i in range(21)],INK,.4); L.flush()
+def ensign(f,patch):
+    patch(0,1,0,1,RED,16)
+    U,V=.46,.5; patch(0,U,0,V,'#2f4560')
+    def stripe(a,b,w,c):
+        (u0,v0),(u1,v1)=a,b; poly([f(u0,max(0,v0-w)),f(u0,v0+w),f(u1,v1+w),f(u1,max(0,v1-w))] if 0 else [f(u0,v0),f(u0+w,v0),f(u1,v1),f(u1-w,v1)],c)
+    CR='#fffdf6'
+    for a,b in(((0,0),(U,V)),((0,V),(U,0))): stripe(a,b,.06,CR)      # St Andrew only: before 1801 there was no St Patrick
+    patch(U/2-.055,U/2+.055,0,V,CR); patch(0,U,V/2-.075,V/2+.075,CR)
+    patch(U/2-.032,U/2+.032,0,V,RED); patch(0,U,V/2-.043,V/2+.043,RED)
+
+# ========== drawing, from far to near
+note('Far side of the hull'); hullside(-1); L.flush()
+poly(edge(14.6,-60,62,1)+edge(14.6,-60,62,-1)[::-1],'#6b5230')
+note('Far shrouds')
+for m,c,z,sp in((miz,5,14.2,2.4),(main,8,14.2,2.15),(fore,7,14.2,2.15)): shrouds(m,c,m.top-1.5,z,-1,sp,1)
+L.flush()
+note('Masts where they pass behind the near side')
+for m in(miz,main,fore): spar(m.at(12),m.at(24),1.25,1.25,'#d0a453','#8a6420')
+note('Bowsprit and jibboom')
+BS=(56,0,17); CAPB=(85,0,33.5); JB=(109,0,46)
+spar(BS,CAPB,1.2,.9,'#d0a453','#8a6420'); spar(lerp(BS,CAPB,.72),JB,.65,.35,'#c39a4d','#7a5a22'); spar((84.5,0,34.5),(85.3,0,21),.2,.13,BLACK,BLACK)
+STR=(85.3,0,21)
+for a,b,w in((STR,JB,.5),(STR,(64,0,9),.5),(CAPB,(65,0,6),.9),(lerp(BS,CAPB,.8),(64.5,0,4.5),.8),(CAPB,(57,11,16),.5)): L.add([a,b],INK,w)
+for t in(.35,.42): L.add([lerp(BS,CAPB,t),(66,0,12)],INK,1.4)
+L.flush()
+
+note('Head: knee, rails and figurehead')
+poly([(57,0,-1),(60.5,0,1),(63.5,0,5),(67,0,9.5),(71,0,14),(72.5,0,17),(70.5,0,17.3),(67,0,14.8),(62,0,13.5),(59,0,12)],BLACK)
+L.add([(61,0,2),(64.5,0,7),(70.5,0,15)],'#4b4844',.6)
+for z,y in((16.8,6.5),(14.4,5.2),(12.2,3.8)):
+    p=[(60-abs(y)*.2,y+1.5,z+1.6),(63.5,y*.75,z-.4),(67,y*.4,z-.6),(70.6,.6,z+1.2)]; L.add(p,BLACK,2.2); L.add(p,OCHRE,1.1)
+L.flush()
+poly([(70.3,.5,15.5),(72.6,.5,15.8),(74,.5,18.2),(74.2,.5,20.2),(73.4,.5,21.2),(73.9,.5,22),(73.6,.5,23.2),(72.6,.5,23.5),(71.9,.5,22.7),(72,.5,21.4),(71,.5,20),(70.4,.5,17.6)],'#f3e6c6',' stroke="#8a6420" stroke-width=".6"')
+poly([(70.3,.6,15.5),(72.6,.6,15.8),(73.4,.6,18),(72,.6,19),(70.6,.6,18)],OCHRE)
+
+note('Near side of the hull')
+hullside(1); L.flush()
+for z0,z1,x0,x1 in((17.2,18.7,-57,-12),(14.8,16.2,-9,35),(16.6,17.9,37,56)): band(z0,z1,'#d9cba9',1,x0,x1,off=.1,extra=' stroke="#7d6b48" stroke-width=".5"')
+for i in range(12): port(-51.5+i*8.6 if i<11 else 42.6+.4,8.8,2.7,2.6)
+for x in(-49,-41,-33,-25,-17): port(x,14.7,2.1,2.0,False)
+for x in(40.5,48): port(x,14.4,2.0,1.9,False)
+note('Light falling along the hull')
+out.append('<defs><linearGradient id="h" gradientUnits="userSpaceOnUse" x1="-265" x2="215"><stop offset="0" stop-opacity=".32"/><stop offset=".35" stop-opacity=".04"/><stop offset=".72" stop-color="#fff" stop-opacity=".07"/><stop offset="1" stop-color="#fff" stop-opacity=".2"/></linearGradient></defs>')
+for a,b,x,y,sh in((.5,6.2,None,None,False),(6.2,14.8,None,None,True),(14.7,17.2,None,-10,True),(14.7,16.6,36,None,True)): band(a,b,'url(#h)',1,x,y,sh0=sh)
+note('Quarter gallery')
+def gal(x0,x1,z0,z1,c,o0=2,o1=2.6,ex=''): poly([side(x0,z0,1,o0),side(x1,z0,1,o0*.5),side(x1,z1,1,o1*.5),side(x0,z1,1,o1)],c,ex)
+gal(-60.8,-55.5,8,10.6,BLACK,.2,2.4); gal(-61.5,-54.8,10.6,17,OCHRE,2.4,2.6,' stroke="#1c1b1a" stroke-width=".6"')
+for i in range(3): gal(-61+i*2.1,-59.3+i*2.1,12.1,15.7,'#33414c',2.5-.4*i,2.6-.4*i,' stroke="#fffdf6" stroke-width=".5"')
+gal(-62,-54.4,17,18.6,BLACK,2.7,1.5)
+note('Cathead and anchor')
+spar((52,12.5,17),(55,19,18.6),.6,.55,BLACK,BLACK)
+A=(47.5,half(47.5,13)+1,14.6); B=(54.6,18.4,17.6); L.add([B,(54.4,17.5,14)],INK,.8); L.flush(); spar((54.2,17.4,14),(46,half(46,9)+1.6,11.5),.35,.45,'#2c2a28','#1c1b1a')
+L.add([(47.5,half(47.5,9)+2,16),(45.5,half(45,9)+1.8,13.6),(45.2,half(45,9)+1.8,10.6),(47,half(47,8)+1.6,8.6)],'#2c2a28',1.5); L.flush()
+
+def group(m,ns,sails,yards,sp,st):
+    topshrouds(m,-1); L.flush(); maststick(m)
+    shrouds(m,ns,m.top-1.5,14.2,1,sp,st); topshrouds(m,1); L.flush()
+    for y in yards: yard(m,*y)
+    for y in yards:    # lifts, behind the sails
+        z,h=y[0],y[1]
+        for s in(-1,1): L.add([yardarm(m,z,h*.97,s),m.at(min(z+h*.42,m.truck-1),1)],INK,.3)
+    L.flush()
+    for s in sails: square(m,**s)
+note('Mizzen mast')
+def spanker():
+    sw=rad(11); d=(-cos(sw),sin(sw)); j=miz.at(24,-1); th=miz.at(43,-1)
+    pk=(th[0]+d[0]*29,th[1]+d[1]*36,60); ce=(j[0]+d[0]*39,j[1]+d[1]*39,25)
+    def f(u,v):
+        a=lerp(th,(j[0],0,24),v); b=lerp(pk,ce,v); p=lerp(a,b,u); w=4.2*4*u*(1-u)*sin(math.pi*(.15+.7*v))
+        return p[0],p[1]+w,p[2]+1.6*4*u*(1-u)*(v**4)
+    surface(f,10,7,flip=SF,extra=lambda u,v:.2*(1-u)-.36)
+    spar(miz.at(43,0),(th[0]+d[0]*31.5,th[1]+d[1]*38,61.6),.5,.3); spar(miz.at(23,0),(j[0]+d[0]*43,j[1]+d[1]*43,24.2),.6,.4)
+    for t in(.55,.98): L.add([miz.at(miz.cap,0),lerp(th,pk,t)],INK,.45)
+    L.add([(ce[0]+2,ce[1],25.5),(-61,3,19)],INK,.5); L.add([(ce[0]+1,ce[1],25),miz.at(miz.cap)],INK,.35); L.flush()
+    return pk
+pk=spanker()
+group(miz,5,[dict(zt=76,ht=15,zb=50,hb=21.5,depth=6,roach=4,cols=13,reefs=2),dict(zt=92,ht=10,zb=77.5,hb=14.5,depth=4,roach=1.8,cols=9),dict(zt=103,ht=6.6,zb=93.2,hb=9.6,depth=2.8,roach=1.2,cols=6,rows=5)],[(48,23,.5),(76.6,16.5,.42),(92.6,11,.3),(103.5,7.4,.22)],2.4,1)
+note('Red Ensign, in the form used before 1801'); L.add([(pk[0],pk[1],pk[2]),(pk[0]+4,pk[1],26)],INK,.3); flag((pk[0]-.5,pk[1]+.6,pk[2]-1),25,13.5,ensign,1.3)
+note('Main mast')
+def stay(a,b,w=.8): L.add([lerp(a,b,i/8)[:2]+(lerp(a,b,i/8)[2]-1.2*sin(math.pi*i/8),) for i in range(9)],INK,w)
+stay(miz.at(miz.top),main.at(20,-1)); stay(miz.at(miz.tmhead-6),main.at(main.top-1),.5); stay(miz.at(miz.tghead),main.at(main.cap),.4); L.flush()
+group(main,8,[dict(zt=58.5,ht=34,zb=23,hb=35,depth=9,roach=4.5,cols=22,reefs=1),dict(zt=104,ht=25.5,zb=61.5,hb=34.5,depth=10,roach=6,cols=21,reefs=3),dict(zt=127,ht=17,zb=105.8,hb=24.5,depth=6,roach=2.6,cols=14),dict(zt=143,ht=11,zb=128.6,hb=16.3,depth=4,roach=1.6,cols=9,rows=5)],[(59.3,38,.8),(104.7,27.5,.6),(127.6,18.3,.4),(143.5,12,.28)],2.15,1)
+def pennant(f,patch):
+    q=lambda u0,u1,a,b,c,k=16: poly([f(u0+(u1-u0)*i/k,.5+(a-.5)*(1-.85*(u0+(u1-u0)*i/k))) for i in range(k+1)]+[f(u1-(u1-u0)*i/k,.5+(b-.5)*(1-.85*(u1-(u1-u0)*i/k))) for i in range(k+1)],c)
+    q(0,1,0,1,RED,24); q(0,.14,0,1,'#fffdf6',4); q(0,.14,.38,.62,RED,4)
+flag((main.at(148)[0],0,148),46,2.6,pennant,1.6)
+note('Fore mast')
+stay(main.at(main.top),fore.at(19,2)); stay(main.at(main.tmhead-6),fore.at(fore.top-1),.6); stay(main.at(main.tghead),fore.at(fore.tmhead-6),.45); stay(main.at(main.truck-3),fore.at(fore.tghead),.35)
+for z,h,to in((59,38,(-52,14,19)),(104.5,27,miz.at(miz.top)),(127.5,18,miz.at(miz.tmhead))):
+    L.add([yardarm(main,z,h,1),to],INK,.35)
+L.flush()
+group(fore,7,[dict(zt=50.5,ht=28,zb=21.5,hb=28.5,depth=8,roach=4,cols=18,reefs=1),dict(zt=87.5,ht=20.5,zb=53.5,hb=28.5,depth=8.5,roach=5,cols=17,reefs=3),dict(zt=107,ht=13.7,zb=89.2,hb=19.6,depth=5,roach=2.2,cols=12),dict(zt=120,ht=8.8,zb=108.4,hb=13,depth=3.4,roach=1.4,cols=8,rows=5)],[(51.2,31,.7),(88.2,22.5,.52),(107.6,15,.36),(120.5,9.8,.25)],2.15,1)
+for z,h,to in((51,31,main.at(main.top-2)),(88,22,main.at(main.cap)),(107.5,15,main.at(main.tmhead))):
+    L.add([yardarm(fore,z,h,1),to],INK,.35)
+for z,h,to in((23,28,(58,17,18)),(24.5,34.5,(18,16,15))):
+    L.add([yardarm(fore if h==28 else main,z,h,1),to],INK,.45)
+note('Stays and headsails'); st=lambda t:lerp(BS,CAPB,t)
+stay(fore.at(fore.top),st(.62),1); stay(fore.at(fore.tmhead-6),st(1),.7); stay(fore.at(fore.tmhead-4),lerp(CAPB,JB,.62),.6); stay(fore.at(fore.tghead),JB,.5); L.flush()
+triangle(lerp(st(1),fore.at(90),.05),lerp(st(1),fore.at(90),.80),(55,9,27),5)
+j0=lerp(CAPB,JB,.62); triangle(lerp(j0,fore.at(92),.05),lerp(j0,fore.at(92),.86),(65,11,31),6)
+triangle(lerp(JB,fore.at(111),.05),lerp(JB,fore.at(111),.72),(78,9,41),5,6)
+for a,b in(((55,9,27),(48,14,17.5)),((65,11,31),(50,14,17.5)),((78,9,41),(52,13,17.5))): L.add([a,b],INK,.45)
+L.flush()
+ship=out; out=[]
+
+# ---------- sea
+def S(p): return cam(p)
+note('Sea')
+import random; R=random.Random(1799)
+def wave(x,y,w,h,c,o):
+    p=S((x,y,0)); X,Y=p; out.append(f'<path d="M{n(X-w/2)} {n(Y)}q{n(w*.25)}-{n(h)} {n(w*.5)}-{n(h*.35)}t{n(w*.5)} {n(h*.35)}q-{n(w*.3)} {n(h*.5)}-{n(w*.5)} {n(h*.35)}t-{n(w*.5)}-{n(h*.35)}z" fill="{c}" opacity="{o}"/>')
+X0,X1=-430,440
+Y0=n(S((0,-60,0))[1])
+out.append('<defs><linearGradient id="s"><stop offset=".02" stop-color="#6d808b" stop-opacity="0"/><stop offset=".28" stop-color="#6d808b" stop-opacity=".55"/><stop offset=".72" stop-color="#6d808b" stop-opacity=".5"/><stop offset=".97" stop-color="#6d808b" stop-opacity="0"/></linearGradient><linearGradient id="v" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m"><rect x="-430" y="'+Y0+'" width="870" height="92" fill="url(#v)"/></mask></defs>')
+out.append(f'<rect x="{X0}" y="{Y0}" width="{X1-X0}" height="92" fill="url(#s)" mask="url(#m)"/>')
+sea_back=out; out=[]
+for i in range(190):
+    y=16+165*R.random()**1.05; X=R.gauss(0,150); e=max(0,1-(X/400)**2)*(1-(y-16)/190)
+    if e<.12: continue
+    x=8+(X/SCALE+y*sin(VIEW))/cos(VIEW); k=1+y/120
+    wave(x,y,R.uniform(18,58)*k*.8,R.uniform(1.4,3.4)*k,R.choice(['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']),f'{.12+.5*e:.2f}')
+note('Foam along the waterline and at the bow')
+def foam(lo,hi,c,o,x0=-61,x1=58.5,k=150):
+    xs=[x0+(x1-x0)*i/k for i in range(k+1)]
+    poly([(x,half(x,1)+.1,hi(x)) for x in xs]+[(x,half(x,1)+lo(x),-.2) for x in xs[::-1]],c,f' opacity="{o}"',cam)
+bow=lambda x:max(0,(x-34)/24)**2
+wob=lambda x:.35*sin(x*.9)+.25*sin(x*2.3+1)+.2*sin(x*.31)
+foam(lambda x:5.5+2*wob(x*.7)+7*bow(x),lambda x:.3,'#c9d3d1',.75)
+foam(lambda x:2.6+1.5*wob(x)+5*bow(x),lambda x:.75+.6*wob(x)+2.6*bow(x),'#fffdf6',.95)
+c=[(48,14,1.5),(52,11,3),(55,8,4.4),(58,4,5.4),(60.5,3,5.6),(62,5,4.3),(65,6,3.6),(64,8,2.2),(68,10,1.3),(66,13,.3),(61,16,-.2),(54,18,-.3),(46,18,-.2)]
+def smooth(p):
+    for _ in range(3): p=[q for i in range(len(p)) for q in(lerp(p[i],p[(i+1)%len(p)],.25),lerp(p[i],p[(i+1)%len(p)],.75))]
+    return p
+poly(smooth(c),'#fffdf6','',cam)
+poly(smooth([(50,15,.6),(56,10,2.2),(60,7,3),(61,9,1.6),(57,14,.3)]),'#c9d3d1',' opacity=".8"',cam)
+poly(smooth([(-60,9,.9),(-68,8,.6),(-84,7,.1),(-104,9,-.2),(-88,15,-.5),(-66,17,-.5),(-58,14,-.2)]),'#fffdf6',' opacity=".7"',cam)
+sea_front=out
+W0,H0=-428,-662; W,H=864,752
+svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{W0} {H0} {W} {H}" stroke-linejoin="round" stroke-linecap="round">\n'+'\n'.join(sea_back+ship+sea_front)+'\n</svg>\n'
+open(sys.argv[1],'w').write(svg); print(len(svg)//1024,'KB')
