@@ -5,6 +5,9 @@ import reactHooks from 'eslint-plugin-react-hooks';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
+const unsafeSql =
+  'This can allow SQL injection. Use $queryRaw, $executeRaw or Prisma.sql as a template tag, which send values separately from the SQL.';
+
 export default defineConfig([
   globalIgnores([
     '**/dist/',
@@ -18,6 +21,16 @@ export default defineConfig([
   js.configs.recommended,
   tseslint.configs.recommended,
   { languageOptions: { globals: globals.node } },
+  {
+    rules: {
+      'no-restricted-properties': [
+        'error',
+        { property: '$queryRawUnsafe', message: unsafeSql },
+        { property: '$executeRawUnsafe', message: unsafeSql },
+        { object: 'Prisma', property: 'raw', message: unsafeSql },
+      ],
+    },
+  },
   {
     files: ['apps/web/src/**'],
     extends: [reactHooks.configs.flat.recommended],
