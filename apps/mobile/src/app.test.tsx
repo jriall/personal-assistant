@@ -1,6 +1,9 @@
+import type { Task } from '@personal-assistant/api-client';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { renderRouter } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
+import { AccessibilityInfo, type ViewProps } from 'react-native';
+import type { SwipeableProps } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Account from '@/app/account';
 import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
@@ -9,7 +12,8 @@ import SignIn from '@/app/sign-in';
 import { requestIdToken } from '@/lib/google-sign-in';
 import { endSession, startSession } from '@/lib/session';
 
-// The whole app, with only Google, the network and secure storage replaced.
+// The whole app, with only Google, the network, secure storage and the swipe
+// gesture replaced.
 jest.mock('@/lib/google-sign-in', () => ({ requestIdToken: jest.fn() }));
 jest.mock('@/global.css', () => ({}));
 jest.mock('@/lib/api-url', () => ({ getApiUrl: () => 'http://api.test' }));
@@ -18,6 +22,26 @@ jest.mock('expo-secure-store', () => ({
   setItem: jest.fn(),
   deleteItemAsync: jest.fn(() => Promise.resolve()),
 }));
+// Its animations need native code. `swipe` below calls what a real swipe does.
+const mockClose = jest.fn();
+jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
+  const { View } =
+    jest.requireActual<typeof import('react-native')>('react-native');
+  const { useImperativeHandle } =
+    jest.requireActual<typeof import('react')>('react');
+  return {
+    __esModule: true,
+    default: function Swipeable({ ref, ...props }: SwipeableProps) {
+      useImperativeHandle(ref, () => ({
+        close: mockClose,
+        openLeft: () => {},
+        openRight: () => {},
+        reset: () => {},
+      }));
+      return <View {...(props as ViewProps)} testID="swipeable" />;
+    },
+  };
+});
 // The API client keeps the `fetch` that exists when it loads.
 jest.mock('@personal-assistant/api-client', () => {
   const actual = jest.requireActual<
@@ -45,6 +69,67 @@ const user = { id: '1', email: 'owner@example.com' };
 const signInButton = () =>
   screen.findByRole('button', { name: 'Sign in with Google' });
 
+const task: Task = {
+  id: 'a1',
+  title: 'Buy milk',
+  description: null,
+  action: 'next',
+  status: 'in_progress',
+  priority: null,
+  dueDate: null,
+  projectId: null,
+  areaId: null,
+  completedAt: null,
+  archivedAt: null,
+  createdAt: '2026-07-01T09:00:00.000Z',
+  updatedAt: '2026-07-01T09:00:00.000Z',
+};
+
+/** Answers like the API, keeping changes to these tasks. */
+function serveTasks(...tasks: Task[]) {
+  const time = '2026-07-03T09:00:00.000Z';
+  const isIn = (view: string | null) => (item: Task) =>
+    view === 'archived'
+      ? item.archivedAt !== null
+      : item.archivedAt === null &&
+        (view === 'completed'
+          ? item.completedAt !== null
+          : item.completedAt === null && item.action === view);
+
+  mockApi.mockImplementation(async (request) => {
+    const { pathname, searchParams } = new URL(request.url);
+    const [, collection, id, step] = pathname.split('/');
+    if (collection === 'projects') {
+      return reply(200, { items: [{ id: 'p1', name: 'House' }] });
+    }
+    if (collection === 'areas') {
+      return reply(200, { items: [{ id: 'r1', name: 'Home' }] });
+    }
+    if (collection !== 'tasks') return reply(200, user);
+    const found = tasks.find((item) => item.id === id);
+    if (!found) {
+      return reply(200, {
+        items: tasks.filter(isIn(searchParams.get('view'))),
+      });
+    }
+    if (step) found.archivedAt = step === 'archive' ? time : null;
+    else {
+      Object.assign(found, await request.json());
+      found.completedAt = found.status === 'done' ? time : null;
+    }
+    return reply(200, found);
+  });
+}
+
+const openView = async (name: string) =>
+  fireEvent.press(await screen.findByRole('tab', { name }));
+const press = async (name: string) =>
+  fireEvent.press(await screen.findByRole('button', { name }));
+const swipe = () =>
+  fireEvent(screen.getByTestId('swipeable'), 'swipeableWillOpen');
+const circle = (title: string) =>
+  screen.findByRole('checkbox', { name: `Done: ${title}` });
+
 const openApp = () =>
   renderRouter({
     _layout: RootLayout,
@@ -54,29 +139,33 @@ const openApp = () =>
     'sign-in': SignIn,
   });
 
+beforeEach(() => {
+  jest
+    .spyOn(AccessibilityInfo, 'getRecommendedTimeoutMillis')
+    .mockImplementation(async (duration) => duration);
+});
+
 afterEach(async () => {
   await act(() => endSession());
   mockApi.mockReset();
   jest.mocked(SecureStore.setItem).mockClear();
+  jest.mocked(SecureStore.deleteItemAsync).mockClear();
 });
 
 it('signs in with Google and sends the token with later requests', async () => {
   jest.mocked(requestIdToken).mockResolvedValue('id-token');
-  mockApi.mockImplementation(async (request) =>
-    request.url.endsWith('/auth/google/id-token')
-      ? reply(201, { token: 'session' })
-      : reply(200, user),
-  );
+  serveTasks(task);
+  mockApi.mockResolvedValueOnce(reply(201, { token: 'session' }));
   await openApp();
   await fireEvent.press(await signInButton());
 
-  expect(await screen.findByText('Connected to the API.')).toBeOnTheScreen();
-  const [exchange, me] = mockApi.mock.calls.map(([request]) => request);
+  expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+  const [exchange, list] = mockApi.mock.calls.map(([request]) => request);
   expect(await exchange?.json()).toEqual({
     idToken: 'id-token',
     deviceName: expect.any(String) as string,
   });
-  expect(me?.headers.get('Authorization')).toBe('Bearer session');
+  expect(list?.headers.get('Authorization')).toBe('Bearer session');
   expect(SecureStore.setItem).toHaveBeenCalledWith('session-token', 'session');
 });
 
@@ -103,30 +192,40 @@ it('returns to sign-in when the session has ended', async () => {
   expect(SecureStore.deleteItemAsync).toHaveBeenCalledWith('session-token');
 });
 
-it('stays signed in when the API cannot be reached', async () => {
+it('says when there is no connection, and can try again', async () => {
   startSession('session');
   mockApi.mockRejectedValue(new TypeError('Network request failed'));
   await openApp();
-  expect(await screen.findByText("Can't reach the API.")).toBeOnTheScreen();
+  expect(
+    await screen.findByText(/Can't reach the server/, {}, { timeout: 5000 }),
+  ).toBeOnTheScreen();
+
+  serveTasks(task);
+  await press('Try again');
+  expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
 });
 
 it('ignores a late reply about an earlier session', async () => {
   startSession('old');
   let answer: (response: Response) => void = () => {};
+  serveTasks(task);
   mockApi.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
   await openApp();
   await waitFor(() => expect(mockApi).toHaveBeenCalled());
 
   await act(() => startSession('new'));
-  await act(async () => answer(reply(401)));
-  expect(await screen.findByText("Can't reach the API.")).toBeOnTheScreen();
+  await act(async () => answer(reply(401, { message: 'Not signed in' })));
+  expect(
+    await screen.findByText('Could not load your tasks'),
+  ).toBeOnTheScreen();
+  expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
 });
 
 it('signs out from the account screen', async () => {
   startSession('session');
-  mockApi.mockResolvedValue(reply(200, user));
+  serveTasks();
   await openApp();
-  await fireEvent.press(await screen.findByRole('button', { name: 'Account' }));
+  await press('Account');
   expect(await screen.findByText('owner@example.com')).toBeOnTheScreen();
 
   mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
@@ -137,4 +236,167 @@ it('signs out from the account screen', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
   expect(await signInButton()).toBeOnTheScreen();
   expect(mockApi.mock.lastCall?.[0].url).toBe('http://api.test/auth/sign-out');
+});
+
+describe('task lists', () => {
+  beforeEach(() => startSession('session'));
+
+  it('shows each view, or a message when it is empty', async () => {
+    serveTasks(
+      {
+        ...task,
+        status: 'not_started',
+        priority: 'high',
+        projectId: 'p1',
+        areaId: 'r1',
+      },
+      { ...task, id: 'a2', title: 'Hear from Sam', action: 'waiting' },
+    );
+    await openApp();
+    expect(
+      await screen.findByLabelText(
+        'Buy milk, Not started, High priority, project House, area Home',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('1 task')).toBeOnTheScreen();
+
+    await openView('Waiting');
+    expect(await screen.findByText('Hear from Sam')).toBeOnTheScreen();
+    expect(screen.queryByText('Buy milk')).toBeNull();
+
+    await openView('Someday');
+    expect(
+      await screen.findByText('Nothing saved for someday.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('marks overdue dates in words', async () => {
+    serveTasks(
+      { ...task, dueDate: '2000-07-03' },
+      { ...task, id: 'a2', title: 'Later', dueDate: '2999-07-03' },
+    );
+    await openApp();
+    expect(
+      await screen.findByLabelText(
+        'Buy milk, In progress, due 3 Jul 2000, overdue',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Later, In progress, due 3 Jul 2999'),
+    ).toBeOnTheScreen();
+  });
+
+  it('copes with values added to the API after the app was built', async () => {
+    const newer = { status: 'blocked', priority: 'urgent' } as unknown as Task;
+    serveTasks({ ...task, ...newer });
+    await openApp();
+    expect(await screen.findByLabelText('Buy milk')).toBeOnTheScreen();
+  });
+
+  it('marks a task done, and Undo returns its old status', async () => {
+    const saved = { ...task };
+    serveTasks(saved);
+    await openApp();
+    await fireEvent.press(await circle('Buy milk'));
+    expect(
+      await screen.findByText('Task status updated successfully'),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
+    expect(saved.status).toBe('done');
+
+    await press('Undo');
+    expect(await circle('Buy milk')).not.toBeChecked();
+    expect(saved.status).toBe('in_progress');
+  });
+
+  it('reopens a task from Completed', async () => {
+    const saved: Task = {
+      ...task,
+      status: 'done',
+      completedAt: task.updatedAt,
+    };
+    serveTasks(saved);
+    await openApp();
+    await openView('Completed');
+    expect(await circle('Buy milk')).toBeChecked();
+    await fireEvent.press(await circle('Buy milk'));
+    expect(
+      await screen.findByText('No completed tasks yet.'),
+    ).toBeOnTheScreen();
+    expect(saved.status).toBe('not_started');
+  });
+
+  it('archives by swiping', async () => {
+    serveTasks({ ...task });
+    await openApp();
+    await screen.findByText('Buy milk');
+    await swipe();
+    expect(
+      await screen.findByText('Task archived successfully'),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
+  });
+
+  it('archives and restores without swiping, for screen readers', async () => {
+    const act = (actionName: string) =>
+      fireEvent(screen.getByLabelText(/^Buy milk/), 'accessibilityAction', {
+        nativeEvent: { actionName },
+      });
+    serveTasks({ ...task });
+    await openApp();
+    await screen.findByText('Buy milk');
+    await act('archive');
+    expect(
+      await screen.findByText('Task archived successfully'),
+    ).toBeOnTheScreen();
+
+    await openView('Archived');
+    await screen.findByText('Buy milk');
+    await act('archive');
+    expect(
+      await screen.findByText('Task restored successfully'),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('Nothing is archived.')).toBeOnTheScreen();
+
+    await press('Undo');
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+  });
+
+  it('explains a failed change, and leaves the task as it was', async () => {
+    serveTasks(task);
+    await openApp();
+    const checkbox = await circle('Buy milk');
+    mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await fireEvent.press(checkbox);
+    expect(
+      await screen.findByText("Couldn't update task status"),
+    ).toBeOnTheScreen();
+    expect(screen.getByText(/Can't reach the server/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
+    expect(await circle('Buy milk')).not.toBeChecked();
+  });
+
+  it('returns a swiped row to its place when archiving fails', async () => {
+    serveTasks(task);
+    await openApp();
+    await screen.findByText('Buy milk');
+    mockClose.mockClear();
+    mockApi.mockResolvedValueOnce(reply(500));
+    await swipe();
+    expect(await screen.findByText("Couldn't archive task")).toBeOnTheScreen();
+    expect(mockClose).toHaveBeenCalled();
+  });
+
+  it('keeps showing tasks when refreshing them fails', async () => {
+    serveTasks(task);
+    await openApp();
+    await screen.findByText('Buy milk');
+    mockApi.mockResolvedValue(reply(500));
+    const list = screen.getByTestId('task-list');
+    await act(async () => list.props.refreshControl?.props.onRefresh());
+    expect(
+      await screen.findByText(/^Could not refresh/, {}, { timeout: 5000 }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Buy milk')).toBeOnTheScreen();
+  });
 });

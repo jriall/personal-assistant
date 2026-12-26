@@ -1,0 +1,13 @@
+/** Long enough for the live API to start after being idle. */
+const TIMEOUT = 20_000;
+
+/** Gives up when there is no reply, which Android may otherwise never do. */
+export async function fetchWithTimeout(request: Request) {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), TIMEOUT);
+  try {
+    return await fetch(request, { signal: controller.signal });
+  } finally {
+    clearTimeout(timer);
+  }
+}

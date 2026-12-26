@@ -450,11 +450,11 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 **Screens**
 
 - The bottom bar has only Tasks for now, leaving room for Projects, Areas and others. An account button at the top right holds sign-out.
-- A row of views at the top of the task list scrolls sideways: Inbox, Next, Waiting, Scheduled, Someday, Completed and Archived.
+- A row of views at the top of the task list scrolls sideways: Inbox, Next, Waiting, Scheduled, Someday, Completed and Archived. The app opens on Next.
 - Tasks are a list, not a table. Each shows its title, with status, priority, due date, project and area beneath when they are set. Overdue dates are marked in words as well as colour.
 - Tapping a task opens it. Tapping the circle on its left marks it done, and swiping archives it. Both offer Undo, and both can be done without the gesture for screen readers.
 - A prominent **+** button adds a task. Only the title is required, and a due date for a Scheduled task. As on the web, it starts with the current view's action and any project or area being filtered by.
-- Colours, wording, saving and empty lists follow the web app, including HMS Surprise.
+- Colours, wording, saving and empty lists follow the web app, including HMS Surprise, which is a still image in the app.
 
 #### PR 21: app on the phone
 
@@ -510,7 +510,7 @@ Split from the task lists, so that each is easier to review.
 #### PR 26: adding and editing tasks
 
 - [ ] **+** button and form with every field
-- [ ] Task screen that combines viewing and editing
+- [ ] Task screen that combines viewing and editing, opened by tapping a task
 - [ ] Rich description editor with formatting buttons, using the library and formats settled in Milestone 3, Stage 4
 - [ ] Typed text kept when saving fails
 - [ ] Merged

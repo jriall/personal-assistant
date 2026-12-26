@@ -1,8 +1,16 @@
-import { createApiClient } from '@personal-assistant/api-client';
+import {
+  createApiClient,
+  type Area,
+  type ListTasks,
+  type Project,
+  type Task,
+  type UpdateTask,
+} from '@personal-assistant/api-client';
 import { ConnectionError, toRequestError } from '@personal-assistant/shared';
 import { queryOptions } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { getApiUrl } from './api-url';
+import { fetchWithTimeout } from './fetch-with-timeout';
 import { requestIdToken } from './google-sign-in';
 import { endSession, getSessionToken, startSession } from './session';
 
@@ -11,6 +19,7 @@ const client = createApiClient({
     process.env.EXPO_PUBLIC_API_URL,
     Constants.expoConfig?.hostUri,
   ),
+  fetch: fetchWithTimeout,
 });
 
 client.use({
@@ -32,14 +41,22 @@ client.use({
   onError: () => new ConnectionError(),
 });
 
+type Result<T> = { data?: T; error?: unknown; response: Response };
+
+function unwrap<T>({ data, error, response }: Result<T>): T {
+  if (data === undefined) throw toRequestError(response.status, error);
+  return data;
+}
+
 /** Lets the user choose a Google account, then starts a session with it. */
 export async function signIn() {
   const idToken = await requestIdToken();
-  const { data, error, response } = await client.POST('/auth/google/id-token', {
-    body: { idToken, deviceName: Constants.deviceName || 'Android phone' },
-  });
-  if (!data) throw toRequestError(response.status, error);
-  startSession(data.token);
+  const { token } = unwrap(
+    await client.POST('/auth/google/id-token', {
+      body: { idToken, deviceName: Constants.deviceName || 'Android phone' },
+    }),
+  );
+  startSession(token);
 }
 
 export async function signOut() {
@@ -52,10 +69,40 @@ export async function signOut() {
 
 export const currentUserQuery = queryOptions({
   queryKey: ['current-user'],
-  queryFn: async () => {
-    const { data, error, response } = await client.GET('/auth/me');
-    if (!data) throw toRequestError(response.status, error);
-    return data;
-  },
+  queryFn: async () => unwrap(await client.GET('/auth/me')),
   retry: false,
 });
+
+export const tasksQuery = (query: ListTasks) =>
+  queryOptions({
+    queryKey: ['tasks', query],
+    queryFn: async (): Promise<Task[]> =>
+      unwrap(await client.GET('/tasks', { params: { query } })).items,
+  });
+
+/** Every project, including archived ones, to show their names. */
+export const projectsQuery = queryOptions({
+  queryKey: ['projects'],
+  queryFn: async (): Promise<Project[]> =>
+    unwrap(await client.GET('/projects')).items,
+});
+
+/** Every area, including archived ones, to show their names. */
+export const areasQuery = queryOptions({
+  queryKey: ['areas'],
+  queryFn: async (): Promise<Area[]> =>
+    unwrap(await client.GET('/areas')).items,
+});
+
+export const updateTask = async (id: string, body: UpdateTask) =>
+  unwrap(await client.PATCH('/tasks/{id}', { params: { path: { id } }, body }));
+
+export const archiveTask = async (id: string) =>
+  unwrap(
+    await client.POST('/tasks/{id}/archive', { params: { path: { id } } }),
+  );
+
+export const restoreTask = async (id: string) =>
+  unwrap(
+    await client.POST('/tasks/{id}/restore', { params: { path: { id } } }),
+  );
