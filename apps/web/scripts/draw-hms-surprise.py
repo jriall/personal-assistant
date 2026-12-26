@@ -1,17 +1,42 @@
 """Draws HMS Surprise as an SVG from a simple 3D model. Units are feet.
-x is forward, y is to starboard (towards the viewer), z is up from the water."""
-import math, sys
+x is forward, y is to starboard (towards the viewer), z is up from the water.
+
+The drawing is cut into layers, because a browser redraws a whole SVG for every
+frame of an animation inside it, which is slow. Moving finished layers is cheap.
+The SVG holds the layers one above another, and the JSON says where each belongs.
+
+Run: python3 draw-hms-surprise.py ../src/components/hms-surprise"""
+import json, math, sys
 from math import sin, cos, radians as rad
 VIEW, HEEL, DIST, EYE, SCALE = rad(24), rad(3.5), 620, 24, 4.2
 BRACE = rad(27)              # how far the yards are swung round
 WIND = (0.86, 0.51)          # where the wind blows to
 out=[]
+# ---------- layers
+W0,H0,W,H=-428,-662,864,752
+layers=[]; bounds=[]; FPS=12
+def seen(x,y): bounds.append((x,y))
+def finish(motion='still',box=None,**extra):
+    '''Ends the current layer. Its box is around everything projected for it.'''
+    global out,bounds
+    if any(not o.startswith('<!--') for o in out):
+        if not box:
+            xs,ys=zip(*bounds); pad=7
+            x0,y0,x1,y1=max(W0,min(xs)-pad),max(H0,min(ys)-pad),min(W0+W,max(xs)+pad),min(H0+H,max(ys)+pad)
+            box=(math.floor(x0),math.floor(y0),math.ceil(x1)-math.floor(x0),math.ceil(y1)-math.floor(y0))
+        layers.append(dict(motion=motion,box=box,body=out,**extra))
+    out=[]; bounds=[]
+def ticks(t): return round(t*FPS)/FPS
+def timing(i,base): 
+    t=ticks(base+(i*.37)%1.5)
+    return {'animationDuration':f'{t:.4g}s','animationDelay':f'-{ticks(i*1.3%5):.4g}s','animationTimingFunction':f'steps({round(t*FPS)})'}
 def heel(p):
     x,y,z=p; return x, y*cos(HEEL)+z*sin(HEEL), z*cos(HEEL)-y*sin(HEEL)
 def cam(p):
     x,y,z=p; r=(x-8)*cos(VIEW)-y*sin(VIEW); d=(x-8)*sin(VIEW)+y*cos(VIEW)
     k=DIST/(DIST-d)*SCALE
-    return r*k, -(z-EYE)*k-EYE*SCALE
+    q=r*k, -(z-EYE)*k-EYE*SCALE
+    seen(*q); return q
 def P(p): return cam(heel(p))
 def n(v):
     t=f"{v:.1f}"; return t[:-2] if t.endswith('.0') else t
@@ -110,6 +135,18 @@ def yardarm(m,z,h,s,fwd=2.2):
 LIGHT=(.66,.12,.74)
 HF,SF=-1,-1
 CL,CM,CD='#fffdf6','#ece0c4','#a8946b'
+sails=0
+def sway(a,b,rim,draw,out_=.014,along=.016):
+    """Draws a sail that breathes, keeping the edge from a to b where it is."""
+    global sails
+    finish(); draw()
+    A,B=P(a),P(b); dx,dy=B[0]-A[0],B[1]-A[1]; l=math.hypot(dx,dy); t=(dx/l,dy/l); m=(-t[1],t[0])
+    def matrix(k):
+        w=[k*(out_*m[i]+along*t[i]) for i in(0,1)]
+        return 'matrix('+','.join(f'{v:.4f}' for v in(1+w[0]*m[0],w[1]*m[0],w[0]*m[1],1+w[1]*m[1],0,0))+')'
+    sails+=1
+    finish('sail',origin=A,style={'--a':matrix(-1),'--b':matrix(1),**timing(sails,4.2)},
+        shade=f'<path d="{path(rim)}" fill="url(#b)"/>')
 def shade(a,b,c,d,flip=1,extra=0):  # few steps, to keep the file small
     step=lambda t:round(max(0,min(1,t))*16)/16
     u=[c[i]-a[i] for i in range(3)]; v=[d[i]-b[i] for i in range(3)]
@@ -140,19 +177,24 @@ def square(m,zt,ht,zb,hb,depth,roach,cols,rows=7,reefs=0,shadow=.35):
         belly=depth*(1-abs(s)**2.3)*(sin(math.pi*min(1,v*.62+.03)))+depth*.25*v
         cx=c0[0]+(c1[0]-c0[0])*v
         return cx+d[0]*h*s+nrm[0]*belly, d[1]*h*s+nrm[1]*belly, z-.6*(v<.01)
-    surface(f,cols,rows,flip=-1,extra=lambda u,v:shadow*max(0,1-v*7)+.10*max(0,v-.6))
-    for r in range(reefs):
-        v=.12+.12*r; L.add([f(i/16,v) for i in range(17)],'#a39068',.5)
-        for i in range(1,cols*2): 
-            a=f(i/(cols*2),v-.018); b=f(i/(cols*2),v+.035); L.add([a,b],'#8a7650',.35)
-    L.flush()
-    return f
+    def draw(): surface(f,cols,rows,flip=-1,extra=lambda u,v:shadow*max(0,1-v*7)+.10*max(0,v-.6))
+    def reefed():
+        draw()
+        for r in range(reefs):
+            v=.12+.12*r; L.add([f(i/16,v) for i in range(17)],'#a39068',.5)
+            for i in range(1,cols*2):
+                L.add([f(i/(cols*2),v-.018),f(i/(cols*2),v+.035)],'#8a7650',.35)
+        L.flush()
+    sway(f(0,0),f(1,0),outline(f),reefed)
+def outline(f,k=10):
+    e=[i/k for i in range(k+1)]
+    return [f(t,0) for t in e]+[f(1,t) for t in e]+[f(1-t,1) for t in e]+[f(0,1-t) for t in e]
 def triangle(tack,head,clew,depth,cols=7,rows=8):
     def f(u,v):    # v runs from head to foot, u from the stay to the leech
         a=lerp(head,tack,v); b=lerp(head,clew,v); p=lerp(a,b,u)
         w=v*depth*4*u*(1-u)*(1-.3*v); sag=(0,1.2*sin(math.pi*v)*(1-u),0)
         return p[0]+.35*w,p[1]+w+sag[1],p[2]-2.2*4*u*(1-u)*max(0,v-.75)*3
-    surface(f,cols,rows,flip=HF,extra=lambda u,v:.3*u-.42)
+    sway(tack,head,outline(f),lambda:surface(f,cols,rows,flip=HF,extra=lambda u,v:.3*u-.42),.013,.004)
 
 # ---------- rigging
 def shrouds(m,count,zt,zbase,s,spread,start,ratline=True):
@@ -186,22 +228,32 @@ def maststick(m):
     r=6; poly([m.at(m.top,-5,-r),m.at(m.top,3,-r*.8),m.at(m.top,4,0),m.at(m.top,3,r*.8),m.at(m.top,-5,r),m.at(m.top-1,-4,r*.7),m.at(m.top-2.2,0,0)],BLACK)
     spar(m.at(m.cap,-1.4),m.at(m.cap,2),.5,.5,BLACK,BLACK); spar(m.at(m.tmhead,-1),m.at(m.tmhead,1.8),.35,.35,BLACK,BLACK)
     a=P(m.at(m.truck)); out.append(f'<circle cx="{n(a[0])}" cy="{n(a[1])}" r="1.4" fill="{OCHRE}"/>')
-def flag(at,length,hoist,cells,amp=1.0,cols=12):
-    def f(u,v):
-        w=amp*sin(u*8.5+.6)*u**.6; dn=u*u*hoist*.22
-        return (at[0]+WIND[0]*length*u-WIND[1]*w, at[1]+WIND[1]*length*u+WIND[0]*w, at[2]-hoist*v-dn)
-    def patch(u0,u1,v0,v1,color,k=8):
-        a=[f(u0+(u1-u0)*i/k,v0) for i in range(k+1)]; b=[f(u0+(u1-u0)*i/k,v1) for i in range(k+1)]; poly(a+b[::-1],color)
-    cells(f,patch)
-    for i in range(cols):
-        k=cos((i+.5)/cols*8.5+.6)
-        if k<-.1: poly([f(i/cols,0),f((i+1)/cols,0),f((i+1)/cols,1),f(i/cols,1)],BLACK,f' opacity="{-k*.2:.2f}"')
-    L.add([f(i/20,0) for i in range(21)]+[f(1-i/20,1) for i in range(21)],INK,.4); L.flush()
-def ensign(f,patch):
+FRAMES=8
+def flag(at,length,hoist,cells,amp=1.0,cols=12,time=2.4):
+    def shape(phase):
+        def f(u,v):
+            w=amp*sin(u*8.5+.6-phase)*u**.6; dn=u*u*hoist*.22
+            return (at[0]+WIND[0]*length*u-WIND[1]*w, at[1]+WIND[1]*length*u+WIND[0]*w, at[2]-hoist*v-dn)
+        parts=[]
+        def add(pts,attrs,close=True): parts.append(('M'+'L'.join(f'{n(x)} {n(y)}' for x,y in map(P,pts))+('z' if close else ''),attrs,None))
+        def patch(u0,u1,v0,v1,color,k=8):
+            a=[f(u0+(u1-u0)*i/k,v0) for i in range(k+1)]; b=[f(u0+(u1-u0)*i/k,v1) for i in range(k+1)]; add(a+b[::-1],f'fill="{color}"')
+        cells(f,patch,add)
+        for i in range(cols):
+            k=cos((i+.5)/cols*8.5+.6-phase)
+            add([f(i/cols,0),f((i+1)/cols,0),f((i+1)/cols,1),f(i/cols,1)],f'fill="{BLACK}"'); parts[-1]=parts[-1][:2]+(f'{max(0,-k)*.2:.2f}',)
+        add([f(i/20,0) for i in range(21)]+[f(1-i/20,1) for i in range(21)],f'fill="none" stroke="{INK}" stroke-width=".4"',False)
+        return parts
+    finish(); steps=[shape(2*math.pi*i/FRAMES) for i in range(FRAMES)]
+    xs,ys=zip(*bounds); x0,y0=math.floor(min(xs))-2,math.floor(min(ys))-2; w,h=math.ceil(max(xs))+2-x0,math.ceil(max(ys))+2-y0
+    for i,parts in enumerate(steps):
+        out.append(f'<g transform="translate({i*w})">'+''.join(f'<path d="{d}" {a}'+(f' opacity="{o}"' if o else '')+'/>' for d,a,o in parts if o!='0.00')+'</g>')
+    finish('flag',(x0,y0,w,h),frames=FRAMES,style={'animationDuration':f'{time}s'})
+def ensign(f,patch,add):
     patch(0,1,0,1,RED,16)
     U,V=.46,.5; patch(0,U,0,V,'#2f4560')
     def stripe(a,b,w,c):
-        (u0,v0),(u1,v1)=a,b; poly([f(u0,max(0,v0-w)),f(u0,v0+w),f(u1,v1+w),f(u1,max(0,v1-w))] if 0 else [f(u0,v0),f(u0+w,v0),f(u1,v1),f(u1-w,v1)],c)
+        (u0,v0),(u1,v1)=a,b; add([f(u0,v0),f(u0+w,v0),f(u1,v1),f(u1-w,v1)],f'fill="{c}"')
     CR='#fffdf6'
     for a,b in(((0,0),(U,V)),((0,V),(U,0))): stripe(a,b,.06,CR)      # St Andrew only: before 1801 there was no St Patrick
     patch(U/2-.055,U/2+.055,0,V,CR); patch(0,U,V/2-.075,V/2+.075,CR)
@@ -229,8 +281,24 @@ L.add([(61,0,2),(64.5,0,7),(70.5,0,15)],'#4b4844',.6)
 for z,y in((16.8,6.5),(14.4,5.2),(12.2,3.8)):
     p=[(60-abs(y)*.2,y+1.5,z+1.6),(63.5,y*.75,z-.4),(67,y*.4,z-.6),(70.6,.6,z+1.2)]; L.add(p,BLACK,2.2); L.add(p,OCHRE,1.1)
 L.flush()
-poly([(70.3,.5,15.5),(72.6,.5,15.8),(74,.5,18.2),(74.2,.5,20.2),(73.4,.5,21.2),(73.9,.5,22),(73.6,.5,23.2),(72.6,.5,23.5),(71.9,.5,22.7),(72,.5,21.4),(71,.5,20),(70.4,.5,17.6)],'#f3e6c6',' stroke="#8a6420" stroke-width=".6"')
-poly([(70.3,.6,15.5),(72.6,.6,15.8),(73.4,.6,18),(72,.6,19),(70.6,.6,18)],OCHRE)
+def smooth(p,times=3):
+    for _ in range(times): p=[q for i in range(len(p)) for q in(lerp(p[i],p[(i+1)%len(p)],.25),lerp(p[i],p[(i+1)%len(p)],.75))]
+    return p
+def carve(pts,color,extra='',y=.6): poly(smooth([(x,y,z) for x,z in pts],2),color,extra)
+def ink(pts,color,w,y=.7): L.add([(x,y,z) for x,z in pts],color,w); L.flush()
+LINE=' stroke="#7a6238" stroke-width=".45"'
+# A woman in classical dress. Nothing is known of the real one.
+carve([(67.6,11.4),(69.6,11),(71.4,12),(71.6,13.6),(70.2,14.6),(68.4,13.8)],OCHRE,LINE)
+ink([(68.6,12.6),(69.6,12),(70.6,12.5),(70.5,13.4),(69.8,13.5)],'#7a5a22',.6)
+carve([(68.8,13.6),(70.8,12.8),(72.6,14.4),(73.9,16.6),(74.3,18.6),(74.2,19.6),(72.6,19.9),(71.9,18.6),(70.9,16.6)],'#f6ecd4',LINE)
+for a in([(70.2,13.8),(72,16.2),(72.9,19.2)],[(71.3,13.6),(73,16.2),(73.6,19.2)],[(69.7,14.4),(71.4,17)]): ink(a,'#b39a69',.45)
+carve([(72.5,19.4),(74.2,19.2),(75.5,20.3),(75.7,21.4),(75,22.5),(73.8,22.9),(72.7,22.3),(72.3,20.8)],'#fffaf0',LINE)
+ink([(72.4,19.7),(74.3,19.4)],OCHRE,1.1)
+carve([(73.8,22.2),(74.8,22.2),(74.9,23.8),(74,23.8)],'#dcae82')
+carve([(73.9,23.1),(75.2,22.9),(75.7,23.7),(75.6,24.8),(74.8,25.5),(73.9,25)],'#e6bd93',' stroke="#7a5a3a" stroke-width=".35"')
+carve([(73.9,25.6),(75.1,25.7),(75.3,25),(74.5,24.7),(74.2,23.6),(73.5,22.6),(72.8,22.9),(72.7,24.2),(73.1,25.1)],'#5b3a22')
+ink([(73.5,25.1),(74.6,25.2)],OCHRE,.7)
+ink([(73.1,22),(73,20.6),(74.2,20.4),(75.2,21.3)],'#dcae82',1.5); ink([(73.1,22),(72.9,20.4),(74.2,20.1)],'#9c7650',.3)
 
 note('Near side of the hull')
 hullside(1); L.flush()
@@ -248,8 +316,24 @@ for i in range(3): gal(-61+i*2.1,-59.3+i*2.1,12.1,15.7,'#33414c',2.5-.4*i,2.6-.4
 gal(-62,-54.4,17,18.6,BLACK,2.7,1.5)
 note('Cathead and anchor')
 spar((52,12.5,17),(55,19,18.6),.6,.55,BLACK,BLACK)
-A=(47.5,half(47.5,13)+1,14.6); B=(54.6,18.4,17.6); L.add([B,(54.4,17.5,14)],INK,.8); L.flush(); spar((54.2,17.4,14),(46,half(46,9)+1.6,11.5),.35,.45,'#2c2a28','#1c1b1a')
-L.add([(47.5,half(47.5,9)+2,16),(45.5,half(45,9)+1.8,13.6),(45.2,half(45,9)+1.8,10.6),(47,half(47,8)+1.6,8.6)],'#2c2a28',1.5); L.flush()
+def off(x,z,o,dy=0,dz=0): return (x,half(x,z)+o+dy,z+dz)
+IRON,IROND='#34322f','#161514'
+ring=off(53.2,14.6,3); crown=off(38.8,13.8,3)
+arm=(.74,-.67); stock=(.67,.74)          # the stock is at right angles to the arms
+def arms(s): return [(crown[0]+4.4*(t/6)**2,crown[1]+s*arm[0]*5*t/6,crown[2]+s*arm[1]*5*t/6) for t in range(7)]
+def palm(s):
+    a=arms(s); t,b=a[6],a[3]; m=lerp(b,t,.55)
+    poly([(t[0]+.5,t[1],t[2]),(m[0]+1.1,m[1]+.3,m[2]+.3),(b[0]+.5,b[1],b[2]),(m[0]-.9,m[1]-.3,m[2]-.3)],'#3d3a36',' stroke="#6d675e" stroke-width=".5"')
+L.add(arms(-1),IROND,2.6); L.flush(); palm(-1)
+spar(ring,crown,.32,.48,IRON,IROND)
+L.add(arms(1),IRON,2.8); L.add([crown,(crown[0]-.7,crown[1],crown[2])],IRON,3); L.flush(); palm(1)
+c=lerp(ring,crown,.09); e=lambda k:(c[0],c[1]+k*stock[0]*5.2,c[2]+k*stock[1]*5.2)
+for k in(-1,1): spar(e(0),e(k),.62,.36,'#8a5a30','#5a3819')
+for k in(-.75,-.35,.35,.75): L.add([(e(k)[0]-.5,)+e(k)[1:],(e(k)[0]+.5,)+e(k)[1:]],IROND,.9)
+L.flush(); a=P((ring[0]+.7,)+ring[1:]); out.append(f'<circle cx="{n(a[0])}" cy="{n(a[1])}" r="3.4" fill="none" stroke="{IRON}" stroke-width="1.2"/>')
+L.add([(55,19,18.6),(ring[0]+.7,ring[1],ring[2]+.7)],INK,1.1)                      # hung from the cathead
+L.add([off(41,15,1.2,0,3.2),off(41,14,3.4),off(41,12.8,.6)],'#b39a69',.9)          # and lashed to the side
+L.flush()
 
 def group(m,ns,sails,yards,sp,st):
     topshrouds(m,-1); L.flush(); maststick(m)
@@ -267,22 +351,22 @@ def spanker():
     def f(u,v):
         a=lerp(th,(j[0],0,24),v); b=lerp(pk,ce,v); p=lerp(a,b,u); w=4.2*4*u*(1-u)*sin(math.pi*(.15+.7*v))
         return p[0],p[1]+w,p[2]+1.6*4*u*(1-u)*(v**4)
-    surface(f,10,7,flip=SF,extra=lambda u,v:.2*(1-u)-.36)
+    sway(th,ce,outline(f),lambda:surface(f,10,7,flip=SF,extra=lambda u,v:.2*(1-u)-.36),.006,.002)
     spar(miz.at(43,0),(th[0]+d[0]*31.5,th[1]+d[1]*38,61.6),.5,.3); spar(miz.at(23,0),(j[0]+d[0]*43,j[1]+d[1]*43,24.2),.6,.4)
     for t in(.55,.98): L.add([miz.at(miz.cap,0),lerp(th,pk,t)],INK,.45)
     L.add([(ce[0]+2,ce[1],25.5),(-61,3,19)],INK,.5); L.add([(ce[0]+1,ce[1],25),miz.at(miz.cap)],INK,.35); L.flush()
     return pk
 pk=spanker()
 group(miz,5,[dict(zt=76,ht=15,zb=50,hb=21.5,depth=6,roach=4,cols=13,reefs=2),dict(zt=92,ht=10,zb=77.5,hb=14.5,depth=4,roach=1.8,cols=9),dict(zt=103,ht=6.6,zb=93.2,hb=9.6,depth=2.8,roach=1.2,cols=6,rows=5)],[(48,23,.5),(76.6,16.5,.42),(92.6,11,.3),(103.5,7.4,.22)],2.4,1)
-note('Red Ensign, in the form used before 1801'); L.add([(pk[0],pk[1],pk[2]),(pk[0]+4,pk[1],26)],INK,.3); flag((pk[0]-.5,pk[1]+.6,pk[2]-1),25,13.5,ensign,1.3)
+note('Red Ensign, in the form used before 1801'); L.add([(pk[0],pk[1],pk[2]),(pk[0]+4,pk[1],26)],INK,.3); L.flush(); flag((pk[0]-.5,pk[1]+.6,pk[2]-1),25,13.5,ensign,1.3)
 note('Main mast')
 def stay(a,b,w=.8): L.add([lerp(a,b,i/8)[:2]+(lerp(a,b,i/8)[2]-1.2*sin(math.pi*i/8),) for i in range(9)],INK,w)
 stay(miz.at(miz.top),main.at(20,-1)); stay(miz.at(miz.tmhead-6),main.at(main.top-1),.5); stay(miz.at(miz.tghead),main.at(main.cap),.4); L.flush()
 group(main,8,[dict(zt=58.5,ht=34,zb=23,hb=35,depth=9,roach=4.5,cols=22,reefs=1),dict(zt=104,ht=25.5,zb=61.5,hb=34.5,depth=10,roach=6,cols=21,reefs=3),dict(zt=127,ht=17,zb=105.8,hb=24.5,depth=6,roach=2.6,cols=14),dict(zt=143,ht=11,zb=128.6,hb=16.3,depth=4,roach=1.6,cols=9,rows=5)],[(59.3,38,.8),(104.7,27.5,.6),(127.6,18.3,.4),(143.5,12,.28)],2.15,1)
-def pennant(f,patch):
-    q=lambda u0,u1,a,b,c,k=16: poly([f(u0+(u1-u0)*i/k,.5+(a-.5)*(1-.85*(u0+(u1-u0)*i/k))) for i in range(k+1)]+[f(u1-(u1-u0)*i/k,.5+(b-.5)*(1-.85*(u1-(u1-u0)*i/k))) for i in range(k+1)],c)
+def pennant(f,patch,add):
+    q=lambda u0,u1,a,b,c,k=16: add([f(u0+(u1-u0)*i/k,.5+(a-.5)*(1-.85*(u0+(u1-u0)*i/k))) for i in range(k+1)]+[f(u1-(u1-u0)*i/k,.5+(b-.5)*(1-.85*(u1-(u1-u0)*i/k))) for i in range(k+1)],f'fill="{c}"')
     q(0,1,0,1,RED,24); q(0,.14,0,1,'#fffdf6',4); q(0,.14,.38,.62,RED,4)
-flag((main.at(148)[0],0,148),46,2.6,pennant,1.6)
+flag((main.at(148)[0],0,148),46,2.6,pennant,1.6,time=3.2)
 note('Fore mast')
 stay(main.at(main.top),fore.at(19,2)); stay(main.at(main.tmhead-6),fore.at(fore.top-1),.6); stay(main.at(main.tghead),fore.at(fore.tmhead-6),.45); stay(main.at(main.truck-3),fore.at(fore.tghead),.35)
 for z,h,to in((59,38,(-52,14,19)),(104.5,27,miz.at(miz.top)),(127.5,18,miz.at(miz.tmhead))):
@@ -300,40 +384,58 @@ j0=lerp(CAPB,JB,.62); triangle(lerp(j0,fore.at(92),.05),lerp(j0,fore.at(92),.86)
 triangle(lerp(JB,fore.at(111),.05),lerp(JB,fore.at(111),.72),(78,9,41),5,6)
 for a,b in(((55,9,27),(48,14,17.5)),((65,11,31),(50,14,17.5)),((78,9,41),(52,13,17.5))): L.add([a,b],INK,.45)
 L.flush()
-ship=out; out=[]
+finish(); ship=layers; layers=[]
 
 # ---------- sea
 def S(p): return cam(p)
 note('Sea')
 import random; R=random.Random(1799)
 def wave(x,y,w,h,c,o):
-    p=S((x,y,0)); X,Y=p; out.append(f'<path d="M{n(X-w/2)} {n(Y)}q{n(w*.25)}-{n(h)} {n(w*.5)}-{n(h*.35)}t{n(w*.5)} {n(h*.35)}q-{n(w*.3)} {n(h*.5)}-{n(w*.5)} {n(h*.35)}t-{n(w*.5)}-{n(h*.35)}z" fill="{c}" opacity="{o}"/>')
+    p=S((x,y,0)); X,Y=p; seen(X-w/2,Y-h*2); seen(X+w/2,Y+h*2); out.append(f'<path d="M{n(X-w/2)} {n(Y)}q{n(w*.25)}-{n(h)} {n(w*.5)}-{n(h*.35)}t{n(w*.5)} {n(h*.35)}q-{n(w*.3)} {n(h*.5)}-{n(w*.5)} {n(h*.35)}t-{n(w*.5)}-{n(h*.35)}z" fill="{c}" opacity="{o}"/>')
 X0,X1=-430,440
 Y0=n(S((0,-60,0))[1])
 out.append('<defs><linearGradient id="s"><stop offset=".02" stop-color="#6d808b" stop-opacity="0"/><stop offset=".28" stop-color="#6d808b" stop-opacity=".55"/><stop offset=".72" stop-color="#6d808b" stop-opacity=".5"/><stop offset=".97" stop-color="#6d808b" stop-opacity="0"/></linearGradient><linearGradient id="v" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m"><rect x="-430" y="'+Y0+'" width="870" height="92" fill="url(#v)"/></mask></defs>')
 out.append(f'<rect x="{X0}" y="{Y0}" width="{X1-X0}" height="92" fill="url(#s)" mask="url(#m)"/>')
-sea_back=out; out=[]
+seen(X0,float(Y0)); seen(X1,float(Y0)+92); finish(); sea_back=layers; layers=[]; sea=[[] for _ in range(4)]
 for i in range(190):
     y=16+165*R.random()**1.05; X=R.gauss(0,150); e=max(0,1-(X/400)**2)*(1-(y-16)/190)
     if e<.12: continue
     x=8+(X/SCALE+y*sin(VIEW))/cos(VIEW); k=1+y/120
-    wave(x,y,R.uniform(18,58)*k*.8,R.uniform(1.4,3.4)*k,R.choice(['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']),f'{.12+.5*e:.2f}')
+    wave(x,y,R.uniform(18,58)*k*.8,R.uniform(1.4,3.4)*k,R.choice(['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']),f'{.12+.5*e:.2f}'); sea[i%4].append(out.pop())
+everything=bounds
+for i,(waves,x,y) in enumerate(zip(sea,(1.1,-1,1.5,-1.4),(1.8,2.2,-2,-1.7))):
+    bounds=list(everything); out.extend(waves); finish('wave',style={'--x':f'{x}%','--y':f'{y}%',**timing(i,4.1)})
 note('Foam along the waterline and at the bow')
 def foam(lo,hi,c,o,x0=-61,x1=58.5,k=150):
     xs=[x0+(x1-x0)*i/k for i in range(k+1)]
     poly([(x,half(x,1)+.1,hi(x)) for x in xs]+[(x,half(x,1)+lo(x),-.2) for x in xs[::-1]],c,f' opacity="{o}"',cam)
 bow=lambda x:max(0,(x-34)/24)**2
 wob=lambda x:.35*sin(x*.9)+.25*sin(x*2.3+1)+.2*sin(x*.31)
-foam(lambda x:5.5+2*wob(x*.7)+7*bow(x),lambda x:.3,'#c9d3d1',.75)
+foam(lambda x:5.5+2*wob(x*.7)+7*bow(x),lambda x:.3,'#c9d3d1',.75); finish('wave',style={'--x':'.4%','--y':'3%',**timing(1,3)})
 foam(lambda x:2.6+1.5*wob(x)+5*bow(x),lambda x:.75+.6*wob(x)+2.6*bow(x),'#fffdf6',.95)
+finish()
 c=[(48,14,1.5),(52,11,3),(55,8,4.4),(58,4,5.4),(60.5,3,5.6),(62,5,4.3),(65,6,3.6),(64,8,2.2),(68,10,1.3),(66,13,.3),(61,16,-.2),(54,18,-.3),(46,18,-.2)]
-def smooth(p):
-    for _ in range(3): p=[q for i in range(len(p)) for q in(lerp(p[i],p[(i+1)%len(p)],.25),lerp(p[i],p[(i+1)%len(p)],.75))]
-    return p
 poly(smooth(c),'#fffdf6','',cam)
 poly(smooth([(50,15,.6),(56,10,2.2),(60,7,3),(61,9,1.6),(57,14,.3)]),'#c9d3d1',' opacity=".8"',cam)
+finish('spray',style=timing(0,2.25))
 poly(smooth([(-60,9,.9),(-68,8,.6),(-84,7,.1),(-104,9,-.2),(-88,15,-.5),(-66,17,-.5),(-58,14,-.2)]),'#fffdf6',' opacity=".7"',cam)
-sea_front=out
-W0,H0=-428,-662; W,H=864,752
-svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{W0} {H0} {W} {H}" stroke-linejoin="round" stroke-linecap="round">\n'+'\n'.join(sea_back+ship+sea_front)+'\n</svg>\n'
-open(sys.argv[1],'w').write(svg); print(len(svg)//1024,'KB')
+finish(); layers=sea_back+ship+layers
+
+# ---------- output
+body=['<defs><linearGradient id="b" x1="0" y1=".1" x2="1" y2=".9"><stop offset=".25" stop-color="#8a7448" stop-opacity="0"/><stop offset="1" stop-color="#8a7448" stop-opacity=".55"/></linearGradient></defs>']
+spec=[]; bottom=0; widest=0
+def place(name,box,items):
+    global bottom,widest
+    x,y,w,h=box; widest=max(widest,w)
+    body.append(f'<view id="{name}" viewBox="0 {bottom} {w} {h}"/><g transform="translate({-x} {bottom-y})">'+'\n'.join(items)+'</g>'); bottom+=h+20
+pc=lambda v,of:f'{100*v/of:.3f}%'
+for i,l in enumerate(layers):
+    x,y,w,h=l['box']; style={'left':pc(x-W0,W),'top':pc(y-H0,H),'width':pc(w,W),'height':pc(h,H),**l.get('style',{})}
+    if 'origin' in l: style['transformOrigin']=f"{pc(l['origin'][0]-x,w)} {pc(l['origin'][1]-y,h)}"
+    item={'id':f'l{i}','motion':l['motion'],'style':style}
+    place(f'l{i}',(x,y,w*l.get('frames',1),h),l['body'])
+    if 'shade' in l: item['shade']=f's{i}'; place(f's{i}',l['box'],[l['shade']])
+    spec.append(item)
+svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {widest} {bottom}" stroke-linejoin="round" stroke-linecap="round">\n'+'\n'.join(body)+'\n</svg>\n'
+open(sys.argv[1]+'.svg','w').write(svg); json.dump(spec,open(sys.argv[1]+'.json','w'),indent=2); open(sys.argv[1]+'.json','a').write('\n')
+print(len(svg)//1024,'KB in',len(spec),'layers')

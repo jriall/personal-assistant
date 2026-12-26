@@ -1,0 +1,100 @@
+.layer {
+  position: absolute;
+}
+
+.layer img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+
+.shade {
+  opacity: 0.3;
+}
+
+.flag {
+  overflow: hidden;
+}
+
+/* Its frames are side by side, and one shows at a time. */
+.flag img {
+  width: 800%;
+}
+
+/* Only whole layers move, in small steps, so that this uses little power. */
+@media (prefers-reduced-motion: no-preference) {
+  .sail,
+  .wave,
+  .spray {
+    animation: 4s steps(48) infinite alternate;
+    will-change: transform;
+  }
+
+  .sail {
+    animation-name: sway;
+  }
+
+  .wave {
+    animation-name: drift;
+  }
+
+  .spray {
+    animation-name: spray;
+    transform-origin: 50% 90%;
+  }
+
+  .shade {
+    animation: fill 5s steps(60) infinite alternate;
+    will-change: opacity;
+  }
+
+  .flag img {
+    animation: frames steps(8) infinite;
+    animation-duration: inherit;
+    will-change: transform;
+  }
+}
+
+@keyframes sway {
+  from {
+    transform: var(--a);
+  }
+  to {
+    transform: var(--b);
+  }
+}
+
+@keyframes fill {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 0.6;
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translate(calc(var(--x) * -1), calc(var(--y) * -1));
+  }
+  to {
+    transform: translate(var(--x), var(--y));
+  }
+}
+
+@keyframes spray {
+  from {
+    transform: scale(0.96, 0.88);
+  }
+  to {
+    transform: scale(1.03, 1.08);
+  }
+}
+
+@keyframes frames {
+  to {
+    transform: translateX(-100%);
+  }
+}
