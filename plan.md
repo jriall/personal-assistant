@@ -96,7 +96,7 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 
 **Outcome:** the owner can use the app securely from their phone, and merged changes can be released repeatably.
 
-**Decisions:** Cloud Run in London (`europe-west2`); PostgreSQL on Neon's free plan in London (`aws-eu-west-2`) until Milestone 5; the free `run.app` address, with no custom domain yet; automatic deployment on merge once PR 8 is done. The first deployment is done by hand to get the app live and to learn the parts before automating them.
+**Decisions:** Cloud Run in London (`europe-west2`); PostgreSQL on Neon's free plan in London (`aws-eu-west-2`); the free `run.app` address, with no custom domain yet; automatic deployment on merge once PR 8 is done. The first deployment is done by hand to get the app live and to learn the parts before automating them.
 
 ### PR 6: production containers
 
@@ -133,9 +133,9 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 - [x] Release commands in the README replaced by the automatic process
 - [x] Merged
 
-### PR 9: backups and rollback (deferred)
+### PR 9: backups and rollback
 
-**Deferred until just before the owner starts keeping real to-dos in the app.** Skip this PR until then. The database holds only test tasks, and Kubernetes will replace most of this work. If the owner relies on the app before that move, do this small version first:
+**Next**, once PR 20 is merged. It was deferred while the database held only test tasks, and must be finished before the owner starts keeping real to-dos in the app.
 
 - [ ] Daily database backup stored outside Neon, with an alert when it fails
 - [ ] One restore tested
@@ -144,7 +144,7 @@ Keep the model minimal. GTD states, due dates, projects, priority and tags are d
 
 ## Milestone 3: real to-do app
 
-**Next.** Work through the stages in order.
+Work through the stages in order.
 
 **Outcome:** the app is good enough to replace Notion for to-dos.
 
@@ -381,17 +381,13 @@ Due times (with reminders), tags, recurring tasks, project status and deadlines,
 - [ ] Correct behaviour across time zones and daylight saving changes
 - [ ] Delivery confirmed on the owner's desktop and Android phone
 
-## Milestone 5: Kubernetes and observability
+## Milestone 5: observability
 
-**Outcome:** the owner has learned to deploy and operate the app on Kubernetes, and problems in production are easy to see and diagnose.
+**Outcome:** problems in production are easy to see and diagnose.
 
-**Open questions:** whether GKE stays on or is only run briefly, given the budget, and whether Grafana is hosted or self-managed.
+**Open questions:** whether Grafana is hosted or self-managed.
 
 - [ ] Open questions settled and this milestone expanded into PRs
-- [ ] App running on a local Kubernetes cluster
-- [ ] PostgreSQL running in Kubernetes with backups and a tested restore, replacing Neon
-- [ ] Background workers running in Kubernetes, once a feature needs them
-- [ ] App deployed to GKE, with costs measured
 - [ ] Sentry for the API and web app
 - [ ] Structured logs collected and searchable
 - [ ] Grafana dashboards and a small set of useful alerts
