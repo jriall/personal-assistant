@@ -14,6 +14,11 @@
   opacity: 0.3;
 }
 
+/* All three sets show at once when nothing moves. */
+.wave {
+  opacity: 0.55;
+}
+
 .flag {
   overflow: hidden;
 }
@@ -26,7 +31,7 @@
 /* Only whole layers move, in small steps, so that this uses little power. */
 @media (prefers-reduced-motion: no-preference) {
   .sail,
-  .wave,
+  .wash,
   .spray {
     animation: 4s steps(48) infinite alternate;
     will-change: transform;
@@ -36,8 +41,14 @@
     animation-name: sway;
   }
 
-  .wave {
+  .wash {
     animation-name: drift;
+  }
+
+  /* Three sets take turns, so that the water always streams past the ship. */
+  .wave {
+    animation: stream 6s steps(48) infinite;
+    will-change: transform, opacity;
   }
 
   .spray {
@@ -72,6 +83,21 @@
   }
   to {
     opacity: 0.6;
+  }
+}
+
+@keyframes stream {
+  from {
+    transform: translateX(var(--x));
+    opacity: 0;
+  }
+  50% {
+    transform: none;
+    opacity: 1;
+  }
+  to {
+    transform: translateX(calc(var(--x) * -1));
+    opacity: 0;
   }
 }
 

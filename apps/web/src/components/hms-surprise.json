@@ -360,79 +360,145 @@
     "id": "l25",
     "motion": "wave",
     "style": {
-      "left": "4.167%",
+      "left": "0.463%",
       "top": "85.904%",
-      "width": "95.833%",
+      "width": "99.537%",
       "height": "11.835%",
-      "--x": "1.1%",
-      "--y": "1.8%",
-      "animationDuration": "4.083s",
+      "--x": "3.6%",
+      "animationDuration": "6s",
       "animationDelay": "-0s",
-      "animationTimingFunction": "steps(49)"
+      "animationTimingFunction": "steps(48)"
     }
   },
   {
     "id": "l26",
     "motion": "wave",
     "style": {
-      "left": "4.167%",
+      "left": "0.463%",
       "top": "85.904%",
-      "width": "95.833%",
+      "width": "99.537%",
       "height": "11.835%",
-      "--x": "-1%",
-      "--y": "2.2%",
-      "animationDuration": "4.5s",
-      "animationDelay": "-1.333s",
-      "animationTimingFunction": "steps(54)"
+      "--x": "3.6%",
+      "animationDuration": "6s",
+      "animationDelay": "-2s",
+      "animationTimingFunction": "steps(48)"
     }
   },
   {
     "id": "l27",
     "motion": "wave",
     "style": {
-      "left": "4.167%",
+      "left": "0.463%",
       "top": "85.904%",
-      "width": "95.833%",
+      "width": "99.537%",
       "height": "11.835%",
-      "--x": "1.5%",
-      "--y": "-2%",
-      "animationDuration": "4.833s",
-      "animationDelay": "-2.583s",
-      "animationTimingFunction": "steps(58)"
+      "--x": "3.6%",
+      "animationDuration": "6s",
+      "animationDelay": "-4s",
+      "animationTimingFunction": "steps(48)"
     }
   },
   {
     "id": "l28",
     "motion": "wave",
     "style": {
-      "left": "4.167%",
+      "left": "0.463%",
       "top": "85.904%",
-      "width": "95.833%",
+      "width": "99.537%",
       "height": "11.835%",
-      "--x": "-1.4%",
-      "--y": "-1.7%",
-      "animationDuration": "5.25s",
-      "animationDelay": "-3.917s",
-      "animationTimingFunction": "steps(63)"
+      "--x": "5.6%",
+      "animationDuration": "6s",
+      "animationDelay": "-0s",
+      "animationTimingFunction": "steps(48)"
     }
   },
   {
     "id": "l29",
     "motion": "wave",
     "style": {
-      "left": "16.551%",
-      "top": "86.436%",
-      "width": "57.060%",
-      "height": "3.457%",
-      "--x": ".4%",
-      "--y": "3%",
-      "animationDuration": "3.333s",
-      "animationDelay": "-1.333s",
-      "animationTimingFunction": "steps(40)"
+      "left": "0.463%",
+      "top": "85.904%",
+      "width": "99.537%",
+      "height": "11.835%",
+      "--x": "5.6%",
+      "animationDuration": "6s",
+      "animationDelay": "-2s",
+      "animationTimingFunction": "steps(48)"
     }
   },
   {
     "id": "l30",
+    "motion": "wave",
+    "style": {
+      "left": "0.463%",
+      "top": "85.904%",
+      "width": "99.537%",
+      "height": "11.835%",
+      "--x": "5.6%",
+      "animationDuration": "6s",
+      "animationDelay": "-4s",
+      "animationTimingFunction": "steps(48)"
+    }
+  },
+  {
+    "id": "l31",
+    "motion": "wave",
+    "style": {
+      "left": "0.463%",
+      "top": "85.904%",
+      "width": "99.537%",
+      "height": "11.835%",
+      "--x": "8%",
+      "animationDuration": "6s",
+      "animationDelay": "-0s",
+      "animationTimingFunction": "steps(48)"
+    }
+  },
+  {
+    "id": "l32",
+    "motion": "wave",
+    "style": {
+      "left": "0.463%",
+      "top": "85.904%",
+      "width": "99.537%",
+      "height": "11.835%",
+      "--x": "8%",
+      "animationDuration": "6s",
+      "animationDelay": "-2s",
+      "animationTimingFunction": "steps(48)"
+    }
+  },
+  {
+    "id": "l33",
+    "motion": "wave",
+    "style": {
+      "left": "0.463%",
+      "top": "85.904%",
+      "width": "99.537%",
+      "height": "11.835%",
+      "--x": "8%",
+      "animationDuration": "6s",
+      "animationDelay": "-4s",
+      "animationTimingFunction": "steps(48)"
+    }
+  },
+  {
+    "id": "l34",
+    "motion": "wash",
+    "style": {
+      "left": "16.551%",
+      "top": "86.436%",
+      "width": "57.060%",
+      "height": "3.457%",
+      "--x": ".9%",
+      "--y": "5%",
+      "animationDuration": "2.333s",
+      "animationDelay": "-1.333s",
+      "animationTimingFunction": "steps(28)"
+    }
+  },
+  {
+    "id": "l35",
     "motion": "still",
     "style": {
       "left": "17.014%",
@@ -442,7 +508,7 @@
     }
   },
   {
-    "id": "l31",
+    "id": "l36",
     "motion": "spray",
     "style": {
       "left": "63.310%",
@@ -455,7 +521,7 @@
     }
   },
   {
-    "id": "l32",
+    "id": "l37",
     "motion": "still",
     "style": {
       "left": "1.620%",
