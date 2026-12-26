@@ -2,6 +2,7 @@ import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { formatTime } from '@/lib/tasks';
+import { cn } from '@/lib/utils';
 
 /** The layout shared by the pages of a single task, project or area. */
 export const DetailsPage = ({
@@ -16,11 +17,11 @@ export const DetailsPage = ({
   children: ReactNode;
 }) => (
   <article className="flex flex-col gap-8">
-    <div className="flex max-w-3xl items-start justify-between gap-4">
+    <div className="flex items-start justify-between gap-4">
       <h1 className="min-w-0 flex-1 text-4xl">{title}</h1>
       {archiveButton}
     </div>
-    <dl className="grid grid-cols-[8rem_1fr] items-center gap-y-2 text-sm">
+    <dl className="grid grid-cols-[8rem_1fr] items-center gap-y-1 border-b pb-8 text-sm">
       {properties}
     </dl>
     {children}
@@ -29,18 +30,25 @@ export const DetailsPage = ({
 
 export const Property = ({
   name,
+  className,
   children,
 }: {
   name: string;
+  className?: string;
   children: ReactNode;
 }) => (
   <>
     <dt className="text-muted-foreground">{name}</dt>
-    <dd className="flex min-h-8 min-w-0 items-center">{children}</dd>
+    <dd className={cn('flex min-h-8 min-w-0 items-center', className)}>
+      {children}
+    </dd>
   </>
 );
 
-/** When things happened to the item, leaving out what has not happened. */
+/**
+ * When things happened to the item, leaving out what has not happened. Fainter
+ * than the other properties, because they cannot be edited.
+ */
 export const Times = ({
   item,
 }: {
@@ -52,13 +60,21 @@ export const Times = ({
   };
 }) => (
   <>
-    <Property name="Created">{formatTime(item.createdAt)}</Property>
-    <Property name="Updated">{formatTime(item.updatedAt)}</Property>
+    <Property name="Created" className="text-muted-foreground">
+      {formatTime(item.createdAt)}
+    </Property>
+    <Property name="Updated" className="text-muted-foreground">
+      {formatTime(item.updatedAt)}
+    </Property>
     {item.completedAt && (
-      <Property name="Completed">{formatTime(item.completedAt)}</Property>
+      <Property name="Completed" className="text-muted-foreground">
+        {formatTime(item.completedAt)}
+      </Property>
     )}
     {item.archivedAt && (
-      <Property name="Archived">{formatTime(item.archivedAt)}</Property>
+      <Property name="Archived" className="text-muted-foreground">
+        {formatTime(item.archivedAt)}
+      </Property>
     )}
   </>
 );

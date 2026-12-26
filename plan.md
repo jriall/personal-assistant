@@ -313,7 +313,7 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 - List pages: a large heading with the **+** button at the top right, then filters with labels above them, then tabs. Completed and Archived sit to the right of the tabs, with icons.
 - Tables: thin lines between rows, no outer box, generous spacing, a highlight on hover, and a count such as "2 tasks" at the bottom.
 - Create pop-up: over a blurred background, with an ochre button.
-- Detail pages: a large title, the properties beneath it, then the description, as in Notion.
+- Detail pages: a large title, the properties beneath it, then the description, as in Notion. The description has no outline until it is being edited.
 - Overdue dates: brick red as well as the word "Overdue".
 - Toasts: bottom right. They disappear by themselves, with errors staying longer.
 
@@ -342,11 +342,11 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 
 - [x] Headings, filters, tabs and tables for tasks, projects and areas
 - [x] Wording for every empty list, without the illustration
-- [ ] Merged
+- [x] Merged
 
 #### PR 19: detail pages
 
-- [ ] Task, project and area pages
+- [x] Task, project and area pages
 - [ ] Merged
 
 #### PR 20: HMS Surprise illustration
