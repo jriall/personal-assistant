@@ -25,8 +25,13 @@ export function Header() {
             <Link
               key={href}
               href={href}
-              aria-current={pathname === href ? 'page' : undefined}
-              className="text-sm underline-offset-4 hover:underline aria-[current=page]:underline"
+              aria-current={
+                pathname === href
+                  ? 'page'
+                  : // On the page of one item from the list.
+                    pathname.startsWith(`${href}/`) || undefined
+              }
+              className="text-sm underline-offset-4 hover:underline aria-[current]:underline"
             >
               {label}
             </Link>

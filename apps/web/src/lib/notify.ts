@@ -1,7 +1,8 @@
 import { toast } from '@/components/ui/toast';
+import { RequestError } from '@/lib/api';
 
 type Change = {
-  verb: 'create' | 'update' | 'archive';
+  verb: 'create' | 'update' | 'archive' | 'restore';
   item: 'task';
   /** Names what changed, never its value. */
   property?: string;
@@ -21,7 +22,11 @@ export function notifyFailure({ verb, item, property }: Change, error: Error) {
   toast.add({
     type: 'error',
     title: `Couldn't ${verb} ${property ? `${item} ${property}` : item}`,
-    description: error.message,
+    // Anything else is the browser's own wording for an unreachable server.
+    description:
+      error instanceof RequestError
+        ? error.message
+        : 'Could not reach the server. Please try again.',
     priority: 'high',
     timeout: 10_000,
   });

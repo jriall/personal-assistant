@@ -258,13 +258,13 @@ Tasks, Projects and Areas are all in the top bar. The tab and filters are kept i
 
 - [x] Top bar navigation, task tabs and table, with the tab kept in the address
 - [x] Toasts, with one shared way of wording them
-- [x] Editing in the row, and opening a task by mouse and keyboard. It opens the edit pop-up until PR 14
-- [ ] Merged
+- [x] Editing in the row, and opening a task by mouse and keyboard
+- [x] Merged
 
 #### PR 14: creating tasks and the task page
 
-- [ ] Create pop-up with every field
-- [ ] `/tasks/:id`, replacing the edit pop-up, with archive and restore
+- [x] Create pop-up with every field
+- [x] `/tasks/:id`, replacing the edit pop-up, with archive and restore. Archived tasks can also be restored from the list
 - [ ] Merged
 
 #### PR 15: projects and areas
