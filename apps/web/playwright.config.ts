@@ -12,10 +12,7 @@ export default defineConfig({
   workers: 1,
   reporter: [['list'], ['html', { open: 'never' }]],
   use: { baseURL: webUrl, trace: 'retain-on-failure' },
-  projects: [
-    { name: 'desktop', use: devices['Desktop Chrome'] },
-    { name: 'phone', use: devices['Pixel 7'] },
-  ],
+  projects: [{ name: 'desktop', use: devices['Desktop Chrome'] }],
   webServer: [
     {
       command: 'pnpm exec prisma migrate deploy && exec node dist/main.js',

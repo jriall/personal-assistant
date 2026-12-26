@@ -2,6 +2,11 @@ import createClient, { type ClientOptions } from 'openapi-fetch';
 import type { components, paths } from './generated/schema';
 
 export type Task = components['schemas']['Task'];
+export type CreateTask = components['schemas']['CreateTask'];
+export type UpdateTask = components['schemas']['UpdateTask'];
+export type TaskView = components['schemas']['TaskView'];
+export type Project = components['schemas']['Project'];
+export type Area = components['schemas']['Area'];
 export type ApiError = components['schemas']['ApiError'];
 
 /**

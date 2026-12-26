@@ -1,7 +1,12 @@
 import {
   createApiClient,
   type ApiError,
+  type Area,
+  type CreateTask,
+  type Project,
   type Task,
+  type TaskView,
+  type UpdateTask,
 } from '@personal-assistant/api-client';
 
 const client = createApiClient({ baseUrl: '/api' });
@@ -42,18 +47,16 @@ export async function signOut() {
   if (!response.ok) throw toError(response, error);
 }
 
-export async function listTasks(): Promise<Task[]> {
-  return unwrap(await client.GET('/tasks')).items;
+export async function listTasks(view: TaskView): Promise<Task[]> {
+  return unwrap(await client.GET('/tasks', { params: { query: { view } } }))
+    .items;
 }
 
-export async function createTask(title: string) {
-  return unwrap(await client.POST('/tasks', { body: { title } }));
+export async function createTask(body: CreateTask) {
+  return unwrap(await client.POST('/tasks', { body }));
 }
 
-export async function updateTask(
-  id: string,
-  body: { title: string; description: string | null },
-) {
+export async function updateTask(id: string, body: UpdateTask) {
   return unwrap(
     await client.PATCH('/tasks/{id}', { params: { path: { id } }, body }),
   );
@@ -63,4 +66,14 @@ export async function archiveTask(id: string) {
   return unwrap(
     await client.POST('/tasks/{id}/archive', { params: { path: { id } } }),
   );
+}
+
+/** Includes archived projects. */
+export async function listProjects(): Promise<Project[]> {
+  return unwrap(await client.GET('/projects')).items;
+}
+
+/** Includes archived areas. */
+export async function listAreas(): Promise<Area[]> {
+  return unwrap(await client.GET('/areas')).items;
 }
