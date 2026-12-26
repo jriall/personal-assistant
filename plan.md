@@ -319,6 +319,7 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 **Layout**
 
 - Top bar: black, with "Personal Assistant" and links to Tasks, Projects and Areas in ochre. The current page is underlined, and the app name links to Tasks.
+- Browser tab icon: a black circle with the initials JR in yellow ochre, where the J and R share one vertical stem.
 - List pages: a large heading with the **+** button at the top right, then filters with labels above them, then tabs. Completed and Archived sit to the right of the tabs, with icons.
 - Tables: thin lines between rows, no outer box, generous spacing, a highlight on hover, and a count such as "2 tasks" at the bottom.
 - Create pop-up: over a blurred background, with an ochre button.
