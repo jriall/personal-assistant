@@ -1,0 +1,101 @@
+'use client';
+
+import { useQuery } from '@tanstack/react-query';
+import { useRef } from 'react';
+import { ListSkeleton } from '@/components/list-page';
+import { LoadError } from '@/components/load-error';
+import { Button } from '@/components/ui/button';
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table';
+import { useChange } from '@/hooks/use-change';
+import { endSession, listSessions } from '@/lib/api';
+import { formatTime } from '@/lib/tasks';
+
+/** Where the user is signed in, so that they can sign out a lost phone. */
+export function DevicesPage() {
+  const heading = useRef<HTMLHeadingElement>(null);
+  const query = useQuery({ queryKey: ['sessions'], queryFn: listSessions });
+  const signOut = useChange(
+    { verb: 'sign out', item: 'device' },
+    ['sessions'],
+    endSession,
+  );
+
+  return (
+    <div className="flex flex-col gap-6">
+      <div className="space-y-2">
+        <h1
+          ref={heading}
+          tabIndex={-1}
+          className="text-4xl font-semibold outline-none"
+        >
+          Devices
+        </h1>
+        <p className="text-muted-foreground">
+          Where you are signed in. A device is signed out after 30 days without
+          use, and its last use is recorded at most once an hour.
+        </p>
+      </div>
+      {query.data ? (
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead>Device</TableHead>
+              <TableHead className="w-52">Last used</TableHead>
+              <TableHead className="w-52">Signed in</TableHead>
+              <TableHead className="w-32">
+                <span className="sr-only">Sign out</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {query.data.map((session) => {
+              const name = session.deviceName ?? 'Unknown device';
+              return (
+                <TableRow key={session.id}>
+                  <TableCell className="py-3 whitespace-normal">
+                    {name}
+                  </TableCell>
+                  <TableCell>{formatTime(session.lastUsedAt)}</TableCell>
+                  <TableCell>{formatTime(session.createdAt)}</TableCell>
+                  <TableCell className="text-right">
+                    {session.isCurrent ? (
+                      <span className="text-muted-foreground">This device</span>
+                    ) : (
+                      <Button
+                        variant="outline"
+                        className="text-destructive hover:text-destructive"
+                        aria-label={`Sign out ${name}`}
+                        // Disabling it would lose keyboard focus.
+                        aria-disabled={signOut.isPending}
+                        onClick={() =>
+                          !signOut.isPending &&
+                          signOut.mutate(session.id, {
+                            // The focused button has gone.
+                            onSuccess: () => heading.current?.focus(),
+                          })
+                        }
+                      >
+                        Sign out
+                      </Button>
+                    )}
+                  </TableCell>
+                </TableRow>
+              );
+            })}
+          </TableBody>
+        </Table>
+      ) : query.error ? (
+        <LoadError title="Could not load your devices" queries={[query]} />
+      ) : (
+        <ListSkeleton label="Loading devices" />
+      )}
+    </div>
+  );
+}

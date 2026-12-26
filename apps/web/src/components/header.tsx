@@ -48,6 +48,13 @@ export function Header() {
           <span className="ml-auto truncate text-top-bar-foreground">
             {user.data?.email}
           </span>
+          <Link
+            href="/devices"
+            aria-current={pathname === '/devices' ? 'page' : undefined}
+            className="text-sm font-medium underline-offset-4 hover:underline aria-[current]:underline"
+          >
+            Devices
+          </Link>
           <Button
             variant="ghost"
             className="hover:bg-primary/15 hover:text-primary"
