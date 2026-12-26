@@ -19,75 +19,81 @@ import {
 } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/shadcn';
 import type { Task } from '@personal-assistant/api-client';
-import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
+import { useEffect, useState, useSyncExternalStore } from 'react';
 import { useDescriptionAutosave } from '@/hooks/use-description-autosave';
-import { errorMessage } from '@/lib/api';
+import { errorMessage, RequestError } from '@/lib/api';
 import type { Autosave } from '@/lib/autosave';
-import { createEditor, getMarkdown, setMarkdown } from '@/lib/rich-text';
+import { createEditor, getMarkdown } from '@/lib/rich-text';
 
 export default function DescriptionEditor({ task }: { task: Task }) {
-  const description = task.description ?? '';
-  const autosave = useDescriptionAutosave(task);
+  const [loaded, setLoaded] = useState({
+    description: task.description ?? '',
+    version: 0,
+  });
+  const autosave = useDescriptionAutosave(task, (description) => {
+    setLoaded(({ version }) => ({ description, version: version + 1 }));
+  });
+  return (
+    <div className="flex flex-col gap-2">
+      {/* Starts again after a change elsewhere, so that undo cannot mix the two. */}
+      <Editor
+        key={loaded.version}
+        autosave={autosave}
+        description={loaded.description}
+      />
+      <Status autosave={autosave} />
+    </div>
+  );
+}
+
+function Editor({
+  autosave,
+  description,
+}: {
+  autosave: Autosave;
+  description: string;
+}) {
   const [editor] = useState(() => {
     const editor = createEditor(
       'Description',
       autosave.hasUnsaved ? autosave.latest : description,
     );
     // BlockNote may write the same text differently, which is not a change.
-    autosave.accept(getMarkdown(editor));
+    autosave.accept(description, getMarkdown(editor));
     return editor;
   });
-  const lastSeen = useRef(description);
-  const isReplacing = useRef(false);
 
   useEffect(
-    () =>
-      editor.onChange(() => {
-        if (!isReplacing.current) autosave.change(() => getMarkdown(editor));
-      }),
+    () => editor.onChange(() => autosave.change(() => getMarkdown(editor))),
     [editor, autosave],
   );
 
-  // Shows a description that was changed elsewhere.
-  useEffect(() => {
-    if (description === lastSeen.current) return;
-    lastSeen.current = description;
-    if (autosave.hasUnsaved || description === autosave.saved) return;
-    isReplacing.current = true;
-    setMarkdown(editor, description);
-    isReplacing.current = false;
-    autosave.accept(getMarkdown(editor));
-  }, [description, editor, autosave]);
-
   return (
-    <div className="flex flex-col gap-2">
-      <BlockNoteView
-        editor={editor}
-        theme="light"
-        className="description-editor"
-        onBlur={() => void autosave.flush()}
-        formattingToolbar={false}
-        sideMenu={false}
-        slashMenu={false}
-        emojiPicker={false}
-      >
-        <FormattingToolbarController formattingToolbar={Toolbar} />
-        <SideMenuController sideMenu={BlockMenu} />
-        <SuggestionMenuController
-          triggerCharacter="/"
-          getItems={async (query) =>
-            filterSuggestionItems(
-              // Opens the emoji picker, which is turned off.
-              getDefaultReactSlashMenuItems(editor).filter(
-                ({ title }) => title !== 'Emoji',
-              ),
-              query,
-            )
-          }
-        />
-      </BlockNoteView>
-      <Status autosave={autosave} />
-    </div>
+    <BlockNoteView
+      editor={editor}
+      theme="light"
+      className="description-editor"
+      onBlur={() => void autosave.flush()}
+      formattingToolbar={false}
+      sideMenu={false}
+      slashMenu={false}
+      emojiPicker={false}
+    >
+      <FormattingToolbarController formattingToolbar={Toolbar} />
+      <SideMenuController sideMenu={BlockMenu} />
+      <SuggestionMenuController
+        triggerCharacter="/"
+        getItems={async (query) =>
+          filterSuggestionItems(
+            // Opens the emoji picker, which is turned off.
+            getDefaultReactSlashMenuItems(editor).filter(
+              ({ title }) => title !== 'Emoji',
+            ),
+            query,
+          )
+        }
+      />
+    </BlockNoteView>
   );
 }
 
@@ -119,9 +125,22 @@ const BlockMenu = () => (
 function Status({ autosave }: { autosave: Autosave }) {
   const status = useSyncExternalStore(autosave.subscribe, autosave.getStatus);
   if (status.state === 'failed') {
+    const { error } = status;
+    if (error instanceof RequestError && error.status === 401) {
+      return (
+        <p role="alert" className="text-sm text-destructive">
+          Couldn’t save the description, because you are signed out. Keep this
+          page open and{' '}
+          <a href="/sign-in" target="_blank" className="underline">
+            sign in in a new tab
+          </a>
+          . It will then save by itself.
+        </p>
+      );
+    }
     return (
       <p role="alert" className="text-sm text-destructive">
-        Couldn’t save the description. {errorMessage(status.error)}
+        Couldn’t save the description. {errorMessage(error)}
       </p>
     );
   }

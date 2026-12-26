@@ -142,4 +142,17 @@ describe('Autosave', () => {
     autosave.accept('newest');
     expect(autosave.latest).toBe('mine');
   });
+
+  it('knows what is stored after changing back to the old text', async () => {
+    const { autosave, type, values, save } = setUp();
+    autosave.accept('- a', '* a');
+    type('* a');
+    await autosave.flush();
+    expect(values()).toEqual([]);
+    expect(autosave.stored).toBe('- a');
+    type('* b');
+    void autosave.flush();
+    await save(0).succeed();
+    expect(autosave.stored).toBe('* b');
+  });
 });

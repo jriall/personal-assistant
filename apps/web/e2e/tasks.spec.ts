@@ -7,7 +7,10 @@ test.describe('signed in', () => {
     await page.goto('/');
   });
 
-  test('create, edit, archive and restore a task', async ({ page }) => {
+  test('create, edit, archive and restore a task', async ({
+    page,
+    baseURL,
+  }) => {
     await expect(page).toHaveURL('/tasks');
     await expect(page).toHaveTitle('Tasks');
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
@@ -55,6 +58,24 @@ test.describe('signed in', () => {
     await expect(page).toHaveURL('/tasks?view=next');
     await page.goBack();
     await expect(description.getByRole('checkbox')).toBeChecked();
+
+    // A change from another device appears, and undo does not mix the two.
+    await description.click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' for coffee');
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    const id = new URL(page.url()).pathname.split('/').at(-1);
+    await page.request.patch(`/api/tasks/${id}`, {
+      data: { description: 'Two cartons\n\n* [x] Barista edition, chilled' },
+      headers: { origin: baseURL ?? '' },
+    });
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
+    );
+    await expect(description).toContainText('chilled');
+    await description.click();
+    await page.keyboard.press('Control+z');
+    await expect(description).not.toContainText('for coffee');
 
     await page.getByRole('button', { name: 'Archive' }).click();
     await expect(page.getByText('Task archived successfully')).toBeVisible();

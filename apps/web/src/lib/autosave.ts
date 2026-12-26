@@ -20,8 +20,10 @@ const RETRY_DELAYS = [2000, 5000, 15_000, 30_000];
  */
 export class Autosave {
   status: SaveStatus = { state: 'idle' };
-  /** The value as last saved. */
-  saved: string;
+  /** What the server has, as far as this knows. */
+  stored: string;
+  /** The same, as the editor would write it. */
+  private saved: string;
   /** Reads the text to save, because working it out on every key is slow. */
   private read: (() => string) | null = null;
   /** What is being sent, until it is known to be saved. */
@@ -31,6 +33,7 @@ export class Autosave {
   private readonly listeners = new Set<() => void>();
 
   constructor(private readonly options: Options) {
+    this.stored = options.saved;
     this.saved = options.saved;
   }
 
@@ -59,9 +62,14 @@ export class Autosave {
     this.schedule(DELAY);
   }
 
-  /** Takes a value saved elsewhere. Ignored while there is unsaved text. */
-  accept(saved: string) {
-    if (!this.hasUnsaved) this.saved = saved;
+  /**
+   * Takes a value that was loaded, and how the editor would write it. Ignored
+   * while there is unsaved text.
+   */
+  accept(stored: string, asWritten = stored) {
+    if (this.hasUnsaved) return;
+    this.stored = stored;
+    this.saved = asWritten;
   }
 
   /** Saves now if anything is unsaved. */
@@ -85,6 +93,7 @@ export class Autosave {
       return;
     }
     this.sending = null;
+    this.stored = value;
     this.saved = value;
     this.failures = 0;
     if (this.read) await this.flush();

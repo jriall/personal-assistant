@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest';
-import { createEditor, getMarkdown, setMarkdown } from './rich-text';
+import { createEditor, getMarkdown } from './rich-text';
 
 /** What is saved after opening a description and changing something else. */
 const roundTrip = (markdown: string) =>
@@ -51,13 +51,24 @@ describe('rich text', () => {
     ['dividing lines', 'above\n\n---\n\nbelow'],
     ['tables', '| a | b |\n| --- | --- |\n| 1 | 2 |'],
     ['an unfinished code block', '```\n<b>'],
+    ['stray backticks', 'a ` tick\n\nList<string> x\n\nb ` tick'],
+    ['stray backticks in a list', '* a ` tick\n* List<string> ` x'],
+    ['inline code that looks like a block', '```npm i``` then\n\nList<string>'],
+    ['tables in quotes', '> | a | b |\n> | --- | --- |\n> | 1 | 2 |'],
+    ['dividing lines in quotes', '> a\n>\n> ---\n>\n> b'],
+    ['headings and lists in quotes', '> # h\n> * x\n> * y\n> 1. z'],
+    ['paragraphs in quotes', '> a\n>\n> b'],
+    ['code in quotes', '> ```\n> List<string>\n> ```'],
+    ['quotes in quotes', '> a\n> > b'],
+    ['app links', 'see [a page](notion://x/y) now'],
+    ['unsafe links', '[click](javascript:alert(1))'],
   ])('loses no words or symbols from %s', (_, markdown) => {
     const words = (text: string) => text.match(/[^\s`]+/g);
-    // The address of an image becomes that of a link.
-    const expected = markdown.replace(
-      '[A cat](https://example.com/cat.png)',
-      'A cat',
-    );
+    const expected = markdown
+      // The address of an image becomes that of a link.
+      .replace('[A cat](https://example.com/cat.png)', 'A cat')
+      // These mark a quote or a list, which are supported.
+      .replace(/^(> ?|\* )/gm, '');
     expect(words(shown(markdown))).toEqual(words(expected));
     const saved = roundTrip(markdown);
     expect(shown(saved)).toBe(shown(markdown));
@@ -74,6 +85,17 @@ describe('rich text', () => {
     expect(JSON.stringify(editor.document)).not.toContain('"link"');
   });
 
+  it.each(['* [ ]', '* [x]', '* [ ] a\n* [ ]\n* [ ] b', '* [ ] a\n  * [ ]'])(
+    'keeps empty checklist items in %j',
+    (markdown) => {
+      const editor = createEditor('Description', markdown);
+      const [first] = editor.document;
+      expect(first?.type).toBe('checkListItem');
+      expect(JSON.stringify(editor.document)).not.toContain('"text":"[');
+      expect(getMarkdown(editor).replace(/ +$/gm, '')).toBe(markdown);
+    },
+  );
+
   it('never creates elements from HTML', () => {
     const editor = createEditor(
       'Description',
@@ -83,10 +105,9 @@ describe('rich text', () => {
     expect(html).not.toMatch(/<(img|script)/);
   });
 
-  it('cannot undo to what was there before loading', () => {
-    const editor = createEditor('Description', 'old');
-    setMarkdown(editor, 'new');
+  it('cannot undo loading', () => {
+    const editor = createEditor('Description', 'text');
     editor.undo();
-    expect(getMarkdown(editor)).toBe('new');
+    expect(getMarkdown(editor)).toBe('text');
   });
 });

@@ -83,25 +83,49 @@ export const createEditor = (label: string, markdown: string) => {
     pasteHandler: ({ event, editor, defaultPasteHandler }) =>
       paste(event, editor, defaultPasteHandler),
   });
-  setMarkdown(editor, markdown);
+  const blocks = editor.tryParseMarkdownToBlocks(escapeUnsupported(markdown));
+  if (blocks.length > 0) {
+    // Undo must not empty the editor.
+    editor.transact((transaction) => {
+      transaction.setMeta('addToHistory', false);
+      editor.replaceBlocks(editor.document, blocks);
+    });
+  }
   return editor;
 };
 
-// Code comes first, because nothing inside it needs escaping.
-const NEEDS_ESCAPING = new RegExp(
+const START = /(?<=^ *)/.source;
+const START_IN_QUOTE = /(?<=^ *> ?)/.source;
+const PROTOCOLS = 'https?|ftps?|mailto|tel|callto|sms|cid|xmpp';
+
+/** Formats that BlockNote would remove, found by where they start. */
+const UNSUPPORTED = [
+  // HTML, except <br>, which BlockNote writes where Markdown has no other way.
+  /<(?!br>)(?=[a-z/!?])/.source,
+  // An image.
+  /!(?=\[)/.source,
+  // A link that the editor would not open, such as one to another app.
+  String.raw`\[(?=(?:\\.|[^\]\\\n])*\]\(\s*<?(?!(?:${PROTOCOLS}):)[a-z][a-z\d+.-]*:)`,
+  // A dividing line, and the line below the headings of a table.
+  `(?:${START}|${START_IN_QUOTE})` +
+    /(?=(?<rule>[-*_]) *(?:\k<rule> *){2,}$|\|?[ :-]*-[ :-]*\|[ |:-]*$)/.source,
+  // Any block inside a quote, which can only hold text.
+  START_IN_QUOTE + /(?=(?:[-*+]|#{1,6}) |[>|]|```|~~~)/.source,
+].join('|');
+
+const NEEDS_CHANGE = new RegExp(
   [
-    /^ *(?<fence>```+|~~~+)[\s\S]*?(?:^ *\k<fence>|(?![\s\S]))/,
-    /(?<!`)(?<ticks>`+)(?!`)[\s\S]*?(?<!`)\k<ticks>(?!`)/,
-    /\\[\s\S]/,
-    // BlockNote writes a line break as <br> where Markdown has no other way.
-    /<br>/,
-    /(?<html><(?=[a-z/!?]))/,
-    /(?<image>!(?=\[))/,
-    // A dividing line, and the line below the headings of a table.
-    /^ *(?<line>(?<rule>[-*_]) *(?:\k<rule> *){2,}$|\|?[ :-]*-[ :-]*\|[ |:-]*$)/,
-  ]
-    .map(({ source }) => source)
-    .join('|'),
+    // Code and escaped characters come first, because they are left alone.
+    /^ *(?<fence>```+(?=[^`\n]*$)|~~~+)[\s\S]*?(?:^ *\k<fence>[`~]* *$|(?![\s\S]))/
+      .source,
+    // Inline code can continue on the next line, but not into another block.
+    /(?<!`)(?<ticks>`+)(?!`)(?:[^\n]|\n(?! *(?:$|[-*+>#|]|\d+[.)]|```|~~~)))*?(?<!`)\k<ticks>(?!`)/
+      .source,
+    /\\[\s\S]/.source,
+    `(?<unsupported>${UNSUPPORTED})`,
+    `${START_IN_QUOTE}(?<number>${/\d+(?=[.)] )/.source})`,
+    /(?<emptyTask>^ *(?:[-*+]|\d+[.)]) \[[ x]\]$)/.source,
+  ].join('|'),
   'gim',
 );
 
@@ -110,25 +134,14 @@ const NEEDS_ESCAPING = new RegExp(
  * BlockNote removes them, along with ordinary text such as `List<string>`.
  */
 export const escapeUnsupported = (markdown: string) =>
-  markdown.replace(NEEDS_ESCAPING, (match, ...rest) => {
+  markdown.replace(NEEDS_CHANGE, (match, ...rest) => {
     const groups = rest.at(-1) as Record<string, string | undefined>;
-    if (groups.line) {
-      return match.replace(groups.line, `\\${groups.line}`);
-    }
-    return groups.html || groups.image ? `\\${match}` : match;
+    if (groups.unsupported !== undefined) return `\\${match}`;
+    if (groups.number) return `${match}\\`;
+    // BlockNote leaves out the space that it needs to read this again.
+    if (groups.emptyTask) return `${match} `;
+    return match;
   });
-
-export function setMarkdown(editor: RichTextEditor, markdown: string) {
-  const blocks = editor.tryParseMarkdownToBlocks(escapeUnsupported(markdown));
-  // Undo must not bring back what was there before.
-  editor.transact((transaction) => {
-    transaction.setMeta('addToHistory', false);
-    editor.replaceBlocks(
-      editor.document,
-      blocks.length > 0 ? blocks : [{ type: 'paragraph' }],
-    );
-  });
-}
 
 export const getMarkdown = (editor: RichTextEditor) =>
   editor.blocksToMarkdownLossy(editor.document).trim();

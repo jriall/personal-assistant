@@ -1,6 +1,6 @@
 import type { Task } from '@personal-assistant/api-client';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { useEffect, useState } from 'react';
+import { useEffect, useEffectEvent, useState } from 'react';
 import { RequestError, updateTask } from '@/lib/api';
 import { Autosave } from '@/lib/autosave';
 import { notifyFailure } from '@/lib/notify';
@@ -49,8 +49,11 @@ function open(queryClient: QueryClient, task: Task) {
   const autosave = new Autosave({
     saved: task.description ?? '',
     save: (text) => save(queryClient, task.id, text),
+    // The owner can sign in again in another tab, which keeps the text.
     canRetry: (error) =>
-      !(error instanceof RequestError) || error.status >= 500,
+      !(error instanceof RequestError) ||
+      error.status >= 500 ||
+      error.status === 401,
   });
   autosaves.set(task.id, autosave);
   autosave.subscribe(() => {
@@ -99,7 +102,14 @@ function listen() {
   document.addEventListener('visibilitychange', saveWhenHidden);
 }
 
-export function useDescriptionAutosave(task: Task) {
+/**
+ * `onChangedElsewhere` is called when the server has a different description
+ * and nothing here is unsaved.
+ */
+export function useDescriptionAutosave(
+  task: Task,
+  onChangedElsewhere: (description: string) => void,
+) {
   const queryClient = useQueryClient();
   const [autosave] = useState(() => open(queryClient, task));
 
@@ -115,6 +125,25 @@ export function useDescriptionAutosave(task: Task) {
       finish(task.id, autosave);
     };
   }, [task.id, autosave]);
+
+  const notifyChanged = useEffectEvent(onChangedElsewhere);
+  useEffect(() => {
+    // Reads the cache rather than `task`, which can be a moment behind a save.
+    const check = () => {
+      const latest = queryClient.getQueryData<Task>(['tasks', task.id]);
+      if (!latest || autosave.hasUnsaved) return;
+      const description = latest.description ?? '';
+      if (description === autosave.stored) return;
+      autosave.accept(description);
+      notifyChanged(description);
+    };
+    const stops = [
+      queryClient.getQueryCache().subscribe(check),
+      // Unsaved text may have hidden a change until now.
+      autosave.subscribe(check),
+    ];
+    return () => stops.forEach((stop) => stop());
+  }, [queryClient, task.id, autosave]);
 
   return autosave;
 }
