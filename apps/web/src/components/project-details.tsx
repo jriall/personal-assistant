@@ -7,6 +7,7 @@ import {
   NotFound,
   Property,
   Section,
+  TabTitle,
   Times,
 } from '@/components/details-page';
 import { LoadError } from '@/components/load-error';
@@ -28,6 +29,8 @@ export function ProjectDetails({ id }: { id: string }) {
   if (project && areas.data) {
     return (
       <DetailsPage
+        item="project"
+        name={project.name}
         title={<ProjectNameCell project={project} className="font-semibold" />}
         archiveButton={<ArchiveProjectButton project={project} />}
         properties={
@@ -65,8 +68,11 @@ export function ProjectDetails({ id }: { id: string }) {
   }
   const queries = [projects, areas];
   return queries.some((query) => query.error) ? (
-    <LoadError title="Could not load the project" queries={queries} />
+    <>
+      <TabTitle item="project" />
+      <LoadError title="Could not load the project" queries={queries} />
+    </>
   ) : (
-    <DetailsSkeleton label="Loading project" />
+    <DetailsSkeleton item="project" />
   );
 }

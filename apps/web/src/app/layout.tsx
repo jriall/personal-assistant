@@ -5,7 +5,7 @@ import { Providers } from '@/components/providers';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: 'Personal assistant',
+  // No title here, because it would override those of the details pages.
   robots: { index: false, follow: false },
 };
 
