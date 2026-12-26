@@ -2,6 +2,8 @@ import {
   createApiClient,
   type Area,
   type CreateTask,
+  type ListAreas,
+  type ListProjects,
   type ListTasks,
   type Project,
   type Task,
@@ -117,4 +119,38 @@ export const archiveTask = async (id: string) =>
 export const restoreTask = async (id: string) =>
   unwrap(
     await client.POST('/tasks/{id}/restore', { params: { path: { id } } }),
+  );
+
+export const projectListQuery = (query: ListProjects) =>
+  queryOptions({
+    queryKey: ['projects', query],
+    queryFn: async (): Promise<Project[]> =>
+      unwrap(await client.GET('/projects', { params: { query } })).items,
+  });
+
+export const areaListQuery = (query: ListAreas) =>
+  queryOptions({
+    queryKey: ['areas', query],
+    queryFn: async (): Promise<Area[]> =>
+      unwrap(await client.GET('/areas', { params: { query } })).items,
+  });
+
+export const archiveProject = async (id: string) =>
+  unwrap(
+    await client.POST('/projects/{id}/archive', { params: { path: { id } } }),
+  );
+
+export const restoreProject = async (id: string) =>
+  unwrap(
+    await client.POST('/projects/{id}/restore', { params: { path: { id } } }),
+  );
+
+export const archiveArea = async (id: string) =>
+  unwrap(
+    await client.POST('/areas/{id}/archive', { params: { path: { id } } }),
+  );
+
+export const restoreArea = async (id: string) =>
+  unwrap(
+    await client.POST('/areas/{id}/restore', { params: { path: { id } } }),
   );

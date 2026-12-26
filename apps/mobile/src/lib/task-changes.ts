@@ -3,18 +3,10 @@ import type {
   Task,
   UpdateTask,
 } from '@personal-assistant/api-client';
-import type { Change } from '@personal-assistant/shared';
-import { archiveTask, createTask, restoreTask, updateTask } from './api';
+import { createTask, updateTask } from './api';
+import type { ItemChange } from './item-changes';
 
-/** Something to do to a task, and how to undo it. */
-export type TaskChange = {
-  /** Words the message shown afterwards. */
-  change: Change;
-  run: () => Promise<Task>;
-  undo?: TaskChange;
-};
-
-export const create = (body: CreateTask): TaskChange => ({
+export const create = (body: CreateTask): ItemChange => ({
   change: { verb: 'create', item: 'task' },
   run: () => createTask(body),
 });
@@ -24,32 +16,16 @@ export const update = (
   id: string,
   body: UpdateTask,
   property: string,
-): TaskChange => ({
+): ItemChange => ({
   change: { verb: 'update', item: 'task', property },
   run: () => updateTask(id, body),
 });
 
-const setStatus = (task: Task, status: Task['status']): TaskChange =>
+const setStatus = (task: Task, status: Task['status']): ItemChange =>
   update(task.id, { status }, 'status');
 
-const archive = (task: Task): TaskChange => ({
-  change: { verb: 'archive', item: 'task' },
-  run: () => archiveTask(task.id),
-});
-
-const restore = (task: Task): TaskChange => ({
-  change: { verb: 'restore', item: 'task' },
-  run: () => restoreTask(task.id),
-});
-
 /** Marks a task done, or a finished one not started. */
-export const toggleDone = (task: Task): TaskChange => ({
+export const toggleDone = (task: Task): ItemChange => ({
   ...setStatus(task, task.completedAt === null ? 'done' : 'not_started'),
   undo: setStatus(task, task.status),
 });
-
-/** Archives an active task, or restores an archived one. */
-export const archiveOrRestore = (task: Task): TaskChange =>
-  task.archivedAt === null
-    ? { ...archive(task), undo: restore(task) }
-    : { ...restore(task), undo: archive(task) };

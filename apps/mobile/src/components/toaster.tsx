@@ -4,7 +4,7 @@ import { AccessibilityInfo, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { useTaskChange } from '@/hooks/use-task-change';
+import { useItemChange } from '@/hooks/use-item-change';
 import { colors } from '@/lib/theme';
 import { hideToast, useToast } from '@/lib/toast';
 
@@ -16,7 +16,7 @@ const BOTTOM = 136;
 /** Shows the latest toast on top of every screen. */
 export function Toaster() {
   const toast = useToast();
-  const { mutate } = useTaskChange();
+  const { mutate } = useItemChange();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {

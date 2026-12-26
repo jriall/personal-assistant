@@ -1,5 +1,10 @@
 import { Link, Tabs } from 'expo-router';
-import { CircleUserRoundIcon, ListTodoIcon } from 'lucide-react-native';
+import {
+  CircleUserRoundIcon,
+  FolderIcon,
+  LayersIcon,
+  ListTodoIcon,
+} from 'lucide-react-native';
 import { Pressable } from 'react-native';
 import { colors, headerOptions } from '@/lib/theme';
 
@@ -34,6 +39,24 @@ export default function TabsLayout() {
           title: 'Tasks',
           tabBarIcon: ({ color, size }) => (
             <ListTodoIcon color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="projects"
+        options={{
+          title: 'Projects',
+          tabBarIcon: ({ color, size }) => (
+            <FolderIcon color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="areas"
+        options={{
+          title: 'Areas',
+          tabBarIcon: ({ color, size }) => (
+            <LayersIcon color={color} size={size} />
           ),
         }}
       />

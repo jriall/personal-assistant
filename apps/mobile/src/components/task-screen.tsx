@@ -19,11 +19,12 @@ import { TaskFields, type TaskFieldValues } from '@/components/task-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { useTaskChange } from '@/hooks/use-task-change';
+import { useItemChange } from '@/hooks/use-item-change';
 import { useTaskText } from '@/hooks/use-task-text';
 import { useToday } from '@/hooks/use-today';
 import { areasQuery, projectsQuery, taskQuery } from '@/lib/api';
-import { archiveOrRestore, update } from '@/lib/task-changes';
+import { archiveOrRestore } from '@/lib/item-changes';
+import { update } from '@/lib/task-changes';
 import { colors } from '@/lib/theme';
 
 export function TaskScreen() {
@@ -81,8 +82,8 @@ function TaskEditor({
   const today = useToday();
   const title = useTaskText(task, 'title');
   const description = useTaskText(task, 'description');
-  const archive = useTaskChange();
-  const { mutateAsync } = useTaskChange();
+  const archive = useItemChange();
+  const { mutateAsync } = useItemChange();
   // What was chosen, until it is saved. A failure returns to the saved value.
   const [pending, setPending] = useState<Partial<TaskFieldValues>>({});
   const values = { ...task, ...pending };
@@ -155,7 +156,7 @@ function TaskEditor({
       <Button
         variant="outline"
         disabled={archive.isPending}
-        onPress={() => archive.mutate(archiveOrRestore(task))}
+        onPress={() => archive.mutate(archiveOrRestore('task', task))}
       >
         <ArchiveOrRestoreIcon
           size={18}

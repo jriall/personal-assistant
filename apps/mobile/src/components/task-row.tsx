@@ -8,8 +8,6 @@ import {
   statusLabels,
 } from '@personal-assistant/shared';
 import {
-  ArchiveIcon,
-  ArchiveRestoreIcon,
   CircleCheckIcon,
   CircleIcon,
   CircleXIcon,
@@ -19,17 +17,14 @@ import {
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import Swipeable, {
-  type SwipeableMethods,
-} from 'react-native-gesture-handler/ReanimatedSwipeable';
+import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import { Pill } from '@/components/pill';
+import { Place } from '@/components/place';
+import { archiveLabel, SwipeRow } from '@/components/swipe-row';
 import { Text } from '@/components/ui/text';
-import { useTaskChange } from '@/hooks/use-task-change';
-import {
-  archiveOrRestore,
-  toggleDone,
-  type TaskChange,
-} from '@/lib/task-changes';
+import { useItemChange } from '@/hooks/use-item-change';
+import { archiveOrRestore, type ItemChange } from '@/lib/item-changes';
+import { toggleDone } from '@/lib/task-changes';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -45,7 +40,7 @@ export function TaskRow({
   area: string | null;
   today: string;
 }) {
-  const { mutate, isPending } = useTaskChange();
+  const { mutate, isPending } = useItemChange();
   const router = useRouter();
   const swipeable = useRef<SwipeableMethods>(null);
   // What the circle shows while a tap on it is being saved.
@@ -61,7 +56,7 @@ export function TaskRow({
   const priority: string | undefined =
     task.priority === null ? undefined : priorityLabels[task.priority];
 
-  const start = (change: TaskChange) =>
+  const start = (change: ItemChange) =>
     mutate(change, {
       // Unless the task has left the list, the row returns to normal.
       onSettled: () => {
@@ -70,9 +65,8 @@ export function TaskRow({
       },
     });
 
-  const archiveLabel = isArchived ? 'Restore' : 'Archive';
   const archive = () => {
-    if (!isPending) start(archiveOrRestore(task));
+    if (!isPending) start(archiveOrRestore('task', task));
   };
 
   const Circle = !isDone
@@ -82,15 +76,11 @@ export function TaskRow({
       : CircleCheckIcon;
 
   return (
-    <Swipeable
+    <SwipeRow
       ref={swipeable}
+      isArchived={isArchived}
       enabled={!isPending}
-      overshootRight={false}
-      rightThreshold={96}
-      renderRightActions={() => (
-        <SwipeBackground isArchived={isArchived} label={archiveLabel} />
-      )}
-      onSwipeableWillOpen={archive}
+      onSwipe={archive}
     >
       <View className="flex-row border-b border-border bg-background pr-4">
         <Pressable
@@ -123,7 +113,9 @@ export function TaskRow({
             .filter(Boolean)
             .join(', ')}
           // Swiping is not possible with a screen reader.
-          accessibilityActions={[{ name: 'archive', label: archiveLabel }]}
+          accessibilityActions={[
+            { name: 'archive', label: archiveLabel(isArchived) },
+          ]}
           onAccessibilityAction={archive}
           onPress={() =>
             router.navigate({
@@ -162,45 +154,6 @@ export function TaskRow({
           </View>
         </Pressable>
       </View>
-    </Swipeable>
-  );
-}
-
-const Place = ({
-  icon: Icon,
-  name,
-}: {
-  icon: typeof FolderIcon;
-  name: string;
-}) => (
-  <View className="max-w-full flex-row items-center gap-1">
-    <Icon size={14} color={colors.mutedForeground} />
-    <Text numberOfLines={1} className="shrink text-sm text-muted-foreground">
-      {name}
-    </Text>
-  </View>
-);
-
-/** Shows through as the row is swiped away. */
-function SwipeBackground({
-  isArchived,
-  label,
-}: {
-  isArchived: boolean;
-  label: string;
-}) {
-  const Icon = isArchived ? ArchiveRestoreIcon : ArchiveIcon;
-  return (
-    <View
-      // The row has an action with the same name.
-      importantForAccessibility="no-hide-descendants"
-      className={cn(
-        'flex-1 flex-row items-center justify-end gap-2 px-6',
-        isArchived ? 'bg-ring' : 'bg-destructive',
-      )}
-    >
-      <Text className="font-medium text-card">{label}</Text>
-      <Icon size={20} color={colors.card} />
-    </View>
+    </SwipeRow>
   );
 }

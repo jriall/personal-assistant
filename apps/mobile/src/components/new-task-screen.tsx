@@ -15,7 +15,7 @@ import { TaskFields, type TaskFieldValues } from '@/components/task-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { useTaskChange } from '@/hooks/use-task-change';
+import { useItemChange } from '@/hooks/use-item-change';
 import { areasQuery, projectsQuery } from '@/lib/api';
 import { create } from '@/lib/task-changes';
 
@@ -44,7 +44,7 @@ export function NewTaskScreen() {
 function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
   const router = useRouter();
   const params = useLocalSearchParams<{ action?: string }>();
-  const { mutate, isPending, isSuccess } = useTaskChange();
+  const { mutate, isPending, isSuccess } = useItemChange();
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [fields, setFields] = useState<TaskFieldValues>({
