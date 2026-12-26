@@ -489,9 +489,9 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 The app must ask Google for a token meant for the API's own client ID, with a new random nonce each time, because the API accepts each token only once.
 
-- [ ] Sign-in with the account picker, with Chrome blocked
-- [ ] Token kept in secure storage, and removed on sign-out
-- [ ] Return to sign-in when the session has ended or been revoked
+- [x] Sign-in with the account picker, with Chrome blocked
+- [x] Token kept in secure storage, and removed on sign-out
+- [x] Return to sign-in when the session has ended or been revoked
 - [ ] Merged
 
 #### PR 25: task lists
