@@ -282,7 +282,78 @@ Each of these includes loading, empty and error states, and works by keyboard. B
 
 ### Stage 3: styling
 
-- [ ] Agreed with the owner and expanded into PRs
+The colours come from a Royal Navy ship of Nelson's time: black, yellow ochre, brick red and parchment. The layout follows the owner's photos of SecondBrain, but **none of its code or files may be used**. Built with shadcn/ui components, with the colours set once in its theme. There is no dark mode for now.
+
+**Colours.** Starting values, to be adjusted by eye with the owner. Text must have a contrast of at least 4.5:1.
+
+| Colour       | Value     | Used for                                                          |
+| ------------ | --------- | ----------------------------------------------------------------- |
+| Black        | `#1C1B1A` | Top bar, text, underline of the current tab                       |
+| Yellow ochre | `#C8963E` | App name and links in the top bar, main buttons (with black text) |
+| Dark ochre   | `#8A6420` | Outline of the active field                                       |
+| Brick red    | `#9C3D2E` | Overdue dates, errors, archiving                                  |
+| Parchment    | `#FAF6EC` | Page background                                                   |
+
+Yellow ochre is never used for text or outlines on parchment, because it is too faint. Dark ochre is used instead.
+
+**Pills.** Each value has its own colour, always with its name, so that colour is never the only signal. No priority shows "—".
+
+| Property | Colours                                                                    |
+| -------- | -------------------------------------------------------------------------- |
+| Action   | Inbox blue-grey, Next ochre, Waiting purple, Scheduled teal, Someday stone |
+| Status   | Not started stone, In progress blue, Done green, Not doing grey            |
+| Priority | High brick red, Medium amber, Low sage                                     |
+
+**Layout**
+
+- Top bar: black, with "Personal Assistant" and links to Tasks, Projects and Areas in ochre. The current page is underlined.
+- List pages: a large heading with the **+** button at the top right, then filters, then tabs. Completed and Archived sit to the right of the tabs, with icons.
+- Tables: thin lines between rows, no outer box, generous spacing, a highlight on hover, and a count such as "2 tasks" at the bottom.
+- Create pop-up: over a blurred background, with an ochre button.
+- Detail pages: a large title, the properties beneath it, then the description, as in Notion.
+- Overdue dates: brick red as well as the word "Overdue".
+- Toasts: bottom right. They disappear by themselves, with errors staying longer.
+
+**Empty lists.** Every empty list shows an illustration of HMS Surprise with its own wording:
+
+| List               | Wording                           |
+| ------------------ | --------------------------------- |
+| Inbox              | "Your inbox is empty."            |
+| Next               | "Nothing to do next."             |
+| Waiting            | "You're not waiting on anything." |
+| Scheduled          | "Nothing is scheduled."           |
+| Someday            | "Nothing saved for someday."      |
+| Completed          | "No completed tasks yet."         |
+| Archived           | "Nothing is archived."            |
+| Projects           | "No projects yet."                |
+| Areas              | "No areas yet."                   |
+| Any list, filtered | "Nothing matches these filters."  |
+
+#### PR 17: theme and shared components
+
+- [ ] Colours in the shadcn/ui theme, with contrast checked
+- [ ] Top bar, buttons, fields, pills, pop-ups and toasts
+- [ ] Merged
+
+#### PR 18: list pages
+
+- [ ] Headings, filters, tabs and tables for tasks, projects and areas
+- [ ] Wording for every empty list, without the illustration
+- [ ] Merged
+
+#### PR 19: detail pages
+
+- [ ] Task, project and area pages
+- [ ] Merged
+
+#### PR 20: HMS Surprise illustration
+
+Kept separate because it will take several rounds with the owner.
+
+- [ ] Original, realistic illustration of HMS Surprise under sail, drawn from scratch as an SVG in the theme's colours
+- [ ] Rigging, hull and flags checked against historical references
+- [ ] Shown on every empty list, and hidden from screen readers because the wording already says everything
+- [ ] Merged
 
 ### Before switching from Notion
 
