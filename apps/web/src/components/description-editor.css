@@ -11,11 +11,6 @@
   padding-inline: 0;
 }
 
-/* The editor spans the page, but long lines are hard to read. */
-.description-editor .bn-block-outer {
-  max-width: 48rem;
-}
-
 /* Smaller than the title of the page. */
 .description-editor [data-content-type='heading'] {
   --level: 1.5em;

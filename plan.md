@@ -398,7 +398,7 @@ The web editor (PR 28) comes first. The trial of the Android editor follows once
 #### PR 28: rich descriptions on the web
 
 - [x] API limit raised to 20,000 characters, and the generated client updated
-- [x] BlockNote replaces the description title and box on the task page, in the app's colours. It spans the page, with lines kept to a readable length, and is loaded only on pages that need it
+- [x] BlockNote replaces the description title and box on the task page, in the app's colours. It spans the page, and is loaded only on pages that need it
 - [x] Formats outside the list above cannot be added by typing, by pasting or by loading a saved description. Tests cover unsafe links and HTML
 - [x] Text that looks like HTML, such as `List<string>`, is kept. BlockNote removes it when reading Markdown, which would affect existing descriptions and the create pop-up
 - [x] Opening a task never saves it, although BlockNote may tidy the Markdown when it is next edited

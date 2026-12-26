@@ -6,7 +6,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 
 const Loading = () => (
   <div role="status" aria-label="Loading description">
-    <Skeleton className="h-24 max-w-3xl" />
+    <Skeleton className="h-24" />
   </div>
 );
 
