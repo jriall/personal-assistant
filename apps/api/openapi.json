@@ -969,6 +969,65 @@
       }
     },
     "/tasks/{id}": {
+      "get": {
+        "operationId": "TasksController_get",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a task, even if it is archived",
+        "tags": [
+          "tasks"
+        ]
+      },
       "patch": {
         "operationId": "TasksController_update",
         "parameters": [
@@ -1043,7 +1102,7 @@
             }
           }
         },
-        "summary": "Change the title or description of a task",
+        "summary": "Change a task",
         "tags": [
           "tasks"
         ]
@@ -1115,6 +1174,77 @@
           }
         },
         "summary": "Archive a task",
+        "tags": [
+          "tasks"
+        ]
+      }
+    },
+    "/tasks/{id}/restore": {
+      "post": {
+        "operationId": "TasksController_restore",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Restore an archived task",
         "tags": [
           "tasks"
         ]
@@ -1372,6 +1502,33 @@
           }
         }
       },
+      "TaskAction": {
+        "type": "string",
+        "enum": [
+          "inbox",
+          "next",
+          "waiting",
+          "scheduled",
+          "someday"
+        ]
+      },
+      "TaskStatus": {
+        "type": "string",
+        "enum": [
+          "not_started",
+          "in_progress",
+          "done",
+          "not_doing"
+        ]
+      },
+      "TaskPriority": {
+        "type": "string",
+        "enum": [
+          "high",
+          "medium",
+          "low"
+        ]
+      },
       "CreateTask": {
         "type": "object",
         "properties": {
@@ -1384,6 +1541,47 @@
             "type": "string",
             "nullable": true,
             "maxLength": 10000
+          },
+          "action": {
+            "default": "inbox",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskAction"
+              }
+            ]
+          },
+          "status": {
+            "default": "not_started",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskStatus"
+              }
+            ]
+          },
+          "priority": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskPriority"
+              }
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Required while the action is scheduled"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The task's own area. Not allowed for a task in a project, which takes the project's area"
           }
         },
         "required": [
@@ -1404,6 +1602,50 @@
             "type": "string",
             "nullable": true
           },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskAction"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskStatus"
+              }
+            ]
+          },
+          "priority": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskPriority"
+              }
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The project's area if the task is in a project, otherwise its own"
+          },
+          "completedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "When the task became done or not doing. Null while it is unfinished"
+          },
           "archivedAt": {
             "type": "string",
             "format": "date-time",
@@ -1423,6 +1665,13 @@
           "id",
           "title",
           "description",
+          "action",
+          "status",
+          "priority",
+          "dueDate",
+          "projectId",
+          "areaId",
+          "completedAt",
           "archivedAt",
           "createdAt",
           "updatedAt"
@@ -1455,6 +1704,46 @@
             "nullable": true,
             "maxLength": 10000,
             "description": "Null removes the description"
+          },
+          "action": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskAction"
+              }
+            ]
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskStatus"
+              }
+            ]
+          },
+          "priority": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/TaskPriority"
+              }
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Required while the action is scheduled"
+          },
+          "projectId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Joining or leaving a project removes the task's own area"
+          },
+          "areaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "The task's own area. Not allowed for a task in a project, which takes the project's area"
           }
         }
       }

@@ -51,8 +51,20 @@ export class TasksController {
     return { items: await this.tasks.list(userId) };
   }
 
+  @Get(':id')
+  @ApiOperation({ summary: 'Get a task, even if it is archived' })
+  @ApiOkResponse({ type: Task })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  get(
+    @CurrentSession() { userId }: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Task> {
+    return this.tasks.get(userId, id);
+  }
+
   @Patch(':id')
-  @ApiOperation({ summary: 'Change the title or description of a task' })
+  @ApiOperation({ summary: 'Change a task' })
   @ApiOkResponse({ type: Task })
   @ApiBadRequestResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })
@@ -77,5 +89,19 @@ export class TasksController {
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<Task> {
     return this.tasks.archive(userId, id);
+  }
+
+  @Post(':id/restore')
+  @HttpCode(200)
+  @ApiOperation({ summary: 'Restore an archived task' })
+  @ApiOkResponse({ type: Task })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  restore(
+    @CurrentSession() { userId }: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<Task> {
+    return this.tasks.restore(userId, id);
   }
 }

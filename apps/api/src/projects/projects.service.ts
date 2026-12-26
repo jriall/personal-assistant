@@ -1,5 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AreasService } from '../areas/areas.service.js';
+import { ValidationException } from '../errors/validation.js';
+import type { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Project, CreateProject, UpdateProject } from './project.dto.js';
 
@@ -83,5 +85,22 @@ export class ProjectsService {
       data: { archivedAt: null },
     });
     return this.get(userId, id);
+  }
+
+  /** Rejects a request that would put something in this project if it cannot. */
+  async checkCanAddTo(
+    userId: string,
+    id: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<void> {
+    const project = await db.project.findUnique({
+      where: { id, userId },
+      select: { archivedAt: true },
+    });
+    if (project?.archivedAt === null) return;
+    const message = project ? 'Project is archived' : 'Project not found';
+    throw new ValidationException([
+      { field: 'projectId', messages: [message] },
+    ]);
   }
 }

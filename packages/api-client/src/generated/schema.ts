@@ -237,13 +237,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /** Get a task, even if it is archived */
+        get: operations["TasksController_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Change the title or description of a task */
+        /** Change a task */
         patch: operations["TasksController_update"];
         trace?: never;
     };
@@ -258,6 +259,23 @@ export interface paths {
         put?: never;
         /** Archive a task */
         post: operations["TasksController_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Restore an archived task */
+        post: operations["TasksController_restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -351,15 +369,55 @@ export interface components {
              */
             areaId?: string | null;
         };
+        /** @enum {string} */
+        TaskAction: "inbox" | "next" | "waiting" | "scheduled" | "someday";
+        /** @enum {string} */
+        TaskStatus: "not_started" | "in_progress" | "done" | "not_doing";
+        /** @enum {string} */
+        TaskPriority: "high" | "medium" | "low";
         CreateTask: {
             title: string;
             description?: string | null;
+            /** @default inbox */
+            action?: components["schemas"]["TaskAction"];
+            /** @default not_started */
+            status?: components["schemas"]["TaskStatus"];
+            priority?: components["schemas"]["TaskPriority"] | null;
+            /**
+             * Format: date
+             * @description Required while the action is scheduled
+             */
+            dueDate?: string | null;
+            /** Format: uuid */
+            projectId?: string | null;
+            /**
+             * Format: uuid
+             * @description The task's own area. Not allowed for a task in a project, which takes the project's area
+             */
+            areaId?: string | null;
         };
         Task: {
             /** Format: uuid */
             id: string;
             title: string;
             description: string | null;
+            action: components["schemas"]["TaskAction"];
+            status: components["schemas"]["TaskStatus"];
+            priority: components["schemas"]["TaskPriority"] | null;
+            /** Format: date */
+            dueDate: string | null;
+            /** Format: uuid */
+            projectId: string | null;
+            /**
+             * Format: uuid
+             * @description The project's area if the task is in a project, otherwise its own
+             */
+            areaId: string | null;
+            /**
+             * Format: date-time
+             * @description When the task became done or not doing. Null while it is unfinished
+             */
+            completedAt: string | null;
             /**
              * Format: date-time
              * @description Null while the task is active
@@ -377,6 +435,24 @@ export interface components {
             title?: string;
             /** @description Null removes the description */
             description?: string | null;
+            action?: components["schemas"]["TaskAction"];
+            status?: components["schemas"]["TaskStatus"];
+            priority?: components["schemas"]["TaskPriority"] | null;
+            /**
+             * Format: date
+             * @description Required while the action is scheduled
+             */
+            dueDate?: string | null;
+            /**
+             * Format: uuid
+             * @description Joining or leaving a project removes the task's own area
+             */
+            projectId?: string | null;
+            /**
+             * Format: uuid
+             * @description The task's own area. Not allowed for a task in a project, which takes the project's area
+             */
+            areaId?: string | null;
         };
     };
     responses: never;
@@ -1131,6 +1207,51 @@ export interface operations {
             };
         };
     };
+    TasksController_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     TasksController_update: {
         parameters: {
             query?: never;
@@ -1189,6 +1310,59 @@ export interface operations {
         };
     };
     TasksController_archive: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    TasksController_restore: {
         parameters: {
             query?: never;
             header?: never;
