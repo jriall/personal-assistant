@@ -5,6 +5,18 @@ export type Task = components['schemas']['Task'];
 export type CreateTask = components['schemas']['CreateTask'];
 export type UpdateTask = components['schemas']['UpdateTask'];
 export type TaskView = components['schemas']['TaskView'];
+export type TaskSort = components['schemas']['TaskSort'];
+export type ProjectSort = components['schemas']['ProjectSort'];
+export type AreaSort = components['schemas']['AreaSort'];
+export type ListTasks = NonNullable<
+  paths['/tasks']['get']['parameters']['query']
+>;
+export type ListProjects = NonNullable<
+  paths['/projects']['get']['parameters']['query']
+>;
+export type ListAreas = NonNullable<
+  paths['/areas']['get']['parameters']['query']
+>;
 export type Project = components['schemas']['Project'];
 export type CreateProject = components['schemas']['CreateProject'];
 export type UpdateProject = components['schemas']['UpdateProject'];

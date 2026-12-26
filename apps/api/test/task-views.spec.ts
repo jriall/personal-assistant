@@ -122,6 +122,12 @@ describe('views', () => {
     expect(await titles('?view=archived')).toEqual(['Unfinished', 'Done']);
   });
 
+  it('active shows everything that is not archived', async () => {
+    await addTasks({ Done: { status: 'done' }, Archived: {}, Active: {} });
+    await archive('Archived');
+    expect(await titles('?view=active')).toEqual(['Active', 'Done']);
+  });
+
   it('shows every task without a view', async () => {
     await addTasks({ Done: { status: 'done' }, Archived: {}, Active: {} });
     await archive('Archived');
@@ -213,13 +219,75 @@ describe('filters', () => {
   });
 });
 
+describe('sorting', () => {
+  beforeEach(async () => {
+    const work = await add('/areas', { name: 'work' });
+    const home = await add('/areas', { name: 'Home' });
+    const garden = await add('/projects', { name: 'garden', areaId: home });
+    const report = await add('/projects', { name: 'Report', areaId: work });
+    await addTasks({
+      banana: {
+        projectId: report,
+        priority: 'low',
+        status: 'done',
+        dueDate: TODAY,
+      },
+      Apple: { projectId: garden, action: 'someday', dueDate: YESTERDAY },
+      cherry: { areaId: work, priority: 'high', status: 'in_progress' },
+      Date: { action: 'next', priority: 'high' },
+    });
+  });
+
+  // Ties are newest first, and empty values are last in both directions.
+  it.each([
+    ['title', 'Apple banana cherry Date', 'Date cherry banana Apple'],
+    ['status', 'Date Apple cherry banana', 'banana cherry Date Apple'],
+    ['priority', 'Date cherry banana Apple', 'banana Date cherry Apple'],
+    ['dueDate', 'Apple banana Date cherry', 'banana Apple Date cherry'],
+    ['project', 'Apple banana Date cherry', 'banana Apple Date cherry'],
+    // A task in a project sorts by the project's area.
+    ['area', 'Apple cherry banana Date', 'cherry banana Apple Date'],
+    ['action', 'cherry banana Date Apple', 'Apple Date cherry banana'],
+  ])('by %s', async (sort, ascending, descending) => {
+    expect(await titles(`?sort=${sort}`)).toEqual(ascending.split(' '));
+    expect(await titles(`?sort=${sort}&direction=desc`)).toEqual(
+      descending.split(' '),
+    );
+  });
+
+  it("replaces a view's own order, which then decides ties", async () => {
+    await addTasks({
+      'Later, newer': scheduled(TOMORROW),
+      Sooner: scheduled(YESTERDAY),
+      'Newest, high': { ...scheduled(TOMORROW), priority: 'high' },
+    });
+    expect(await titles('?view=scheduled&sort=priority')).toEqual([
+      'Newest, high',
+      'Sooner',
+      'Later, newer',
+    ]);
+  });
+
+  it('works together with a filter', async () => {
+    const { id } = await app.prisma.area.findFirstOrThrow({
+      where: { name: 'work' },
+    });
+    expect(await titles(`?areaId=${id}&sort=title`)).toEqual([
+      'banana',
+      'cherry',
+    ]);
+  });
+});
+
 it.each([
   ['view', '?view=today'],
   ['view', '?view='],
   ['view', '?view=next&view=inbox'],
   ['projectId', '?projectId=nope'],
   ['areaId', '?areaId='],
-  ['sort', '?sort=title'],
+  ['sort', '?sort=name'],
+  ['direction', '?sort=title&direction=up'],
+  ['limit', '?limit=1'],
 ])('rejects an invalid %s: %s', async (field, query) => {
   const { body } = await send('get', `/tasks${query}`).expect(400);
   expect(body).toMatchObject({ fields: [{ field }] });

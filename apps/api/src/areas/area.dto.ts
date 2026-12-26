@@ -1,4 +1,10 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  ItemView,
+  OptionalEnum,
+  SortDirectionParam,
+  type SortDirection,
+} from '../validation/list.js';
 import { IsOmittable, RequiredText } from '../validation/text.js';
 
 const NAME_MAX = 200;
@@ -15,6 +21,20 @@ export class UpdateArea {
   @IsOmittable()
   @RequiredText(NAME_MAX)
   name?: string;
+}
+
+export const AreaSort = { name: 'name' } as const;
+export type AreaSort = (typeof AreaSort)[keyof typeof AreaSort];
+
+export class ListAreas {
+  @OptionalEnum(ItemView, 'ItemView', 'Both active and archived unless given')
+  view?: ItemView;
+
+  @OptionalEnum(AreaSort, 'AreaSort', 'Newest first unless given')
+  sort?: AreaSort;
+
+  @SortDirectionParam()
+  direction?: SortDirection;
 }
 
 export class Area {

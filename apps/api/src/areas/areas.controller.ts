@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -21,7 +22,13 @@ import {
 import type { CurrentSession as Session } from '../auth/auth.guard.js';
 import { CurrentSession } from '../auth/current-session.decorator.js';
 import { ApiError } from '../errors/api-error.js';
-import { Area, AreaList, CreateArea, UpdateArea } from './area.dto.js';
+import {
+  Area,
+  AreaList,
+  CreateArea,
+  UpdateArea,
+  ListAreas,
+} from './area.dto.js';
 import { AreasService } from './areas.service.js';
 
 @ApiTags('areas')
@@ -44,11 +51,15 @@ export class AreasController {
 
   @Get()
   @ApiOperation({
-    summary: 'List all areas, including archived ones, newest first',
+    summary: 'List areas, newest first unless sorted',
   })
   @ApiOkResponse({ type: AreaList })
-  async list(@CurrentSession() { userId }: Session): Promise<AreaList> {
-    return { items: await this.areas.list(userId) };
+  @ApiBadRequestResponse({ type: ApiError })
+  async list(
+    @CurrentSession() { userId }: Session,
+    @Query() query: ListAreas,
+  ): Promise<AreaList> {
+    return { items: await this.areas.list(userId, query) };
   }
 
   @Get(':id')

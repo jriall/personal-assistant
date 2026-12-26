@@ -1,8 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ValidationException } from '../errors/validation.js';
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { Area, CreateArea, UpdateArea } from './area.dto.js';
+import { itemViewSql, sortSql } from '../validation/list.js';
+import type { Area, CreateArea, UpdateArea, ListAreas } from './area.dto.js';
 
 const select = {
   id: true,
@@ -21,13 +22,25 @@ export class AreasService {
     return this.prisma.area.create({ data: { userId, name }, select });
   }
 
-  /** Newest first, including archived areas. */
-  list(userId: string): Promise<Area[]> {
-    return this.prisma.area.findMany({
-      where: { userId },
-      orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
-      select,
-    });
+  /** Newest first unless sorted, and including archived areas by default. */
+  list(
+    userId: string,
+    { view, sort, direction }: ListAreas = {},
+  ): Promise<Area[]> {
+    const order = [
+      // The name is the only choice.
+      ...(sort ? [sortSql(Prisma.sql`lower(name)`, direction)] : []),
+      Prisma.sql`created_at DESC`,
+      Prisma.sql`id DESC`,
+    ];
+    return this.prisma.$queryRaw<Area[]>`
+      SELECT
+        id, name, archived_at AS "archivedAt", created_at AS "createdAt",
+        updated_at AS "updatedAt"
+      FROM areas
+      WHERE user_id = ${userId}::uuid
+        AND ${itemViewSql(Prisma.sql`archived_at`, view)}
+      ORDER BY ${Prisma.join(order)}`;
   }
 
   /** Also returns archived areas. */

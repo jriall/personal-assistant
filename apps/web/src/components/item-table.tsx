@@ -1,15 +1,12 @@
 'use client';
 
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import {
-  useEffect,
-  useRef,
-  useState,
-  type MouseEvent,
-  type ReactNode,
-} from 'react';
+import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { ListSkeleton } from '@/components/list-page';
+import { LoadError } from '@/components/load-error';
 import { buttonVariants } from '@/components/ui/button';
 import {
   Table,
@@ -19,44 +16,48 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { sortItems, type Direction, type SortValue } from '@/lib/sort';
+import { useSort, type Sort } from '@/hooks/use-sort';
 import { cn } from '@/lib/utils';
 
-export type Column<Item> = {
+const ariaSort = { asc: 'ascending', desc: 'descending' } as const;
+
+export type Column<Key> = {
   label: string;
-  sortBy: (item: Item) => SortValue;
+  sortKey: Key;
   /** A fixed width, so that editing never moves the other columns. */
   width?: string;
 };
 
-/** A table of tasks, projects or areas that are edited in place. */
-export function ItemTable<Item>({
-  items,
+/** A list of tasks, projects or areas that are edited in place. */
+export function ItemTable<Item, Key extends string>({
+  name,
+  queryKey,
+  list,
   columns,
   empty,
   children,
 }: {
-  /** In the order to use until a column is sorted. */
-  items: Item[];
+  /** What the list holds, such as "tasks". */
+  name: string;
+  /** Says which items to list. The sort is added to it. */
+  queryKey: [string, object];
+  /** Asks the API for the items, in order. */
+  list: (sort: Sort<Key>) => Promise<Item[]>;
   /** One without a width takes the space that is left. */
-  columns: Column<Item>[];
+  columns: Column<Key>[];
   empty: string;
   children: (item: Item) => ReactNode;
 }) {
   const container = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<Element>(null);
-  const [sort, setSort] = useState<{ label: string; direction: Direction }>();
-  const sortBy = columns.find(({ label }) => label === sort?.label)?.sortBy;
-  const sorted =
-    sort && sortBy ? sortItems(items, sortBy, sort.direction) : items;
-
-  /** Ascending, then descending, then back to the original order. */
-  function changeSort(label: string) {
-    if (sort?.label !== label) setSort({ label, direction: 'ascending' });
-    else if (sort.direction === 'ascending') {
-      setSort({ label, direction: 'descending' });
-    } else setSort(undefined);
-  }
+  const { sort, changeSort } = useSort<Key>();
+  const query = useQuery({
+    queryKey: [...queryKey, sort],
+    queryFn: () => list(sort),
+    // Keeps the table, and keyboard focus, in place while a new order loads.
+    placeholderData: keepPreviousData,
+  });
+  const items = query.data;
 
   // A change can move the item being edited to another tab. Keep keyboard users
   // in the list instead of sending them back to the top of the page.
@@ -67,6 +68,13 @@ export function ItemTable<Item>({
     }
   }, [items]);
 
+  if (!items) {
+    return query.error ? (
+      <LoadError title={`Could not load your ${name}`} queries={[query]} />
+    ) : (
+      <ListSkeleton label={`Loading ${name}`} />
+    );
+  }
   return (
     <div
       ref={container}
@@ -80,25 +88,25 @@ export function ItemTable<Item>({
         <Table className="min-w-5xl table-fixed">
           <TableHeader>
             <TableRow>
-              {columns.map(({ label, width }) => {
+              {columns.map(({ label, sortKey, width }) => {
                 const direction =
-                  sort?.label === label ? sort.direction : undefined;
+                  sort.sort === sortKey ? sort.direction : undefined;
                 return (
                   <TableHead
                     key={label}
-                    aria-sort={direction}
+                    aria-sort={direction && ariaSort[direction]}
                     className={width}
                   >
                     <button
                       type="button"
                       className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-                      onClick={() => changeSort(label)}
+                      onClick={() => changeSort(sortKey)}
                     >
                       {label}
-                      {direction === 'ascending' && (
+                      {direction === 'asc' && (
                         <ArrowUpIcon className="size-3.5" />
                       )}
-                      {direction === 'descending' && (
+                      {direction === 'desc' && (
                         <ArrowDownIcon className="size-3.5" />
                       )}
                     </button>
@@ -110,7 +118,7 @@ export function ItemTable<Item>({
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>{sorted.map(children)}</TableBody>
+          <TableBody>{items.map(children)}</TableBody>
         </Table>
       )}
     </div>

@@ -1,6 +1,6 @@
-import type { Prisma } from '../generated/prisma/client.js';
+import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction } from '../generated/prisma/enums.js';
-import { toDatabaseDate } from '../validation/date.js';
+import { sortSql } from '../validation/list.js';
 
 export const TaskView = {
   inbox: 'inbox',
@@ -10,20 +10,45 @@ export const TaskView = {
   someday: 'someday',
   completed: 'completed',
   archived: 'archived',
+  active: 'active',
 } as const;
 export type TaskView = (typeof TaskView)[keyof typeof TaskView];
 
-type Query = {
-  where: Prisma.TaskWhereInput;
-  /** Tasks that tie are sorted newest first. */
-  orderBy?: Prisma.TaskOrderByWithRelationInput;
+export const TaskSort = {
+  title: 'title',
+  status: 'status',
+  priority: 'priority',
+  dueDate: 'dueDate',
+  project: 'project',
+  area: 'area',
+  action: 'action',
+} as const;
+export type TaskSort = (typeof TaskSort)[keyof typeof TaskSort];
+
+// These refer to tasks as t, and to a task's project and area as p and a.
+
+/** Statuses, priorities and actions sort in the order the schema lists them. */
+export const sortColumns: Record<TaskSort, Prisma.Sql> = {
+  title: Prisma.sql`lower(t.title)`,
+  status: Prisma.sql`t.status`,
+  priority: Prisma.sql`t.priority`,
+  dueDate: Prisma.sql`t.due_date`,
+  project: Prisma.sql`lower(p.name)`,
+  area: Prisma.sql`lower(a.name)`,
+  action: Prisma.sql`t.action`,
 };
 
-const withAction = (action: TaskAction): Prisma.TaskWhereInput => ({
-  archivedAt: null,
-  status: { in: ['not_started', 'in_progress'] },
-  action,
-});
+type Query = {
+  where: Prisma.Sql;
+  /** Tasks that tie are sorted newest first. */
+  orderBy?: Prisma.Sql;
+};
+
+const withAction = (action: TaskAction) => Prisma.sql`(
+  t.archived_at IS NULL
+  AND t.status IN ('not_started', 'in_progress')
+  AND t.action = ${action}::"TaskAction"
+)`;
 
 /** Which tasks a view shows, and in what order. */
 export function viewQuery(view: TaskView, today: string): Query {
@@ -34,25 +59,24 @@ export function viewQuery(view: TaskView, today: string): Query {
       return { where: withAction(view) };
     case 'next':
       return {
-        where: {
-          OR: [
-            withAction('next'),
-            {
-              ...withAction('scheduled'),
-              dueDate: { lte: toDatabaseDate(today) },
-            },
-          ],
-        },
-        orderBy: { priority: { sort: 'asc', nulls: 'last' } },
+        where: Prisma.sql`(
+          ${withAction('next')}
+          OR (${withAction('scheduled')} AND t.due_date <= ${today}::date)
+        )`,
+        orderBy: sortSql(sortColumns.priority),
       };
     case 'scheduled':
-      return { where: withAction(view), orderBy: { dueDate: 'asc' } };
+      return { where: withAction(view), orderBy: sortSql(sortColumns.dueDate) };
     case 'completed':
       return {
-        where: { archivedAt: null, status: { in: ['done', 'not_doing'] } },
-        orderBy: { completedAt: 'desc' },
+        where: Prisma.sql`(
+          t.archived_at IS NULL AND t.status IN ('done', 'not_doing')
+        )`,
+        orderBy: Prisma.sql`t.completed_at DESC`,
       };
     case 'archived':
-      return { where: { archivedAt: { not: null } } };
+      return { where: Prisma.sql`t.archived_at IS NOT NULL` };
+    case 'active':
+      return { where: Prisma.sql`t.archived_at IS NULL` };
   }
 }

@@ -5,9 +5,11 @@ import {
   type CreateArea,
   type CreateProject,
   type CreateTask,
+  type ListAreas,
+  type ListProjects,
+  type ListTasks,
   type Project,
   type Task,
-  type TaskView,
   type UpdateArea,
   type UpdateProject,
   type UpdateTask,
@@ -52,11 +54,7 @@ export async function signOut() {
 }
 
 /** Without a view, includes finished and archived tasks. */
-export async function listTasks(query: {
-  view?: TaskView;
-  projectId?: string;
-  areaId?: string;
-}): Promise<Task[]> {
+export async function listTasks(query: ListTasks): Promise<Task[]> {
   return unwrap(await client.GET('/tasks', { params: { query } })).items;
 }
 
@@ -87,14 +85,16 @@ export async function restoreTask(id: string) {
   );
 }
 
-/** Includes archived projects. */
-export async function listProjects(): Promise<Project[]> {
-  return unwrap(await client.GET('/projects')).items;
+/** Includes archived projects, unless the query has a view. */
+export async function listProjects(
+  query: ListProjects = {},
+): Promise<Project[]> {
+  return unwrap(await client.GET('/projects', { params: { query } })).items;
 }
 
-/** Includes archived areas. */
-export async function listAreas(): Promise<Area[]> {
-  return unwrap(await client.GET('/areas')).items;
+/** Includes archived areas, unless the query has a view. */
+export async function listAreas(query: ListAreas = {}): Promise<Area[]> {
+  return unwrap(await client.GET('/areas', { params: { query } })).items;
 }
 
 export async function createProject(body: CreateProject) {

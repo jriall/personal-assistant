@@ -1,23 +1,10 @@
-import type { Task } from '@personal-assistant/api-client';
 import { useQuery } from '@tanstack/react-query';
-import { listAreas, listProjects, listTasks } from '@/lib/api';
+import { listAreas, listProjects } from '@/lib/api';
 
+/** Every project, to show names and choices. Lists on a page ask for less. */
 export const useProjects = () =>
-  useQuery({ queryKey: ['projects'], queryFn: listProjects });
+  useQuery({ queryKey: ['projects'], queryFn: () => listProjects() });
 
+/** Every area, to show names and choices. */
 export const useAreas = () =>
-  useQuery({ queryKey: ['areas'], queryFn: listAreas });
-
-/**
- * The tasks of a project or an area, which include those in the area's
- * projects. Finished tasks are included, and archived ones are not.
- */
-export const useTasksIn = (place: { projectId: string } | { areaId: string }) =>
-  useQuery({
-    queryKey: ['tasks', place],
-    queryFn: () => listTasks(place),
-    select: withoutArchived,
-  });
-
-const withoutArchived = (tasks: Task[]) =>
-  tasks.filter(({ archivedAt }) => archivedAt === null);
+  useQuery({ queryKey: ['areas'], queryFn: () => listAreas() });

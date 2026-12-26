@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -25,6 +26,7 @@ import {
   Project,
   ProjectList,
   CreateProject,
+  ListProjects,
   UpdateProject,
 } from './project.dto.js';
 import { ProjectsService } from './projects.service.js';
@@ -49,11 +51,15 @@ export class ProjectsController {
 
   @Get()
   @ApiOperation({
-    summary: 'List all projects, including archived ones, newest first',
+    summary: 'List projects, newest first unless sorted',
   })
   @ApiOkResponse({ type: ProjectList })
-  async list(@CurrentSession() { userId }: Session): Promise<ProjectList> {
-    return { items: await this.projects.list(userId) };
+  @ApiBadRequestResponse({ type: ApiError })
+  async list(
+    @CurrentSession() { userId }: Session,
+    @Query() query: ListProjects,
+  ): Promise<ProjectList> {
+    return { items: await this.projects.list(userId, query) };
   }
 
   @Get(':id')

@@ -191,7 +191,35 @@
       },
       "get": {
         "operationId": "AreasController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "description": "Both active and archived unless given",
+            "schema": {
+              "$ref": "#/components/schemas/ItemView"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Newest first unless given",
+            "schema": {
+              "$ref": "#/components/schemas/AreaSort"
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "description": "Ascending unless given. Empty values come last in both directions",
+            "schema": {
+              "$ref": "#/components/schemas/SortDirection"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -199,6 +227,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/AreaList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -214,7 +252,7 @@
             }
           }
         },
-        "summary": "List all areas, including archived ones, newest first",
+        "summary": "List areas, newest first unless sorted",
         "tags": [
           "areas"
         ]
@@ -565,7 +603,44 @@
       },
       "get": {
         "operationId": "ProjectsController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "view",
+            "required": false,
+            "in": "query",
+            "description": "Both active and archived unless given",
+            "schema": {
+              "$ref": "#/components/schemas/ItemView"
+            }
+          },
+          {
+            "name": "areaId",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Newest first unless given",
+            "schema": {
+              "$ref": "#/components/schemas/ProjectSort"
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "description": "Ascending unless given. Empty values come last in both directions",
+            "schema": {
+              "$ref": "#/components/schemas/SortDirection"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -573,6 +648,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProjectList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -588,7 +673,7 @@
             }
           }
         },
-        "summary": "List all projects, including archived ones, newest first",
+        "summary": "List projects, newest first unless sorted",
         "tags": [
           "projects"
         ]
@@ -938,14 +1023,14 @@
         ]
       },
       "get": {
-        "description": "Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.",
+        "description": "Unless a sort is given, Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.",
         "operationId": "TasksController_list",
         "parameters": [
           {
             "name": "view",
             "required": false,
             "in": "query",
-            "description": "Next also shows scheduled tasks that are due. Without a view, every task is returned, including archived ones",
+            "description": "Next also shows scheduled tasks that are due, and active is everything not archived. Without a view, every task is returned, including archived ones",
             "schema": {
               "$ref": "#/components/schemas/TaskView"
             }
@@ -967,6 +1052,24 @@
             "schema": {
               "format": "uuid",
               "type": "string"
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "Used before the view's own order",
+            "schema": {
+              "$ref": "#/components/schemas/TaskSort"
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "description": "Ascending unless given. Empty values come last in both directions",
+            "schema": {
+              "$ref": "#/components/schemas/SortDirection"
             }
           }
         ],
@@ -1002,7 +1105,7 @@
             }
           }
         },
-        "summary": "List tasks, optionally limited to a view, project or area",
+        "summary": "List tasks, optionally sorted and limited to a view, project or area",
         "tags": [
           "tasks"
         ]
@@ -1431,6 +1534,26 @@
           "updatedAt"
         ]
       },
+      "ItemView": {
+        "type": "string",
+        "enum": [
+          "active",
+          "archived"
+        ]
+      },
+      "AreaSort": {
+        "type": "string",
+        "enum": [
+          "name"
+        ]
+      },
+      "SortDirection": {
+        "type": "string",
+        "enum": [
+          "asc",
+          "desc"
+        ]
+      },
       "AreaList": {
         "type": "object",
         "properties": {
@@ -1510,6 +1633,13 @@
           "archivedAt",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "ProjectSort": {
+        "type": "string",
+        "enum": [
+          "name",
+          "area"
         ]
       },
       "ProjectList": {
@@ -1726,7 +1856,20 @@
           "scheduled",
           "someday",
           "completed",
-          "archived"
+          "archived",
+          "active"
+        ]
+      },
+      "TaskSort": {
+        "type": "string",
+        "enum": [
+          "title",
+          "status",
+          "priority",
+          "dueDate",
+          "project",
+          "area",
+          "action"
         ]
       },
       "TaskList": {
