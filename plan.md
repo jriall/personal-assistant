@@ -353,7 +353,7 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 
 Kept separate because it will take several rounds with the owner.
 
-- [ ] Original, realistic illustration of HMS Surprise under sail, drawn from scratch as an SVG in the theme's colours
+- [x] Original, realistic illustration of HMS Surprise under sail, drawn from scratch as an SVG in the theme's colours
 - [ ] Rigging, hull and flags checked against historical references
 - [x] Shown on every empty list, and hidden from screen readers because the wording already says everything
 - [ ] Merged
