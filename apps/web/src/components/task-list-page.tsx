@@ -62,6 +62,7 @@ export function TaskListPage() {
         label: tab.label,
         address: address.withParam('view', tab.view),
         isCurrent: tab.view === view,
+        icon: tab.icon,
         startsRight: tab.view === 'completed',
       }))}
     >

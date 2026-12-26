@@ -11,6 +11,7 @@ import { buttonVariants } from '@/components/ui/button';
 import {
   Table,
   TableBody,
+  TableCaption,
   TableCell,
   TableHead,
   TableHeader,
@@ -37,8 +38,8 @@ export function ItemTable<Item, Key extends string>({
   empty,
   children,
 }: {
-  /** What the list holds, such as "tasks". */
-  name: string;
+  /** What the list holds. */
+  name: 'tasks' | 'projects' | 'areas';
   /** Says which items to list. The sort is added to it. */
   queryKey: [string, object];
   /** Asks the API for the items, in order. */
@@ -119,6 +120,9 @@ export function ItemTable<Item, Key extends string>({
             </TableRow>
           </TableHeader>
           <TableBody>{items.map(children)}</TableBody>
+          <TableCaption className="px-2 text-left">
+            {items.length} {items.length === 1 ? name.slice(0, -1) : name}
+          </TableCaption>
         </Table>
       )}
     </div>
@@ -152,14 +156,14 @@ export function ItemRow({
 
   return (
     <TableRow
-      className="cursor-pointer"
+      className="cursor-pointer hover:bg-muted has-aria-expanded:bg-muted"
       onPointerDown={() => {
         wasEditing.current = document.activeElement instanceof HTMLInputElement;
       }}
       onClick={openFromWhiteSpace}
     >
       {cells.map((cell, index) => (
-        <TableCell key={index} className="first:whitespace-normal">
+        <TableCell key={index} className="py-3 first:whitespace-normal">
           {cell}
         </TableCell>
       ))}

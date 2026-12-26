@@ -258,6 +258,7 @@ test.describe('signed in', () => {
     const titles = page.getByRole('button', { name: /^Title: / });
     const priority = page.getByRole('columnheader', { name: 'Priority' });
     await expect(titles).toHaveText(['Browse', 'Arrange', 'Cook']);
+    await expect(page.getByText('3 tasks', { exact: true })).toBeVisible();
     await priority.getByRole('button').click();
     await expect(titles).toHaveText(['Arrange', 'Cook', 'Browse']);
     await expect(priority).toHaveAttribute('aria-sort', 'ascending');
@@ -276,6 +277,7 @@ test.describe('signed in', () => {
     await expect(titles).toHaveText(['Arrange', 'Cook']);
     await filter('project', 'Kitchen');
     await expect(titles).toHaveText(['Cook']);
+    await expect(page.getByText('1 task', { exact: true })).toBeVisible();
     await page.reload();
     await expect(titles).toHaveText(['Cook']);
     await page.getByRole('link', { name: 'Next' }).click();

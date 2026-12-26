@@ -336,12 +336,12 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 
 - [x] Colours in the shadcn/ui theme, with contrast checked
 - [x] Top bar, buttons, fields, pills, pop-ups and toasts
-- [ ] Merged
+- [x] Merged
 
 #### PR 18: list pages
 
-- [ ] Headings, filters, tabs and tables for tasks, projects and areas
-- [ ] Wording for every empty list, without the illustration
+- [x] Headings, filters, tabs and tables for tasks, projects and areas
+- [x] Wording for every empty list, without the illustration
 - [ ] Merged
 
 #### PR 19: detail pages
