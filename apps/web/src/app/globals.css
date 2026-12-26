@@ -2,25 +2,13 @@
 @import 'tw-animate-css';
 @import 'shadcn/tailwind.css';
 
-/* Follow the system's light or dark setting. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* There is no dark mode. Without this, the dark styles in shadcn's components
+   would follow the system's setting. */
+@custom-variant dark (&:is(.dark *));
 
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-geist-sans);
-  --color-sidebar-ring: var(--sidebar-ring);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar: var(--sidebar);
-  --color-chart-5: var(--chart-5);
-  --color-chart-4: var(--chart-4);
-  --color-chart-3: var(--chart-3);
-  --color-chart-2: var(--chart-2);
-  --color-chart-1: var(--chart-1);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);
@@ -39,6 +27,21 @@
   --color-card: var(--card);
   --color-foreground: var(--foreground);
   --color-background: var(--background);
+  --color-top-bar: var(--top-bar);
+  --color-top-bar-foreground: var(--top-bar-foreground);
+  --color-pill-blue-grey: var(--pill-blue-grey);
+  --color-pill-ochre: var(--pill-ochre);
+  --color-pill-ochre-tint: var(--pill-ochre-tint);
+  --color-pill-purple: var(--pill-purple);
+  --color-pill-teal: var(--pill-teal);
+  --color-pill-stone: var(--pill-stone);
+  --color-pill-blue: var(--pill-blue);
+  --color-pill-green: var(--pill-green);
+  --color-pill-grey: var(--pill-grey);
+  --color-pill-grey-tint: var(--pill-grey-tint);
+  --color-pill-red: var(--pill-red);
+  --color-pill-amber: var(--pill-amber);
+  --color-pill-sage: var(--pill-sage);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -49,80 +52,53 @@
 }
 
 :root {
-  color-scheme: light dark;
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  --primary: oklch(0.205 0 0);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
-  --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.708 0 0);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  color-scheme: light;
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
-}
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
-  }
+  /* Black, yellow ochre, brick red and parchment, as on a ship of Nelson's
+     time. Text needs a contrast of at least 4.5:1. Yellow ochre (--primary) is
+     too faint for text or outlines on parchment, so use dark ochre (--ring). */
+  --background: #faf6ec;
+  --foreground: #1c1b1a;
+  --card: #fffdf8;
+  --card-foreground: #1c1b1a;
+  --popover: #fffdf8;
+  --popover-foreground: #1c1b1a;
+  --primary: #c8963e;
+  --primary-foreground: #1c1b1a;
+  --secondary: #efe7d6;
+  --secondary-foreground: #1c1b1a;
+  --muted: #f1eadb;
+  --muted-foreground: #665e52;
+  --accent: #ede3cd;
+  --accent-foreground: #1c1b1a;
+  --destructive: #9c3d2e;
+  --border: #ddd2bc;
+  --input: #928569;
+  --ring: #8a6420;
+  --top-bar: #1c1b1a;
+  --top-bar-foreground: #d6cfc0;
+
+  /* The text of each pill. Its background is a tint of the same colour,
+     except where that looks too much like another pill. */
+  --pill-blue-grey: #46586b;
+  --pill-ochre: #664c00;
+  --pill-ochre-tint: #f3e0a0;
+  --pill-purple: #6b4580;
+  --pill-teal: #1f6262;
+  --pill-stone: #655c4e;
+  --pill-blue: #2c5688;
+  --pill-green: #35653a;
+  --pill-grey: #3a3c3f;
+  --pill-grey-tint: #cccdd0;
+  --pill-red: #9c3d2e;
+  --pill-amber: #8c4f0c;
+  --pill-sage: #55663f;
 }
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   body {
     @apply bg-background text-foreground;

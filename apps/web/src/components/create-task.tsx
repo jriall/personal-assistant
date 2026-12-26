@@ -12,7 +12,14 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateTask } from '@/hooks/use-task-mutations';
 import { available, ifActive, NONE, toOptions } from '@/lib/options';
-import { actionLabels, priorityLabels, statusLabels } from '@/lib/tasks';
+import {
+  actionColors,
+  actionLabels,
+  priorityColors,
+  priorityLabels,
+  statusColors,
+  statusLabels,
+} from '@/lib/tasks';
 
 type FormProps = {
   /** The action a new task starts with. */
@@ -98,7 +105,7 @@ function TaskForm({
             id="action"
             className="w-full"
             value={action}
-            options={toOptions(actionLabels)}
+            options={toOptions(actionLabels, actionColors)}
             onChange={setAction}
           />
         </FormField>
@@ -107,7 +114,7 @@ function TaskForm({
             id="status"
             className="w-full"
             value={status}
-            options={toOptions(statusLabels)}
+            options={toOptions(statusLabels, statusColors)}
             onChange={setStatus}
           />
         </FormField>
@@ -116,7 +123,7 @@ function TaskForm({
             id="priority"
             className="w-full"
             value={priority}
-            options={[NONE, ...toOptions(priorityLabels)]}
+            options={[NONE, ...toOptions(priorityLabels, priorityColors)]}
             onChange={setPriority}
           />
         </FormField>

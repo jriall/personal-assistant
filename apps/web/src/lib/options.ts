@@ -1,20 +1,28 @@
 import type { Area, Project } from '@personal-assistant/api-client';
+import type { PillColor } from '@/components/pill';
 
 export const EMPTY = '—';
 
 /** Shown for an empty list that is filtered. */
 export const NO_MATCHES = 'Nothing matches these filters.';
 
-export type Option<Value> = { value: Value; label: string };
+export type Option<Value> = {
+  value: Value;
+  label: string;
+  /** Shows the option as a pill. */
+  color?: PillColor;
+};
 
 export const NONE = { value: null, label: EMPTY };
 
 export const toOptions = <Value extends string>(
   labels: Record<Value, string>,
-) =>
+  colors: Record<Value, PillColor>,
+): Option<Value>[] =>
   (Object.entries(labels) as [Value, string][]).map(([value, label]) => ({
     value,
     label,
+    color: colors[value],
   }));
 
 /** Nothing can be added to an archived item, but a task already in one stays. */

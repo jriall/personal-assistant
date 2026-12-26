@@ -31,7 +31,7 @@ export const ListPage = ({
       <h1 className="text-4xl font-semibold">{title}</h1>
       {createButton}
     </div>
-    {filters && <div className="flex gap-2">{filters}</div>}
+    {filters && <div className="flex gap-4">{filters}</div>}
     <nav aria-label={`${title} lists`} className="flex gap-1 border-b">
       {tabs.map(({ label, address, isCurrent, startsRight }) => (
         <Link

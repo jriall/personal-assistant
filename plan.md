@@ -279,7 +279,7 @@ Tasks, Projects and Areas are all in the top bar. The tab and filters are kept i
 - [x] Column sorting. It lasts while the list is open, and is not kept in the address
 - [x] All filtering and sorting done by the database, for tasks, projects and areas
 - [x] **+** buttons on project and area pages
-- [ ] Merged
+- [x] Merged
 
 Each of these includes loading, empty and error states, and works by keyboard. Browser tests cover only the main flows, on desktop.
 
@@ -294,7 +294,7 @@ The colours come from a Royal Navy ship of Nelson's time: black, yellow ochre, b
 | Black        | `#1C1B1A` | Top bar, text, underline of the current tab                       |
 | Yellow ochre | `#C8963E` | App name and links in the top bar, main buttons (with black text) |
 | Dark ochre   | `#8A6420` | Outline of the active field                                       |
-| Brick red    | `#9C3D2E` | Overdue dates, errors, archiving                                  |
+| Brick red    | `#9C3D2E` | Overdue dates, errors, archiving (on hover in tables)             |
 | Parchment    | `#FAF6EC` | Page background                                                   |
 
 Yellow ochre is never used for text or outlines on parchment, because it is too faint. Dark ochre is used instead.
@@ -309,8 +309,8 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 
 **Layout**
 
-- Top bar: black, with "Personal Assistant" and links to Tasks, Projects and Areas in ochre. The current page is underlined.
-- List pages: a large heading with the **+** button at the top right, then filters, then tabs. Completed and Archived sit to the right of the tabs, with icons.
+- Top bar: black, with "Personal Assistant" and links to Tasks, Projects and Areas in ochre. The current page is underlined, and the app name links to Tasks.
+- List pages: a large heading with the **+** button at the top right, then filters with labels above them, then tabs. Completed and Archived sit to the right of the tabs, with icons.
 - Tables: thin lines between rows, no outer box, generous spacing, a highlight on hover, and a count such as "2 tasks" at the bottom.
 - Create pop-up: over a blurred background, with an ochre button.
 - Detail pages: a large title, the properties beneath it, then the description, as in Notion.
@@ -334,8 +334,8 @@ Yellow ochre is never used for text or outlines on parchment, because it is too 
 
 #### PR 17: theme and shared components
 
-- [ ] Colours in the shadcn/ui theme, with contrast checked
-- [ ] Top bar, buttons, fields, pills, pop-ups and toasts
+- [x] Colours in the shadcn/ui theme, with contrast checked
+- [x] Top bar, buttons, fields, pills, pop-ups and toasts
 - [ ] Merged
 
 #### PR 18: list pages

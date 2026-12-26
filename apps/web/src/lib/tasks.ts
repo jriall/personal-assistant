@@ -1,4 +1,5 @@
 import type { Task, TaskView } from '@personal-assistant/api-client';
+import type { PillColor } from '@/components/pill';
 
 export const actionLabels: Record<Task['action'], string> = {
   inbox: 'Inbox',
@@ -8,6 +9,14 @@ export const actionLabels: Record<Task['action'], string> = {
   someday: 'Someday',
 };
 
+export const actionColors: Record<Task['action'], PillColor> = {
+  inbox: 'blue-grey',
+  next: 'ochre',
+  waiting: 'purple',
+  scheduled: 'teal',
+  someday: 'stone',
+};
+
 export const statusLabels: Record<Task['status'], string> = {
   not_started: 'Not started',
   in_progress: 'In progress',
@@ -15,10 +24,26 @@ export const statusLabels: Record<Task['status'], string> = {
   not_doing: 'Not doing',
 };
 
+export const statusColors: Record<Task['status'], PillColor> = {
+  not_started: 'stone',
+  in_progress: 'blue',
+  done: 'green',
+  not_doing: 'grey',
+};
+
 export const priorityLabels: Record<NonNullable<Task['priority']>, string> = {
   high: 'High',
   medium: 'Medium',
   low: 'Low',
+};
+
+export const priorityColors: Record<
+  NonNullable<Task['priority']>,
+  PillColor
+> = {
+  high: 'red',
+  medium: 'amber',
+  low: 'sage',
 };
 
 type View = { view: TaskView; label: string; empty: string };

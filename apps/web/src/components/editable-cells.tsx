@@ -1,6 +1,6 @@
 'use client';
 
-import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useRef, useState, type KeyboardEvent } from 'react';
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { EMPTY, type Option } from '@/lib/options';
@@ -96,12 +96,12 @@ export function TextCell({
 export function DateCell({
   label,
   value,
-  note,
+  isOverdue,
   onSave,
 }: {
   label: string;
   value: string | null;
-  note?: ReactNode;
+  isOverdue: boolean;
   onSave: (value: string | null) => void;
 }) {
   const { input, editing, returnFocus, open, close } = useEditing();
@@ -148,14 +148,18 @@ export function DateCell({
       type="button"
       autoFocus={returnFocus}
       aria-label={`${label}: ${value ? formatDate(value) : 'none'}`}
-      className={cn(content, 'whitespace-nowrap')}
+      className={cn(
+        content,
+        'whitespace-nowrap',
+        isOverdue && 'text-destructive',
+      )}
       onClick={() => {
         isTyping.current = false;
         open();
       }}
     >
       {value ? formatDate(value) : EMPTY}
-      {note}
+      {isOverdue && <span className="ml-2 font-medium">Overdue</span>}
     </button>
   );
 }
