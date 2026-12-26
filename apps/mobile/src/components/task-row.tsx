@@ -14,6 +14,7 @@ import {
   FolderIcon,
   LayersIcon,
 } from 'lucide-react-native';
+import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import type { SwipeableMethods } from 'react-native-gesture-handler/ReanimatedSwipeable';
@@ -40,6 +41,7 @@ export function TaskRow({
   today: string;
 }) {
   const { mutate, isPending } = useItemChange();
+  const router = useRouter();
   const swipeable = useRef<SwipeableMethods>(null);
   // What the circle shows while a tap on it is being saved.
   const [pendingDone, setPendingDone] = useState<boolean | null>(null);
@@ -97,8 +99,8 @@ export function TaskRow({
             color={isDone ? colors.green : colors.mutedForeground}
           />
         </Pressable>
-        <View
-          accessible
+        <Pressable
+          role="button"
           accessibilityLabel={[
             task.title,
             status,
@@ -115,6 +117,12 @@ export function TaskRow({
             { name: 'archive', label: archiveLabel(isArchived) },
           ]}
           onAccessibilityAction={archive}
+          onPress={() =>
+            router.navigate({
+              pathname: '/tasks/[id]',
+              params: { id: task.id },
+            })
+          }
           className="flex-1 gap-1.5 py-4"
         >
           <Text className="font-medium">{task.title}</Text>
@@ -144,7 +152,7 @@ export function TaskRow({
             {project && <Place icon={FolderIcon} name={project} />}
             {area && <Place icon={LayersIcon} name={area} />}
           </View>
-        </View>
+        </Pressable>
       </View>
     </SwipeRow>
   );

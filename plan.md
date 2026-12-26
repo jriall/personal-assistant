@@ -379,13 +379,13 @@ Replaces the browser's own date field, which could not be styled.
 
 **Outcome:** a task's description can hold headings, checklists and other formatting, edited in place as in Notion, on both the web and Android.
 
-The web editor (PR 28) comes first. The trial of the Android editor follows once the development app opens on the owner's phone (PR 21), and before PR 26, which adds the same editing to the Android app. Any format that fails the trial is then turned off on the web too.
+The web editor (PR 28) comes first. The trial of the Android editor follows once the development app opens on the owner's phone (PR 21), and before PR 31, which adds the same editing to the Android app. Until then, the app shows descriptions as plain Markdown text. Any format that fails the trial is then turned off on the web too.
 
 **Decisions**
 
 - **Stored as Markdown** in the existing `description` text column, so there is no migration and the API still sends and receives a string. Markdown is readable, searchable and not tied to one editor. Converting it to BlockNote's JSON later is straightforward, but the Android editor cannot read that format.
 - **Web editor:** BlockNote with its shadcn/ui package, which uses Base UI and Tailwind 4 as the web app does. Its `xl-*` packages are GPL or paid, so they are not used.
-- **Android editor:** `react-native-enriched-markdown`, because BlockNote is web only. It is a native editor with Markdown output. It has no block menu or dragging that we know of, and needs its own formatting buttons.
+- **Android editor:** `react-native-enriched-markdown`, because BlockNote is web only. It is a native editor with Markdown output. It has no block menu or dragging that we know of, and needs its own formatting buttons. Version 1.2.0 cannot edit checklists, quotes or code blocks. The last two are on its roadmap, but checklists are not mentioned, so the choice is open again.
 - **Only what both editors can edit and Markdown can hold:** headings, bold, italic, strikethrough, links, bullet, numbered and nested lists, checklists, quotes and code blocks. Everything else is turned off in the web editor, so that nothing disappears on saving. That includes underline, colours, toggles, tables, images and mentions.
 - **Create pop-up:** its description stays a plain text box, and what is typed there is read as Markdown.
 - **Saving:** a second after typing stops, and at once on leaving the field or page or hiding the tab. Saves go one at a time, always followed by the latest text if it has changed since, so an older save can never land last.
@@ -499,20 +499,22 @@ The app must ask Google for a token meant for the API's own client ID, with a ne
 Split from the task lists, so that each is easier to review.
 
 - [x] Labels, overdue rules and error wording moved from the web app into `packages/shared`, and used by both apps
-- [ ] Merged
+- [x] Merged
 
 #### PR 30: task lists
 
-- [ ] Every view, with pull to refresh and loading, empty, error and no-connection states
-- [ ] Marking done, archiving and restoring, with Undo
-- [ ] Merged
+- [x] Every view, with pull to refresh and loading, empty, error and no-connection states
+- [x] Marking done, archiving and restoring, with Undo
+- [x] Merged
 
 #### PR 26: adding and editing tasks
 
-- [ ] **+** button and form with every field
-- [ ] Task screen that combines viewing and editing, opened by tapping a task
-- [ ] Rich description editor with formatting buttons, using the library and formats settled in Milestone 3, Stage 4
-- [ ] Typed text kept when saving fails
+The description is a plain text box showing Markdown for now, so every format is kept. PR 31 adds rich editing.
+
+- [x] **+** button and form with every field
+- [x] Task screen that combines viewing and editing, opened by tapping a task
+- [x] Description as plain text, saved while typing
+- [x] Typed text kept when saving fails
 - [ ] Merged
 
 #### PR 27: filters, sorting and first release
@@ -522,6 +524,14 @@ Split from the task lists, so that each is easier to review.
 - [ ] `EXPO_PUBLIC_GOOGLE_CLIENT_ID` set for the everyday build
 - [ ] Everyday app built, installed on the owner's phone and signed in to the live API
 - [ ] Build, install and update steps in the README
+- [ ] Merged
+
+#### PR 31: rich description editor
+
+**Needs:** an editor chosen in Milestone 3, Stage 4, and a new development build.
+
+- [ ] Description edited with formatting, with buttons for each format
+- [ ] Every format that the web app can add is shown, and kept when saving
 - [ ] Merged
 
 #### PR 32: project and area lists

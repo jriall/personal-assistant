@@ -1,3 +1,4 @@
+export * from './autosave';
 export * from './changes';
 export * from './dates';
 export * from './errors';

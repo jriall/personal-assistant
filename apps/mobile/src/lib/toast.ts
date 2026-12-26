@@ -1,3 +1,8 @@
+import {
+  errorMessage,
+  failureMessage,
+  type Change,
+} from '@personal-assistant/shared';
 import { useSyncExternalStore } from 'react';
 import type { ItemChange } from './item-changes';
 
@@ -25,6 +30,10 @@ function subscribe(listener: () => void) {
 }
 
 export const showToast = (value: Toast) => setToast(value);
+
+/** Says what could not be done, and why. */
+export const showFailure = (change: Change, error: Error) =>
+  showToast({ title: failureMessage(change), reason: errorMessage(error) });
 
 export const hideToast = () => setToast(null);
 

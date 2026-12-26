@@ -1,8 +1,9 @@
 import type { Area, Project, Task } from '@personal-assistant/api-client';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { AccessibilityInfo, type ViewProps } from 'react-native';
+import { AccessibilityInfo, Alert, type ViewProps } from 'react-native';
 import type { SwipeableProps } from 'react-native-gesture-handler/ReanimatedSwipeable';
 import Account from '@/app/account';
 import RootLayout from '@/app/_layout';
@@ -10,6 +11,8 @@ import TabsLayout from '@/app/(tabs)/_layout';
 import Areas from '@/app/(tabs)/areas';
 import Tasks from '@/app/(tabs)/index';
 import Projects from '@/app/(tabs)/projects';
+import NewTask from '@/app/tasks/new';
+import OpenTask from '@/app/tasks/[id]';
 import SignIn from '@/app/sign-in';
 import { requestIdToken } from '@/lib/google-sign-in';
 import { endSession, startSession } from '@/lib/session';
@@ -108,14 +111,24 @@ function serveTasks(...tasks: Task[]) {
       return reply(200, { items: [{ id: 'r1', name: 'Home' }] });
     }
     if (collection !== 'tasks') return reply(200, user);
+    if (request.method === 'POST' && !id) {
+      const created = {
+        ...task,
+        ...((await request.json()) as Task),
+        id: 'b1',
+      };
+      tasks.push(created);
+      return reply(201, created);
+    }
     const found = tasks.find((item) => item.id === id);
+    if (id && !found) return reply(404, { message: 'Task not found' });
     if (!found) {
       return reply(200, {
         items: tasks.filter(isIn(searchParams.get('view'))),
       });
     }
     if (step) found.archivedAt = step === 'archive' ? time : null;
-    else {
+    else if (request.method === 'PATCH') {
       Object.assign(found, await request.json());
       found.completedAt = found.status === 'done' ? time : null;
     }
@@ -140,6 +153,8 @@ const openApp = () =>
     '(tabs)/projects': Projects,
     '(tabs)/areas': Areas,
     account: Account,
+    'tasks/new': NewTask,
+    'tasks/[id]': OpenTask,
     'sign-in': SignIn,
   });
 
@@ -513,5 +528,182 @@ describe('project and area lists', () => {
     serve({ projects: [{ ...house }], areas: [{ ...home }] });
     await press('Try again');
     expect(await screen.findByText('House')).toBeOnTheScreen();
+  });
+});
+
+describe('adding a task', () => {
+  beforeEach(() => startSession('session'));
+
+  it('creates a task with the chosen fields, in the current view', async () => {
+    const saved: Task[] = [];
+    serveTasks(...saved);
+    await openApp();
+    await openView('Waiting');
+    await press('New task');
+    expect(await screen.findByLabelText('Action: Waiting')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+
+    await fireEvent.changeText(screen.getByLabelText('Title'), 'Hear from Sam');
+    await fireEvent.changeText(
+      screen.getByLabelText('Description'),
+      '- [ ] Call',
+    );
+    await press('Priority: none');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'High' }));
+    await press('Create');
+
+    expect(
+      await screen.findByText('Task created successfully'),
+    ).toBeOnTheScreen();
+    expect(
+      await screen.findByLabelText(
+        /^Hear from Sam, Not started, High priority/,
+      ),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText(/^Hear from Sam/));
+    expect(await screen.findByDisplayValue('- [ ] Call')).toBeOnTheScreen();
+  });
+
+  it('asks for a due date for a scheduled task', async () => {
+    serveTasks();
+    await openApp();
+    await openView('Scheduled');
+    await press('New task');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Title'),
+      'Dentist',
+    );
+    await press('Create');
+    expect(
+      await screen.findByText('A scheduled task needs a due date'),
+    ).toBeOnTheScreen();
+
+    await press('Due date: none');
+    await press('Today');
+    expect(screen.queryByText('A scheduled task needs a due date')).toBeNull();
+    await press('Create');
+    expect(
+      await screen.findByText('Task created successfully'),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps what was typed when creating fails', async () => {
+    serveTasks();
+    await openApp();
+    await press('New task');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Title'),
+      'Dentist',
+    );
+    mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await press('Create');
+    expect(await screen.findByText("Couldn't create task")).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Dentist')).toBeOnTheScreen();
+
+    await press('Create');
+    expect(await screen.findByText('Dentist')).toBeOnTheScreen();
+  });
+
+  it('asks before discarding what was typed', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
+    serveTasks();
+    await openApp();
+    await press('New task');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Title'),
+      'Dentist',
+    );
+    await act(() => router.back());
+    expect(screen.getByDisplayValue('Dentist')).toBeOnTheScreen();
+
+    const discard = alert.mock.calls[0]?.[2]?.[1];
+    await act(() => discard?.onPress?.());
+    expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
+    expect(screen.queryByDisplayValue('Dentist')).toBeNull();
+  });
+});
+
+describe('the task screen', () => {
+  beforeEach(() => startSession('session'));
+
+  const openTask = async () => {
+    await openApp();
+    await fireEvent.press(await screen.findByLabelText(/^Buy milk/));
+    await screen.findByDisplayValue('Buy milk');
+  };
+
+  it('changes a property, and returns it if saving fails', async () => {
+    const saved = { ...task };
+    serveTasks(saved);
+    await openTask();
+    await press('Priority: none');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Low' }));
+    expect(
+      await screen.findByText('Task priority updated successfully'),
+    ).toBeOnTheScreen();
+    expect(saved.priority).toBe('low');
+
+    await press('Priority: Low');
+    const high = await screen.findByRole('radio', { name: 'High' });
+    mockApi.mockResolvedValueOnce(reply(500));
+    await fireEvent.press(high);
+    expect(
+      await screen.findByText("Couldn't update task priority"),
+    ).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Priority: Low')).toBeOnTheScreen();
+  });
+
+  it('saves text on leaving the field, exactly as typed', async () => {
+    const saved = { ...task };
+    serveTasks(saved);
+    await openTask();
+    const description = screen.getByLabelText('Description');
+    await fireEvent.changeText(description, '- [ ] Oat\n\n> Not soya');
+    await fireEvent(description, 'blur');
+    expect(await screen.findByText('Saved')).toBeOnTheScreen();
+    expect(saved.description).toBe('- [ ] Oat\n\n> Not soya');
+  });
+
+  it('never saves an empty title', async () => {
+    const saved = { ...task };
+    serveTasks(saved);
+    await openTask();
+    const title = screen.getByLabelText('Title');
+    await fireEvent.changeText(title, ' ');
+    await fireEvent(title, 'blur');
+    expect(await screen.findByDisplayValue('Buy milk')).toBeOnTheScreen();
+    expect(saved.title).toBe('Buy milk');
+  });
+
+  it('saves on going back, and keeps text that could not be saved', async () => {
+    const saved = { ...task };
+    serveTasks(saved);
+    await openTask();
+    await fireEvent.changeText(screen.getByLabelText('Description'), 'Oat');
+    mockApi.mockResolvedValueOnce(reply(400, { message: 'Not allowed' }));
+    await act(() => router.back());
+    expect(
+      await screen.findByText("Couldn't update task description"),
+    ).toBeOnTheScreen();
+    expect(saved.description).toBeNull();
+
+    await fireEvent.press(await screen.findByLabelText(/^Buy milk/));
+    expect(await screen.findByDisplayValue('Oat')).toBeOnTheScreen();
+    await fireEvent(screen.getByLabelText('Description'), 'blur');
+    expect(await screen.findByText('Saved')).toBeOnTheScreen();
+    expect(saved.description).toBe('Oat');
+  });
+
+  it('archives and restores', async () => {
+    serveTasks({ ...task });
+    await openTask();
+    await press('Archive');
+    expect(
+      await screen.findByText('Task archived successfully'),
+    ).toBeOnTheScreen();
+    await press('Restore');
+    expect(
+      await screen.findByText('Task restored successfully'),
+    ).toBeOnTheScreen();
   });
 });

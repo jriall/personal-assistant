@@ -1,6 +1,7 @@
 import {
   createApiClient,
   type Area,
+  type CreateTask,
   type ListAreas,
   type ListProjects,
   type ListTasks,
@@ -82,6 +83,14 @@ export const tasksQuery = (query: ListTasks) =>
       unwrap(await client.GET('/tasks', { params: { query } })).items,
   });
 
+/** Also finds archived tasks. */
+export const taskQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['tasks', id],
+    queryFn: async (): Promise<Task> =>
+      unwrap(await client.GET('/tasks/{id}', { params: { path: { id } } })),
+  });
+
 /** Every project, including archived ones, to show their names. */
 export const projectsQuery = queryOptions({
   queryKey: ['projects'],
@@ -95,6 +104,9 @@ export const areasQuery = queryOptions({
   queryFn: async (): Promise<Area[]> =>
     unwrap(await client.GET('/areas')).items,
 });
+
+export const createTask = async (body: CreateTask) =>
+  unwrap(await client.POST('/tasks', { body }));
 
 export const updateTask = async (id: string, body: UpdateTask) =>
   unwrap(await client.PATCH('/tasks/{id}', { params: { path: { id } }, body }));

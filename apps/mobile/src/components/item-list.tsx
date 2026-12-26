@@ -40,7 +40,7 @@ export function ItemList<Item extends { id: string }>({
       data={loaded ?? []}
       keyExtractor={({ id }) => id}
       renderItem={(row) => children(row.item)}
-      // Leaves room to scroll the last item clear of a toast.
+      // Leaves room to scroll the last item clear of a + button.
       contentContainerClassName="grow pb-24"
       refreshControl={
         <RefreshControl
