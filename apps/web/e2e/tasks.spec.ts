@@ -7,16 +7,17 @@ test.describe('signed in', () => {
     await page.goto('/');
   });
 
-  test('add, edit and archive a task', async ({ page }) => {
+  test('create, edit, archive and restore a task', async ({ page }) => {
     await expect(page).toHaveURL('/tasks');
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
 
-    const input = page.getByLabel('New task');
-    await input.fill('Buy milk');
-    await input.press('Enter');
+    await page.getByRole('button', { name: 'New task' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New task' });
+    await dialog.getByLabel('Title').fill('Buy milk');
+    await dialog.getByLabel('Description').fill('Two cartons');
+    await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText('Task created successfully')).toBeVisible();
-    await expect(input).toHaveValue('');
-    await expect(input).toBeFocused();
+    await expect(dialog).toBeHidden();
 
     const row = page.getByRole('row', { name: /milk/ });
     await row.getByRole('button', { name: 'Title: Buy milk' }).click();
@@ -29,24 +30,80 @@ test.describe('signed in', () => {
     await expect(
       page.getByText('Task title updated successfully'),
     ).toBeVisible();
-    await expect(page.getByRole('dialog', { name: 'Edit task' })).toBeHidden();
+    await expect(page).toHaveURL('/tasks');
 
     // White space in the row opens the task.
     await row
       .getByRole('cell')
       .first()
       .click({ position: { x: 2, y: 2 } });
-    await page.getByLabel('Description').fill('Two cartons');
-    await page.getByRole('button', { name: 'Save' }).click();
-    await expect(page.getByText('Task updated successfully')).toBeVisible();
-    await expect(page.getByRole('dialog', { name: 'Edit task' })).toBeHidden();
+    await expect(page).toHaveURL(/\/tasks\/[\w-]{36}$/);
+    const title = page.getByRole('heading', { name: 'Buy oat milk' });
+    await expect(title).toBeVisible();
+    const description = page.getByLabel('Description');
+    await expect(description).toHaveValue('Two cartons');
+    await description.fill('Three cartons');
+    await description.blur();
+    await expect(
+      page.getByText('Task description updated successfully'),
+    ).toBeVisible();
 
-    await page.reload();
-    await row.getByRole('button', { name: 'Archive Buy oat milk' }).click();
+    await page.getByRole('button', { name: 'Archive' }).click();
     await expect(page.getByText('Task archived successfully')).toBeVisible();
+    await page.reload();
+    await expect(description).toHaveValue('Three cartons');
+    await page.getByRole('button', { name: 'Restore' }).click();
+    await expect(page.getByText('Task restored successfully')).toBeVisible();
+    await page.goBack();
+    await expect(row).toBeVisible();
+
+    await row.getByRole('button', { name: 'Archive Buy oat milk' }).click();
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
     await page.getByRole('link', { name: 'Archived' }).click();
     await expect(row).toBeVisible();
+  });
+
+  test('create a task with every field', async ({ page, baseURL }) => {
+    const add = async (path: string, data: object) => {
+      const headers = { origin: baseURL ?? '' };
+      const response = await page.request.post(path, { data, headers });
+      return ((await response.json()) as { id: string }).id;
+    };
+    const areaId = await add('/api/areas', { name: 'Home' });
+    await add('/api/projects', { name: 'Kitchen', areaId });
+    await page.goto('/tasks?view=scheduled');
+
+    await page.getByRole('button', { name: 'New task' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New task' });
+    const choose = async (property: string, option: string) => {
+      await dialog.getByRole('combobox', { name: property }).click();
+      await page.getByRole('option', { name: option, exact: true }).click();
+    };
+    // Starts with the action of the current tab.
+    await expect(
+      dialog.getByRole('combobox', { name: 'Action' }),
+    ).toContainText('Scheduled');
+    await dialog.getByLabel('Title').fill('Fix the tap');
+    await choose('Status', 'In progress');
+    await choose('Priority', 'High');
+    await choose('Project', 'Kitchen');
+    const area = dialog.getByRole('combobox', { name: 'Area' });
+    await expect(area).toContainText('Home');
+    await expect(area).toBeDisabled();
+
+    // A scheduled task needs a due date.
+    const create = dialog.getByRole('button', { name: 'Create' });
+    await create.click();
+    const dueDate = dialog.getByLabel('Due date');
+    await expect(dueDate).toBeFocused();
+    await dueDate.fill('2999-07-03');
+    await create.click();
+
+    const row = page.getByRole('row', { name: /Fix the tap/ });
+    for (const value of ['In progress', 'High', '3 Jul 2999', 'Kitchen']) {
+      await expect(row).toContainText(value);
+    }
+    await expect(row).toContainText('Home');
   });
 
   test('change properties in the row', async ({ page, baseURL }) => {
@@ -109,11 +166,14 @@ test.describe('signed in', () => {
 
   test('works with only a keyboard', async ({ page }) => {
     const { keyboard } = page;
-    await page.getByLabel('New task').focus();
+    await page.getByRole('button', { name: 'New task' }).focus();
+    await keyboard.press('Enter');
+    await expect(page.getByRole('textbox', { name: 'Title' })).toBeFocused();
     await keyboard.type('Call the bank');
     await keyboard.press('Enter');
     const title = page.getByRole('button', { name: 'Title: Call the bank' });
     await expect(title).toBeVisible();
+    await expect(page.getByRole('button', { name: 'New task' })).toBeFocused();
 
     const tabTo = (target: Locator) =>
       expect(async () => {
@@ -144,17 +204,17 @@ test.describe('signed in', () => {
     const dueDate = page.getByRole('button', { name: /Due date.*3 Jul 2026/ });
     await expect(dueDate).toBeFocused();
 
-    const open = page.getByRole('button', { name: 'Open Call the bank today' });
+    const open = page.getByRole('link', { name: 'Open Call the bank today' });
     await tabTo(open);
     await expect(open).toBeInViewport();
     await keyboard.press('Enter');
-    await expect(page.getByRole('textbox', { name: 'Title' })).toBeFocused();
-    await keyboard.press('Escape');
-    await expect(open).toBeFocused();
+    await expect(page).toHaveURL(/\/tasks\/[\w-]{36}$/);
 
-    await keyboard.press('Tab');
+    const archive = page.getByRole('button', { name: 'Archive' });
+    await expect(archive).toBeVisible();
+    await tabTo(archive);
     await keyboard.press('Enter');
-    await expect(page.getByText('Your inbox is empty.')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Restore' })).toBeFocused();
   });
 
   test('sign out', async ({ page }) => {

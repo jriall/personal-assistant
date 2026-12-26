@@ -1,18 +1,11 @@
 'use client';
 
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
+import { EMPTY, type Option } from '@/lib/options';
 import { formatDate } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
-
-export const EMPTY = '—';
 
 // Only as wide as its content, because the space around it opens the row.
 const content =
@@ -40,12 +33,14 @@ export function TextCell({
   label,
   value,
   maxLength,
+  className,
   isSaving,
   onSave,
 }: {
   label: string;
   value: string;
   maxLength: number;
+  className?: string;
   isSaving: boolean;
   /** Calls `onSaved` once saved. After a failure, the typed text stays. */
   onSave: (value: string, onSaved: () => void) => void;
@@ -85,7 +80,7 @@ export function TextCell({
       type="button"
       autoFocus={returnFocus}
       aria-label={`${label}: ${value}`}
-      className={cn(content, 'font-medium wrap-anywhere')}
+      className={cn(content, 'font-medium wrap-anywhere', className)}
       onClick={open}
     >
       {value}
@@ -160,8 +155,6 @@ export function DateCell({
   );
 }
 
-export type Option<Value> = { value: Value; label: string };
-
 export function SelectCell<Value extends string | null>({
   label,
   value,
@@ -174,28 +167,12 @@ export function SelectCell<Value extends string | null>({
   onSave: (value: Value) => void;
 }) {
   return (
-    <Select
-      items={options}
+    <OptionSelect
+      aria-label={label}
+      className={cn(content, 'data-[size=default]:h-auto [&>svg]:hidden')}
       value={value}
-      onValueChange={(next) => {
-        // Looked up because the component also types "nothing chosen" as null.
-        const option = options.find((candidate) => candidate.value === next);
-        if (option && option.value !== value) onSave(option.value);
-      }}
-    >
-      <SelectTrigger
-        aria-label={label}
-        className={cn(content, 'data-[size=default]:h-auto [&>svg]:hidden')}
-      >
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false} align="start">
-        {options.map((option) => (
-          <SelectItem key={option.value} value={option.value}>
-            {option.label}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+      options={options}
+      onChange={onSave}
+    />
   );
 }

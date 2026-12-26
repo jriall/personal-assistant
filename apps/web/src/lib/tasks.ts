@@ -47,6 +47,10 @@ export const views: View[] = [
 export const findView = (name: string | null) =>
   views.find(({ view }) => view === name) ?? inbox;
 
+/** A new task starts in the current tab, unless that tab is not an action. */
+export const actionForNewTask = (view: TaskView): Task['action'] =>
+  view === 'completed' || view === 'archived' ? 'inbox' : view;
+
 /** The date where the browser is, as YYYY-MM-DD. */
 function today() {
   const now = new Date();
@@ -70,3 +74,11 @@ const dateFormat = new Intl.DateTimeFormat('en-GB', {
 });
 
 export const formatDate = (date: string) => dateFormat.format(new Date(date));
+
+const timeFormat = new Intl.DateTimeFormat('en-GB', {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+});
+
+/** A moment in time, shown in the browser's time zone. */
+export const formatTime = (time: string) => timeFormat.format(new Date(time));

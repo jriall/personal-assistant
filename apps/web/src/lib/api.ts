@@ -52,6 +52,11 @@ export async function listTasks(view: TaskView): Promise<Task[]> {
     .items;
 }
 
+/** Also returns archived tasks. */
+export async function getTask(id: string) {
+  return unwrap(await client.GET('/tasks/{id}', { params: { path: { id } } }));
+}
+
 export async function createTask(body: CreateTask) {
   return unwrap(await client.POST('/tasks', { body }));
 }
@@ -65,6 +70,12 @@ export async function updateTask(id: string, body: UpdateTask) {
 export async function archiveTask(id: string) {
   return unwrap(
     await client.POST('/tasks/{id}/archive', { params: { path: { id } } }),
+  );
+}
+
+export async function restoreTask(id: string) {
+  return unwrap(
+    await client.POST('/tasks/{id}/restore', { params: { path: { id } } }),
   );
 }
 
