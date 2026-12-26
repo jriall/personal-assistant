@@ -20,7 +20,11 @@ export const ProjectTable = ({
     items={projects}
     columns={[
       { label: 'Name', sortBy: (project) => project.name },
-      { label: 'Area', sortBy: (project) => nameOf(areas, project.areaId) },
+      {
+        label: 'Area',
+        sortBy: (project) => nameOf(areas, project.areaId),
+        width: 'w-60',
+      },
     ]}
     empty={empty}
   >

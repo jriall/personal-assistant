@@ -25,6 +25,8 @@ import { cn } from '@/lib/utils';
 export type Column<Item> = {
   label: string;
   sortBy: (item: Item) => SortValue;
+  /** A fixed width, so that editing never moves the other columns. */
+  width?: string;
 };
 
 /** A table of tasks, projects or areas that are edited in place. */
@@ -36,7 +38,7 @@ export function ItemTable<Item>({
 }: {
   /** In the order to use until a column is sorted. */
   items: Item[];
-  /** The first column takes the spare width. */
+  /** One without a width takes the space that is left. */
   columns: Column<Item>[];
   empty: string;
   children: (item: Item) => ReactNode;
@@ -75,17 +77,17 @@ export function ItemTable<Item>({
       {items.length === 0 ? (
         <p className="py-12 text-center text-muted-foreground">{empty}</p>
       ) : (
-        <Table>
+        <Table className="min-w-5xl table-fixed">
           <TableHeader>
             <TableRow>
-              {columns.map(({ label }) => {
+              {columns.map(({ label, width }) => {
                 const direction =
                   sort?.label === label ? sort.direction : undefined;
                 return (
                   <TableHead
                     key={label}
                     aria-sort={direction}
-                    className="first:w-full"
+                    className={width}
                   >
                     <button
                       type="button"
@@ -103,7 +105,7 @@ export function ItemTable<Item>({
                   </TableHead>
                 );
               })}
-              <TableHead>
+              <TableHead className="w-26">
                 <span className="sr-only">Open or archive</span>
               </TableHead>
             </TableRow>
@@ -149,10 +151,7 @@ export function ItemRow({
       onClick={openFromWhiteSpace}
     >
       {cells.map((cell, index) => (
-        <TableCell
-          key={index}
-          className="first:min-w-60 first:whitespace-normal"
-        >
+        <TableCell key={index} className="first:whitespace-normal">
           {cell}
         </TableCell>
       ))}

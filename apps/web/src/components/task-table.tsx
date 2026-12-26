@@ -19,15 +19,32 @@ const position = (labels: object, value: string | null) =>
 
 const getColumns = (projects: Project[], areas: Area[]): Column<Task>[] => [
   { label: 'Title', sortBy: (task) => task.title },
-  { label: 'Status', sortBy: (task) => position(statusLabels, task.status) },
+  {
+    label: 'Status',
+    sortBy: (task) => position(statusLabels, task.status),
+    width: 'w-28',
+  },
   {
     label: 'Priority',
     sortBy: (task) => position(priorityLabels, task.priority),
+    width: 'w-26',
   },
-  { label: 'Due date', sortBy: (task) => task.dueDate },
-  { label: 'Project', sortBy: (task) => nameOf(projects, task.projectId) },
-  { label: 'Area', sortBy: (task) => nameOf(areas, task.areaId) },
-  { label: 'Action', sortBy: (task) => position(actionLabels, task.action) },
+  { label: 'Due date', sortBy: (task) => task.dueDate, width: 'w-44' },
+  {
+    label: 'Project',
+    sortBy: (task) => nameOf(projects, task.projectId),
+    width: 'w-36',
+  },
+  {
+    label: 'Area',
+    sortBy: (task) => nameOf(areas, task.areaId),
+    width: 'w-32',
+  },
+  {
+    label: 'Action',
+    sortBy: (task) => position(actionLabels, task.action),
+    width: 'w-28',
+  },
 ];
 
 export const TaskTable = ({

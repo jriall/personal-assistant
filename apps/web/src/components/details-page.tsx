@@ -17,7 +17,7 @@ export const DetailsPage = ({
 }) => (
   <article className="flex flex-col gap-8">
     <div className="flex max-w-3xl items-start justify-between gap-4">
-      <h1 className="min-w-0 flex-1 text-2xl">{title}</h1>
+      <h1 className="min-w-0 flex-1 text-4xl">{title}</h1>
       {archiveButton}
     </div>
     <dl className="grid grid-cols-[8rem_1fr] items-center gap-y-2 text-sm">
@@ -75,7 +75,7 @@ export const Section = ({
 }) => (
   <section aria-label={title} className="flex flex-col gap-2">
     <div className="flex items-center justify-between gap-4">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-2xl font-semibold">{title}</h2>
       {createButton}
     </div>
     {children}
@@ -84,7 +84,7 @@ export const Section = ({
 
 export const NotFound = ({ item }: { item: 'task' | 'project' | 'area' }) => (
   <div className="flex flex-col items-start gap-3">
-    <h1 className="text-2xl font-semibold">
+    <h1 className="text-4xl font-semibold">
       {`${item.charAt(0).toUpperCase()}${item.slice(1)} not found`}
     </h1>
     <Link href={`/${item}s`} className="underline underline-offset-4">

@@ -99,7 +99,7 @@ export const ProjectCell = ({
 export const AreaCell = ({ task, areas }: Props & { areas: Area[] }) =>
   task.projectId ? (
     // The API gives a task in a project the project's area.
-    <span title="Set by the project">
+    <span title="Set by the project" className="block truncate">
       {nameOf(areas, task.areaId) ?? EMPTY}
     </span>
   ) : (

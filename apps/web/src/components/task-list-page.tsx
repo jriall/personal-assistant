@@ -75,6 +75,7 @@ export function TaskListPage() {
         label: tab.label,
         address: address.withParam('view', tab.view),
         isCurrent: tab.view === view,
+        startsRight: tab.view === 'completed',
       }))}
     >
       {tasks.data && projects.data && areas.data ? (

@@ -124,6 +124,15 @@ test.describe('signed in', () => {
       await page.getByRole('option', { name: option, exact: true }).click();
     };
 
+    // Nothing in the table moves while its values change.
+    const columns = page.getByRole('columnheader');
+    const positions = () =>
+      columns.evaluateAll((cells) =>
+        cells.map((cell) => cell.getBoundingClientRect().x),
+      );
+    await expect(row).toBeVisible();
+    const before = await positions();
+
     await choose('Priority', 'High');
     await expect(
       page.getByText('Task priority updated successfully'),
@@ -146,10 +155,12 @@ test.describe('signed in', () => {
     const dueDate = row.getByRole('button', { name: 'Due date' });
     const setDueDate = async (date: string) => {
       await dueDate.click();
+      expect(await positions()).toEqual(before);
       await row.getByLabel('Due date').fill(date);
     };
     await setDueDate('2026-07-02');
     await expect(dueDate).toHaveText('2 Jul 2026Overdue');
+    expect(await positions()).toEqual(before);
     await setDueDate('2026-07-03');
     await expect(dueDate).toHaveText('3 Jul 2026');
 
