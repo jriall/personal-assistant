@@ -6,6 +6,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { createRemoteJWKSet, errors, jwtVerify, type JWTPayload } from 'jose';
 import * as oidc from 'openid-client';
 import type { Env } from '../config/env.js';
 
@@ -24,6 +25,7 @@ export class GoogleService {
   private readonly logger = new Logger(GoogleService.name);
   private readonly callbackUrl: string;
   private client?: Promise<oidc.Configuration>;
+  private keys?: ReturnType<typeof createRemoteJWKSet>;
 
   constructor(
     private readonly config: ConfigService<Env, true>,
@@ -75,6 +77,32 @@ export class GoogleService {
     throw new UnauthorizedException('Sign-in failed');
   }
 
+  /** Verifies an ID token that Google gave to the Android app. */
+  async verifyIdToken(idToken: string): Promise<JWTPayload> {
+    const { jwks_uri: keysUrl } = (await this.getClient()).serverMetadata();
+    if (!keysUrl) throw new Error('Google did not say where its keys are');
+    // Kept, because it caches the keys.
+    this.keys ??= createRemoteJWKSet(new URL(keysUrl));
+    try {
+      const { payload } = await jwtVerify(idToken, this.keys, {
+        algorithms: ['RS256'],
+        // Google uses its address both with and without "https://".
+        issuer: [this.issuer, this.issuer.replace('https://', '')],
+        // The app asks for a token meant for the API, not for the app itself.
+        audience: this.config.get('GOOGLE_CLIENT_ID', { infer: true }),
+        requiredClaims: ['exp'],
+      });
+      return payload;
+    } catch (error) {
+      if (isInvalidToken(error)) {
+        this.logger.warn(`Sign-in rejected: ${messageOf(error)}`);
+        throw new UnauthorizedException('Sign-in failed');
+      }
+      this.logger.error(`Google's keys are unavailable: ${messageOf(error)}`);
+      throw new ServiceUnavailableException('Google sign-in is unavailable');
+    }
+  }
+
   private async getClient(): Promise<oidc.Configuration> {
     this.client ??= this.discover();
     try {
@@ -104,6 +132,12 @@ export class GoogleService {
     );
   }
 }
+
+/** Tells a bad token apart from a failure to fetch Google's keys. */
+const isInvalidToken = (error: unknown) =>
+  error instanceof errors.JOSEError &&
+  !(error instanceof errors.JWKSTimeout) &&
+  error.code !== 'ERR_JOSE_GENERIC';
 
 const messageOf = (error: unknown) =>
   error instanceof Error ? error.message : 'unknown error';

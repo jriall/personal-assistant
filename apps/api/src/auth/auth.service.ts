@@ -1,9 +1,17 @@
-import { ForbiddenException, Injectable, Logger } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  Logger,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { GoogleService, type SignInAttempt } from './google.service.js';
-import { sameEmail, SessionService } from './session.service.js';
+import { hash, sameEmail, SessionService } from './session.service.js';
+
+/** What an ID token says about the user. */
+type Claims = { email?: unknown; email_verified?: unknown; exp?: number };
 
 @Injectable()
 export class AuthService {
@@ -16,9 +24,28 @@ export class AuthService {
     private readonly config: ConfigService<Env, true>,
   ) {}
 
-  /** Completes sign-in and returns a new session token. */
-  async signIn(query: string, attempt: SignInAttempt): Promise<string> {
-    const claims = await this.google.finish(query, attempt);
+  /** Completes sign-in in a browser and returns a new session token. */
+  async signIn(
+    query: string,
+    attempt: SignInAttempt,
+    deviceName?: string,
+  ): Promise<string> {
+    const user = await this.findOwner(await this.google.finish(query, attempt));
+    return this.sessions.create(user.id, deviceName);
+  }
+
+  /** Exchanges an ID token from the Android app for a new session token. */
+  async signInWithIdToken(
+    idToken: string,
+    deviceName: string,
+  ): Promise<string> {
+    const claims = await this.google.verifyIdToken(idToken);
+    const user = await this.findOwner(claims);
+    await this.useOnce(idToken, claims);
+    return this.sessions.create(user.id, deviceName);
+  }
+
+  private async findOwner(claims: Claims) {
     const owner = this.config.get('OWNER_EMAIL', { infer: true });
     if (
       claims.email_verified !== true ||
@@ -29,11 +56,27 @@ export class AuthService {
       throw new ForbiddenException('This account is not allowed to sign in');
     }
     const email = owner.toLowerCase();
-    const user = await this.prisma.user.upsert({
+    return this.prisma.user.upsert({
       where: { email },
       create: { email },
       update: {},
     });
-    return this.sessions.create(user.id);
+  }
+
+  private async useOnce(idToken: string, { exp = 0 }: Claims) {
+    // The signature is left out because the same one can be written in more than
+    // one way. It covers the rest of the token, which therefore cannot change.
+    const signed = idToken.slice(0, idToken.lastIndexOf('.'));
+    await this.prisma.usedIdToken.deleteMany({
+      where: { expiresAt: { lte: new Date() } },
+    });
+    const { count } = await this.prisma.usedIdToken.createMany({
+      data: { hash: hash(signed), expiresAt: new Date(exp * 1000) },
+      skipDuplicates: true,
+    });
+    if (count === 0) {
+      this.logger.warn('Sign-in rejected: ID token already used');
+      throw new UnauthorizedException('Sign-in failed');
+    }
   }
 }

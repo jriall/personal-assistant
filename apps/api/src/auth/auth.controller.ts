@@ -1,4 +1,5 @@
 import {
+  Body,
   Controller,
   Get,
   Header,
@@ -12,12 +13,15 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ApiBadRequestResponse,
+  ApiCreatedResponse,
   ApiExcludeEndpoint,
   ApiForbiddenResponse,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiOperation,
   ApiProperty,
+  ApiServiceUnavailableResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
@@ -28,10 +32,12 @@ import { AuthCookies } from './auth-cookies.js';
 import type { CurrentSession as Session } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { CurrentSession } from './current-session.decorator.js';
+import { describeBrowser } from './device-name.js';
 import { GoogleService } from './google.service.js';
 import { Public } from './public.decorator.js';
 import { SignInRedirectFilter } from './sign-in-redirect.filter.js';
 import { SessionService } from './session.service.js';
+import { RequiredText } from '../validation/text.js';
 
 class CurrentUser {
   @ApiProperty({ format: 'uuid' })
@@ -39,6 +45,32 @@ class CurrentUser {
 
   @ApiProperty({ format: 'email' })
   email: string;
+}
+
+const ID_TOKEN_MAX = 5000;
+const DEVICE_NAME_MAX = 100;
+
+class GoogleSignIn {
+  @ApiProperty({
+    minLength: 1,
+    maxLength: ID_TOKEN_MAX,
+    description: "Issued by Google for the API's client ID. Works only once",
+  })
+  @RequiredText(ID_TOKEN_MAX)
+  idToken: string;
+
+  @ApiProperty({
+    minLength: 1,
+    maxLength: DEVICE_NAME_MAX,
+    description: 'Helps the user recognise the session, such as a phone model',
+  })
+  @RequiredText(DEVICE_NAME_MAX)
+  deviceName: string;
+}
+
+class NewSession {
+  @ApiProperty({ description: 'Send as a bearer token. Cannot be shown again' })
+  token: string;
 }
 
 @ApiTags('auth')
@@ -79,10 +111,35 @@ export class AuthController {
     this.cookies.clearSignIn(response);
     if (!attempt) throw new UnauthorizedException('Sign-in expired');
     const query = new URL(request.originalUrl, 'http://localhost').search;
-    this.cookies.setSession(response, await this.auth.signIn(query, attempt));
+    const device = describeBrowser(request.headers['user-agent']);
+    this.cookies.setSession(
+      response,
+      await this.auth.signIn(query, attempt, device),
+    );
     // The web app is served from the same origin.
     const publicUrl = this.config.get('PUBLIC_API_URL', { infer: true });
     return { url: new URL('/', publicUrl).href };
+  }
+
+  // Public because this is how the Android app signs in.
+  @Public()
+  @Post('google/id-token')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Sign in with a Google ID token, without a browser',
+  })
+  @ApiCreatedResponse({ type: NewSession })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiUnauthorizedResponse({ type: ApiError })
+  @ApiForbiddenResponse({
+    type: ApiError,
+    description: 'The Google account is not allowed to sign in',
+  })
+  @ApiServiceUnavailableResponse({ type: ApiError })
+  async signInWithIdToken(
+    @Body() { idToken, deviceName }: GoogleSignIn,
+  ): Promise<NewSession> {
+    return { token: await this.auth.signInWithIdToken(idToken, deviceName) };
   }
 
   @Get('me')

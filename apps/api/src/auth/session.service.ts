@@ -4,10 +4,14 @@ import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 
+/** Counted from when the session was last used. */
 export const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
 
-const hash = (token: string) =>
-  createHash('sha256').update(token).digest('hex');
+/** Sessions are extended at most this often, to avoid a write on every request. */
+const EXTEND_AFTER_MS = 60 * 60 * 1000;
+
+export const hash = (value: string) =>
+  createHash('sha256').update(value).digest('hex');
 
 export const sameEmail = (a: string, b: string) =>
   a.toLowerCase() === b.toLowerCase();
@@ -20,7 +24,7 @@ export class SessionService {
   ) {}
 
   /** Returns the token, which cannot be recovered later. */
-  async create(userId: string): Promise<string> {
+  async create(userId: string, deviceName?: string): Promise<string> {
     const token = randomBytes(32).toString('base64url');
     await this.prisma.$transaction([
       this.prisma.session.deleteMany({
@@ -29,6 +33,7 @@ export class SessionService {
       this.prisma.session.create({
         data: {
           userId,
+          deviceName,
           tokenHash: hash(token),
           expiresAt: new Date(Date.now() + SESSION_LIFETIME_MS),
         },
@@ -45,6 +50,21 @@ export class SessionService {
     // Changing OWNER_EMAIL must also lock out the previous owner's sessions.
     const owner = this.config.get('OWNER_EMAIL', { infer: true });
     return session && sameEmail(session.user.email, owner) ? session : null;
+  }
+
+  /** Returns whether the session was extended, rather than used very recently. */
+  async extend({ id, lastUsedAt }: { id: string; lastUsedAt: Date }) {
+    const now = Date.now();
+    if (now - lastUsedAt.getTime() < EXTEND_AFTER_MS) return false;
+    // The session may have been revoked since it was read.
+    const { count } = await this.prisma.session.updateMany({
+      where: { id },
+      data: {
+        lastUsedAt: new Date(now),
+        expiresAt: new Date(now + SESSION_LIFETIME_MS),
+      },
+    });
+    return count > 0;
   }
 
   async revoke(id: string) {

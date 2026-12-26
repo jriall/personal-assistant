@@ -249,6 +249,9 @@ importers:
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
+      jose:
+        specifier: ^6.3.1
+        version: 6.3.1
       openid-client:
         specifier: ^6.9.1
         version: 6.9.1
@@ -277,9 +280,6 @@ importers:
       '@types/supertest':
         specifier: ^7.2.1
         version: 7.2.1
-      jose:
-        specifier: ^6.3.1
-        version: 6.3.1
       prisma:
         specifier: ^7.10.1
         version: 7.10.1(@types/node@24.19.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(typescript@6.0.3)

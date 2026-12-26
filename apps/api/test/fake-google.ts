@@ -53,29 +53,44 @@ export async function startFakeGoogle() {
   );
   const issuer = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
+  type Options = { wrongKey?: boolean; expires?: string };
+  const sign = (
+    claims: JWTPayload,
+    { wrongKey = false, expires = '5m' }: Options = {},
+  ) =>
+    new SignJWT({
+      iss: issuer,
+      sub: 'google-user',
+      email: 'owner@example.com',
+      email_verified: true,
+      ...claims,
+    })
+      .setProtectedHeader({ alg: 'RS256', kid: 'key' })
+      .setIssuedAt()
+      .setExpirationTime(expires)
+      .sign(wrongKey ? otherKey : privateKey);
+
   return {
     issuer,
+    /** Signs an ID token as Google does for the Android app. */
+    idToken: (audience: string, claims: JWTPayload = {}, options?: Options) =>
+      sign({ aud: audience, nonce: crypto.randomUUID(), ...claims }, options),
     /** Acts as the user approving sign-in, and returns the callback's query. */
     async approve(
       authorizationUrl: string,
       claims: JWTPayload = {},
-      { wrongKey = false } = {},
+      options?: Options,
     ) {
       const params = new URL(authorizationUrl).searchParams;
       const code = crypto.randomUUID();
-      const idToken = await new SignJWT({
-        iss: issuer,
-        aud: params.get('client_id') ?? '',
-        sub: 'google-user',
-        nonce: params.get('nonce'),
-        email: 'owner@example.com',
-        email_verified: true,
-        ...claims,
-      })
-        .setProtectedHeader({ alg: 'RS256', kid: 'key' })
-        .setIssuedAt()
-        .setExpirationTime('5m')
-        .sign(wrongKey ? otherKey : privateKey);
+      const idToken = await sign(
+        {
+          aud: params.get('client_id') ?? '',
+          nonce: params.get('nonce'),
+          ...claims,
+        },
+        options,
+      );
       grants.set(code, {
         challenge: params.get('code_challenge') ?? '',
         idToken,

@@ -466,15 +466,15 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 - [x] Checks and a first component test running in CI, and Dependabot limits updated for Expo
 - [x] Development app opens on the owner's phone and reaches the local API's health check
 - [x] Setup steps in the README
-- [ ] Merged
+- [x] Merged
 
 #### PR 22: mobile sign-in API
 
-- [ ] Endpoint that exchanges a Google ID token for a session token, for the owner's verified account only
-- [ ] The token's signature, issuer, audience and expiry checked, and a used one cannot be used again
-- [ ] Sessions extended with use, for cookies and bearer tokens
-- [ ] Sessions record a device name and when they were last used
-- [ ] Tests for each reason to reject a sign-in, and for expiry with a fixed clock
+- [x] Endpoint that exchanges a Google ID token for a session token, for the owner's verified account only
+- [x] The token's signature, issuer, audience and expiry checked, and a used one cannot be used again
+- [x] Sessions extended with use, for cookies and bearer tokens
+- [x] Sessions record a device name and when they were last used
+- [x] Tests for each reason to reject a sign-in, and for expiry with a fixed clock
 - [ ] Merged
 
 #### PR 23: devices page
@@ -486,6 +486,8 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 #### PR 24: signing in on the phone
 
 **Needs:** Android OAuth clients in Google Cloud for both versions of the app, created by the owner.
+
+The app must ask Google for a token meant for the API's own client ID, with a new random nonce each time, because the API accepts each token only once.
 
 - [ ] Sign-in with the account picker, with Chrome blocked
 - [ ] Token kept in secure storage, and removed on sign-out
