@@ -16,6 +16,9 @@ test-results/
 apps/api/src/generated/
 next-env.d.ts
 
+# Other checkouts of this repository
+.claude/worktrees/
+
 # Terraform
 .terraform/
 *.tfstate
