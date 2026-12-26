@@ -10,6 +10,7 @@ resource "google_cloud_run_v2_service" "api" {
 
   template {
     service_account = google_service_account.runtime["api"].email
+    timeout         = "30s" # Stops slow connections keeping an instance billable.
 
     scaling {
       max_instance_count = 1
@@ -82,6 +83,7 @@ resource "google_cloud_run_v2_service" "web" {
 
   template {
     service_account = google_service_account.runtime["web"].email
+    timeout         = "30s" # Stops slow connections keeping an instance billable.
 
     scaling {
       max_instance_count = 1
