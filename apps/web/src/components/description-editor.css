@@ -1,0 +1,51 @@
+.description-editor,
+.description-editor .bn-default-styles {
+  font-family: inherit;
+}
+
+/* Lines up with the rest of the page. The block menu sits in the margin. */
+.description-editor .bn-editor {
+  background: transparent;
+  color: var(--foreground);
+  min-height: 8rem;
+  padding-inline: 0;
+}
+
+/* Smaller than the title of the page. */
+.description-editor [data-content-type='heading'] {
+  --level: 1.5em;
+}
+.description-editor [data-content-type='heading'][data-level='2'] {
+  --level: 1.25em;
+}
+.description-editor [data-content-type='heading'][data-level='3'] {
+  --level: 1.1em;
+}
+.description-editor [data-prev-level='1'] {
+  --prev-level: 1.5em;
+}
+.description-editor [data-prev-level='2'] {
+  --prev-level: 1.25em;
+}
+.description-editor [data-prev-level='3'] {
+  --prev-level: 1.1em;
+}
+
+.description-editor .bn-editor a {
+  color: var(--ring);
+}
+
+.description-editor .bn-editor input[type='checkbox'] {
+  accent-color: var(--ring);
+}
+
+.description-editor .bn-inline-content code {
+  background: var(--muted);
+  border-radius: 0.25rem;
+  padding: 0.1em 0.3em;
+}
+
+.description-editor [data-content-type='codeBlock'] {
+  background: var(--muted);
+  color: var(--foreground);
+}

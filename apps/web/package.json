@@ -13,6 +13,9 @@
   },
   "dependencies": {
     "@base-ui/react": "^1.10.0",
+    "@blocknote/core": "^0.59.0",
+    "@blocknote/react": "^0.59.0",
+    "@blocknote/shadcn": "^0.59.0",
     "@personal-assistant/api-client": "workspace:*",
     "@tanstack/react-query": "^5.108.9",
     "class-variance-authority": "^0.7.1",
@@ -30,10 +33,12 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@tailwindcss/postcss": "^4.3.5",
+    "@types/jsdom": "^30.0.0",
     "@types/node": "^24.19.5",
     "@types/pg": "^8.23.1",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
+    "jsdom": "^31.3.0",
     "pg": "^8.23.1",
     "tailwindcss": "^4.3.5",
     "typescript": "~6.0.3",

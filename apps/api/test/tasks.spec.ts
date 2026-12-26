@@ -57,7 +57,7 @@ describe('tasks', () => {
     ['a null character', { title: 'a\0b' }, 'title'],
     [
       'an overlong description',
-      { title: 'a', description: 'a'.repeat(10_001) },
+      { title: 'a', description: 'a'.repeat(20_001) },
       'description',
     ],
     ['an unknown action', { title: 'a', action: 'later' }, 'action'],

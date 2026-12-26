@@ -23,6 +23,7 @@ import {
   priorityLabels,
   statusColors,
   statusLabels,
+  DESCRIPTION_MAX,
 } from '@/lib/tasks';
 import { cn } from '@/lib/utils';
 
@@ -108,7 +109,7 @@ function TaskForm({
       <FormField id="description" label="Description">
         <Textarea
           id="description"
-          maxLength={10_000}
+          maxLength={DESCRIPTION_MAX}
           className="max-h-60"
           value={description}
           onChange={(event) => setDescription(event.target.value)}

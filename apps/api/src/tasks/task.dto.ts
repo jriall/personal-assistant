@@ -15,7 +15,7 @@ import {
 import { TaskSort, TaskView } from './task-views.js';
 
 const TITLE_MAX = 500;
-const DESCRIPTION_MAX = 10_000;
+const DESCRIPTION_MAX = 20_000;
 
 export class CreateTask {
   @ApiProperty({ minLength: 1, maxLength: TITLE_MAX })

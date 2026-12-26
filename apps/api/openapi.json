@@ -1710,7 +1710,7 @@
           "description": {
             "type": "string",
             "nullable": true,
-            "maxLength": 10000
+            "maxLength": 20000
           },
           "action": {
             "default": "inbox",
@@ -1897,7 +1897,7 @@
           "description": {
             "type": "string",
             "nullable": true,
-            "maxLength": 10000,
+            "maxLength": 20000,
             "description": "Null removes the description"
           },
           "action": {

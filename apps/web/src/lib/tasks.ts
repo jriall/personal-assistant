@@ -3,6 +3,9 @@ import { ArchiveIcon, CircleCheckIcon, type LucideIcon } from 'lucide-react';
 import type { PillColor } from '@/components/pill';
 import { fromDate } from '@/lib/dates';
 
+/** The most characters the API accepts, including Markdown symbols. */
+export const DESCRIPTION_MAX = 20_000;
+
 export const actionLabels: Record<Task['action'], string> = {
   inbox: 'Inbox',
   next: 'Next',
