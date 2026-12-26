@@ -1,5 +1,6 @@
 'use client';
 
+import { CreateTask } from '@/components/create-task';
 import {
   DetailsPage,
   DetailsSkeleton,
@@ -39,7 +40,20 @@ export function ProjectDetails({ id }: { id: string }) {
           </>
         }
       >
-        <Section title="Tasks">
+        <Section
+          title="Tasks"
+          createButton={
+            // Nothing can be added to an archived project.
+            project.archivedAt === null && (
+              <CreateTask
+                action="inbox"
+                projectId={id}
+                projects={projects.data ?? []}
+                areas={areas.data}
+              />
+            )
+          }
+        >
           <TaskTable
             tasks={tasks.data}
             projects={projects.data ?? []}

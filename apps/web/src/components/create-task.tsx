@@ -11,12 +11,15 @@ import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateTask } from '@/hooks/use-task-mutations';
-import { available, NONE, toOptions } from '@/lib/options';
+import { available, ifActive, NONE, toOptions } from '@/lib/options';
 import { actionLabels, priorityLabels, statusLabels } from '@/lib/tasks';
 
 type FormProps = {
   /** The action a new task starts with. */
   action: Task['action'];
+  /** The project and area it starts in, unless they are archived. */
+  projectId?: string | null;
+  areaId?: string | null;
   projects: Project[];
   areas: Area[];
 };
@@ -29,6 +32,8 @@ export const CreateTask = (props: FormProps) => (
 
 function TaskForm({
   action: initialAction,
+  projectId: initialProjectId = null,
+  areaId: initialAreaId = null,
   projects,
   areas,
   onCreated,
@@ -39,8 +44,10 @@ function TaskForm({
   const [status, setStatus] = useState<Task['status']>('not_started');
   const [priority, setPriority] = useState<Task['priority']>(null);
   const [dueDate, setDueDate] = useState('');
-  const [projectId, setProjectId] = useState<string | null>(null);
-  const [ownAreaId, setOwnAreaId] = useState<string | null>(null);
+  const [projectId, setProjectId] = useState(
+    ifActive(projects, initialProjectId),
+  );
+  const [ownAreaId, setOwnAreaId] = useState(ifActive(areas, initialAreaId));
   const create = useCreateTask();
   const project = projects.find(({ id }) => id === projectId);
 

@@ -7,7 +7,14 @@ import {
   useArchiveOrRestoreTask,
   useUpdateTask,
 } from '@/hooks/use-task-mutations';
-import { available, EMPTY, NONE, toOptions, type Option } from '@/lib/options';
+import {
+  available,
+  EMPTY,
+  nameOf,
+  NONE,
+  toOptions,
+  type Option,
+} from '@/lib/options';
 import {
   actionLabels,
   isOverdue,
@@ -93,7 +100,7 @@ export const AreaCell = ({ task, areas }: Props & { areas: Area[] }) =>
   task.projectId ? (
     // The API gives a task in a project the project's area.
     <span title="Set by the project">
-      {areas.find(({ id }) => id === task.areaId)?.name ?? EMPTY}
+      {nameOf(areas, task.areaId) ?? EMPTY}
     </span>
   ) : (
     <ChoiceCell

@@ -1,18 +1,21 @@
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
+import type { useListAddress } from '@/hooks/use-list-address';
 
 type Tab = { label: string; address: string; isCurrent: boolean };
 
-/** The heading, + button and tabs shared by the list pages. */
+/** The heading, + button, filters and tabs shared by the list pages. */
 export const ListPage = ({
   title,
   createButton,
+  filters,
   tabs,
   children,
 }: {
   title: string;
   createButton: ReactNode;
+  filters?: ReactNode;
   tabs: Tab[];
   children: ReactNode;
 }) => (
@@ -21,6 +24,7 @@ export const ListPage = ({
       <h1 className="text-2xl font-semibold">{title}</h1>
       {createButton}
     </div>
+    {filters && <div className="flex gap-2">{filters}</div>}
     <nav aria-label={`${title} lists`} className="flex gap-1 border-b">
       {tabs.map(({ label, address, isCurrent }) => (
         <Link
@@ -38,11 +42,18 @@ export const ListPage = ({
 );
 
 /** Tabs for a list whose items are only active or archived. */
-export const archiveTabs = (address: string, isArchived: boolean): Tab[] => [
-  { label: 'Active', address, isCurrent: !isArchived },
+export const archiveTabs = (
+  address: ReturnType<typeof useListAddress>,
+  isArchived: boolean,
+): Tab[] => [
+  {
+    label: 'Active',
+    address: address.withParam('view', null),
+    isCurrent: !isArchived,
+  },
   {
     label: 'Archived',
-    address: `${address}?view=archived`,
+    address: address.withParam('view', 'archived'),
     isCurrent: isArchived,
   },
 ];

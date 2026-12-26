@@ -1,6 +1,8 @@
 'use client';
 
 import { ArchiveAreaButton, AreaNameCell } from '@/components/area-cells';
+import { CreateProject } from '@/components/create-project';
+import { CreateTask } from '@/components/create-task';
 import {
   DetailsPage,
   DetailsSkeleton,
@@ -23,13 +25,20 @@ export function AreaDetails({ id }: { id: string }) {
   if (areas.data && !area) return <NotFound item="area" />;
   if (area && projects.data && tasks.data) {
     const lists = { projects: projects.data, areas: areas.data ?? [] };
+    // Nothing can be added to an archived area.
+    const canAdd = area.archivedAt === null;
     return (
       <DetailsPage
         title={<AreaNameCell area={area} className="font-semibold" />}
         archiveButton={<ArchiveAreaButton area={area} />}
         properties={<Times item={area} />}
       >
-        <Section title="Projects">
+        <Section
+          title="Projects"
+          createButton={
+            canAdd && <CreateProject areas={lists.areas} areaId={id} />
+          }
+        >
           <ProjectTable
             {...lists}
             projects={projects.data.filter(
@@ -38,7 +47,12 @@ export function AreaDetails({ id }: { id: string }) {
             empty="No projects in this area."
           />
         </Section>
-        <Section title="Tasks">
+        <Section
+          title="Tasks"
+          createButton={
+            canAdd && <CreateTask {...lists} action="inbox" areaId={id} />
+          }
+        >
           <TaskTable
             {...lists}
             tasks={tasks.data}

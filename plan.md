@@ -271,12 +271,13 @@ Tasks, Projects and Areas are all in the top bar. The tab and filters are kept i
 
 - [x] List and detail pages for both, with creating, editing in the row, archiving and restoring
 - [x] Projects and Areas links in the top bar
-- [ ] Merged
+- [x] Merged
 
 #### PR 16: filters and sorting
 
-- [ ] Project and area filters, kept in the address
-- [ ] Column sorting
+- [x] Project and area filters, kept in the address
+- [x] Column sorting. It lasts while the list is open, and is not kept in the address
+- [x] **+** buttons on project and area pages
 - [ ] Merged
 
 Each of these includes loading, empty and error states, and works by keyboard. Browser tests cover only the main flows, on desktop.
