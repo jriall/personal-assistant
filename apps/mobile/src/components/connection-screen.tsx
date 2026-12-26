@@ -2,15 +2,11 @@ import { useQuery } from '@tanstack/react-query';
 import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
-import { checkHealth } from '@/lib/api';
+import { currentUserQuery } from '@/lib/api';
 
 /** Shows whether the app can reach the API, until there are tasks to show. */
 export function ConnectionScreen() {
-  const { isFetching, isSuccess, refetch } = useQuery({
-    queryKey: ['health'],
-    queryFn: checkHealth,
-    retry: false,
-  });
+  const { isFetching, isSuccess, refetch } = useQuery(currentUserQuery);
   const message = isFetching
     ? 'Connecting…'
     : isSuccess

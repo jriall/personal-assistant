@@ -41,5 +41,19 @@ export default defineConfig([
     files: ['apps/mobile/src/**'],
     extends: [reactHooks.configs.flat.recommended],
   },
+  {
+    // So that the library is easy to replace.
+    files: ['apps/mobile/src/**'],
+    ignores: ['apps/mobile/src/lib/google-sign-in*'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          name: 'react-native-nitro-google-signin',
+          message: 'Use src/lib/google-sign-in.ts instead.',
+        },
+      ],
+    },
+  },
   prettier,
 ]);

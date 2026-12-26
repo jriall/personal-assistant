@@ -14,3 +14,8 @@ allowBuilds:
 overrides:
   '@prisma/config>effect': ^3.22.1
   prisma>mysql2: ^3.25.0
+
+# This package includes instructions for AI agents, which we do not want.
+permissions:
+  react-native-nitro-google-signin:
+    skills: false

@@ -39,6 +39,8 @@ export default {
   },
   plugins: [
     'expo-router',
+    // Also stops Android backing up saved tokens, which only this phone can read.
+    'expo-secure-store',
     [
       'expo-splash-screen',
       {
