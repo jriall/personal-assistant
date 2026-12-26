@@ -8,3 +8,8 @@ export const colors = {
   mutedForeground: '#665e52',
   topBar: '#1c1b1a',
 };
+
+export const headerOptions = {
+  headerStyle: { backgroundColor: colors.topBar },
+  headerTintColor: colors.primary,
+};

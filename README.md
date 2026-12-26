@@ -64,6 +64,16 @@ eas build --platform android --profile development
 
 EAS builds what is committed. When it finishes, open its link on the phone to install the app. Without a browser on the phone, download the APK on the computer and copy it across by USB or Google Drive. Build again only after changing `app.config.ts`, the icons or a package with native code: everything else is loaded from the computer.
 
+### Google sign-in on Android
+
+The app needs the web client from [Google sign-in](#google-sign-in), and an Android client in the same Google Cloud project. No code uses the Android client's ID, but Google refuses to sign in without it.
+
+1. After the first EAS build, run `eas credentials --platform android` in `apps/mobile`, choose `development` and copy the SHA-1 fingerprint.
+2. Under **Clients** in Google Auth Platform, create a client of type **Android** with that fingerprint and the package name `com.jriall.personalassistant.dev`.
+3. Run `cp apps/mobile/.env.example apps/mobile/.env`, and set the **web** client's ID in it.
+
+If choosing an account only says that sign-in was cancelled, check the fingerprint, the package name and that the ID is the web client's.
+
 ### Using it
 
 Start the API and database as above, then run:
@@ -84,6 +94,8 @@ Expo decides the versions of React and the React Native packages. Dependabot lea
 pnpm --filter @personal-assistant/mobile exec expo install --fix
 pnpm --filter @personal-assistant/web update react react-dom
 ```
+
+Expo does not manage `react-native-nitro-google-signin` and `react-native-nitro-modules`. Check that they support the new React Native version and update them by hand.
 
 ## Changing the API
 

@@ -481,7 +481,7 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 - [x] Endpoints to list the user's sessions and end one, never returning tokens
 - [x] Devices page in the web app, showing each session's device, when it was last used and which one is current, with a sign-out button
-- [ ] Merged
+- [x] Merged
 
 #### PR 24: signing in on the phone
 
@@ -489,9 +489,9 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 The app must ask Google for a token meant for the API's own client ID, with a new random nonce each time, because the API accepts each token only once.
 
-- [ ] Sign-in with the account picker, with Chrome blocked
-- [ ] Token kept in secure storage, and removed on sign-out
-- [ ] Return to sign-in when the session has ended or been revoked
+- [x] Sign-in with the account picker, with Chrome blocked
+- [x] Token kept in secure storage, and removed on sign-out
+- [x] Return to sign-in when the session has ended or been revoked
 - [ ] Merged
 
 #### PR 25: task lists
@@ -513,6 +513,7 @@ The app must ask Google for a token meant for the API's own client ID, with a ne
 
 - [ ] Project and area filters, and the same sorting as the web app
 - [ ] Owner has created the everyday app's signing key and its Android OAuth client
+- [ ] `EXPO_PUBLIC_GOOGLE_CLIENT_ID` set for the everyday build
 - [ ] Everyday app built, installed on the owner's phone and signed in to the live API
 - [ ] Build, install and update steps in the README
 - [ ] Merged
