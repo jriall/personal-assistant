@@ -9,6 +9,7 @@ import {
   type ListProjects,
   type ListTasks,
   type Project,
+  type Session,
   type Task,
   type UpdateArea,
   type UpdateProject,
@@ -56,6 +57,18 @@ export async function getCurrentUser() {
 
 export async function signOut() {
   const { response, error } = await client.POST('/auth/sign-out');
+  if (!response.ok) throw toError(response, error);
+}
+
+/** Where the user is signed in. */
+export async function listSessions(): Promise<Session[]> {
+  return unwrap(await client.GET('/sessions')).items;
+}
+
+export async function endSession(id: string) {
+  const { response, error } = await client.DELETE('/sessions/{id}', {
+    params: { path: { id } },
+  });
   if (!response.ok) throw toError(response, error);
 }
 

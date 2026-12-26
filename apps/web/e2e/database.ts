@@ -46,3 +46,18 @@ export async function signIn(context: BrowserContext, baseURL: string) {
     },
   ]);
 }
+
+/** Signs the same user in on another device. */
+export async function signInElsewhere(deviceName: string) {
+  const client = new Client(databaseUrl);
+  await client.connect();
+  try {
+    await client.query(
+      `INSERT INTO sessions (id, token_hash, user_id, device_name, expires_at)
+       SELECT $1, $2, id, $3, now() + interval '1 hour' FROM users`,
+      [randomUUID(), randomUUID(), deviceName],
+    );
+  } finally {
+    await client.end();
+  }
+}

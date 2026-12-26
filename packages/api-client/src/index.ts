@@ -23,6 +23,7 @@ export type UpdateProject = components['schemas']['UpdateProject'];
 export type Area = components['schemas']['Area'];
 export type CreateArea = components['schemas']['CreateArea'];
 export type UpdateArea = components['schemas']['UpdateArea'];
+export type Session = components['schemas']['Session'];
 export type ApiError = components['schemas']['ApiError'];
 
 /**

@@ -4,7 +4,7 @@ import { notifyFailure, notifySuccess, type Change } from '@/lib/notify';
 /** Makes a change, reports the result in a toast, and refreshes `affects`. */
 export function useChange<Result, Variables = void>(
   change: Change,
-  affects: ('tasks' | 'projects' | 'areas')[],
+  affects: ('tasks' | 'projects' | 'areas' | 'sessions')[],
   mutationFn: (variables: Variables) => Promise<Result>,
 ) {
   const queryClient = useQueryClient();

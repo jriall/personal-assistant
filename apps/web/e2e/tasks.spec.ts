@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { signIn } from './database';
+import { signIn, signInElsewhere } from './database';
 
 test.describe('signed in', () => {
   test.beforeEach(async ({ context, page, baseURL }) => {
@@ -442,8 +442,19 @@ test.describe('signed in', () => {
     await expect(page.getByRole('button', { name: 'Restore' })).toBeFocused();
   });
 
-  test('sign out', async ({ page }) => {
-    await page.getByRole('button', { name: 'Sign out' }).click();
+  test('sign out another device, then this one', async ({ page }) => {
+    await signInElsewhere('Lost phone');
+    await page.getByRole('link', { name: 'Devices' }).click();
+    await expect(page.getByText('This device')).toBeVisible();
+    const phone = page.getByRole('row', { name: 'Lost phone' });
+    await phone.getByRole('button', { name: 'Sign out Lost phone' }).click();
+    await expect(
+      page.getByText('Device signed out successfully'),
+    ).toBeVisible();
+    await expect(phone).toBeHidden();
+    await expect(page.getByRole('heading', { name: 'Devices' })).toBeFocused();
+
+    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
     await expect(page).toHaveURL('/sign-in');
     await page.goto('/');
     await expect(page).toHaveURL('/sign-in');

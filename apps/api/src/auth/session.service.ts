@@ -67,6 +67,24 @@ export class SessionService {
     return count > 0;
   }
 
+  /** The user's sessions that have not expired, most recently used first. */
+  list(userId: string) {
+    return this.prisma.session.findMany({
+      where: { userId, expiresAt: { gt: new Date() } },
+      // Never the token's hash.
+      select: { id: true, deviceName: true, createdAt: true, lastUsedAt: true },
+      orderBy: [{ lastUsedAt: 'desc' }, { id: 'desc' }],
+    });
+  }
+
+  /** Returns whether the user had such a session. */
+  async revokeOwn(userId: string, id: string) {
+    const { count } = await this.prisma.session.deleteMany({
+      where: { id, userId },
+    });
+    return count > 0;
+  }
+
   async revoke(id: string) {
     await this.prisma.session.deleteMany({ where: { id } });
   }

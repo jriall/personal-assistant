@@ -6,9 +6,10 @@ import { AuthGuard } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { GOOGLE_ISSUER, GoogleService } from './google.service.js';
 import { SessionService } from './session.service.js';
+import { SessionsController } from './sessions.controller.js';
 
 @Module({
-  controllers: [AuthController],
+  controllers: [AuthController, SessionsController],
   providers: [
     AuthCookies,
     AuthService,

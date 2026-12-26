@@ -58,6 +58,9 @@ export function useSignedInApp() {
     get prisma() {
       return prisma;
     },
+    /** Signs a user in on another device, and returns the token. */
+    signIn: (userId: string, deviceName?: string) =>
+      app.get(SessionService).create(userId, deviceName),
     /** IDs of the other user's items. */
     get others() {
       return others;

@@ -1,9 +1,17 @@
 import { toast } from '@/components/ui/toast';
 import { errorMessage } from '@/lib/api';
 
+const pastTense = {
+  create: 'created',
+  update: 'updated',
+  archive: 'archived',
+  restore: 'restored',
+  'sign out': 'signed out',
+};
+
 export type Change = {
-  verb: 'create' | 'update' | 'archive' | 'restore';
-  item: 'task' | 'project' | 'area';
+  verb: keyof typeof pastTense;
+  item: 'task' | 'project' | 'area' | 'device';
   /** Names what changed, never its value. */
   property?: string;
 };
@@ -13,7 +21,7 @@ export function notifySuccess({ verb, item, property }: Change) {
   const subject = property ? `${item} ${property}` : item;
   toast.add({
     type: 'success',
-    title: `${subject.charAt(0).toUpperCase()}${subject.slice(1)} ${verb}d successfully`,
+    title: `${subject.charAt(0).toUpperCase()}${subject.slice(1)} ${pastTense[verb]} successfully`,
   });
 }
 

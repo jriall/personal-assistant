@@ -475,17 +475,17 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 - [x] Sessions extended with use, for cookies and bearer tokens
 - [x] Sessions record a device name and when they were last used
 - [x] Tests for each reason to reject a sign-in, and for expiry with a fixed clock
-- [ ] Merged
+- [x] Merged
 
 #### PR 23: devices page
 
-- [ ] Endpoints to list the user's sessions and end one, never returning tokens
-- [ ] Devices page in the web app, showing each session's device, when it was last used and which one is current, with a sign-out button
+- [x] Endpoints to list the user's sessions and end one, never returning tokens
+- [x] Devices page in the web app, showing each session's device, when it was last used and which one is current, with a sign-out button
 - [ ] Merged
 
 #### PR 24: signing in on the phone
 
-**Needs:** Android OAuth clients in Google Cloud for both versions of the app, created by the owner.
+**Needs:** an Android OAuth client in Google Cloud for the development app, created by the owner. The everyday app needs its own in PR 27, once EAS has made its signing key.
 
 The app must ask Google for a token meant for the API's own client ID, with a new random nonce each time, because the API accepts each token only once.
 
@@ -512,6 +512,7 @@ The app must ask Google for a token meant for the API's own client ID, with a ne
 #### PR 27: filters, sorting and first release
 
 - [ ] Project and area filters, and the same sorting as the web app
+- [ ] Owner has created the everyday app's signing key and its Android OAuth client
 - [ ] Everyday app built, installed on the owner's phone and signed in to the live API
 - [ ] Build, install and update steps in the README
 - [ ] Merged
