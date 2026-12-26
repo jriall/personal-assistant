@@ -16,9 +16,12 @@ import {
   type Option,
 } from '@/lib/options';
 import {
+  actionColors,
   actionLabels,
   isOverdue,
+  priorityColors,
   priorityLabels,
+  statusColors,
   statusLabels,
 } from '@/lib/tasks';
 
@@ -47,11 +50,7 @@ export function DueDateCell({ task }: Props) {
     <DateCell
       label={`Due date of ${task.title}`}
       value={current(save, task, 'dueDate')}
-      note={
-        isOverdue(task) && (
-          <span className="ml-2 font-medium text-destructive">Overdue</span>
-        )
-      }
+      isOverdue={isOverdue(task)}
       onSave={(dueDate) => save.mutate({ dueDate })}
     />
   );
@@ -62,7 +61,7 @@ export const ActionCell = ({ task }: Props) => (
     task={task}
     field="action"
     name="action"
-    options={toOptions(actionLabels)}
+    options={toOptions(actionLabels, actionColors)}
   />
 );
 
@@ -71,7 +70,7 @@ export const StatusCell = ({ task }: Props) => (
     task={task}
     field="status"
     name="status"
-    options={toOptions(statusLabels)}
+    options={toOptions(statusLabels, statusColors)}
   />
 );
 
@@ -80,7 +79,7 @@ export const PriorityCell = ({ task }: Props) => (
     task={task}
     field="priority"
     name="priority"
-    options={[NONE, ...toOptions(priorityLabels)]}
+    options={[NONE, ...toOptions(priorityLabels, priorityColors)]}
   />
 );
 

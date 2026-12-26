@@ -237,6 +237,9 @@ test.describe('signed in', () => {
     await page.getByRole('link', { name: 'Archived' }).click();
     await page.getByRole('button', { name: 'Restore New kitchen' }).click();
     await expect(page.getByText('Nothing is archived.')).toBeVisible();
+
+    await page.getByRole('link', { name: 'Personal Assistant' }).click();
+    await expect(page).toHaveURL('/tasks');
   });
 
   test('filter and sort tasks', async ({ page, baseURL }) => {

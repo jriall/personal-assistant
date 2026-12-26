@@ -21,36 +21,42 @@ export function Header() {
     onSuccess: () => window.location.assign('/sign-in'),
   });
   return (
-    <header className="border-b">
-      <div className="mx-auto flex h-18 max-w-7xl items-center gap-8 px-6">
-        <span className="text-2xl font-semibold">Personal Assistant</span>
-        <nav aria-label="Main" className="flex gap-6">
-          {pages.map(({ href, label }) => (
-            <Link
-              key={href}
-              href={href}
-              aria-current={
-                pathname === href
-                  ? 'page'
-                  : // On the page of one item from the list.
-                    pathname.startsWith(`${href}/`) || undefined
-              }
-              className="text-lg underline-offset-4 hover:underline aria-[current]:underline"
-            >
-              {label}
-            </Link>
-          ))}
-        </nav>
-        <span className="ml-auto truncate text-muted-foreground">
-          {user.data?.email}
-        </span>
-        <Button
-          variant="outline"
-          disabled={leave.isPending}
-          onClick={() => leave.mutate()}
-        >
-          Sign out
-        </Button>
+    // Dark ochre outlines would be too faint on black.
+    <header className="[--ring:var(--primary)]">
+      <div className="bg-top-bar text-primary">
+        <div className="mx-auto flex h-18 max-w-7xl items-center gap-8 px-6">
+          <Link href="/tasks" className="text-2xl font-semibold">
+            Personal Assistant
+          </Link>
+          <nav aria-label="Main" className="flex gap-6">
+            {pages.map(({ href, label }) => (
+              <Link
+                key={href}
+                href={href}
+                aria-current={
+                  pathname === href
+                    ? 'page'
+                    : // On the page of one item from the list.
+                      pathname.startsWith(`${href}/`) || undefined
+                }
+                className="text-lg underline-offset-4 hover:underline aria-[current]:underline"
+              >
+                {label}
+              </Link>
+            ))}
+          </nav>
+          <span className="ml-auto truncate text-top-bar-foreground">
+            {user.data?.email}
+          </span>
+          <Button
+            variant="ghost"
+            className="hover:bg-primary/15 hover:text-primary"
+            disabled={leave.isPending}
+            onClick={() => leave.mutate()}
+          >
+            Sign out
+          </Button>
+        </div>
       </div>
       <ErrorAlert title="Could not sign out" error={leave.error} />
     </header>

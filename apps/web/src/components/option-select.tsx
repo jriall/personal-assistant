@@ -8,6 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select';
+import { Pill } from '@/components/pill';
 import type { Option } from '@/lib/options';
 
 /** A dropdown. Other props go to the button that opens it. */
@@ -24,6 +25,7 @@ export function OptionSelect<Value extends string | null>({
   ComponentProps<typeof SelectTrigger>,
   'id' | 'className' | 'aria-label' | 'disabled'
 >) {
+  const chosen = options.find((option) => option.value === value);
   return (
     <Select
       items={options}
@@ -35,19 +37,30 @@ export function OptionSelect<Value extends string | null>({
       }}
     >
       <SelectTrigger {...trigger}>
-        <SelectValue />
+        <SelectValue>{chosen && <OptionLabel option={chosen} />}</SelectValue>
       </SelectTrigger>
-      <SelectContent alignItemWithTrigger={false} align="start">
+      <SelectContent
+        className="bg-background"
+        alignItemWithTrigger={false}
+        align="start"
+      >
         {options.map((option) => (
           <SelectItem
             key={option.value}
             value={option.value}
             className="cursor-pointer"
           >
-            {option.label}
+            <OptionLabel option={option} />
           </SelectItem>
         ))}
       </SelectContent>
     </Select>
   );
 }
+
+const OptionLabel = ({ option }: { option: Option<string | null> }) =>
+  option.color ? (
+    <Pill color={option.color}>{option.label}</Pill>
+  ) : (
+    option.label
+  );
