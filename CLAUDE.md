@@ -30,7 +30,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 
 - The app runs on Google Cloud Run. Kubernetes was ruled out because of its cost. Package services as ordinary containers, and keep provider-specific code at the edges.
 - PostgreSQL is hosted by Neon in London. Use only standard PostgreSQL features and a plain connection string, so that moving to another host is a dump and restore. Backups do not use Neon's own features, for the same reason.
-- Google Cloud resources are defined in `infra/` with Terraform and applied by hand. Do not change them in the console. GitHub Actions may only release: never give it permission to change infrastructure or read secrets.
+- Google Cloud resources are defined in `infra/` with Terraform and applied by hand. Do not change them in the console. GitHub Actions may only release: never give it permission to change infrastructure or read secrets. The one secret it holds is a Sentry token that can only upload source maps.
 - Services are stateless and may be stopped or scaled to zero at any time. Do not rely on local disk, in-memory state or in-process timers for anything that matters.
 - Configuration comes from environment variables, validated at startup.
 - Keep running costs to about $30 a month. Raise anything that would exceed this before building it.
@@ -45,7 +45,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - Never put secrets or personal data in any of those places, including in fixtures, screenshots, commit messages and CI output. This covers the owner's email address, billing account and real to-dos. Document each variable in `.env.example` with a placeholder.
 - If a secret is ever pushed, replace it with a new one straight away. Removing the commit is not enough.
 - Never log tokens, cookies or the contents of to-dos, notes or messages. Log unexpected errors through `describeError`, because Prisma's messages can repeat them.
-- Errors go to Sentry only through `toPrivateReport`, which copies what is known to be safe and leaves out the rest, including most messages. Do not turn on breadcrumbs, screenshots, session replay or tracing, because they record what the user sees and does. Crashes in Android's own code cannot go through it, so their messages are sent as they are.
+- Errors go to Sentry only through `toPrivateReport`, which copies what is known to be safe and leaves out the rest, including most messages. Do not turn on breadcrumbs, screenshots, session replay or tracing, because they record what the user sees and does. Crashes in Android's own code cannot go through it, so their messages are sent as they are. The browser sends its reports to our own `/error-reports`, which passes on nothing else about the request.
 - The web app's Content Security Policy, in `apps/web/src/proxy.ts`, only runs our own script files, and scripts in the page that carry the request's nonce. Pages are therefore rendered on each request, not built in advance. Allow a new source there only when a feature needs it.
 - Pin GitHub Actions to a commit, with the version in a comment.
 - Integrations request the narrowest permissions that work. Personal content may be sent to an AI provider's API when a feature needs it, but send only what is relevant.

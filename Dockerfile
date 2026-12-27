@@ -34,7 +34,12 @@ RUN pnpm --filter @personal-assistant/api deploy /out
 
 FROM workspace AS build-web
 RUN pnpm --filter "@personal-assistant/web..." install --frozen-lockfile --prefer-offline
+# Settings for reporting errors, which are all optional and not secret.
+ARG NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_RELEASE SENTRY_ORG SENTRY_PROJECT
 RUN pnpm --filter @personal-assistant/web build
+# Only this step can read the token, which is not kept in the image.
+RUN --mount=type=secret,id=sentry-auth-token,env=SENTRY_AUTH_TOKEN \
+  sh apps/web/scripts/upload-source-maps.sh
 
 # Applies database migrations, then exits. Kept apart from the API so that the
 # API does not ship the Prisma CLI or change the schema when it starts.
