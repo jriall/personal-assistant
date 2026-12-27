@@ -12,7 +12,6 @@ import {
   CircleIcon,
   CircleXIcon,
   FolderIcon,
-  LayersIcon,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -28,13 +27,11 @@ import { colors } from '@/lib/theme';
 export function TaskRow({
   task,
   project,
-  area,
   today,
 }: {
   task: Task;
-  /** The names of the task's project and area. */
+  /** The name of its project, or null to leave it out. */
   project: string | null;
-  area: string | null;
   today: string;
 }) {
   const { mutate, isPending } = useItemChange();
@@ -64,7 +61,7 @@ export function TaskRow({
         aria-checked={isDone}
         accessibilityLabel={`Done: ${task.title}`}
         disabled={isPending}
-        className="min-h-14 w-14 items-center pt-4"
+        className="min-h-12 w-14 items-center pt-2"
         onPress={() => {
           setPendingDone(!isFinished);
           mutate(toggleDone(task), {
@@ -86,7 +83,6 @@ export function TaskRow({
           due && `due ${due}`,
           overdue && 'overdue',
           project && `project ${project}`,
-          area && `area ${area}`,
           descriptionLabel(task.description),
         ]
           .filter(Boolean)
@@ -97,17 +93,16 @@ export function TaskRow({
             params: { id: task.id },
           })
         }
-        className="flex-1 gap-1.5 py-4"
+        className="flex-1 gap-1 py-2"
       >
         <RowTitle title={task.title} description={task.description} />
-        <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1.5">
+        <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
           {status && <Pill color={statusColors[task.status]} label={status} />}
           {task.priority && priority && (
             <Pill color={priorityColors[task.priority]} label={priority} />
           )}
           {task.dueDate && <DueDate date={task.dueDate} isOverdue={overdue} />}
           {project && <Place icon={FolderIcon} name={project} />}
-          {area && <Place icon={LayersIcon} name={area} />}
         </View>
       </Pressable>
     </View>

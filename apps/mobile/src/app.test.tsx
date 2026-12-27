@@ -425,9 +425,7 @@ describe('task lists', () => {
     );
     await openApp();
     expect(
-      await screen.findByLabelText(
-        'Buy milk, Not started, High priority, project House, area Home',
-      ),
+      await screen.findByLabelText('Buy milk, Not started, High priority'),
     ).toBeOnTheScreen();
     expect(screen.getByText('1 task')).toBeOnTheScreen();
 
@@ -1542,7 +1540,7 @@ describe('books', () => {
     await openView('Read');
     expect(
       await screen.findByLabelText(
-        'Dune, by Frank Herbert, Read, 4 stars, Finished 3 Jul 2026, in Garden, Home',
+        'Dune, by Frank Herbert, Read, 4 stars, Finished 3 Jul 2026',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText('1 book')).toBeOnTheScreen();
@@ -1603,7 +1601,7 @@ describe('books', () => {
     serve({ areas: [home, garden], books: [saved] });
     await openApp();
     await openTab('Books');
-    await press('Dune, Reading, in Home');
+    await press('Dune, Reading');
     await press('Areas: Home');
     await fireEvent.press(
       await screen.findByRole('checkbox', { name: 'Garden' }),
@@ -1694,7 +1692,7 @@ describe('books', () => {
     await openView('Archived');
     expect(await screen.findByText('Emma')).toBeOnTheScreen();
     await openView('Read');
-    await press('Dune, Read, in Home');
+    await press('Dune, Read');
     for (const label of ['Title', 'Author', 'Description']) {
       expect((await screen.findByLabelText(label)).props.editable).toBe(false);
     }

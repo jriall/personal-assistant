@@ -1,11 +1,9 @@
 import type { ListTasks } from '@personal-assistant/api-client';
-import { nameOf } from '@personal-assistant/shared';
-import { useQuery } from '@tanstack/react-query';
 import { ItemList } from '@/components/item-list';
 import { TaskRow } from '@/components/task-row';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { useToday } from '@/hooks/use-today';
-import { areasQuery, projectsQuery, taskPages, tasksQuery } from '@/lib/api';
+import { taskPages, tasksQuery } from '@/lib/api';
 
 export function TaskList({
   query,
@@ -17,20 +15,13 @@ export function TaskList({
 }) {
   const today = useToday();
   const tasks = usePagedList(taskPages(query), useSavedList(tasksQuery(query)));
-  const projects = useQuery(projectsQuery);
-  const areas = useQuery(areasQuery);
   return (
-    <ItemList
-      item="task"
-      list={tasks}
-      queries={[projects, areas]}
-      empty={empty}
-    >
+    <ItemList item="task" list={tasks} empty={empty}>
       {(task) => (
         <TaskRow
           task={task}
-          project={nameOf(projects.data ?? [], task.projectId)}
-          area={nameOf(areas.data ?? [], task.areaId)}
+          // Left out to keep the rows short. The task's own screen shows its place.
+          project={null}
           today={today}
         />
       )}

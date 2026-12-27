@@ -47,10 +47,10 @@ export function ProjectRow({
           params: { id: project.id },
         })
       }
-      className="min-h-14 justify-center gap-1.5 border-b border-border bg-background p-4"
+      className="min-h-12 justify-center gap-1 border-b border-border bg-background px-4 py-2"
     >
       <RowTitle title={project.name} description={project.description} />
-      <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1.5">
+      <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
         {status && (
           <Pill color={projectStatusColors[project.status]} label={status} />
         )}

@@ -13,8 +13,9 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
-import { Pressable, ScrollView, View } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { OptionList, OptionSheet } from '@/components/option-sheet';
+import { ScrollRow } from '@/components/scroll-row';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -23,15 +24,12 @@ import { cn } from '@/lib/utils';
 
 /** The row of filters and sorting above a list. */
 export const ListControls = ({ children }: { children: ReactNode }) => (
-  <ScrollView
-    horizontal
-    showsHorizontalScrollIndicator={false}
-    // A long list below would otherwise squash this row.
-    className="shrink-0 grow-0 border-b border-border"
+  <ScrollRow
+    className="border-b border-border"
     contentContainerClassName="gap-2 px-4"
   >
     {children}
-  </ScrollView>
+  </ScrollRow>
 );
 
 /** Shows one filter or the sort, and stands out when it is in use. */

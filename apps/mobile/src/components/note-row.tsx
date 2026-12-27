@@ -35,10 +35,10 @@ export function NoteRow({
       onPress={() =>
         router.navigate({ pathname: '/notes/[id]', params: { id: note.id } })
       }
-      className="min-h-14 justify-center gap-1.5 border-b border-border bg-background p-4"
+      className="min-h-12 justify-center gap-1 border-b border-border bg-background px-4 py-2"
     >
       <RowTitle title={note.title} description={note.description} />
-      <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1.5">
+      <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
         <Text className="text-sm text-muted-foreground">{updated}</Text>
         {project && <Place icon={FolderIcon} name={project} />}
         {area && <Place icon={LayersIcon} name={area} />}

@@ -4,8 +4,9 @@ import {
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, ScrollView } from 'react-native';
+import { Pressable } from 'react-native';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
+import { ScrollRow } from '@/components/scroll-row';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -34,12 +35,9 @@ export function ViewTabs<View extends string>({
   const isMotionReduced = useReducedMotion();
   const position = positions[current];
   return (
-    <ScrollView
-      horizontal
+    <ScrollRow
       role="tablist"
-      showsHorizontalScrollIndicator={false}
-      // A long list below would otherwise squash this row.
-      className="shrink-0 grow-0 border-b border-border"
+      className="border-b border-border"
       contentContainerClassName="px-2"
     >
       {tabs.map(({ view, label }) => {
@@ -91,6 +89,6 @@ export function ViewTabs<View extends string>({
           }}
         />
       )}
-    </ScrollView>
+    </ScrollRow>
   );
 }

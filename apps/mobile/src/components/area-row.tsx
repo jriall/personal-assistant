@@ -15,7 +15,7 @@ export function AreaRow({ area }: { area: Area }) {
       onPress={() =>
         router.navigate({ pathname: '/areas/[id]', params: { id: area.id } })
       }
-      className="min-h-14 justify-center border-b border-border bg-background p-4"
+      className="min-h-12 justify-center border-b border-border bg-background px-4 py-2"
     >
       <RowTitle title={area.name} description={area.description} />
     </Pressable>

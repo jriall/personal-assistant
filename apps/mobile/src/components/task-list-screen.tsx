@@ -17,6 +17,7 @@ import {
   ListControls,
   SortControl,
 } from '@/components/list-controls';
+import { ListHeader } from '@/components/list-header';
 import { TaskList } from '@/components/task-list';
 import { ViewTabs } from '@/components/view-tabs';
 import { areasQuery, projectsQuery } from '@/lib/api';
@@ -34,30 +35,32 @@ export function TaskListScreen() {
   const isFiltered = projectId !== null || areaId !== null;
   return (
     <View className="flex-1 bg-background">
-      <ViewTabs
-        tabs={views}
-        current={view}
-        onChange={(next) => {
-          setCurrent(next);
-          // Each view opens in its own order, but keeps the filters.
-          setSort({});
-        }}
-      />
-      <ListControls>
-        <PlaceFilterControl
-          name="project"
-          items={projects.data}
-          value={projectId}
-          onChange={setProjectId}
+      <ListHeader>
+        <ViewTabs
+          tabs={views}
+          current={view}
+          onChange={(next) => {
+            setCurrent(next);
+            // Each view opens in its own order, but keeps the filters.
+            setSort({});
+          }}
         />
-        <PlaceFilterControl
-          name="area"
-          items={areas.data}
-          value={areaId}
-          onChange={setAreaId}
-        />
-        <SortControl choices={taskSorts} sort={sort} onChange={setSort} />
-      </ListControls>
+        <ListControls>
+          <PlaceFilterControl
+            name="project"
+            items={projects.data}
+            value={projectId}
+            onChange={setProjectId}
+          />
+          <PlaceFilterControl
+            name="area"
+            items={areas.data}
+            value={areaId}
+            onChange={setAreaId}
+          />
+          <SortControl choices={taskSorts} sort={sort} onChange={setSort} />
+        </ListControls>
+      </ListHeader>
       <TaskList
         key={view}
         query={{
