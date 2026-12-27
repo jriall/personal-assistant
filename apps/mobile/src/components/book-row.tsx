@@ -10,6 +10,7 @@ import { LayersIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Pill } from '@/components/pill';
 import { Place } from '@/components/place';
+import { descriptionLabel, RowTitle } from '@/components/row-title';
 import { Text } from '@/components/ui/text';
 
 /** A book, which opens when tapped. */
@@ -39,6 +40,7 @@ export function BookRow({
         rating?.spokenLabel,
         date,
         places && `in ${places}`,
+        descriptionLabel(book.description),
       ]
         .filter(Boolean)
         .join(', ')}
@@ -47,7 +49,7 @@ export function BookRow({
       }
       className="min-h-14 justify-center gap-1.5 border-b border-border bg-background p-4"
     >
-      <Text className="font-medium">{book.title}</Text>
+      <RowTitle title={book.title} description={book.description} />
       {book.author && (
         <Text className="text-sm text-muted-foreground">{book.author}</Text>
       )}

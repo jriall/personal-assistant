@@ -721,6 +721,42 @@ describe('filters and sorting', () => {
   });
 });
 
+describe('items with a description', () => {
+  it.each([
+    { tab: 'Tasks', label: /^Buy milk.*, has a description$/ },
+    { tab: 'Projects', label: /^House.*, has a description$/ },
+    { tab: 'Areas', label: /^Home.*, has a description$/ },
+    { tab: 'Books', label: /^Dune.*, has a description$/ },
+  ])('marks them in $tab', async ({ tab, label }) => {
+    startSession('token');
+    const description = 'Oat';
+    serve({
+      tasks: [
+        { ...task, description },
+        { ...task, id: 'a2', title: 'Plain', description: ' \n' },
+      ],
+      projects: [
+        { ...house, description },
+        { ...house, id: 'p2', name: 'Plain' },
+      ],
+      areas: [
+        { ...home, description },
+        { ...home, id: 'r2', name: 'Plain' },
+      ],
+      books: [
+        { ...dune, description },
+        { ...dune, id: 'k2', title: 'Plain' },
+      ],
+    });
+    await openApp();
+    await openTab(tab);
+    expect(await screen.findByLabelText(label)).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Plain/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Plain.*description/)).toBeNull();
+    expect(screen.getAllByTestId('description-icon')).toHaveLength(1);
+  });
+});
+
 describe('project and area lists', () => {
   beforeEach(() => startSession('session'));
 
@@ -934,7 +970,7 @@ describe('adding projects and areas', () => {
       await screen.findByText('Area created successfully'),
     ).toBeOnTheScreen();
     expect(
-      await screen.findByRole('button', { name: 'Work' }),
+      await screen.findByRole('button', { name: 'Work, has a description' }),
     ).toBeOnTheScreen();
     expect(areas[0]).toMatchObject({ description: '- [ ] Desk' });
   });
@@ -1188,8 +1224,12 @@ describe('the project and area screens', () => {
   });
 
   it.each([
-    { tab: 'Projects', row: 'House, Not started, area Home', item: 'project' },
-    { tab: 'Areas', row: 'Home', item: 'area' },
+    {
+      tab: 'Projects',
+      row: 'House, Not started, area Home, has a description',
+      item: 'project',
+    },
+    { tab: 'Areas', row: 'Home, has a description', item: 'area' },
   ])('edits the description in $tab', async ({ tab, row, item }) => {
     const project = { ...house, description: 'Oat' };
     const area = { ...home, description: 'Oat' };

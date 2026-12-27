@@ -11,7 +11,7 @@ import { Pressable, View } from 'react-native';
 import { DueDate } from '@/components/due-date';
 import { Pill } from '@/components/pill';
 import { Place } from '@/components/place';
-import { Text } from '@/components/ui/text';
+import { descriptionLabel, RowTitle } from '@/components/row-title';
 
 /** A project, which opens when tapped. */
 export function ProjectRow({
@@ -37,6 +37,7 @@ export function ProjectRow({
         project.dueDate && `due ${formatDate(project.dueDate)}`,
         overdue && 'overdue',
         area && `area ${area}`,
+        descriptionLabel(project.description),
       ]
         .filter(Boolean)
         .join(', ')}
@@ -48,7 +49,7 @@ export function ProjectRow({
       }
       className="min-h-14 justify-center gap-1.5 border-b border-border bg-background p-4"
     >
-      <Text className="font-medium">{project.name}</Text>
+      <RowTitle title={project.name} description={project.description} />
       <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1.5">
         {status && (
           <Pill color={projectStatusColors[project.status]} label={status} />
