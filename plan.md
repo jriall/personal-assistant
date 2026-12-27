@@ -550,9 +550,9 @@ The description is a plain text box showing Markdown for now, so every format is
 
 #### PR 34: viewing tasks offline
 
-- [ ] Lists saved on the phone and shown when the app opens without a connection, with when they were last updated
-- [ ] Main views loaded ahead, so that they are saved without being opened
-- [ ] Saved copy deleted on signing out
+- [x] Lists saved on the phone and shown when the app opens without a connection, with when they were last updated
+- [x] Main views loaded ahead, so that they are saved without being opened
+- [x] Saved copy deleted on signing out
 - [ ] Merged
 
 ### Left until later
