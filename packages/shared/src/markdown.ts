@@ -11,6 +11,10 @@ import { DESCRIPTION_MAX } from './tasks';
 export const CODE_BLOCK =
   '^ *(?<fence>```+(?=[^`\\n]*$)|~~~+)[\\s\\S]*?(?:^ *\\k<fence>[`~]* *$|(?![\\s\\S]))';
 
+/** Inline code can continue on the next line, but not into another block. */
+export const INLINE_CODE =
+  '(?<!`)(?<ticks>`+)(?!`)(?:[^\\n]|(?<!^ *#{1,6} [^\\n]*)\\n(?! *(?:$|[-*+>#|]|\\d+[.)]|```|~~~)))*?(?<!`)\\k<ticks>(?!`)';
+
 const START = /(?<=^ *)/.source;
 const START_IN_QUOTE = /(?<=^ *> ?)/.source;
 const PROTOCOLS = 'https?|ftps?|mailto|tel|callto|sms|cid|xmpp';
@@ -18,7 +22,8 @@ const PROTOCOLS = 'https?|ftps?|mailto|tel|callto|sms|cid|xmpp';
 /** Formats that an editor would remove, found by where they start. */
 const UNSUPPORTED = [
   // HTML, except <br>, which BlockNote writes where Markdown has no other way.
-  /<(?!br>)(?=[a-z/!?])/.source,
+  // After `](` it is instead around the address of a link.
+  /(?<!\]\()<(?!br>)(?=[a-z/!?])/.source,
   // An image.
   /!(?=\[)/.source,
   // A link that the editor would not open, such as one to another app.
@@ -34,8 +39,7 @@ const NEEDS_CHANGE = new RegExp(
   [
     // Code and escaped characters come first, because they are left alone.
     CODE_BLOCK,
-    // Inline code can continue on the next line, but not into another block.
-    '(?<!`)(?<ticks>`+)(?!`)(?:[^\\n]|\\n(?! *(?:$|[-*+>#|]|\\d+[.)]|```|~~~)))*?(?<!`)\\k<ticks>(?!`)',
+    INLINE_CODE,
     /\\[\s\S]/.source,
     `(?<unsupported>${UNSUPPORTED})`,
     `${START_IN_QUOTE}(?<number>${/\d+(?=[.)] )/.source})`,

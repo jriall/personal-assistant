@@ -163,6 +163,32 @@ describe('links', () => {
     );
   });
 
+  it('stops when the description is edited instead', async () => {
+    await open('some text');
+    await focus();
+    await select(5, 9);
+    await press('Link');
+    await fireEvent(screen.getByLabelText('Description'), 'blur');
+    await focus();
+    expect(screen.queryByLabelText('Link address')).toBeNull();
+    expect(mockInput.setLink).not.toHaveBeenCalled();
+  });
+
+  // The editor tests each whole word.
+  it.each([
+    ['https://example.com/a_(b)', true],
+    ['https://example.com/a?b=c', true],
+    ['https://example.com/', true],
+    ['https://example.com/a.', false],
+    ['https://example.com/a)', false],
+    ['(https://example.com/a', false],
+    ['notes.md', false],
+  ])('while typing, links %s: %s', async (word, isLink) => {
+    await open('');
+    const pattern = mockProps.linkRegex;
+    expect(pattern?.exec(word)?.[0] === word).toBe(isLink);
+  });
+
   it('changes and removes a link', async () => {
     await open('[a](https://example.com)');
     await focus();

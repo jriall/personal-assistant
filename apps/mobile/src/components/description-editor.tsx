@@ -91,9 +91,10 @@ export function DescriptionEditor({
         formatMenuConfig={{
           underline: { enabled: false },
           spoiler: { enabled: false },
+          // It does not check the address, unlike the one in the toolbar.
+          link: { enabled: false },
         }}
-        // Only full addresses, because `notes.md` is not a website.
-        linkRegex={/https?:\/\/[^\s<>]+/i}
+        linkRegex={ADDRESS}
         cursorColor={colors.foreground}
         selectionColor={colors.primary}
         // Without a box, nothing else shows where to tap.
@@ -117,7 +118,11 @@ export function DescriptionEditor({
         onChangeMarkdown={handleChange}
         onChangeState={setState}
         onChangeSelection={(range) => (selection.current = range)}
-        onFocus={() => setIsFocused(true)}
+        onFocus={() => {
+          setIsFocused(true);
+          // Editing can move the text that the link was for.
+          setLink(null);
+        }}
         onBlur={() => {
           setIsFocused(false);
           onBlur?.();
@@ -137,6 +142,11 @@ export function DescriptionEditor({
     </>
   );
 }
+
+// Only full addresses, because `notes.md` is not a website, and without the
+// punctuation of the sentence around them.
+const ADDRESS =
+  /https?:\/\/(?:[^\s<>()]|\([^\s<>()]*\))*(?:[^\s<>().,:;!?'"*_~\]]|\([^\s<>()]*\))/i;
 
 const markdownStyle = {
   link: { color: colors.ring },
