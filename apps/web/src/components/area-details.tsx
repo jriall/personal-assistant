@@ -14,9 +14,9 @@ import {
   TabTitle,
   Times,
 } from '@/components/details-page';
+import { FilteredTaskTable } from '@/components/filtered-task-table';
 import { LoadError } from '@/components/load-error';
 import { ProjectTable } from '@/components/project-table';
-import { TaskTable } from '@/components/task-table';
 import { useAreas, useProjects } from '@/hooks/use-lists';
 
 export function AreaDetails({ id }: { id: string }) {
@@ -58,11 +58,7 @@ export function AreaDetails({ id }: { id: string }) {
             canAdd && <CreateTask {...lists} action="inbox" areaId={id} />
           }
         >
-          <TaskTable
-            {...lists}
-            query={{ view: 'active', areaId: id }}
-            empty="No tasks in this area."
-          />
+          <FilteredTaskTable {...lists} item="area" place={{ areaId: id }} />
         </Section>
         <Section
           title="Books"

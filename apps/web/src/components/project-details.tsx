@@ -11,6 +11,7 @@ import {
   TabTitle,
   Times,
 } from '@/components/details-page';
+import { FilteredTaskTable } from '@/components/filtered-task-table';
 import { LoadError } from '@/components/load-error';
 import {
   ArchiveProjectButton,
@@ -19,7 +20,6 @@ import {
   ProjectNameCell,
   ProjectStatusCell,
 } from '@/components/project-cells';
-import { TaskTable } from '@/components/task-table';
 import { useAreas, useProjects } from '@/hooks/use-lists';
 
 export function ProjectDetails({ id }: { id: string }) {
@@ -65,11 +65,11 @@ export function ProjectDetails({ id }: { id: string }) {
             )
           }
         >
-          <TaskTable
-            query={{ view: 'active', projectId: id }}
+          <FilteredTaskTable
+            item="project"
+            place={{ projectId: id }}
             projects={projects.data ?? []}
             areas={areas.data}
-            empty="No tasks in this project."
           />
         </Section>
         <Section title="Description">

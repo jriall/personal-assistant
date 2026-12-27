@@ -10,6 +10,17 @@ export const defaultSortParams: SortParams = {
 };
 
 /**
+ * Replaces the address, so that going back skips changes to how a table is
+ * shown. The router would also ask the server for the page again.
+ */
+export const replaceParams = (params: URLSearchParams) =>
+  window.history.replaceState(
+    null,
+    '',
+    params.size > 0 ? `?${params}` : window.location.pathname,
+  );
+
+/**
  * The sort of a table, which is kept only in the address. Choosing a column
  * goes from ascending to descending, then back to the list's own order.
  */
@@ -34,13 +45,7 @@ export function useSort<Key extends string>(keys: Key[], names: SortParams) {
       next.set(names.sort, newKey);
       next.set(names.direction, 'desc');
     }
-    // Replaces the address, so that going back skips changes of order. The
-    // router would also ask the server for the page again.
-    window.history.replaceState(
-      null,
-      '',
-      next.size > 0 ? `?${next}` : window.location.pathname,
-    );
+    replaceParams(next);
   }
 
   return { sort, changeSort };

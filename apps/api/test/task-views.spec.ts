@@ -207,6 +207,25 @@ describe('filters', () => {
     ).toEqual(['In project']);
   });
 
+  it('by one or more actions and statuses', async () => {
+    await addTasks({
+      Started: { projectId, status: 'in_progress' },
+      Done: { projectId, status: 'done' },
+      'Done, next': { projectId, status: 'done', action: 'next' },
+    });
+    const list = (query: string) => titles(`?projectId=${projectId}&${query}`);
+    expect(await list('status=done')).toEqual(['Done, next', 'Done']);
+    // The first tasks were added at the same times as these, so sort by title.
+    expect(
+      await list('status=not_started&status=in_progress&sort=title'),
+    ).toEqual(['In project', 'In project, due', 'Started']);
+    expect(await list('action=next&action=scheduled&sort=title')).toEqual([
+      'Done, next',
+      'In project, due',
+    ]);
+    expect(await list('action=inbox&status=done')).toEqual(['Done']);
+  });
+
   it('show nothing for something missing or not theirs', async () => {
     const { areas, projects } = app.others;
     await app.prisma.task.update({
@@ -285,6 +304,9 @@ it.each([
   ['view', '?view=next&view=inbox'],
   ['projectId', '?projectId=nope'],
   ['areaId', '?areaId='],
+  ['action', '?action=next&action=later'],
+  ['status', '?status='],
+  ['status', '?status=finished'],
   ['sort', '?sort=name'],
   ['direction', '?sort=title&direction=up'],
   ['page', '?page=1'],

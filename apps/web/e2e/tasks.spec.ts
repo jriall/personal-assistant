@@ -301,7 +301,9 @@ test.describe('signed in', () => {
       .first()
       .click({ position: { x: 2, y: 2 } });
     await expect(page).toHaveURL(/\/projects\/[\w-]{36}$/);
-    await expect(page.getByText('No tasks in this project.')).toBeVisible();
+    await expect(
+      page.getByText('No unfinished tasks in this project.'),
+    ).toBeVisible();
     await expect(page).toHaveTitle('Project - Kitchen');
 
     // A task added here starts in the project.
@@ -351,11 +353,44 @@ test.describe('signed in', () => {
     await expect(description).toHaveText('Where we live now');
     const projects = page.getByRole('region', { name: 'Projects' });
     await expect(projects.getByRole('row', { name: /kitchen/ })).toBeVisible();
+    const tasks = page.getByRole('region', { name: 'Tasks' });
+    await expect(task).toBeVisible();
+
+    // Finished tasks are hidden until their status is chosen.
+    const statusFilter = tasks.getByLabel('Filter by status');
+    const actionFilter = tasks.getByLabel('Filter by action');
+    const toggle = async (filterBy: Locator, options: string[]) => {
+      await filterBy.click();
+      for (const name of options) {
+        await page.getByRole('option', { name, exact: true }).click();
+      }
+      await page.keyboard.press('Escape');
+      await expect(page.getByRole('listbox')).toBeHidden();
+    };
+    await expect(statusFilter).toContainText('Not started, In progress');
+    await expect(actionFilter).toContainText('All actions');
+    await task.getByRole('combobox', { name: 'Status' }).click();
+    await page.getByRole('option', { name: 'Done', exact: true }).click();
     await expect(
-      page.getByRole('region', { name: 'Tasks' }).getByRole('row', {
-        name: /Fix the tap/,
-      }),
+      tasks.getByText('No unfinished tasks in this area.'),
     ).toBeVisible();
+    await toggle(statusFilter, ['Done']);
+    await expect(statusFilter).toContainText('Not started, In progress, Done');
+    await expect(task).toBeVisible();
+    await toggle(actionFilter, ['Next', 'Waiting']);
+    await expect(actionFilter).toContainText('Next, Waiting');
+    await expect(
+      tasks.getByText('Nothing matches these filters.'),
+    ).toBeVisible();
+    await toggle(actionFilter, ['Inbox']);
+    await expect(task).toBeVisible();
+    // Choosing nothing shows everything, and the choices stay in the address.
+    await toggle(statusFilter, ['Not started', 'In progress', 'Done']);
+    await expect(statusFilter).toContainText('All statuses');
+    await page.reload();
+    await expect(statusFilter).toContainText('All statuses');
+    await expect(actionFilter).toContainText('Inbox, Next, Waiting');
+    await expect(task).toBeVisible();
 
     await page.getByRole('link', { name: 'Projects' }).click();
     await page.getByRole('button', { name: 'Archive New kitchen' }).click();
