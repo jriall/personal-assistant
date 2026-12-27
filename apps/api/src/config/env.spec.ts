@@ -36,6 +36,19 @@ describe('validateEnv', () => {
     expect(() => validateEnv({ ...valid, PORT })).toThrow(/PORT/);
   });
 
+  it.each([undefined, '', 'https://abc123@o1.ingest.de.sentry.io/42'])(
+    'accepts Sentry DSN %s',
+    (SENTRY_DSN) => {
+      expect(validateEnv({ ...valid, SENTRY_DSN }).SENTRY_DSN).toBe(SENTRY_DSN);
+    },
+  );
+
+  it('rejects something that is not a Sentry DSN', () => {
+    expect(() =>
+      validateEnv({ ...valid, SENTRY_DSN: 'https://sentry.io' }),
+    ).toThrow(/SENTRY_DSN/);
+  });
+
   it('does not reveal values in errors', () => {
     let message = '';
     try {
