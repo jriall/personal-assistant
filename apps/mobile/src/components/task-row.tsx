@@ -20,7 +20,7 @@ import { Pressable, View } from 'react-native';
 import { DueDate } from '@/components/due-date';
 import { Pill } from '@/components/pill';
 import { Place } from '@/components/place';
-import { Text } from '@/components/ui/text';
+import { descriptionLabel, RowTitle } from '@/components/row-title';
 import { useItemChange } from '@/hooks/use-item-change';
 import { toggleDone } from '@/lib/task-changes';
 import { colors } from '@/lib/theme';
@@ -87,6 +87,7 @@ export function TaskRow({
           overdue && 'overdue',
           project && `project ${project}`,
           area && `area ${area}`,
+          descriptionLabel(task.description),
         ]
           .filter(Boolean)
           .join(', ')}
@@ -98,7 +99,7 @@ export function TaskRow({
         }
         className="flex-1 gap-1.5 py-4"
       >
-        <Text className="font-medium">{task.title}</Text>
+        <RowTitle title={task.title} description={task.description} />
         <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1.5">
           {status && <Pill color={statusColors[task.status]} label={status} />}
           {task.priority && priority && (

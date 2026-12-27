@@ -1,7 +1,7 @@
 import type { Area } from '@personal-assistant/api-client';
 import { useRouter } from 'expo-router';
 import { Pressable } from 'react-native';
-import { Text } from '@/components/ui/text';
+import { descriptionLabel, RowTitle } from '@/components/row-title';
 
 /** An area, which opens when tapped. */
 export function AreaRow({ area }: { area: Area }) {
@@ -9,13 +9,15 @@ export function AreaRow({ area }: { area: Area }) {
   return (
     <Pressable
       role="button"
-      accessibilityLabel={area.name}
+      accessibilityLabel={[area.name, descriptionLabel(area.description)]
+        .filter(Boolean)
+        .join(', ')}
       onPress={() =>
         router.navigate({ pathname: '/areas/[id]', params: { id: area.id } })
       }
       className="min-h-14 justify-center border-b border-border bg-background p-4"
     >
-      <Text className="font-medium">{area.name}</Text>
+      <RowTitle title={area.name} description={area.description} />
     </Pressable>
   );
 }
