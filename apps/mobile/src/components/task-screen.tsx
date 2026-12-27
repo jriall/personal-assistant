@@ -101,6 +101,7 @@ function TaskEditor({
         isOverdue={isOverdue(values, today)}
         onChange={change}
       />
+      <Times item={task} />
       <View className="gap-2">
         <Text className="text-sm font-medium">Description</Text>
         <Input
@@ -118,7 +119,6 @@ function TaskEditor({
         />
         <SaveMessage status={description.status} />
       </View>
-      <Times item={task} />
       <ArchiveButton kind="task" item={task} />
     </FormScreen>
   );
