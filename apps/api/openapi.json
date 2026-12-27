@@ -206,7 +206,31 @@
     "/sessions": {
       "get": {
         "operationId": "SessionsController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The most items to return. Without it, all are returned",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "How many items to skip",
+            "schema": {
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0,
+              "type": "integer"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": "",
@@ -214,6 +238,16 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SessionList"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
                 }
               }
             }
@@ -363,6 +397,29 @@
       "get": {
         "operationId": "AreasController_list",
         "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The most items to return. Without it, all are returned",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "How many items to skip",
+            "schema": {
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0,
+              "type": "integer"
+            }
+          },
           {
             "name": "view",
             "required": false,
@@ -775,6 +832,29 @@
       "get": {
         "operationId": "ProjectsController_list",
         "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The most items to return. Without it, all are returned",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "How many items to skip",
+            "schema": {
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0,
+              "type": "integer"
+            }
+          },
           {
             "name": "view",
             "required": false,
@@ -1215,6 +1295,29 @@
         "operationId": "TasksController_list",
         "parameters": [
           {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The most items to return. Without it, all are returned",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "How many items to skip",
+            "schema": {
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0,
+              "type": "integer"
+            }
+          },
+          {
             "name": "view",
             "required": false,
             "in": "query",
@@ -1646,6 +1749,29 @@
         "description": "Unless a sort is given, Reading is sorted by most recently started and Read by most recently finished. Everything else is newest first.",
         "operationId": "BooksController_list",
         "parameters": [
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "description": "The most items to return. Without it, all are returned",
+            "schema": {
+              "minimum": 1,
+              "maximum": 100,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "offset",
+            "required": false,
+            "in": "query",
+            "description": "How many items to skip",
+            "schema": {
+              "minimum": 0,
+              "maximum": 1000000,
+              "default": 0,
+              "type": "integer"
+            }
+          },
           {
             "name": "view",
             "required": false,
@@ -2169,6 +2295,10 @@
       "SessionList": {
         "type": "object",
         "properties": {
+          "total": {
+            "type": "integer",
+            "description": "How many items match, including any that were not returned"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -2177,6 +2307,7 @@
           }
         },
         "required": [
+          "total",
           "items"
         ]
       },
@@ -2259,6 +2390,10 @@
       "AreaList": {
         "type": "object",
         "properties": {
+          "total": {
+            "type": "integer",
+            "description": "How many items match, including any that were not returned"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -2267,6 +2402,7 @@
           }
         },
         "required": [
+          "total",
           "items"
         ]
       },
@@ -2408,6 +2544,10 @@
       "ProjectList": {
         "type": "object",
         "properties": {
+          "total": {
+            "type": "integer",
+            "description": "How many items match, including any that were not returned"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -2416,6 +2556,7 @@
           }
         },
         "required": [
+          "total",
           "items"
         ]
       },
@@ -2656,6 +2797,10 @@
       "TaskList": {
         "type": "object",
         "properties": {
+          "total": {
+            "type": "integer",
+            "description": "How many items match, including any that were not returned"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -2664,6 +2809,7 @@
           }
         },
         "required": [
+          "total",
           "items"
         ]
       },
@@ -2891,6 +3037,10 @@
       "BookList": {
         "type": "object",
         "properties": {
+          "total": {
+            "type": "integer",
+            "description": "How many items match, including any that were not returned"
+          },
           "items": {
             "type": "array",
             "items": {
@@ -2899,6 +3049,7 @@
           }
         },
         "required": [
+          "total",
           "items"
         ]
       },

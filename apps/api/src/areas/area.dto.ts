@@ -5,6 +5,7 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
+import { Page, Paging } from '../validation/paging.js';
 import {
   DescriptionField,
   IsOmittable,
@@ -36,7 +37,7 @@ export class UpdateArea {
 export const AreaSort = { name: 'name' } as const;
 export type AreaSort = (typeof AreaSort)[keyof typeof AreaSort];
 
-export class ListAreas {
+export class ListAreas extends Paging {
   @OptionalEnum(ItemView, 'ItemView', 'Both active and archived unless given')
   view?: ItemView;
 
@@ -72,8 +73,7 @@ export class Area {
   updatedAt: Date;
 }
 
-// An object rather than a bare array, so paging can be added later.
-export class AreaList {
+export class AreaList extends Page {
   @ApiProperty({ type: [Area] })
   items: Area[];
 }

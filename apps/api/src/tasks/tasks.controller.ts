@@ -58,11 +58,11 @@ export class TasksController {
   })
   @ApiOkResponse({ type: TaskList })
   @ApiBadRequestResponse({ type: ApiError })
-  async list(
+  list(
     @CurrentSession() { userId, user }: Session,
     @Query() query: ListTasks,
   ): Promise<TaskList> {
-    return { items: await this.tasks.list(userId, user.timeZone, query) };
+    return this.tasks.list(userId, user.timeZone, query);
   }
 
   @Get(':id')

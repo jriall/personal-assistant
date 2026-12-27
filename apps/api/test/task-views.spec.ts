@@ -287,7 +287,7 @@ it.each([
   ['areaId', '?areaId='],
   ['sort', '?sort=name'],
   ['direction', '?sort=title&direction=up'],
-  ['limit', '?limit=1'],
+  ['page', '?page=1'],
 ])('rejects an invalid %s: %s', async (field, query) => {
   const { body } = await send('get', `/tasks${query}`).expect(400);
   expect(body).toMatchObject({ fields: [{ field }] });

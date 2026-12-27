@@ -7,8 +7,15 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { ProjectsService } from '../projects/projects.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { sortSql } from '../validation/list.js';
+import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import { today } from '../validation/today.js';
-import type { CreateTask, ListTasks, Task, UpdateTask } from './task.dto.js';
+import type {
+  CreateTask,
+  ListTasks,
+  Task,
+  TaskList,
+  UpdateTask,
+} from './task.dto.js';
 import { sortColumns, viewQuery } from './task-views.js';
 
 const select = {
@@ -75,8 +82,8 @@ export class TasksService {
   async list(
     userId: string,
     timeZone: string,
-    { view, projectId, areaId, sort, direction }: ListTasks,
-  ): Promise<Task[]> {
+    { view, projectId, areaId, sort, direction, ...paging }: ListTasks,
+  ): Promise<TaskList> {
     const { where, orderBy } = view
       ? viewQuery(view, today(timeZone))
       : { where: Prisma.sql`TRUE` };
@@ -92,22 +99,33 @@ export class TasksService {
       Prisma.sql`t.created_at DESC`,
       Prisma.sql`t.id DESC`,
     ];
+    const matches = Prisma.sql`
+      FROM tasks t
+      LEFT JOIN projects p ON p.id = t.project_id
+      LEFT JOIN areas a ON a.id =
+        CASE WHEN t.project_id IS NULL THEN t.area_id ELSE p.area_id END
+      WHERE ${Prisma.join(filters, ' AND ')}`;
     // Prisma cannot sort by the area that applies to a task, which is its
     // project's if it has one.
-    const tasks = await this.prisma.$queryRaw<ListedTask[]>`
+    const tasks = this.prisma.$queryRaw<ListedTask[]>`
       SELECT
         t.id, t.title, t.description, t.action, t.status, t.priority,
         t.due_date AS "dueDate", t.project_id AS "projectId",
         a.id AS "areaId", t.completed_at AS "completedAt",
         t.archived_at AS "archivedAt", t.created_at AS "createdAt",
         t.updated_at AS "updatedAt"
-      FROM tasks t
-      LEFT JOIN projects p ON p.id = t.project_id
-      LEFT JOIN areas a ON a.id =
-        CASE WHEN t.project_id IS NULL THEN t.area_id ELSE p.area_id END
-      WHERE ${Prisma.join(filters, ' AND ')}
-      ORDER BY ${Prisma.join(order)}`;
-    return tasks.map((task) => toTask({ ...task, project: null }));
+      ${matches}
+      ORDER BY ${Prisma.join(order)}
+      ${pageSql(paging)}`;
+    const { items, total } = await findPage(paging, tasks, async () =>
+      toTotal(
+        await this.prisma.$queryRaw`SELECT count(*)::int AS total ${matches}`,
+      ),
+    );
+    return {
+      items: items.map((task) => toTask({ ...task, project: null })),
+      total,
+    };
   }
 
   /** Also returns archived tasks. */

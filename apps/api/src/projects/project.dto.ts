@@ -8,6 +8,7 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
+import { Page, Paging } from '../validation/paging.js';
 import {
   DescriptionField,
   IsOmittable,
@@ -95,7 +96,7 @@ export const ProjectDue = {
 } as const;
 export type ProjectDue = (typeof ProjectDue)[keyof typeof ProjectDue];
 
-export class ListProjects {
+export class ListProjects extends Paging {
   @OptionalEnum(ItemView, 'ItemView', 'Both active and archived unless given')
   view?: ItemView;
 
@@ -155,8 +156,7 @@ export class Project {
   updatedAt: Date;
 }
 
-// An object rather than a bare array, so paging can be added later.
-export class ProjectList {
+export class ProjectList extends Page {
   @ApiProperty({ type: [Project] })
   items: Project[];
 }
