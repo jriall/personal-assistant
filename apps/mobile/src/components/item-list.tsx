@@ -1,9 +1,9 @@
-import { errorMessage } from '@personal-assistant/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
 import { HmsSurprise } from '@/components/hms-surprise';
 import { LoadError } from '@/components/load-error';
+import { RefreshError } from '@/components/refresh-error';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 
@@ -51,9 +51,11 @@ export function ItemList<Item extends { id: string }>({
       }
       ListHeaderComponent={
         loaded && error ? (
-          <Text role="alert" className="px-4 py-3 text-sm text-destructive">
-            Could not refresh your {item}s. {errorMessage(error)}
-          </Text>
+          <RefreshError
+            name={`your ${item}s`}
+            queries={queries}
+            className="px-4 py-3"
+          />
         ) : undefined
       }
       ListEmptyComponent={

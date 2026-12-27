@@ -438,7 +438,7 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 **Decisions**
 
 - **Scope:** mainly tasks. Projects and areas can be listed, archived and restored, and a task's project and area can be set, shown and filtered by. Creating, opening and editing projects and areas is still done on the web.
-- **Online only.** Without a connection, the app says so and keeps what was typed. Reading and adding tasks offline come later.
+- **Viewing works offline, changes do not.** Without a connection, the app shows the lists it last loaded and says how old they are. The copy is a file in the app's private cache folder, which is not backed up and is deleted on signing out. Text in a task can be edited only once the task has been refreshed, so that an old copy never replaces newer text. Adding and editing offline come later.
 - **Two apps, installed side by side.** The development app uses the local API and the everyday app uses the live one, so testing never touches real tasks. There is no staging environment.
 - **Connection:** the app calls the API directly, not through the web app, using a bearer token kept in the phone's secure storage.
 - **Sign-in** uses Android's own Google account picker, because the owner often blocks Chrome on their phone. No step may need a browser. The library is `react-native-nitro-google-signin`: it is free and uses Google's current Credential Manager, but it is new and has a single maintainer. Only one file may import it, so that it can be replaced. The alternative costs $79 a year.
@@ -548,9 +548,16 @@ The description is a plain text box showing Markdown for now, so every format is
 - [x] Archiving and restoring by swiping or with a screen reader, with Undo
 - [x] Merged
 
+#### PR 34: viewing tasks offline
+
+- [ ] Lists saved on the phone and shown when the app opens without a connection, with when they were last updated
+- [ ] Main views loaded ahead, so that they are saved without being opened
+- [ ] Saved copy deleted on signing out
+- [ ] Merged
+
 ### Left until later
 
-Creating, opening and editing projects and areas, reading and adding tasks offline, the Play Store, over-the-air updates, and automated tests on a phone or emulator.
+Creating, opening and editing projects and areas, adding and editing tasks offline, the Play Store, over-the-air updates, and automated tests on a phone or emulator.
 
 ## Milestone 5: reminders
 

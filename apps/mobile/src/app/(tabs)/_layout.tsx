@@ -6,9 +6,11 @@ import {
   ListTodoIcon,
 } from 'lucide-react-native';
 import { Pressable } from 'react-native';
+import { useLoadAhead } from '@/hooks/use-load-ahead';
 import { colors, headerOptions } from '@/lib/theme';
 
 export default function TabsLayout() {
+  useLoadAhead();
   return (
     <Tabs
       screenOptions={{

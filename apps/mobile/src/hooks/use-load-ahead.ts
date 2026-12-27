@@ -1,0 +1,63 @@
+import type { TaskView } from '@personal-assistant/api-client';
+import {
+  focusManager,
+  useIsRestoring,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
+import { useEffect } from 'react';
+import {
+  areaListQuery,
+  areasQuery,
+  projectListQuery,
+  projectsQuery,
+  tasksQuery,
+} from '@/lib/api';
+
+// Completed and archived tasks keep growing, so they load only when opened.
+const views: TaskView[] = ['inbox', 'next', 'waiting', 'scheduled', 'someday'];
+
+const staleTime = 60_000;
+
+function loadLists(queryClient: QueryClient) {
+  for (const view of views) {
+    void queryClient.prefetchQuery({ ...tasksQuery({ view }), staleTime });
+  }
+  void queryClient.prefetchQuery({ ...projectsQuery, staleTime });
+  void queryClient.prefetchQuery({ ...areasQuery, staleTime });
+  const active = { view: 'active' } as const;
+  void queryClient.prefetchQuery({ ...projectListQuery(active), staleTime });
+  void queryClient.prefetchQuery({ ...areaListQuery(active), staleTime });
+}
+
+/**
+ * Loads the main lists before they are opened, so that they can be shown
+ * without a connection. Repeats when returning to the app and after changes.
+ */
+export function useLoadAhead() {
+  const queryClient = useQueryClient();
+  const isRestoring = useIsRestoring();
+
+  useEffect(() => {
+    if (isRestoring) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const load = () => loadLists(queryClient);
+    load();
+    const stops = [
+      focusManager.subscribe((isFocused) => {
+        if (isFocused) load();
+      }),
+      queryClient.getQueryCache().subscribe((event) => {
+        if (event.type !== 'updated' || event.action.type !== 'invalidate')
+          return;
+        // Waits for a pause, because text saves often while typing.
+        clearTimeout(timer);
+        timer = setTimeout(load, 3000);
+      }),
+    ];
+    return () => {
+      clearTimeout(timer);
+      stops.forEach((stop) => stop());
+    };
+  }, [queryClient, isRestoring]);
+}

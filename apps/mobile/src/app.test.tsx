@@ -47,6 +47,18 @@ jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
     },
   };
 });
+let mockSaved: string | null = null;
+jest.mock('expo-file-system', () => ({
+  Paths: { cache: 'cache' },
+  File: class {
+    get exists() {
+      return mockSaved !== null;
+    }
+    textSync = () => mockSaved;
+    write = (text: string) => (mockSaved = text);
+    delete = () => (mockSaved = null);
+  },
+}));
 // The API client keeps the `fetch` that exists when it loads.
 jest.mock('@personal-assistant/api-client', () => {
   const actual = jest.requireActual<
@@ -176,6 +188,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(() => endSession());
   mockApi.mockReset();
+  mockSaved = null;
   jest.mocked(SecureStore.setItem).mockClear();
   jest.mocked(SecureStore.deleteItemAsync).mockClear();
 });
@@ -426,6 +439,93 @@ describe('task lists', () => {
       await screen.findByText(/^Could not refresh/, {}, { timeout: 5000 }),
     ).toBeOnTheScreen();
     expect(screen.getByText('Buy milk')).toBeOnTheScreen();
+  });
+});
+
+describe('without a connection', () => {
+  const offline = () =>
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+  const isSaved = () =>
+    waitFor(
+      () => {
+        for (const text of ['Buy milk', 'Hear from Sam', 'House', 'Home']) {
+          expect(mockSaved).toContain(text);
+        }
+      },
+      { timeout: 5000 },
+    );
+  /** What a new run of the app finds: a copy that was loaded an hour ago. */
+  const makeOlder = () => {
+    mockSaved = (mockSaved ?? '').replace(
+      /"dataUpdatedAt":(\d+)/g,
+      (_, time) => `"dataUpdatedAt":${Number(time) - 3_600_000}`,
+    );
+  };
+
+  beforeEach(async () => {
+    startSession('session');
+    serveTasks(
+      { ...task, description: 'Oat' },
+      { ...task, id: 'a2', title: 'Hear from Sam', action: 'waiting' },
+    );
+    const app = await openApp();
+    await isSaved();
+    await app.unmount();
+    makeOlder();
+    offline();
+  });
+
+  it('shows the saved lists and tasks, even ones that were never opened', async () => {
+    await openApp();
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    expect(
+      await screen.findByText(/Last updated/, {}, { timeout: 5000 }),
+    ).toBeOnTheScreen();
+    await openView('Waiting');
+    await fireEvent.press(await screen.findByLabelText(/^Hear from Sam/));
+    expect(await screen.findByDisplayValue('Hear from Sam')).toBeOnTheScreen();
+  });
+
+  it('allows text to be edited only once the task has been refreshed', async () => {
+    await openApp();
+    await fireEvent.press(await screen.findByLabelText(/^Buy milk/));
+    await screen.findByDisplayValue('Oat');
+    expect(screen.getByLabelText('Description').props.editable).toBe(false);
+    expect(
+      await screen.findByText(
+        /^Could not refresh this task/,
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
+
+    await act(() => router.back());
+    serveTasks({ ...task, description: 'Written on the web' });
+    await fireEvent.press(await screen.findByLabelText(/^Buy milk/));
+    await screen.findByDisplayValue('Written on the web');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Description').props.editable).toBe(true),
+    );
+  });
+
+  it('keeps the saved copy after refreshing it fails', async () => {
+    const app = await openApp();
+    await screen.findByText(/Last updated/, {}, { timeout: 5000 });
+    // Longer than the wait between writes.
+    await act(() => jest.advanceTimersByTimeAsync(1500));
+    await app.unmount();
+    await openApp();
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    expect(screen.queryByText(/Something went wrong/)).toBeNull();
+  });
+
+  it('deletes the copy on signing out, and does not write it again', async () => {
+    await openApp();
+    await screen.findByText('Buy milk');
+    await act(() => endSession());
+    expect(mockSaved).toBeNull();
+    await act(() => jest.advanceTimersByTimeAsync(1500));
+    expect(mockSaved).toBeNull();
   });
 });
 
