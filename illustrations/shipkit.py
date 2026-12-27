@@ -10,12 +10,13 @@ PINE,JET=('#c08d49','#80581f'),('#34302c','#171615')
 WHITE=('#f3efe4','#b9b3a4')
 out=[]
 class C: pass      # the camera and wind, set by setup()
-def setup(view,heel,dist,eye,scale,mid,brace,frame,wind=(.995,.1)):
-    C.view,C.heel,C.dist,C.eye,C.scale,C.mid,C.brace,C.frame,C.wind=rad(view),rad(heel),dist,eye,scale,mid,rad(brace),frame,wind
+def setup(view,heel,dist,eye,scale,mid,brace,frame,wind=(.995,.1),lift=0):
+    '''lift raises the ship, whose heights then start that far above the water.'''
+    C.view,C.heel,C.dist,C.eye,C.scale,C.mid,C.brace,C.frame,C.wind,C.lift=rad(view),rad(heel),dist,eye,scale,mid,rad(brace),frame,wind,lift
     out.clear()
 
 # ---------- projection
-def heel(p): x,y,z=p; return x, y*cos(C.heel)+z*sin(C.heel), z*cos(C.heel)-y*sin(C.heel)
+def heel(p): x,y,z=p[0],p[1],p[2]+C.lift; return x, y*cos(C.heel)+z*sin(C.heel), z*cos(C.heel)-y*sin(C.heel)
 def plan(x,y): return (x-C.mid)*cos(C.view)-y*sin(C.view), (x-C.mid)*sin(C.view)+y*cos(C.view)
 def ground(r,d,z=0):
     '''A point given by how far it is to the right, and how far towards the viewer.'''
@@ -85,15 +86,18 @@ class Hull:
     def __init__(h,half,stern,bow): h.half,h.stern,h.bow=half,stern,bow
     def side(h,x,z,s=1,off=0): return (x,s*(h.half(x,z)+off),z)
     def edge(h,zf,x0=-999,x1=999,s=1,off=0,k=80):
-        '''A line along the side, from stern to bow unless told otherwise.'''
+        '''A line along the side, from stern to bow unless told otherwise. On the far side, x0=None or x1=None
+        stops it where a round bow turns: beyond that the outside shows, and before it the inside.'''
+        outside,inside=x0 is None,x1 is None; x0=-999 if outside else x0; x1=999 if inside else x1
         f=zf if callable(zf) else lambda x:zf
-        a,b=h.stern(6),h.bow(6); ends=x0<-900,x1>900; x0,x1=max(x0,a),min(x1,b)
+        a,b=h.stern(6),h.bow(6); ends=x0<-900,x1>900; k=k*3 if outside or inside else k; x0,x1=max(x0,a),min(x1,b)
         for _ in range(6): x0,x1=h.stern(f(x0)) if ends[0] else max(x0,h.stern(f(x0))),h.bow(f(x1)) if ends[1] else min(x1,h.bow(f(x1)))
         r=[]
         for i in range(k+1):      # closer together at the ends, where it curves most
             t=i/k; t=.5-.5*cos(math.pi*t) if all(ends) else 1-(1-t)**1.7 if ends[1] else t**1.7 if ends[0] else t
             x=x0+(x1-x0)*t; r.append(h.side(x,f(x),s,off))
         if ends[0] and s>0: r=r[min(range(k//2),key=lambda i:P(r[i])[0]):]      # a round stern turns out of sight
+        if outside or inside: i=max(range(len(r)//2,len(r)),key=lambda i:P(r[i])[0]); r=r[i:] if outside else r[:i+1]
         return r
     def band(h,z0,z1,color,s=1,x0=-999,x1=999,off=0,extra='',slices=1):
         '''Use slices for a tall band that reaches an end which curves in as it goes down.'''
