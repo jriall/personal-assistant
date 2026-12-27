@@ -63,11 +63,14 @@ export const escapeUnsupported = (markdown: string) =>
   });
 
 /** Refuses text that the API would, because editors cannot limit Markdown. */
-export function checkDescriptionLength(markdown: string) {
-  if (markdown.length <= DESCRIPTION_MAX) return;
+export function checkDescriptionLength(
+  markdown: string,
+  max = DESCRIPTION_MAX,
+) {
+  if (markdown.length <= max) return;
   const count = (value: number) => value.toLocaleString('en-GB');
   throw new RequestError(
-    `It has ${count(markdown.length)} characters, and the most is ${count(DESCRIPTION_MAX)}.`,
+    `It has ${count(markdown.length)} characters, and the most is ${count(max)}.`,
     400,
   );
 }

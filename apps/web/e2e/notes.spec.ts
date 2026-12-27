@@ -1,0 +1,92 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './database';
+
+test('write a note, file it in a project, and find it again', async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  await signIn(context, baseURL ?? '');
+  const headers = { origin: baseURL ?? '' };
+  const add = async (path: string, data: object) => {
+    const response = await page.request.post(`/api${path}`, { data, headers });
+    return ((await response.json()) as { id: string }).id;
+  };
+  const areaId = await add('/areas', { name: 'Home' });
+  await add('/projects', { name: 'Kitchen', areaId });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Notes' }).click();
+  await expect(page).toHaveTitle('Notes');
+  await expect(page.getByText('No notes yet.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'New note' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New note' });
+  await dialog.getByLabel('Title').fill('Paint colours');
+  await dialog.getByLabel('Description').fill('Blue for the walls');
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByText('Note created successfully')).toBeVisible();
+
+  // It has not been filed yet, which the filters can find.
+  const row = page.getByRole('row', { name: /Paint colours/ });
+  const filter = async (name: string, option: string) => {
+    await page.getByRole('combobox', { name: `Filter by ${name}` }).click();
+    await page.getByRole('option', { name: option, exact: true }).click();
+    // The project of a note has the same options, so the next step could find
+    // one in this list while it is closing.
+    await expect(page.getByRole('listbox')).toBeHidden();
+  };
+  await filter('project', 'No project');
+  await expect(page).toHaveURL(/project=none/);
+  await expect(row).toBeVisible();
+
+  // Joining a project takes its area, and leaves the filtered list.
+  await page
+    .getByRole('combobox', { name: 'Project of Paint colours' })
+    .click();
+  await page.getByRole('option', { name: 'Kitchen' }).click();
+  await expect(page.getByText('Nothing matches these filters.')).toBeVisible();
+  await filter('project', 'All projects');
+  await filter('area', 'Home');
+  await expect(row.getByTitle('Set by the project')).toHaveText('Home');
+
+  // The description is rich text, which saves by itself.
+  await page.getByRole('link', { name: 'Open Paint colours' }).press('Enter');
+  await expect(page).toHaveTitle('Note - Paint colours');
+  const description = page.getByRole('textbox', { name: 'Description' });
+  await expect(description).toHaveText('Blue for the walls');
+  await description.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' and ceiling');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+
+  // The longest note is larger than servers accept by default.
+  const longest = '😀'.repeat(100_000);
+  const id = page.url().split('/').at(-1);
+  const response = await page.request.patch(`/api/notes/${id}`, {
+    data: { description: longest },
+    headers,
+  });
+  expect(response.status()).toBe(200);
+
+  // It is on the pages of its project and that project's area.
+  for (const [list, name] of [
+    ['Projects', 'Kitchen'],
+    ['Areas', 'Home'],
+  ] as const) {
+    await page.getByRole('link', { name: list, exact: true }).click();
+    await page.getByRole('link', { name: `Open ${name}` }).press('Enter');
+    const notes = page.getByRole('region', { name: 'Notes' });
+    await expect(
+      notes.getByRole('row', { name: /Paint colours/ }),
+    ).toBeVisible();
+  }
+  await page.getByRole('button', { name: 'Archive Paint colours' }).click();
+  await expect(page.getByText('No notes in this area.')).toBeVisible();
+  await page.getByRole('link', { name: 'Notes' }).click();
+  await page
+    .getByRole('navigation', { name: 'Notes lists' })
+    .getByRole('link', { name: 'Archived' })
+    .click();
+  await row.getByRole('button', { name: 'Restore Paint colours' }).click();
+  await expect(page.getByText('Nothing is archived.')).toBeVisible();
+});

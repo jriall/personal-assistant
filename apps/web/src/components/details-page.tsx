@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
-type Item = 'task' | 'project' | 'area' | 'book';
+type Item = 'task' | 'project' | 'area' | 'book' | 'note';
 
 const capitalise = (item: Item) =>
   `${item.charAt(0).toUpperCase()}${item.slice(1)}`;
@@ -17,7 +17,7 @@ export const TabTitle = ({ item, name }: { item: Item; name?: string }) => (
   <title>{name ? `${capitalise(item)} - ${name}` : capitalise(item)}</title>
 );
 
-/** The layout shared by the pages of a single task, project, area or book. */
+/** The layout shared by the pages of a single item, such as a task. */
 export const DetailsPage = ({
   item,
   name,

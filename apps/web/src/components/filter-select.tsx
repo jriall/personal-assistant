@@ -71,12 +71,19 @@ export function MultiFilterSelect<Value extends string>({
 export const PlaceFilterSelect = ({
   name,
   items,
+  hasNone,
   ...props
 }: {
   name: 'project' | 'area';
   items: (Project | Area)[];
+  /** Whether to offer what is not in any project or area. */
+  hasNone?: boolean;
   value: string | null;
   onChange: (id: string | null) => void;
 }) => (
-  <FilterSelect name={name} options={filterOptions(name, items)} {...props} />
+  <FilterSelect
+    name={name}
+    options={filterOptions(name, items, { hasNone })}
+    {...props}
+  />
 );

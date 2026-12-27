@@ -1,21 +1,35 @@
-import type { Area, Book, Project, Task } from '@personal-assistant/api-client';
+import type {
+  Area,
+  Book,
+  Note,
+  Project,
+  Task,
+} from '@personal-assistant/api-client';
 import {
   Autosave,
   checkDescriptionLength,
+  NOTE_DESCRIPTION_MAX,
   RequestError,
 } from '@personal-assistant/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { updateArea, updateBook, updateProject, updateTask } from '@/lib/api';
+import {
+  updateArea,
+  updateBook,
+  updateNote,
+  updateProject,
+  updateTask,
+} from '@/lib/api';
 import { notifyFailure } from '@/lib/notify';
 
-type Item = Task | Book | Project | Area;
-export type DescribedKind = 'task' | 'book' | 'project' | 'area';
+type Item = Task | Book | Note | Project | Area;
+export type DescribedKind = 'task' | 'book' | 'note' | 'project' | 'area';
 export type DescribedItem = Pick<Item, 'id' | 'description'>;
 
 const updates = {
   task: updateTask,
   book: updateBook,
+  note: updateNote,
   project: updateProject,
   area: updateArea,
 };
@@ -43,7 +57,10 @@ async function save(
   id: string,
   text: string,
 ) {
-  checkDescriptionLength(text);
+  checkDescriptionLength(
+    text,
+    kind === 'note' ? NOTE_DESCRIPTION_MAX : undefined,
+  );
   const { description, updatedAt } = await updates[kind](id, {
     description: text || null,
   });

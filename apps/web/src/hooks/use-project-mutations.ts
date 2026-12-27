@@ -14,8 +14,8 @@ export const useCreateProject = () =>
 export const useUpdateProject = (project: Project, property: string) =>
   useChange(
     { verb: 'update', item: 'project', property },
-    // A task takes its project's area.
-    ['projects', 'tasks'],
+    // Tasks and notes take their project's area.
+    ['projects', 'tasks', 'notes'],
     (body: UpdateProject) => updateProject(project.id, body),
   );
 
