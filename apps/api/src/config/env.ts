@@ -7,6 +7,7 @@ import {
   Matches,
   Max,
   Min,
+  ValidateIf,
   validateSync,
 } from 'class-validator';
 
@@ -38,6 +39,13 @@ export class Env {
   /** The only Google account allowed to sign in. */
   @IsEmail()
   OWNER_EMAIL: string;
+
+  /** Where to report errors. Nothing is reported without it. */
+  @ValidateIf((env: Env) => !!env.SENTRY_DSN)
+  @Matches(/^https:\/\/\w+@[\w.-]+\/\d+$/, {
+    message: 'SENTRY_DSN must look like https://<key>@<host>/<project>',
+  })
+  SENTRY_DSN?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {

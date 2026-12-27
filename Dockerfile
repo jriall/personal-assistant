@@ -55,7 +55,8 @@ WORKDIR /app
 COPY --from=build-api /out ./
 USER node
 EXPOSE 3001
-CMD ["node", "dist/main.js"]
+# Errors then say where they happened in the TypeScript.
+CMD ["node", "--enable-source-maps", "dist/main.js"]
 
 FROM base AS web
 # Without HOSTNAME, Next.js listens on the container's own name only.

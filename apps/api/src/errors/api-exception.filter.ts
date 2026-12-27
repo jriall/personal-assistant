@@ -8,15 +8,17 @@ import {
 import type { Response } from 'express';
 import type { ApiError } from './api-error.js';
 import { describeError } from './describe-error.js';
+import { reportError } from './error-reports.js';
 import { ValidationException } from './validation.js';
 
 @Catch()
 export class ApiExceptionFilter implements ExceptionFilter {
   private readonly logger = new Logger(ApiExceptionFilter.name);
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  async catch(exception: unknown, host: ArgumentsHost) {
     const response = host.switchToHttp().getResponse<Response>();
     const body = this.toBody(exception);
+    if (!(exception instanceof HttpException)) await reportError(exception);
     if (response.headersSent) {
       response.end();
       return;

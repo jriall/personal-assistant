@@ -43,6 +43,14 @@ resource "google_cloud_run_v2_service" "api" {
       }
 
       dynamic "env" {
+        for_each = var.sentry_dsn == "" ? [] : [var.sentry_dsn]
+        content {
+          name  = "SENTRY_DSN"
+          value = env.value
+        }
+      }
+
+      dynamic "env" {
         for_each = {
           DATABASE_URL         = "database-url"
           GOOGLE_CLIENT_SECRET = "google-client-secret"

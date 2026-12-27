@@ -224,6 +224,15 @@ The live web app can send unexpected errors to [Sentry](https://sentry.io), in t
 
 They are built into the web app, so they take effect at the next release. If the DSN is there without the others, the release stops before anything changes.
 
+### API error reports
+
+The live API can also send unexpected errors to Sentry. Without a DSN it only logs them.
+
+1. In Sentry, create a third project, for **Node.js**. Skip its setup wizard.
+2. Set `sentry_dsn` in `infra/terraform.tfvars` to its DSN, then plan and apply as described below.
+
+It needs no token, because the API reads its own source maps.
+
 ### Infrastructure
 
 [Terraform](https://developer.hashicorp.com/terraform/install) in `infra/` defines everything on Google Cloud except secret values, the Google OAuth client and the bucket holding Terraform's own state. It is run by hand, because it needs far more access than a release does.
