@@ -1,6 +1,12 @@
 'use client';
 
-import { formatDate, fromDate, toDate } from '@personal-assistant/shared';
+import {
+  formatDate,
+  fromDate,
+  toDate,
+  upcomingShortcuts,
+  type DateShortcut,
+} from '@personal-assistant/shared';
 import { addDays } from 'date-fns';
 import { enGB } from 'date-fns/locale/en-GB';
 import { useState, type ComponentProps, type KeyboardEvent } from 'react';
@@ -14,21 +20,6 @@ import {
 } from '@/components/ui/popover';
 import { parseTypedDate } from '@/lib/dates';
 
-export type DateShortcut = { label: string; days: number };
-
-const upcoming: DateShortcut[] = [
-  { label: 'Today', days: 0 },
-  { label: 'Tomorrow', days: 1 },
-  { label: 'In a week', days: 7 },
-];
-
-/** For dates of things that have already happened. */
-export const pastShortcuts: DateShortcut[] = [
-  { label: 'Today', days: 0 },
-  { label: 'Yesterday', days: -1 },
-  { label: 'A week ago', days: -7 },
-];
-
 /**
  * A calendar that opens from a button, with a field for typing the date
  * instead. Other props go to the button.
@@ -36,7 +27,7 @@ export const pastShortcuts: DateShortcut[] = [
 export function DatePicker({
   label,
   value,
-  shortcuts = upcoming,
+  shortcuts = upcomingShortcuts,
   onChange,
   ...trigger
 }: {

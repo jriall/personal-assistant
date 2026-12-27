@@ -1,11 +1,13 @@
-import type { Area, Project, Task } from '@personal-assistant/api-client';
+import type { Area, Book, Project, Task } from '@personal-assistant/api-client';
 import type { Change } from '@personal-assistant/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import {
   areasQuery,
+  bookQuery,
   projectsQuery,
   taskQuery,
   updateArea,
+  updateBook,
   updateProject,
   updateTask,
 } from './api';
@@ -17,6 +19,8 @@ export type ItemText<Item> = {
   change: Change & { property: string };
   /** Emptying it returns to the old text. */
   isRequired: boolean;
+  /** Removes spaces around the text. Long text is kept exactly as typed. */
+  isTrimmed: boolean;
   save: (text: string) => Promise<Item>;
   /** Puts a saved item where its screen reads it from. */
   store: (queryClient: QueryClient, item: Item) => void;
@@ -31,12 +35,30 @@ export const taskText = (
   id,
   change: { verb: 'update', item: 'task', property },
   isRequired: property === 'title',
+  isTrimmed: property === 'title',
   save: (text) => updateTask(id, { [property]: text || null }),
   store: (queryClient, task) =>
     queryClient.setQueryData(taskQuery(id).queryKey, task),
   find: (queryClient) => {
     const task = queryClient.getQueryData(taskQuery(id).queryKey);
     return task && (task[property] ?? '');
+  },
+});
+
+export const bookText = (
+  id: string,
+  property: 'title' | 'author' | 'description',
+): ItemText<Book> => ({
+  id,
+  change: { verb: 'update', item: 'book', property },
+  isRequired: property === 'title',
+  isTrimmed: property !== 'description',
+  save: (text) => updateBook(id, { [property]: text || null }),
+  store: (queryClient, book) =>
+    queryClient.setQueryData(bookQuery(id).queryKey, book),
+  find: (queryClient) => {
+    const book = queryClient.getQueryData(bookQuery(id).queryKey);
+    return book && (book[property] ?? '');
   },
 });
 
@@ -52,6 +74,7 @@ export const projectName = (id: string): ItemText<Project> => ({
   id,
   change: { verb: 'update', item: 'project', property: 'name' },
   isRequired: true,
+  isTrimmed: true,
   save: (name) => updateProject(id, { name }),
   store: (queryClient, project) =>
     queryClient.setQueryData(projectsQuery.queryKey, (projects) =>
@@ -65,6 +88,7 @@ export const areaName = (id: string): ItemText<Area> => ({
   id,
   change: { verb: 'update', item: 'area', property: 'name' },
   isRequired: true,
+  isTrimmed: true,
   save: (name) => updateArea(id, { name }),
   store: (queryClient, area) =>
     queryClient.setQueryData(areasQuery.queryKey, (areas) =>

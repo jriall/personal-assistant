@@ -7,19 +7,16 @@ import {
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
 import {
   ArchiveButton,
+  DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
-  SaveMessage,
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
 import { RefreshError } from '@/components/refresh-error';
 import { TaskFields, type TaskFieldValues } from '@/components/task-fields';
-import { Input } from '@/components/ui/input';
-import { Text } from '@/components/ui/text';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { useItemText } from '@/hooks/use-item-text';
 import { useToday } from '@/hooks/use-today';
@@ -34,8 +31,9 @@ export function TaskScreen() {
   const task = useQuery({
     ...taskQuery(id),
     // Shown at once, and the only copy when there is no connection.
-    initialData: () => findInLists(queryClient, id)?.task,
-    initialDataUpdatedAt: () => findInLists(queryClient, id)?.updatedAt,
+    initialData: () => findInLists(queryClient, 'tasks', id)?.item,
+    initialDataUpdatedAt: () =>
+      findInLists(queryClient, 'tasks', id)?.updatedAt,
   });
   const projects = useQuery(projectsQuery);
   const areas = useQuery(areasQuery);
@@ -102,23 +100,11 @@ function TaskEditor({
         onChange={change}
       />
       <Times item={task} />
-      <View className="gap-2">
-        <Text className="text-sm font-medium">Description</Text>
-        <Input
-          multiline
-          // Grows with its text, so that only the screen scrolls.
-          scrollEnabled={false}
-          textAlignVertical="top"
-          accessibilityLabel="Description"
-          editable={canEditText}
-          className="min-h-32"
-          maxLength={DESCRIPTION_MAX}
-          value={description.value}
-          onChangeText={description.change}
-          onBlur={description.finish}
-        />
-        <SaveMessage status={description.status} />
-      </View>
+      <DescriptionInput
+        text={description}
+        maxLength={DESCRIPTION_MAX}
+        editable={canEditText}
+      />
       <ArchiveButton kind="task" item={task} />
     </FormScreen>
   );

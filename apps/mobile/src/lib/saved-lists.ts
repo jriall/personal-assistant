@@ -1,4 +1,4 @@
-import type { Task } from '@personal-assistant/api-client';
+import type { Book, Task } from '@personal-assistant/api-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import type { Query, QueryClient } from '@tanstack/react-query';
 import type {
@@ -21,7 +21,7 @@ const startedAt = Date.now();
 export const isFromThisRun = (updatedAt: number) => updatedAt >= startedAt;
 
 const isRecentList = ({ queryKey: [name], state }: Query) =>
-  ['tasks', 'projects', 'areas'].includes(String(name)) &&
+  ['tasks', 'projects', 'areas', 'books'].includes(String(name)) &&
   Array.isArray(state.data) &&
   // Otherwise every filter ever used would be kept.
   state.dataUpdatedAt > Date.now() - 30 * DAY;
@@ -78,17 +78,23 @@ export function deleteSavedLists() {
   }
 }
 
-/** The most recent copy of a task in any list. */
-export function findInLists(queryClient: QueryClient, id: string) {
-  let found: { task: Task; updatedAt: number } | undefined;
+type Listed = { tasks: Task; books: Book };
+
+/** The most recent copy of a task or book in any list. */
+export function findInLists<Name extends keyof Listed>(
+  queryClient: QueryClient,
+  name: Name,
+  id: string,
+) {
+  let found: { item: Listed[Name]; updatedAt: number } | undefined;
   for (const { state } of queryClient
     .getQueryCache()
-    .findAll({ queryKey: ['tasks'] })) {
-    const task =
+    .findAll({ queryKey: [name] })) {
+    const item =
       Array.isArray(state.data) &&
-      (state.data as Task[]).find((item) => item.id === id);
-    if (task && state.dataUpdatedAt > (found?.updatedAt ?? 0)) {
-      found = { task, updatedAt: state.dataUpdatedAt };
+      (state.data as Listed[Name][]).find((listed) => listed.id === id);
+    if (item && state.dataUpdatedAt > (found?.updatedAt ?? 0)) {
+      found = { item, updatedAt: state.dataUpdatedAt };
     }
   }
   return found;

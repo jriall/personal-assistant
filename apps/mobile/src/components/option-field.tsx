@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Field } from '@/components/field';
 import { OptionLabel, OptionSheet } from '@/components/option-sheet';
 
-export function OptionField<Value extends string | null>({
+export function OptionField<Value extends string | number | null>({
   label,
   value,
   options,
@@ -18,15 +18,18 @@ export function OptionField<Value extends string | null>({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   // The API may have a value that was added after this app was built.
-  const selected = options.find((option) => option.value === value) ?? {
+  const selected: Option<Value> = options.find(
+    (option) => option.value === value,
+  ) ?? {
     value,
     label: 'Unknown',
   };
+  const { label: text, spokenLabel = text } = selected;
   return (
     <>
       <Field
         label={label}
-        value={value === null ? 'none' : selected.label}
+        value={value === null ? 'none' : spokenLabel}
         disabled={disabled}
         onPress={() => setIsOpen(true)}
       >

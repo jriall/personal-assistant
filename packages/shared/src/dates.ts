@@ -28,3 +28,19 @@ const timeFormat = new Intl.DateTimeFormat('en-GB', {
 
 /** A moment in time, shown in the device's time zone. */
 export const formatTime = (time: string) => timeFormat.format(new Date(time));
+
+/** A date to choose with one tap, as a number of days from today. */
+export type DateShortcut = { label: string; days: number };
+
+export const upcomingShortcuts: DateShortcut[] = [
+  { label: 'Today', days: 0 },
+  { label: 'Tomorrow', days: 1 },
+  { label: 'In a week', days: 7 },
+];
+
+/** For dates of things that have already happened. */
+export const pastShortcuts: DateShortcut[] = [
+  { label: 'Today', days: 0 },
+  { label: 'Yesterday', days: -1 },
+  { label: 'A week ago', days: -7 },
+];

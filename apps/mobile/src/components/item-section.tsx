@@ -6,6 +6,8 @@ import { LoadError } from '@/components/load-error';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 
+const titles = { task: 'Tasks', project: 'Projects', book: 'Books' };
+
 /** A heading and list within the screen of a project or area. */
 export function ItemSection<Item extends { id: string }>({
   item,
@@ -18,7 +20,7 @@ export function ItemSection<Item extends { id: string }>({
   children,
 }: {
   /** What the list holds. */
-  item: 'task' | 'project';
+  item: 'task' | 'project' | 'book';
   /** Undefined until they have loaded. */
   items: Item[] | undefined;
   query: Pick<UseQueryResult, 'error' | 'isFetching' | 'refetch'>;
@@ -30,7 +32,7 @@ export function ItemSection<Item extends { id: string }>({
   onAdd?: () => void;
   children: (item: Item) => ReactElement;
 }) {
-  const title = item === 'task' ? 'Tasks' : 'Projects';
+  const title = titles[item];
   return (
     <View role="region" aria-label={title} className="gap-2">
       <View className="flex-row items-center gap-2">

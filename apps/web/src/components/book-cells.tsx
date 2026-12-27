@@ -8,12 +8,12 @@ import {
   bookStatusLabels,
   EMPTY,
   NONE,
+  pastShortcuts,
   ratingOptions,
   TITLE_MAX,
   toOptions,
 } from '@personal-assistant/shared';
 import { ArchiveButton } from '@/components/archive-button';
-import { pastShortcuts } from '@/components/date-picker';
 import {
   DateCell,
   MultiSelectCell,

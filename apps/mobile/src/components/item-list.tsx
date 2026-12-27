@@ -7,7 +7,7 @@ import { RefreshError } from '@/components/refresh-error';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 
-/** A list of tasks, projects or areas, and what to show when there is none. */
+/** A list of tasks, projects, areas or books, and what to show when there is none. */
 export function ItemList<Item extends { id: string }>({
   item,
   items,
@@ -16,7 +16,7 @@ export function ItemList<Item extends { id: string }>({
   children,
 }: {
   /** What the list holds. */
-  item: 'task' | 'project' | 'area';
+  item: 'task' | 'project' | 'area' | 'book';
   items: Item[] | undefined;
   /** Everything the rows need. The list waits for all of them. */
   queries: UseQueryResult[];
