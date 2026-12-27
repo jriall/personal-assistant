@@ -1,10 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
-import { AreasService } from '../areas/areas.service.js';
 import { ValidationException } from '../errors/validation.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { ProjectsService } from '../projects/projects.service.js';
+import { PlaceService } from '../projects/place.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { anyOfSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
@@ -65,8 +64,7 @@ const NEW_TASK: Current = {
 export class TasksService {
   constructor(
     private readonly prisma: PrismaService,
-    private readonly projects: ProjectsService,
-    private readonly areas: AreasService,
+    private readonly places: PlaceService,
   ) {}
 
   async create(userId: string, input: CreateTask): Promise<Task> {
@@ -211,28 +209,8 @@ export class TasksService {
       priority,
       dueDate,
       completedAt: status && completedAt(status, current),
-      ...(await this.place(db, userId, current, input)),
+      ...(await this.places.change(db, userId, 'task', current, input)),
     };
-  }
-
-  /** Works out the project and area to save. */
-  private async place(
-    db: Prisma.TransactionClient,
-    userId: string,
-    current: Current,
-    { projectId = current.projectId, areaId }: UpdateTask,
-  ) {
-    if (projectId && areaId) {
-      throw invalid('areaId', "A task in a project takes the project's area");
-    }
-    // A task already in an archived project or area may stay there.
-    if (projectId && projectId !== current.projectId) {
-      await this.projects.checkCanAddTo(userId, projectId, db);
-    }
-    if (areaId && areaId !== current.areaId) {
-      await this.areas.checkCanAddTo(userId, areaId, db);
-    }
-    return { projectId, areaId: projectId ? null : areaId };
   }
 }
 

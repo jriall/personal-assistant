@@ -33,15 +33,15 @@ export const RequiredText = (maxLength: number) =>
 const DESCRIPTION_MAX = 20_000;
 
 /** An optional Markdown description. */
-export const DescriptionField = () =>
+export const DescriptionField = (maxLength = DESCRIPTION_MAX) =>
   applyDecorators(
     ApiPropertyOptional({
       type: String,
       nullable: true,
-      maxLength: DESCRIPTION_MAX,
+      maxLength,
     }),
     IsOptional(),
-    Text(DESCRIPTION_MAX),
+    Text(maxLength),
   );
 
 /** Allows a field to be omitted. Unlike IsOptional, this rejects null. */

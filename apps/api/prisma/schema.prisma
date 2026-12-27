@@ -23,6 +23,7 @@ model User {
   projects Project[]
   tasks    Task[]
   books    Book[]
+  notes    Note[]
 
   @@map("users")
 }
@@ -67,6 +68,7 @@ model Area {
   projects Project[]
   tasks    Task[]
   books    BookArea[]
+  notes    Note[]
 
   @@index([userId, createdAt])
   @@map("areas")
@@ -97,6 +99,7 @@ model Project {
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tasks Task[]
+  notes Note[]
 
   @@index([userId, createdAt])
   @@map("projects")
@@ -193,4 +196,25 @@ model BookArea {
   @@id([bookId, areaId])
   @@index([areaId])
   @@map("book_areas")
+}
+
+/// The migration also adds a check that Prisma cannot express: see
+/// `create_notes`.
+model Note {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  title       String
+  description String?
+  projectId   String?   @map("project_id") @db.Uuid
+  project     Project?  @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  /// Only for a note without a project. Otherwise the project's area applies.
+  areaId      String?   @map("area_id") @db.Uuid
+  area        Area?     @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId, updatedAt])
+  @@map("notes")
 }

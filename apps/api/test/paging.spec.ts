@@ -37,6 +37,15 @@ const create = {
     app.prisma.book.createMany({
       data: rows(count).map(() => ({ userId, title: 'Same', createdAt })),
     }),
+  notes: (count: number) =>
+    app.prisma.note.createMany({
+      data: rows(count).map(() => ({
+        userId,
+        title: 'Same',
+        createdAt,
+        updatedAt: createdAt,
+      })),
+    }),
   // The owner is already signed in once.
   sessions: (count: number) =>
     app.prisma.session.createMany({
@@ -107,6 +116,10 @@ it('counts only what matches the filters', async () => {
   await add('/books', { title: 'Also in the area', areaIds: [areaId] });
   await add('/books', { title: 'Elsewhere' });
 
+  await add('/notes', { title: 'In the project', projectId });
+  await add('/notes', { title: 'In the area', areaId });
+  await add('/notes', { title: 'Elsewhere' });
+
   const total = async (path: string) => (await list(`${path}&limit=1`)).total;
   expect(await total(`/tasks?areaId=${areaId}`)).toBe(3);
   expect(await total(`/tasks?view=inbox&areaId=${areaId}`)).toBe(2);
@@ -114,5 +127,7 @@ it('counts only what matches the filters', async () => {
   expect(await total(`/projects?areaId=${areaId}`)).toBe(1);
   expect(await total('/projects?view=active&sort=area')).toBe(2);
   expect(await total(`/books?areaId=${areaId}`)).toBe(2);
+  expect(await total(`/notes?areaId=${areaId}`)).toBe(2);
+  expect(await total('/notes?projectId=none')).toBe(2);
   expect(await total('/areas?view=archived')).toBe(0);
 });

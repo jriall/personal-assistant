@@ -1,10 +1,10 @@
-import type { INestApplication } from '@nestjs/common';
+import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import request from 'supertest';
-import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { SessionService } from '../src/auth/session.service.js';
+import { setBodyLimit } from '../src/body-limit.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { clearDatabase } from './clear-database.js';
 
@@ -17,16 +17,25 @@ type Method = 'get' | 'post' | 'patch' | 'delete';
  * has no data, and another user who has one of everything.
  */
 export function useSignedInApp() {
-  let app: INestApplication<App>;
+  let app: NestExpressApplication;
   let prisma: PrismaService;
   let token: string;
-  let others: { areas: string; projects: string; tasks: string; books: string };
+  let others: {
+    areas: string;
+    projects: string;
+    tasks: string;
+    books: string;
+    notes: string;
+  };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
     }).compile();
-    app = module.createNestApplication({ logger: false });
+    app = module.createNestApplication<NestExpressApplication>({
+      logger: false,
+    });
+    setBodyLimit(app);
     await app.init();
     prisma = app.get(PrismaService);
   });
@@ -49,11 +58,15 @@ export function useSignedInApp() {
     const book = await prisma.book.create({
       data: { userId, title: 'Private' },
     });
+    const note = await prisma.note.create({
+      data: { userId, title: 'Private' },
+    });
     others = {
       areas: area.id,
       projects: project.id,
       tasks: task.id,
       books: book.id,
+      notes: note.id,
     };
   });
 
