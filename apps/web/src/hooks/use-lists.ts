@@ -1,10 +1,10 @@
 import { useQuery } from '@tanstack/react-query';
-import { listAreas, listProjects } from '@/lib/api';
+import { listAllAreas, listAllProjects } from '@/lib/api';
 
-/** Every project, to show names and choices. Lists on a page ask for less. */
+/** Every project, to show names and choices. Tables load a page at a time. */
 export const useProjects = () =>
-  useQuery({ queryKey: ['projects'], queryFn: () => listProjects() });
+  useQuery({ queryKey: ['projects'], queryFn: listAllProjects });
 
 /** Every area, to show names and choices. */
 export const useAreas = () =>
-  useQuery({ queryKey: ['areas'], queryFn: () => listAreas() });
+  useQuery({ queryKey: ['areas'], queryFn: listAllAreas });

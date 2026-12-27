@@ -80,7 +80,7 @@ function ProjectEditor({
     <FormScreen>
       <RefreshError
         name="this project"
-        queries={[...queries, ...(tasks.items ? [tasks] : [])]}
+        queries={[...queries, ...(tasks.list.data ? [tasks.list] : [])]}
       />
       <HeadingInput
         label="Name"
