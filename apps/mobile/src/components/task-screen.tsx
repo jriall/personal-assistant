@@ -8,13 +8,14 @@ import {
   RequestError,
   type SaveStatus,
 } from '@personal-assistant/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
 import { LoadError } from '@/components/load-error';
+import { RefreshError } from '@/components/refresh-error';
 import { TaskFields, type TaskFieldValues } from '@/components/task-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,12 +25,19 @@ import { useTaskText } from '@/hooks/use-task-text';
 import { useToday } from '@/hooks/use-today';
 import { areasQuery, projectsQuery, taskQuery } from '@/lib/api';
 import { archiveOrRestore } from '@/lib/item-changes';
+import { findInLists, isFromThisRun } from '@/lib/saved-lists';
 import { update } from '@/lib/task-changes';
 import { colors } from '@/lib/theme';
 
 export function TaskScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const task = useQuery(taskQuery(id));
+  const queryClient = useQueryClient();
+  const task = useQuery({
+    ...taskQuery(id),
+    // Shown at once, and the only copy when there is no connection.
+    initialData: () => findInLists(queryClient, id)?.task,
+    initialDataUpdatedAt: () => findInLists(queryClient, id)?.updatedAt,
+  });
   const projects = useQuery(projectsQuery);
   const areas = useQuery(areasQuery);
   const queries = [task, projects, areas];
@@ -41,6 +49,8 @@ export function TaskScreen() {
         task={task.data}
         projects={projects.data}
         areas={areas.data}
+        canEditText={isFromThisRun(task.dataUpdatedAt)}
+        notice={<RefreshError name="this task" queries={queries} />}
       />
     );
   }
@@ -74,10 +84,18 @@ function TaskEditor({
   task,
   projects,
   areas,
+  canEditText,
+  notice,
 }: {
   task: Task;
   projects: Project[];
   areas: Area[];
+  /**
+   * False until an old copy has been refreshed. Text saves by itself, so
+   * editing an old copy could replace what was written on another device.
+   */
+  canEditText: boolean;
+  notice: ReactNode;
 }) {
   const today = useToday();
   const title = useTaskText(task, 'title');
@@ -109,6 +127,7 @@ function TaskEditor({
   const ArchiveOrRestoreIcon = isArchived ? ArchiveRestoreIcon : ArchiveIcon;
   return (
     <FormScreen>
+      {notice}
       <View className="gap-1">
         <Input
           multiline
@@ -116,6 +135,7 @@ function TaskEditor({
           submitBehavior="blurAndSubmit"
           returnKeyType="done"
           accessibilityLabel="Title"
+          editable={canEditText}
           className="border-transparent bg-transparent px-0 text-2xl font-semibold"
           maxLength={TITLE_MAX}
           value={title.text}
@@ -139,6 +159,7 @@ function TaskEditor({
           scrollEnabled={false}
           textAlignVertical="top"
           accessibilityLabel="Description"
+          editable={canEditText}
           className="min-h-32"
           maxLength={DESCRIPTION_MAX}
           value={description.text}

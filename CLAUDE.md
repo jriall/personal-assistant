@@ -21,7 +21,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - **The OpenAPI spec is the contract.** Clients use the generated client, never handwritten requests or duplicated types. Never edit generated code; change the API and regenerate.
 - **API changes must work with installed apps.** The Android app can be older than the API. Do not remove or rename anything it uses, or make a new request field required, until no installed version depends on the old behaviour. The app must cope with values it does not recognise, and an API change goes live before the app that needs it.
 - **Keep shared code portable.** Shared packages must not depend on Next.js, browser-only or Node-only APIs. Do not design API features that only work in a browser.
-- **The web app is for desktop and online only.** Phones have their own app, so do not build phone layouts for the web. The Android app is online only for now too. Offline support would affect the data design, so discuss it before adding any.
+- **The web app is for desktop and online only.** Phones have their own app, so do not build phone layouts for the web. The Android app shows a saved copy of its lists without a connection, but adding and editing need one. Making changes offline would affect the data design, so discuss it before adding any.
 - **Notification channels are pluggable.** Code that decides to notify must not know how the message is delivered.
 
 ### Hosting

@@ -61,6 +61,10 @@ export default {
     ],
   ],
   experiments: { reactCompiler: true },
-  // Identifies the project to EAS. Not a secret.
-  extra: { eas: { projectId: 'a78e52c1-c2fa-48ab-89bd-29abc30f3d46' } },
+  extra: {
+    // Identifies the project to EAS. Not a secret.
+    eas: { projectId: 'a78e52c1-c2fa-48ab-89bd-29abc30f3d46' },
+    // Each version of the app discards what an older one saved.
+    commit: process.env.EAS_BUILD_GIT_COMMIT_HASH,
+  },
 } satisfies ExpoConfig;
