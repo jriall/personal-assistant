@@ -89,8 +89,14 @@ const task: Task = {
 
 const time = '2026-07-01T09:00:00.000Z';
 const times = { archivedAt: null, createdAt: time, updatedAt: time };
-const home: Area = { id: 'r1', name: 'Home', ...times };
-const house: Project = { id: 'p1', name: 'House', areaId: 'r1', ...times };
+const home: Area = { id: 'r1', name: 'Home', description: null, ...times };
+const house: Project = {
+  id: 'p1',
+  name: 'House',
+  description: null,
+  areaId: 'r1',
+  ...times,
+};
 const dune: Book = {
   id: 'k1',
   title: 'Dune',
