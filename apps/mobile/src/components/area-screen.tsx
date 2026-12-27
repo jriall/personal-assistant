@@ -14,7 +14,7 @@ import {
   useQuery,
   type UseQueryResult,
 } from '@tanstack/react-query';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { BookSection, useActiveBooks } from '@/components/book-section';
 import {
@@ -73,6 +73,7 @@ function AreaEditor({
   /** False for an old copy, which could replace newer text. */
   canEditText: boolean;
 }) {
+  const router = useRouter();
   const parent = { areaId: area.id };
   const name = useItemText(areaText(area.id, 'name'), area.name);
   const description = useItemText(
@@ -115,6 +116,12 @@ function AreaEditor({
         empty="No projects in this area."
         sortControl={
           <SortControl choices={sorts} sort={sort} onChange={setSort} />
+        }
+        onAdd={
+          canAdd
+            ? () =>
+                router.navigate({ pathname: '/projects/new', params: parent })
+            : undefined
         }
       >
         {(project) => <NameRow kind="project" item={project} />}

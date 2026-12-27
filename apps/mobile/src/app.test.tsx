@@ -11,9 +11,11 @@ import Areas from '@/app/(tabs)/areas';
 import Books from '@/app/(tabs)/books';
 import Tasks from '@/app/(tabs)/index';
 import Projects from '@/app/(tabs)/projects';
+import NewArea from '@/app/areas/new';
 import OpenArea from '@/app/areas/[id]';
 import NewBook from '@/app/books/new';
 import OpenBook from '@/app/books/[id]';
+import NewProject from '@/app/projects/new';
 import OpenProject from '@/app/projects/[id]';
 import NewTask from '@/app/tasks/new';
 import OpenTask from '@/app/tasks/[id]';
@@ -131,6 +133,16 @@ function serve({ projects = [], areas = [], tasks = [], books = [] }: Items) {
       books.push(created);
       return reply(201, created);
     }
+    if (collection === 'projects' && !id && request.method === 'POST') {
+      const created = { ...house, ...((await request.json()) as Project) };
+      projects.push({ ...created, id: 'p9' });
+      return reply(201, { ...created, id: 'p9' });
+    }
+    if (collection === 'areas' && !id && request.method === 'POST') {
+      const created = { ...home, ...((await request.json()) as Area) };
+      areas.push({ ...created, id: 'r9' });
+      return reply(201, { ...created, id: 'r9' });
+    }
     const items: (Project | Area | Task | Book)[] =
       { projects, areas, tasks, books }[collection ?? ''] ?? [];
     const found = items.find((item) => item.id === id);
@@ -233,7 +245,9 @@ const openApp = () =>
     account: Account,
     'tasks/new': NewTask,
     'tasks/[id]': OpenTask,
+    'projects/new': NewProject,
     'projects/[id]': OpenProject,
+    'areas/new': NewArea,
     'areas/[id]': OpenArea,
     'books/new': NewBook,
     'books/[id]': OpenBook,
@@ -842,6 +856,85 @@ describe('adding a task', () => {
     await act(() => discard?.onPress?.());
     expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
     expect(screen.queryByDisplayValue('Dentist')).toBeNull();
+  });
+});
+
+describe('adding projects and areas', () => {
+  const garden: Area = { ...home, id: 'r2', name: 'Garden' };
+
+  beforeEach(() => startSession('session'));
+
+  it('creates an area with a description', async () => {
+    const areas: Area[] = [];
+    serve({ areas });
+    await openApp();
+    await openTab('Areas');
+    await press('New area');
+    const name = await screen.findByLabelText('Name');
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+    await fireEvent.changeText(name, 'Work');
+    await fireEvent.changeText(
+      screen.getByLabelText('Description'),
+      '- [ ] Desk',
+    );
+    await press('Create');
+    expect(
+      await screen.findByText('Area created successfully'),
+    ).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: 'Work' }),
+    ).toBeOnTheScreen();
+    expect(areas[0]).toMatchObject({ description: '- [ ] Desk' });
+  });
+
+  it('creates a project in the chosen area', async () => {
+    const projects: Project[] = [];
+    serve({ projects, areas: [home, garden] });
+    await openApp();
+    await openTab('Projects');
+    await press('New project');
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Shed');
+    await press('Area: none');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Garden' }));
+    await press('Create');
+    expect(
+      await screen.findByText('Project created successfully'),
+    ).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: 'Shed, area Garden' }),
+    ).toBeOnTheScreen();
+    expect(projects[0]).toMatchObject({ areaId: 'r2', description: null });
+  });
+
+  it('starts a project in the area on screen', async () => {
+    serve({ areas: [home, garden] });
+    await openApp();
+    await openTab('Areas');
+    await press('Garden');
+    await press('New project');
+    expect(await screen.findByLabelText('Area: Garden')).toBeOnTheScreen();
+  });
+
+  it('adds no project to an archived area', async () => {
+    serve({ areas: [{ ...home, archivedAt: time }] });
+    await openApp();
+    await openTab('Areas');
+    await openView('Archived');
+    await press('Home');
+    await screen.findByText('No projects in this area.');
+    expect(screen.queryByRole('button', { name: 'New project' })).toBeNull();
+  });
+
+  it('keeps what was typed when creating fails', async () => {
+    serve({});
+    await openApp();
+    await openTab('Areas');
+    await press('New area');
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Work');
+    mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
+    await press('Create');
+    expect(await screen.findByText("Couldn't create area")).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Work')).toBeOnTheScreen();
   });
 });
 

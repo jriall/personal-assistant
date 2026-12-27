@@ -6,7 +6,9 @@ import {
   type Sort,
 } from '@personal-assistant/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { AddButton } from '@/components/add-button';
 import { ArchiveViews } from '@/components/archive-views';
 import { ItemList } from '@/components/item-list';
 import { FilterControl, SortControl } from '@/components/list-controls';
@@ -17,6 +19,7 @@ export function ProjectListScreen() {
   const [areaId, setAreaId] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort<ProjectSort>>({});
   const areas = useQuery(areasQuery);
+  const router = useRouter();
   return (
     <ArchiveViews
       onChange={() => setSort({})}
@@ -30,6 +33,17 @@ export function ProjectListScreen() {
           />
           <SortControl choices={projectSorts} sort={sort} onChange={setSort} />
         </>
+      }
+      addButton={
+        <AddButton
+          label="New project"
+          onPress={() =>
+            router.navigate({
+              pathname: '/projects/new',
+              params: areaId ? { areaId } : {},
+            })
+          }
+        />
       }
     >
       {(view) => (

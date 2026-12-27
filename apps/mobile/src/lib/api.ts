@@ -3,7 +3,9 @@ import {
   type Area,
   type Book,
   type BookView,
+  type CreateArea,
   type CreateBook,
+  type CreateProject,
   type CreateTask,
   type ListAreas,
   type ListBooks,
@@ -155,6 +157,9 @@ export const areaListQuery = (query: ListAreas) =>
       unwrap(await client.GET('/areas', { params: { query } })).items,
   });
 
+export const createProject = async (body: CreateProject) =>
+  unwrap(await client.POST('/projects', { body }));
+
 export const updateProject = async (id: string, body: UpdateProject) =>
   unwrap(
     await client.PATCH('/projects/{id}', { params: { path: { id } }, body }),
@@ -169,6 +174,9 @@ export const restoreProject = async (id: string) =>
   unwrap(
     await client.POST('/projects/{id}/restore', { params: { path: { id } } }),
   );
+
+export const createArea = async (body: CreateArea) =>
+  unwrap(await client.POST('/areas', { body }));
 
 export const updateArea = async (id: string, body: UpdateArea) =>
   unwrap(await client.PATCH('/areas/{id}', { params: { path: { id } }, body }));
