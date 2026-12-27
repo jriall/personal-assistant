@@ -83,14 +83,14 @@ const task: Task = {
 };
 
 const time = '2026-07-01T09:00:00.000Z';
-const rest = {
+const times = {
   description: null,
   archivedAt: null,
   createdAt: time,
   updatedAt: time,
 };
-const home: Area = { id: 'r1', name: 'Home', ...rest };
-const house: Project = { id: 'p1', name: 'House', areaId: 'r1', ...rest };
+const home: Area = { id: 'r1', name: 'Home', ...times };
+const house: Project = { id: 'p1', name: 'House', areaId: 'r1', ...times };
 
 /** Answers like the API, keeping changes to these items. */
 function serve(data: { projects?: Project[]; areas?: Area[]; tasks?: Task[] }) {
