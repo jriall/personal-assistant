@@ -31,7 +31,7 @@ export const DetailsPage = ({
   title: ReactNode;
   archiveButton: ReactNode;
   properties: ReactNode;
-  children?: ReactNode;
+  children: ReactNode;
 }) => (
   <article className="flex flex-col gap-8">
     <TabTitle item={item} name={name} />

@@ -18,22 +18,31 @@ import {
   SuggestionMenuController,
 } from '@blocknote/react';
 import { BlockNoteView } from '@blocknote/shadcn';
-import type { Task } from '@personal-assistant/api-client';
 import {
   errorMessage,
   RequestError,
   type Autosave,
 } from '@personal-assistant/shared';
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { useDescriptionAutosave } from '@/hooks/use-description-autosave';
+import {
+  useDescriptionAutosave,
+  type DescribedItem,
+  type DescribedKind,
+} from '@/hooks/use-description-autosave';
 import { createEditor, getMarkdown } from '@/lib/rich-text';
 
-export default function DescriptionEditor({ task }: { task: Task }) {
+export default function DescriptionEditor({
+  kind,
+  item,
+}: {
+  kind: DescribedKind;
+  item: DescribedItem;
+}) {
   const [loaded, setLoaded] = useState({
-    description: task.description ?? '',
+    description: item.description ?? '',
     version: 0,
   });
-  const autosave = useDescriptionAutosave(task, (description) => {
+  const autosave = useDescriptionAutosave(kind, item, (description) => {
     setLoaded(({ version }) => ({ description, version: version + 1 }));
   });
   return (

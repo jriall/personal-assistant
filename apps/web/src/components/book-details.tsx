@@ -12,6 +12,7 @@ import {
   RatingCell,
   StartDateCell,
 } from '@/components/book-cells';
+import { Description } from '@/components/description';
 import {
   DetailsPage,
   DetailsSkeleton,
@@ -62,7 +63,9 @@ export function BookDetails({ id }: { id: string }) {
             <Times item={book} />
           </>
         }
-      />
+      >
+        <Description kind="book" item={book} />
+      </DetailsPage>
     );
   }
   // An address that is not an ID at all is a bad request.
