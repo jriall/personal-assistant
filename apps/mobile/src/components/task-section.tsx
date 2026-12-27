@@ -53,8 +53,6 @@ export function TaskSection({
         <TaskRow
           task={task}
           project={nameOf(projects, task.projectId)}
-          // It is the one on screen, or that of the project on screen.
-          area={null}
           today={today}
         />
       )}

@@ -7,7 +7,6 @@ import {
   bookSorts,
   bookViews,
   findBookView,
-  nameOf,
   NO_MATCHES,
   statusForNewBook,
   type Sort,
@@ -24,6 +23,7 @@ import {
   ListControls,
   SortControl,
 } from '@/components/list-controls';
+import { ListHeader } from '@/components/list-header';
 import { ViewTabs } from '@/components/view-tabs';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { areasQuery, bookPages, booksQuery } from '@/lib/api';
@@ -37,24 +37,26 @@ export function BookListScreen() {
   const { view, empty } = findBookView(current);
   return (
     <View className="flex-1 bg-background">
-      <ViewTabs
-        tabs={bookViews}
-        current={view}
-        onChange={(next) => {
-          setCurrent(next);
-          // Each view opens in its own order, but keeps the filter.
-          setSort({});
-        }}
-      />
-      <ListControls>
-        <PlaceFilterControl
-          name="area"
-          items={areas.data}
-          value={areaId}
-          onChange={setAreaId}
+      <ListHeader>
+        <ViewTabs
+          tabs={bookViews}
+          current={view}
+          onChange={(next) => {
+            setCurrent(next);
+            // Each view opens in its own order, but keeps the filter.
+            setSort({});
+          }}
         />
-        <SortControl choices={bookSorts} sort={sort} onChange={setSort} />
-      </ListControls>
+        <ListControls>
+          <PlaceFilterControl
+            name="area"
+            items={areas.data}
+            value={areaId}
+            onChange={setAreaId}
+          />
+          <SortControl choices={bookSorts} sort={sort} onChange={setSort} />
+        </ListControls>
+      </ListHeader>
       <BookList
         key={view}
         query={{ view, areaId: areaId ?? undefined, ...sort }}
@@ -78,17 +80,9 @@ export function BookListScreen() {
 
 function BookList({ query, empty }: { query: ListBooks; empty: string }) {
   const books = usePagedList(bookPages(query), useSavedList(booksQuery(query)));
-  const areas = useQuery(areasQuery);
   return (
-    <ItemList item="book" list={books} queries={[areas]} empty={empty}>
-      {(book) => (
-        <BookRow
-          book={book}
-          areas={book.areaIds.flatMap(
-            (id) => nameOf(areas.data ?? [], id) ?? [],
-          )}
-        />
-      )}
+    <ItemList item="book" list={books} empty={empty}>
+      {(book) => <BookRow book={book} />}
     </ItemList>
   );
 }

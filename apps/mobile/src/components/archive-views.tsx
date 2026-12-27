@@ -2,6 +2,7 @@ import type { ListProjects } from '@personal-assistant/api-client';
 import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { ListControls } from '@/components/list-controls';
+import { ListHeader } from '@/components/list-header';
 import { ViewTabs } from '@/components/view-tabs';
 
 export type ItemView = NonNullable<ListProjects['view']>;
@@ -28,15 +29,17 @@ export function ArchiveViews({
   const [view, setView] = useState<ItemView>('active');
   return (
     <View className="flex-1 bg-background">
-      <ViewTabs
-        tabs={tabs}
-        current={view}
-        onChange={(next) => {
-          setView(next);
-          onChange();
-        }}
-      />
-      <ListControls>{controls}</ListControls>
+      <ListHeader>
+        <ViewTabs
+          tabs={tabs}
+          current={view}
+          onChange={(next) => {
+            setView(next);
+            onChange();
+          }}
+        />
+        <ListControls>{controls}</ListControls>
+      </ListHeader>
       {children(view)}
       {addButton}
     </View>
