@@ -1,7 +1,7 @@
 'use client';
 
-import type { Option } from '@personal-assistant/shared';
-import type { ComponentProps } from 'react';
+import { EMPTY, type Option } from '@personal-assistant/shared';
+import { useState, type ComponentProps } from 'react';
 import {
   Select,
   SelectContent,
@@ -12,7 +12,7 @@ import {
 import { Pill } from '@/components/pill';
 
 /** A dropdown. Other props go to the button that opens it. */
-export function OptionSelect<Value extends string | null>({
+export function OptionSelect<Value extends string | number | null>({
   value,
   options,
   onChange,
@@ -58,9 +58,77 @@ export function OptionSelect<Value extends string | null>({
   );
 }
 
-const OptionLabel = ({ option }: { option: Option<string | null> }) =>
+/**
+ * A dropdown for choosing any number of options. It stays open while choosing,
+ * and reports the choice once it closes. Other props go to its button.
+ */
+export function MultiSelect({
+  values,
+  options,
+  empty,
+  onChange,
+  ...trigger
+}: {
+  values: string[];
+  options: Option<string>[];
+  /** Shown when there is nothing to choose from. */
+  empty: string;
+  onChange: (values: string[]) => void;
+} & Pick<
+  ComponentProps<typeof SelectTrigger>,
+  'id' | 'className' | 'aria-label'
+>) {
+  // Null while it is closed.
+  const [draft, setDraft] = useState<string[] | null>(null);
+  const shown = draft ?? values;
+  const labels = options
+    .filter(({ value }) => shown.includes(value))
+    .map(({ label }) => label)
+    .sort((a, b) => a.localeCompare(b));
+
+  function close() {
+    setDraft(null);
+    const isSame =
+      draft?.length === values.length &&
+      draft.every((value) => values.includes(value));
+    if (draft && !isSame) onChange(draft);
+  }
+
+  return (
+    <Select
+      multiple
+      value={shown}
+      onValueChange={setDraft}
+      onOpenChange={(isOpening) => (isOpening ? setDraft(values) : close())}
+    >
+      <SelectTrigger {...trigger}>
+        <SelectValue>{labels.join(', ') || EMPTY}</SelectValue>
+      </SelectTrigger>
+      <SelectContent
+        className="bg-background"
+        alignItemWithTrigger={false}
+        align="start"
+      >
+        {options.map(({ value, label }) => (
+          <SelectItem key={value} value={value} className="cursor-pointer">
+            {label}
+          </SelectItem>
+        ))}
+        {options.length === 0 && (
+          <p className="px-1.5 py-1 text-sm text-muted-foreground">{empty}</p>
+        )}
+      </SelectContent>
+    </Select>
+  );
+}
+
+const OptionLabel = ({ option }: { option: Option<string | number | null> }) =>
   option.color ? (
     <Pill color={option.color}>{option.label}</Pill>
+  ) : option.spokenLabel ? (
+    <span role="img" aria-label={option.spokenLabel}>
+      {option.label}
+    </span>
   ) : (
     option.label
   );

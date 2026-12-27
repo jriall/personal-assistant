@@ -14,10 +14,19 @@ import {
 } from '@/components/ui/popover';
 import { parseTypedDate } from '@/lib/dates';
 
-const shortcuts = [
+export type DateShortcut = { label: string; days: number };
+
+const upcoming: DateShortcut[] = [
   { label: 'Today', days: 0 },
   { label: 'Tomorrow', days: 1 },
   { label: 'In a week', days: 7 },
+];
+
+/** For dates of things that have already happened. */
+export const pastShortcuts: DateShortcut[] = [
+  { label: 'Today', days: 0 },
+  { label: 'Yesterday', days: -1 },
+  { label: 'A week ago', days: -7 },
 ];
 
 /**
@@ -27,6 +36,7 @@ const shortcuts = [
 export function DatePicker({
   label,
   value,
+  shortcuts = upcoming,
   onChange,
   ...trigger
 }: {
@@ -34,6 +44,8 @@ export function DatePicker({
   label: string;
   /** A date without a time, as YYYY-MM-DD. */
   value: string | null;
+  /** Three buttons beneath the calendar. */
+  shortcuts?: DateShortcut[];
   onChange: (value: string | null) => void;
 } & Omit<ComponentProps<typeof PopoverTrigger>, 'value' | 'onChange'>) {
   const [open, setOpen] = useState(false);

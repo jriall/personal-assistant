@@ -5,7 +5,7 @@ import { notifyFailure, notifySuccess } from '@/lib/notify';
 /** Makes a change, reports the result in a toast, and refreshes `affects`. */
 export function useChange<Result, Variables = void>(
   change: Change,
-  affects: ('tasks' | 'projects' | 'areas' | 'sessions')[],
+  affects: ('tasks' | 'projects' | 'areas' | 'books' | 'sessions')[],
   mutationFn: (variables: Variables) => Promise<Result>,
 ) {
   const queryClient = useQueryClient();
@@ -23,4 +23,14 @@ export function useChange<Result, Variables = void>(
     },
     onError: (error) => notifyFailure(change, error),
   });
+}
+
+/** The value being saved, or the saved one. A failure returns to the latter. */
+export function currentValue<Item, Field extends keyof Item>(
+  save: { isPending: boolean; variables?: Partial<Item> },
+  item: Item,
+  field: Field,
+): Item[Field] {
+  const pending = save.isPending ? save.variables?.[field] : undefined;
+  return pending === undefined ? item[field] : pending;
 }

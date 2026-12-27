@@ -26,12 +26,13 @@ const ariaSort = { asc: 'ascending', desc: 'descending' } as const;
 
 export type Column<Key> = {
   label: string;
-  sortKey: Key;
+  /** Leave out if the list cannot be sorted by this. */
+  sortKey?: Key;
   /** A fixed width, so that editing never moves the other columns. */
   width?: string;
 };
 
-/** A list of tasks, projects or areas that are edited in place. */
+/** A list of tasks, projects, areas or books that are edited in place. */
 export function ItemTable<Item, Key extends string>({
   name,
   queryKey,
@@ -42,7 +43,7 @@ export function ItemTable<Item, Key extends string>({
   children,
 }: {
   /** What the list holds. */
-  name: 'tasks' | 'projects' | 'areas';
+  name: 'tasks' | 'projects' | 'areas' | 'books';
   /** Says which items to list. The sort is added to it. */
   queryKey: [string, object];
   /** Asks the API for the items, in order. */
@@ -57,7 +58,7 @@ export function ItemTable<Item, Key extends string>({
   const container = useRef<HTMLDivElement>(null);
   const lastFocused = useRef<Element>(null);
   const { sort, changeSort } = useSort(
-    columns.map(({ sortKey }) => sortKey),
+    columns.flatMap(({ sortKey }) => sortKey ?? []),
     sortParams,
   );
   const query = useQuery({
@@ -101,6 +102,13 @@ export function ItemTable<Item, Key extends string>({
           <TableHeader>
             <TableRow>
               {columns.map(({ label, sortKey, width }) => {
+                if (!sortKey) {
+                  return (
+                    <TableHead key={label} className={width}>
+                      {label}
+                    </TableHead>
+                  );
+                }
                 const direction =
                   sort.sort === sortKey ? sort.direction : undefined;
                 return (

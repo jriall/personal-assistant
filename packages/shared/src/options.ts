@@ -25,6 +25,8 @@ export const NO_MATCHES = 'Nothing matches these filters.';
 export type Option<Value> = {
   value: Value;
   label: string;
+  /** For screen readers, when the label is made of symbols. */
+  spokenLabel?: string;
   /** Shows the option as a pill. */
   color?: PillColor;
 };

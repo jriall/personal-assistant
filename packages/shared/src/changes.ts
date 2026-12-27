@@ -8,7 +8,7 @@ const pastTense = {
 
 export type Change = {
   verb: keyof typeof pastTense;
-  item: 'task' | 'project' | 'area' | 'device';
+  item: 'task' | 'project' | 'area' | 'book' | 'device';
   /** Names what changed, never its value. */
   property?: string;
 };
