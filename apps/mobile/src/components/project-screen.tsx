@@ -10,6 +10,7 @@ import {
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
+import { NoteSection, useActiveNotes } from '@/components/note-section';
 import {
   ProjectFields,
   type ProjectFieldValues,
@@ -60,6 +61,7 @@ function ProjectEditor({
   const today = useToday();
   const parent = { projectId: project.id };
   const tasks = useActiveTasks(parent);
+  const notes = useActiveNotes(parent);
   const name = useItemText(projectText(project.id, 'name'), project.name);
   const description = useItemText(
     projectText(project.id, 'description'),
@@ -76,7 +78,11 @@ function ProjectEditor({
     <FormScreen>
       <RefreshError
         name="this project"
-        queries={[...queries, ...(tasks.list.data ? [tasks.list] : [])]}
+        queries={[
+          ...queries,
+          ...(tasks.list.data ? [tasks.list] : []),
+          ...(notes.list.data ? [notes.list] : []),
+        ]}
       />
       <HeadingInput
         label="Name"
@@ -97,6 +103,12 @@ function ProjectEditor({
         // Nothing can be added to an archived project.
         canAdd={project.archivedAt === null}
         empty="No tasks in this project."
+      />
+      <NoteSection
+        notes={notes}
+        parent={parent}
+        canAdd={project.archivedAt === null}
+        empty="No notes in this project."
       />
       <DescriptionInput hasHeading text={description} editable={canEditText} />
       <ArchiveButton kind="project" item={project} />

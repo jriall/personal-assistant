@@ -18,6 +18,7 @@ import {
 import { FormScreen } from '@/components/form-screen';
 import { ItemSection } from '@/components/item-section';
 import { SortControl } from '@/components/list-controls';
+import { NoteSection, useActiveNotes } from '@/components/note-section';
 import { ProjectRow } from '@/components/project-row';
 import { RefreshError } from '@/components/refresh-error';
 import { TaskSection } from '@/components/task-section';
@@ -64,7 +65,7 @@ function AreaEditor({
   canEditText,
 }: {
   area: Area;
-  /** Every project, to name those that tasks are in. */
+  /** Every project, to name those that tasks and notes are in. */
   projects: Project[];
   /** Where these came from. */
   queries: UseQueryResult[];
@@ -81,6 +82,7 @@ function AreaEditor({
   );
   const tasks = useActiveTasks(parent);
   const books = useActiveBooks(area.id);
+  const notes = useActiveNotes(parent);
   // Nothing can be added to an archived area.
   const canAdd = area.archivedAt === null;
   const [sort, setSort] = useState<Sort<ProjectSort>>({});
@@ -101,6 +103,7 @@ function AreaEditor({
           ...queries,
           ...(active.data ? [active] : []),
           ...(tasks.list.data ? [tasks.list] : []),
+          ...(notes.list.data ? [notes.list] : []),
           ...(books.list.data ? [books.list] : []),
         ]}
       />
@@ -133,6 +136,13 @@ function AreaEditor({
         canAdd={canAdd}
         projects={projects}
         empty="No tasks in this area."
+      />
+      <NoteSection
+        notes={notes}
+        parent={parent}
+        canAdd={canAdd}
+        projects={projects}
+        empty="No notes in this area."
       />
       <BookSection books={books} areaId={area.id} canAdd={canAdd} />
       <DescriptionInput hasHeading text={description} editable={canEditText} />

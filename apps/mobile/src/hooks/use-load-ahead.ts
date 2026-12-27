@@ -13,6 +13,7 @@ import {
   projectListQuery,
   projectsQuery,
   savedBookViews,
+  savedNotesQuery,
   tasksQuery,
 } from '@/lib/api';
 
@@ -25,6 +26,7 @@ function loadLists(queryClient: QueryClient) {
   for (const view of savedBookViews) {
     void queryClient.prefetchQuery({ ...booksQuery({ view }), staleTime });
   }
+  void queryClient.prefetchQuery({ ...savedNotesQuery, staleTime });
   void queryClient.prefetchQuery({ ...projectsQuery, staleTime });
   void queryClient.prefetchQuery({ ...areasQuery, staleTime });
   const active = { view: 'active' } as const;

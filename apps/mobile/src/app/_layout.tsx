@@ -108,6 +108,18 @@ export default function RootLayout() {
               options={{ ...headerOptions, headerShown: true, title: 'Area' }}
             />
             <Stack.Screen
+              name="notes/new"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'New note',
+              }}
+            />
+            <Stack.Screen
+              name="notes/[id]"
+              options={{ ...headerOptions, headerShown: true, title: 'Note' }}
+            />
+            <Stack.Screen
               name="books/new"
               options={{
                 ...headerOptions,

@@ -9,7 +9,7 @@ import { Text } from '@/components/ui/text';
 import type { PagedList } from '@/hooks/use-paged-list';
 import { colors } from '@/lib/theme';
 
-/** A list of tasks, projects, areas or books, and what to show when there is none. */
+/** A list of items, such as tasks, and what to show when there is none. */
 export function ItemList<Item extends { id: string }>({
   item,
   list,
@@ -18,7 +18,7 @@ export function ItemList<Item extends { id: string }>({
   children,
 }: {
   /** What the list holds. */
-  item: 'task' | 'project' | 'area' | 'book';
+  item: 'task' | 'project' | 'area' | 'book' | 'note';
   list: PagedList<Item>;
   /** What else the rows need. The list waits for all of them. */
   queries?: UseQueryResult[];

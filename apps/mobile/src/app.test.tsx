@@ -1,4 +1,10 @@
-import type { Area, Book, Project, Task } from '@personal-assistant/api-client';
+import type {
+  Area,
+  Book,
+  Note,
+  Project,
+  Task,
+} from '@personal-assistant/api-client';
 import { today } from '@personal-assistant/shared';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -11,11 +17,14 @@ import TabsLayout from '@/app/(tabs)/_layout';
 import Areas from '@/app/(tabs)/areas';
 import Books from '@/app/(tabs)/books';
 import Tasks from '@/app/(tabs)/index';
+import Notes from '@/app/(tabs)/notes';
 import Projects from '@/app/(tabs)/projects';
 import NewArea from '@/app/areas/new';
 import OpenArea from '@/app/areas/[id]';
 import NewBook from '@/app/books/new';
 import OpenBook from '@/app/books/[id]';
+import NewNote from '@/app/notes/new';
+import OpenNote from '@/app/notes/[id]';
 import NewProject from '@/app/projects/new';
 import OpenProject from '@/app/projects/[id]';
 import NewTask from '@/app/tasks/new';
@@ -127,15 +136,31 @@ const dune: Book = {
   ...times,
 };
 
+const paint: Note = {
+  id: 'n1',
+  title: 'Paint colours',
+  description: null,
+  projectId: null,
+  areaId: null,
+  ...times,
+};
+
 type Items = {
   projects?: Project[];
   areas?: Area[];
   tasks?: Task[];
   books?: Book[];
+  notes?: Note[];
 };
 
 /** Answers like the API, keeping changes to these items. */
-function serve({ projects = [], areas = [], tasks = [], books = [] }: Items) {
+function serve({
+  projects = [],
+  areas = [],
+  tasks = [],
+  books = [],
+  notes = [],
+}: Items) {
   const isIn = (view: string | null, item: { archivedAt: string | null }) =>
     !view || (view === 'archived') === (item.archivedAt !== null);
   mockApi.mockImplementation(async (request) => {
@@ -158,8 +183,13 @@ function serve({ projects = [], areas = [], tasks = [], books = [] }: Items) {
       areas.push({ ...created, id: 'r9' });
       return reply(201, { ...created, id: 'r9' });
     }
-    const items: (Project | Area | Task | Book)[] =
-      { projects, areas, tasks, books }[collection ?? ''] ?? [];
+    if (collection === 'notes' && !id && request.method === 'POST') {
+      const created = { ...paint, ...((await request.json()) as Note) };
+      notes.push({ ...created, id: 'n9' });
+      return reply(201, { ...created, id: 'n9' });
+    }
+    const items: (Project | Area | Task | Book | Note)[] =
+      { projects, areas, tasks, books, notes }[collection ?? ''] ?? [];
     const found = items.find((item) => item.id === id);
     if (found) {
       if (step) found.archivedAt = step === 'archive' ? time : null;
@@ -178,6 +208,7 @@ function serve({ projects = [], areas = [], tasks = [], books = [] }: Items) {
           (['projectId', 'areaId'] as const).every((key) => {
             const wanted = searchParams.get(key);
             if (!wanted) return true;
+            if (wanted === 'none') return (item as Note)[key] === null;
             if ('areaIds' in item) return item.areaIds.includes(wanted);
             return key in item && (item as Task)[key] === wanted;
           }),
@@ -207,7 +238,9 @@ function serveTasks(...tasks: Task[]) {
     if (collection === 'areas') {
       return reply(200, { items: [home], total: 1 });
     }
-    if (collection === 'books') return reply(200, { items: [], total: 0 });
+    if (collection === 'books' || collection === 'notes') {
+      return reply(200, { items: [], total: 0 });
+    }
     if (collection !== 'tasks') return reply(200, user);
     if (request.method === 'POST' && !id) {
       const created = {
@@ -246,7 +279,7 @@ const press = async (name: string) =>
   fireEvent.press(await screen.findByRole('button', { name }));
 const openTab = (name: string) =>
   press(
-    `${name}, tab, ${['Projects', 'Areas', 'Books'].indexOf(name) + 2} of 4`,
+    `${name}, tab, ${['Projects', 'Areas', 'Notes', 'Books'].indexOf(name) + 2} of 5`,
   );
 const circle = (title: string) =>
   screen.findByRole('checkbox', { name: `Done: ${title}` });
@@ -258,6 +291,7 @@ const openApp = () =>
     '(tabs)/index': Tasks,
     '(tabs)/projects': Projects,
     '(tabs)/areas': Areas,
+    '(tabs)/notes': Notes,
     '(tabs)/books': Books,
     account: Account,
     'tasks/new': NewTask,
@@ -266,6 +300,8 @@ const openApp = () =>
     'projects/[id]': OpenProject,
     'areas/new': NewArea,
     'areas/[id]': OpenArea,
+    'notes/new': NewNote,
+    'notes/[id]': OpenNote,
     'books/new': NewBook,
     'books/[id]': OpenBook,
     'sign-in': SignIn,
@@ -1666,5 +1702,145 @@ describe('books', () => {
     await openTab('Areas');
     await press('Home');
     expect(await screen.findByLabelText('Dune, Read')).toBeOnTheScreen();
+  });
+});
+
+describe('notes', () => {
+  /** How many times every active note was loaded, for the saved copy. */
+  const copiesLoaded = () =>
+    mockApi.mock.calls.filter(([{ url }]) => {
+      const { pathname, searchParams } = new URL(url);
+      return pathname === '/notes' && !searchParams.has('limit');
+    }).length;
+
+  beforeEach(() => startSession('session'));
+
+  it('describes notes in words, and finds those that are not filed', async () => {
+    serve({
+      areas: [home],
+      projects: [house],
+      notes: [
+        { ...paint, projectId: 'p1', areaId: 'r1', description: 'Blue' },
+        { ...paint, id: 'n2', title: 'Idea' },
+      ],
+    });
+    await openApp();
+    await openTab('Notes');
+    expect(
+      await screen.findByLabelText(
+        /^Paint colours, project House, area Home, Updated 1 Jul 2026.*, has a description$/,
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('2 notes')).toBeOnTheScreen();
+    await press('Filter by project: All projects');
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'No project' }),
+    );
+    expect(await screen.findByText('1 note')).toBeOnTheScreen();
+    expect(screen.getByText('Idea')).toBeOnTheScreen();
+    expect(screen.queryByText('Paint colours')).toBeNull();
+  });
+
+  it('starts a note in the project on screen, which sets its area', async () => {
+    const notes: Note[] = [];
+    serve({ areas: [home], projects: [house], notes });
+    await openApp();
+    await openTab('Projects');
+    await press('House, Not started, area Home');
+    expect(
+      await screen.findByText('No notes in this project.'),
+    ).toBeOnTheScreen();
+    await press('New note');
+    await fireEvent.changeText(await screen.findByLabelText('Title'), 'Paint');
+    expect(screen.getByLabelText('Project: House')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Area: Home')).toBeDisabled();
+    await press('Create');
+    expect(
+      await screen.findByText('Note created successfully'),
+    ).toBeOnTheScreen();
+    expect(notes[0]).toMatchObject({
+      title: 'Paint',
+      projectId: 'p1',
+      areaId: null,
+    });
+    expect(await screen.findByLabelText(/^Paint, Updated/)).toBeOnTheScreen();
+  });
+
+  it('saves text without loading every note again', async () => {
+    const saved = { ...paint };
+    serve({ notes: [{ ...paint, id: 'n2', title: 'Idea' }, saved] });
+    await openApp();
+    await openTab('Notes');
+    await fireEvent.press(await screen.findByLabelText(/^Paint colours/));
+    const title = await screen.findByLabelText('Title');
+    await waitFor(() => expect(title.props.editable).toBe(true));
+    const before = copiesLoaded();
+    expect(before).toBeGreaterThan(0);
+    await fireEvent.changeText(title, 'Wall colours');
+    await fireEvent(title, 'blur');
+    expect(await screen.findByText('Saved')).toBeOnTheScreen();
+    expect(saved.title).toBe('Wall colours');
+    // Longer than the wait before lists are loaded ahead.
+    await act(() => jest.advanceTimersByTimeAsync(5000));
+    expect(copiesLoaded()).toBe(before);
+    // The copy has the new text, although nothing loaded it.
+    const { clientState } = JSON.parse(mockSaved ?? '') as {
+      clientState: {
+        queries: { queryKey: unknown; state: { data: Note[] } }[];
+      };
+    };
+    const copy = clientState.queries.find(
+      ({ queryKey }) =>
+        JSON.stringify(queryKey) === '["notes",{"view":"active"}]',
+    );
+    expect(copy?.state.data.map((note) => note.title)).toEqual([
+      'Wall colours',
+      'Idea',
+    ]);
+  });
+
+  it('shows active notes without a connection, but not archived ones', async () => {
+    serve({
+      areas: [home],
+      notes: [
+        { ...paint, areaId: 'r1', description: 'Blue' },
+        { ...paint, id: 'n2', title: 'Old idea', archivedAt: time },
+      ],
+    });
+    const app = await openApp();
+    await waitFor(
+      () => {
+        for (const text of ['Paint colours', 'Home']) {
+          expect(mockSaved).toContain(text);
+        }
+      },
+      { timeout: 5000 },
+    );
+    await app.unmount();
+    mockSaved = (mockSaved ?? '').replace(
+      /"dataUpdatedAt":(\d+)/g,
+      (_, updated) => `"dataUpdatedAt":${Number(updated) - 3_600_000}`,
+    );
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+
+    await openApp();
+    await openTab('Areas');
+    await press('Home');
+    await fireEvent.press(await screen.findByLabelText(/^Paint colours/));
+    expect(await screen.findByDisplayValue('Blue')).toBeOnTheScreen();
+    for (const label of ['Title', 'Description']) {
+      expect(screen.getByLabelText(label).props.editable).toBe(false);
+    }
+    await act(() => router.back());
+    await act(() => router.back());
+    await openTab('Notes');
+    await openView('Archived');
+    expect(
+      await screen.findByText(
+        'Could not load your notes',
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
   });
 });

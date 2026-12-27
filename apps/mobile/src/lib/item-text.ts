@@ -1,13 +1,22 @@
-import type { Area, Book, Project, Task } from '@personal-assistant/api-client';
-import type { Change } from '@personal-assistant/shared';
-import type { QueryClient } from '@tanstack/react-query';
+import type {
+  Area,
+  Book,
+  Note,
+  Project,
+  Task,
+} from '@personal-assistant/api-client';
+import { NOTE_DESCRIPTION_MAX, type Change } from '@personal-assistant/shared';
+import type { QueryClient, QueryKey } from '@tanstack/react-query';
 import {
   areasQuery,
   bookQuery,
+  noteQuery,
   projectsQuery,
+  savedNotesQuery,
   taskQuery,
   updateArea,
   updateBook,
+  updateNote,
   updateProject,
   updateTask,
 } from './api';
@@ -21,9 +30,13 @@ export type ItemText<Item> = {
   isRequired: boolean;
   /** Removes spaces around the text. Long text is kept exactly as typed. */
   isTrimmed: boolean;
+  /** The most characters. Only checked for descriptions. */
+  maxLength?: number;
   save: (text: string) => Promise<Item>;
   /** Puts a saved item where its screen reads it from. */
   store: (queryClient: QueryClient, item: Item) => void;
+  /** A copy that `store` also updates, so that it is not loaded again. */
+  copy?: QueryKey;
   /** Reads the text from the same place. */
   find: (queryClient: QueryClient) => string | undefined;
 };
@@ -59,6 +72,39 @@ export const bookText = (
   find: (queryClient) => {
     const book = queryClient.getQueryData(bookQuery(id).queryKey);
     return book && (book[property] ?? '');
+  },
+});
+
+export const noteText = (
+  id: string,
+  property: 'title' | 'description',
+): ItemText<Note> => ({
+  id,
+  change: { verb: 'update', item: 'note', property },
+  isRequired: property === 'title',
+  isTrimmed: property === 'title',
+  maxLength: property === 'description' ? NOTE_DESCRIPTION_MAX : undefined,
+  save: (text) => updateNote(id, { [property]: text || null }),
+  // Notes can be long, so loading them all again at every pause in typing would
+  // be a lot of data.
+  copy: savedNotesQuery.queryKey,
+  store: (queryClient, note) => {
+    queryClient.setQueryData(noteQuery(id).queryKey, note);
+    const { queryKey } = savedNotesQuery;
+    queryClient.setQueryData(
+      queryKey,
+      (notes) =>
+        notes?.some((saved) => saved.id === id)
+          ? // The most recently updated comes first.
+            [note, ...notes.filter((saved) => saved.id !== id)]
+          : notes,
+      // The other notes in it are as old as they were.
+      { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt },
+    );
+  },
+  find: (queryClient) => {
+    const note = queryClient.getQueryData(noteQuery(id).queryKey);
+    return note && (note[property] ?? '');
   },
 });
 

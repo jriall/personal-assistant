@@ -5,6 +5,7 @@ import {
   FolderIcon,
   LayersIcon,
   ListTodoIcon,
+  StickyNoteIcon,
 } from 'lucide-react-native';
 import { Pressable } from 'react-native';
 import { useLoadAhead } from '@/hooks/use-load-ahead';
@@ -61,6 +62,15 @@ export default function TabsLayout() {
           title: 'Areas',
           tabBarIcon: ({ color, size }) => (
             <LayersIcon color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="notes"
+        options={{
+          title: 'Notes',
+          tabBarIcon: ({ color, size }) => (
+            <StickyNoteIcon color={color} size={size} />
           ),
         }}
       />

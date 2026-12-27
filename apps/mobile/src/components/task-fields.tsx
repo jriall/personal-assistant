@@ -2,7 +2,6 @@ import type { Area, Project, Task } from '@personal-assistant/api-client';
 import {
   actionColors,
   actionLabels,
-  available,
   NONE,
   priorityColors,
   priorityLabels,
@@ -13,6 +12,7 @@ import {
 import { View } from 'react-native';
 import { DateField } from '@/components/date-field';
 import { OptionField } from '@/components/option-field';
+import { PlaceFields } from '@/components/place-fields';
 
 export type TaskFieldValues = Pick<
   Task,
@@ -36,9 +36,6 @@ export function TaskFields({
   /** `property` names what changed. */
   onChange: (changes: Partial<TaskFieldValues>, property: string) => void;
 }) {
-  const project = projects.find(({ id }) => id === values.projectId);
-  // A task in a project takes the project's area.
-  const areaId = project ? project.areaId : values.areaId;
   return (
     <View>
       <OptionField
@@ -66,18 +63,11 @@ export function TaskFields({
         error={dueDateError}
         onChange={(dueDate) => onChange({ dueDate }, 'due date')}
       />
-      <OptionField
-        label="Project"
-        value={values.projectId}
-        options={available(projects, values.projectId)}
-        onChange={(projectId) => onChange({ projectId }, 'project')}
-      />
-      <OptionField
-        label="Area"
-        value={areaId}
-        options={available(areas, areaId)}
-        disabled={project !== undefined}
-        onChange={(newAreaId) => onChange({ areaId: newAreaId }, 'area')}
+      <PlaceFields
+        values={values}
+        projects={projects}
+        areas={areas}
+        onChange={onChange}
       />
     </View>
   );

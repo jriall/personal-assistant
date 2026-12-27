@@ -3,7 +3,11 @@ import {
   checkDescriptionLength,
   isRefusal,
 } from '@personal-assistant/shared';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import {
+  hashKey,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
 import { affectedLists } from '@/lib/item-changes';
@@ -25,13 +29,22 @@ async function save<Item>(
   source: ItemText<Item>,
   text: string,
 ) {
-  if (source.change.property === 'description') checkDescriptionLength(text);
+  if (source.change.property === 'description')
+    checkDescriptionLength(text, source.maxLength);
   const item = await source.save(text);
   // A request that started before the save could bring back the old text.
   await queryClient.cancelQueries({ queryKey: [`${source.change.item}s`] });
+  // One that was already out of date is still missing another change.
+  const copy =
+    source.copy && !queryClient.getQueryState(source.copy)?.isInvalidated
+      ? hashKey(source.copy)
+      : undefined;
   source.store(queryClient, item);
   for (const name of affectedLists(source.change)) {
-    void queryClient.invalidateQueries({ queryKey: [name] });
+    void queryClient.invalidateQueries({
+      queryKey: [name],
+      predicate: ({ queryHash }) => queryHash !== copy,
+    });
   }
 }
 
