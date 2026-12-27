@@ -44,6 +44,9 @@ test('track a book from wanting to read it to finishing it', async ({
 
   const row = page.getByRole('row', { name: /Dune/ });
   await expect(row).toContainText('Home, Work');
+  await expect(
+    row.getByRole('img', { name: 'Has a description' }),
+  ).toBeVisible();
   const choose = async (property: string, option: string) => {
     await page.getByRole('combobox', { name: `${property} of Dune` }).click();
     await page.getByRole('option', { name: option, exact: true }).click();

@@ -50,6 +50,7 @@ export const TaskTable = ({
       <ItemRow
         key={task.id}
         name={task.title}
+        description={task.description}
         address={`/tasks/${task.id}`}
         cells={[
           <TitleCell key="title" task={task} />,

@@ -48,6 +48,7 @@ export const BookTable = ({
       <ItemRow
         key={book.id}
         name={book.title}
+        description={book.description}
         address={`/books/${book.id}`}
         cells={[
           <BookTitleCell key="title" book={book} />,

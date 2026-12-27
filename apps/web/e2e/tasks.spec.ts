@@ -35,6 +35,9 @@ test.describe('signed in', () => {
     await expect(dialog).toBeHidden();
 
     const row = page.getByRole('row', { name: /milk/ });
+    await expect(
+      row.getByRole('img', { name: 'Has a description' }),
+    ).toBeVisible();
     await row.getByRole('button', { name: 'Title: Buy milk' }).click();
     await row.getByLabel('Title').fill('Buy oat milk');
     // Clicking away saves, and does not also open the task.
@@ -243,6 +246,10 @@ test.describe('signed in', () => {
     await page.getByLabel('Description').fill('Where we live');
     await page.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText('Area created successfully')).toBeVisible();
+    const home = page.getByRole('row', { name: /Home/ });
+    await expect(
+      home.getByRole('img', { name: 'Has a description' }),
+    ).toBeVisible();
 
     await page.getByRole('link', { name: 'Projects' }).click();
     await expect(page.getByText('No projects yet.')).toBeVisible();
@@ -258,6 +265,9 @@ test.describe('signed in', () => {
 
     const kitchen = page.getByRole('row', { name: /Kitchen/ });
     await expect(kitchen).toContainText('In progress');
+    await expect(
+      kitchen.getByRole('img', { name: 'Has a description' }),
+    ).toBeVisible();
     const dueDate = kitchen.getByRole('button', { name: 'Due date' });
     await dueDate.click();
     await page
@@ -312,6 +322,9 @@ test.describe('signed in', () => {
     await page.getByRole('button', { name: 'Create' }).click();
     const task = page.getByRole('row', { name: /Fix the tap/ });
     await expect(task).toContainText('Home');
+    await expect(
+      task.getByRole('img', { name: 'Has a description' }),
+    ).toBeHidden();
     await page.getByRole('button', { name: 'Name: Kitchen' }).click();
     await page.getByRole('textbox', { name: 'Name' }).fill('New kitchen');
     await page.keyboard.press('Enter');
