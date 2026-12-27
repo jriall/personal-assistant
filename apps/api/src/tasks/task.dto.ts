@@ -13,6 +13,7 @@ import {
 } from '../validation/text.js';
 import {
   OptionalEnum,
+  OptionalEnums,
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
@@ -166,6 +167,20 @@ export class ListTasks {
   @IsOmittable()
   @IsUUID()
   areaId?: string;
+
+  @OptionalEnums(
+    TaskAction,
+    'TaskAction',
+    'Repeat to include more than one action. Every action unless given',
+  )
+  action?: TaskAction[];
+
+  @OptionalEnums(
+    TaskStatus,
+    'TaskStatus',
+    'Repeat to include more than one status. Every status in the view unless given',
+  )
+  status?: TaskStatus[];
 
   @OptionalEnum(TaskSort, 'TaskSort', "Used before the view's own order")
   sort?: TaskSort;

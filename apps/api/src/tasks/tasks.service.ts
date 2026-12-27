@@ -6,7 +6,7 @@ import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { ProjectsService } from '../projects/projects.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
-import { sortSql } from '../validation/list.js';
+import { anyOfSql, sortSql } from '../validation/list.js';
 import { today } from '../validation/today.js';
 import type { CreateTask, ListTasks, Task, UpdateTask } from './task.dto.js';
 import { sortColumns, viewQuery } from './task-views.js';
@@ -75,7 +75,7 @@ export class TasksService {
   async list(
     userId: string,
     timeZone: string,
-    { view, projectId, areaId, sort, direction }: ListTasks,
+    { view, projectId, areaId, action, status, sort, direction }: ListTasks,
   ): Promise<Task[]> {
     const { where, orderBy } = view
       ? viewQuery(view, today(timeZone))
@@ -85,6 +85,12 @@ export class TasksService {
       where,
       ...(projectId ? [Prisma.sql`t.project_id = ${projectId}::uuid`] : []),
       ...(areaId ? [Prisma.sql`a.id = ${areaId}::uuid`] : []),
+      ...(action
+        ? [anyOfSql(Prisma.sql`t.action`, Prisma.sql`"TaskAction"`, action)]
+        : []),
+      ...(status
+        ? [anyOfSql(Prisma.sql`t.status`, Prisma.sql`"TaskStatus"`, status)]
+        : []),
     ];
     const order = [
       ...(sort ? [sortSql(sortColumns[sort], direction)] : []),

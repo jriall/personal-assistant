@@ -1,7 +1,11 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import { filterOptions, type Option } from '@personal-assistant/shared';
 import { FormField } from '@/components/create-dialog';
-import { OptionSelect } from '@/components/option-select';
+import { MultiSelect, OptionSelect } from '@/components/option-select';
+
+const trigger = 'min-w-44 border-border bg-background hover:bg-accent';
+
+const filterId = (name: string) => `filter-${name.replaceAll(' ', '-')}`;
 
 /** Filters a list by one of a fixed set of choices. Null shows everything. */
 export function FilterSelect<Value extends string>({
@@ -15,14 +19,48 @@ export function FilterSelect<Value extends string>({
   value: Value | null;
   onChange: (value: Value | null) => void;
 }) {
-  const id = `filter-${name.replaceAll(' ', '-')}`;
+  const id = filterId(name);
   return (
     <FormField id={id} label={`Filter by ${name}`}>
       <OptionSelect
         id={id}
-        className="min-w-44 border-border bg-background hover:bg-accent"
+        className={trigger}
         value={value}
         options={options}
+        onChange={onChange}
+      />
+    </FormField>
+  );
+}
+
+/** Filters a list by any number of choices. None shows everything. */
+export function MultiFilterSelect<Value extends string>({
+  name,
+  all,
+  options,
+  values,
+  onChange,
+}: {
+  name: string;
+  /** Shown when nothing is left out, such as "All statuses". */
+  all: string;
+  options: Option<Value>[];
+  values: Value[];
+  onChange: (values: Value[]) => void;
+}) {
+  const id = filterId(name);
+  return (
+    <FormField id={id} label={`Filter by ${name}`}>
+      <MultiSelect
+        id={id}
+        className={trigger}
+        values={values}
+        options={options}
+        summarise={(chosen) =>
+          chosen.length === 0 || chosen.length === options.length
+            ? all
+            : chosen.map(({ label }) => label).join(', ')
+        }
         onChange={onChange}
       />
     </FormField>
