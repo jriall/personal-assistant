@@ -130,6 +130,17 @@ Expo does not manage `react-native-nitro-google-signin` and `react-native-nitro-
 - After editing `apps/api/prisma/schema.prisma`, run `pnpm --filter @personal-assistant/api db:migrate` to create a migration, apply it and regenerate the Prisma client.
 - After changing endpoints, run `pnpm --filter @personal-assistant/api openapi` to update `apps/api/openapi.json`, then `pnpm --filter @personal-assistant/api-client generate` to update the typed client. The tests fail if either is out of date.
 
+## Ships
+
+Empty lists show a different ship on each day of the week, chosen in `packages/shared/src/ships.ts`. The scripts in `illustrations/` draw them, using only Python's standard library, and list their historical sources. After changing one, draw it again, then update the still image that the Android app shows:
+
+```sh
+cd illustrations
+python3 draw-hms-beagle.py ../apps/web/src/components/ships/hms-beagle
+cd ../apps/web
+node scripts/draw-still-ships.ts hms-beagle
+```
+
 ## Checks
 
 CI runs each of these on every pull request, and also checks the Terraform files and tests the backup script:

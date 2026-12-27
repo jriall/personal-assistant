@@ -1,7 +1,7 @@
 """Draws HMS Victory, as she was at Trafalgar in 1805, as an SVG from a simple 3D
 model. Units are feet. x is forward from the middle of the gun deck, y is to
 starboard (towards the viewer), z is up from the water. The method, light and
-sea are those of apps/web/scripts/draw-hms-surprise.py.
+sea are those of draw-hms-surprise.py, and layers.py cuts the drawing into layers.
 
 Sources:
 - Gunports, rails, masts' positions and rakes, bowsprit: the hull patterns in the
@@ -17,21 +17,22 @@ Sources:
 - In 1805, unlike today, she had high barricades on the forecastle and poop.
 The sails' curves, the heights of the yards and the rigging are estimates.
 
-Run: python3 draw-hms-victory.py hms-victory.svg"""
+Run: python3 draw-hms-victory.py ../apps/web/src/components/ships/hms-victory"""
 import math, random, sys
 from math import sin, cos, radians as rad
+import layers
+from layers import out, seen, finish, note, sway, flutter, stream, slide, spray
 VIEW, HEEL, DIST, EYE, SCALE = rad(47), rad(3), 600, 34, 4.2
 MID=22                       # the x that sits in the middle of the picture
 BRACE = rad(27)              # how far the yards are swung round
 WIND = (0.995, 0.1)          # where the wind blows to
-X0,Y0,W,H=-555,-905,1255,1040
-out=[]
+X0,Y0,W,H=-558,-905,1260,1040
 def heel(p):
     x,y,z=p; return x, y*cos(HEEL)+z*sin(HEEL), z*cos(HEEL)-y*sin(HEEL)
 def cam(p):
     x,y,z=p; r=(x-MID)*cos(VIEW)-y*sin(VIEW); d=(x-MID)*sin(VIEW)+y*cos(VIEW)
     k=DIST/(DIST-d)*SCALE
-    return r*k, -(z-EYE)*k-EYE*SCALE
+    return seen(r*k, -(z-EYE)*k-EYE*SCALE)
 def P(p): return cam(heel(p))
 def n(v):
     t=f"{v:.1f}"; t=t[:-2] if t.endswith('.0') else t
@@ -56,7 +57,8 @@ def lerp(a,b,t): return tuple(p+(q-p)*t for p,q in zip(a,b))
 def mix(a,b,t):
     t=max(0,min(1,t)); A=[int(a[i:i+2],16) for i in(1,3,5)]; B=[int(b[i:i+2],16) for i in(1,3,5)]
     return '#'+''.join(f'{round(p+(q-p)*t):02x}' for p,q in zip(A,B))
-def group(name): out.append(f'</g><g id="{name}">')
+layers.setup((X0,Y0,W,H),P,path)
+def group(name): L.flush(); note(name)
 def curve(p,k=6):      # smooth, and through every point
     q=[p[0]]+list(p)+[p[-1]]; r=[]
     for a,b,c,d in zip(q,q[1:],q[2:],q[3:]):
@@ -198,16 +200,20 @@ def square(m,zt,ht,zb,hb,depth,roach,cols,rows=7,reefs=0,shadow=.35):
         belly=depth*(1-abs(s)**2.3)*(sin(math.pi*min(1,v*.62+.03)))+depth*.25*v
         cx=c0[0]+(c1[0]-c0[0])*v
         return cx+d[0]*h*s+nrm[0]*belly, d[1]*h*s+nrm[1]*belly, z-.6*(v<.01)
-    surface(f,cols,rows,extra=lambda u,v:shadow*max(0,1-v*7)+.10*max(0,v-.6))
-    for r in range(reefs):
-        v=.1+.105*r; L.add([f(i/16,v) for i in range(17)],'#a39068',.6)
-        for i in range(1,cols*2): L.add([f(i/(cols*2),v-.012),f(i/(cols*2),v+.028)],'#8a7650',.4)
-    L.flush()
+    def draw():
+        surface(f,cols,rows,extra=lambda u,v:shadow*max(0,1-v*7)+.10*max(0,v-.6))
+        for r in range(reefs):
+            v=.1+.105*r; L.add([f(i/16,v) for i in range(17)],'#a39068',.6)
+            for i in range(1,cols*2): L.add([f(i/(cols*2),v-.012),f(i/(cols*2),v+.028)],'#8a7650',.4)
+        L.flush()
+    L.flush(); sway(f(0,0),f(1,0),outline(f),draw)
+def outline(f,k=10):
+    e=[i/k for i in range(k+1)]; return [f(t,0) for t in e]+[f(1,t) for t in e]+[f(1-t,1) for t in e]+[f(0,1-t) for t in e]
 def triangle(tack,head,clew,depth,cols=8,rows=8):
     def f(u,v):    # v runs from head to foot, u from the stay to the leech
         a=lerp(head,tack,v); b=lerp(head,clew,v); p=lerp(a,b,u); w=v*depth*4*u*(1-u)*(1-.3*v)
         return p[0]+.35*w,p[1]+w+1.2*sin(math.pi*v)*(1-u),p[2]-2.2*4*u*(1-u)*max(0,v-.75)*3
-    surface(f,cols,rows,extra=lambda u,v:.3*u-.42)
+    L.flush(); sway(tack,head,outline(f),lambda:surface(f,cols,rows,extra=lambda u,v:.3*u-.42),.024,.012)
 
 # ---------- rigging
 class Channel:      # the ledge that spreads the shrouds, and where each is fixed
@@ -265,11 +271,12 @@ def maststick(m):
     spar(m.at(m.cap,-1.8*k),m.at(m.cap,3.2*k),.75*k,.75*k,*JET); spar(m.at(m.tmhead,-1.2*k),m.at(m.tmhead,2.6*k),.45*k,.45*k,*JET)
     for i in(-1.4,.6,2.2): L.add([m.at(m.tmhead-8,i*k-1,-3.8*k),m.at(m.tmhead-8,i*k-1,3.8*k)],BLACK,1)
     L.flush(); a=P(m.at(m.truck)); out.append(f'<circle cx="{n(a[0])}" cy="{n(a[1])}" r="1.6" fill="{GOLD}"/>')
-def flag(at,length,hoist,cells,amp=1.0,cols=14,phase=.8):
+def flag(at,length,hoist,cells,amp=1.0): L.flush(); flutter(lambda phase:moment(phase,at,length,hoist,cells,amp))
+def moment(phase,at,length,hoist,cells,amp,cols=12):
     def f(u,v):
         w=amp*sin(u*8.5+.6-phase)*u**.6; dn=u*u*hoist*.22
         return (at[0]+WIND[0]*length*u-WIND[1]*w, at[1]+WIND[1]*length*u+WIND[0]*w, at[2]-hoist*v-dn)
-    def patch(u0,u1,v0,v1,color,k=8):
+    def patch(u0,u1,v0,v1,color,k=5):
         a=[f(u0+(u1-u0)*i/k,v0) for i in range(k+1)]; b=[f(u0+(u1-u0)*i/k,v1) for i in range(k+1)]; poly(a+b[::-1],color)
     def stripe(a,b,w,c):
         (u0,v0),(u1,v1)=a,b; poly([f(u0,v0),f(u0+w,v0),f(u1,v1),f(u1-w,v1)],c)
@@ -295,8 +302,16 @@ def S(p): return cam(p)
 R=random.Random(1805)
 group('sea')
 level=lambda d:EYE*SCALE*(DIST/(DIST-d)-1)      # where water at a distance towards the viewer is drawn
-sy=n(level(-150)); sh=n(Y0+H-float(sy))
+sy=n(level(-150)); sh=n(Y0+H-float(sy)); seen(X0,float(sy)); seen(X0+W,Y0+H)
 out.append(f'<defs><linearGradient id="s"><stop offset=".02" stop-color="#6d808b" stop-opacity="0"/><stop offset=".22" stop-color="#6d808b" stop-opacity=".55"/><stop offset=".78" stop-color="#6d808b" stop-opacity=".5"/><stop offset=".98" stop-color="#6d808b" stop-opacity="0"/></linearGradient><linearGradient id="v" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m"><rect x="{X0}" y="{sy}" width="{W}" height="{sh}" fill="url(#v)"/></mask></defs><rect x="{X0}" y="{sy}" width="{W}" height="{sh}" fill="url(#s)" mask="url(#m)"/>')
+
+group('waves'); finish(); sea=[[] for _ in range(9)]     # three distances, each at three moments
+def wave(X,Y,w,h,c,o): seen(X-w/2,Y-h*2); seen(X+w/2,Y+h*2); return f'<path d="M{n(X-w/2)} {n(Y)}q{n(w*.25)}-{n(h)} {n(w*.5)}-{n(h*.35)}t{n(w*.5)} {n(h*.35)}q-{n(w*.3)} {n(h*.5)}-{n(w*.5)} {n(h*.35)}t-{n(w*.5)}-{n(h*.35)}z" fill="{c}" opacity="{o}"/>'
+for i in range(1000):      # the ship hides the ones behind her as they pass
+    d=-135+375*R.random(); X=R.gauss(20,250); Y=level(d); w=R.uniform(18,62)*(1+d/300)
+    e=max(0,1-((X-40)/560)**2)*min(1,(d+150)/60)*(1-max(0,d)/260)
+    if e>=.12: sea[int((d+135)/125)*3+i%3].append(wave(X,Y,w,R.uniform(2,4.6)*(1+d/300),R.choice(['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']),f'{.12+.5*e:.2f}'))
+stream(sea)
 
 group('far-side'); hullside(-1); L.flush()
 deck=lambda f,a,b: poly(edge(f,a,b)+edge(f,a,b,-1)[::-1],'#a98d60')
@@ -491,7 +506,7 @@ pk=(th[0]+d[0]*43,th[1]+d[1]*55,95); ce=(j[0]+d[0]*62,j[1]+d[1]*62,52)
 def driver(u,v):
     a=lerp(th,(j[0],0,44),v); b=lerp(pk,ce,v); p=lerp(a,b,u); w=6*4*u*(1-u)*sin(math.pi*(.15+.7*v))
     return p[0],p[1]+w,p[2]+2.4*4*u*(1-u)*(v**4)
-surface(driver,14,8,extra=lambda u,v:.2*(1-u)-.36)
+L.flush(); sway(th,ce,outline(driver),lambda:surface(driver,14,8,extra=lambda u,v:.2*(1-u)-.36),.013,.005)
 spar(miz.at(69,0),(th[0]+d[0]*46,th[1]+d[1]*58,97),.7,.4,*PINE); spar(miz.at(42.6,0),(j[0]+d[0]*73,j[1]+d[1]*73,51.4),.85,.5,*JET)
 for t in(.5,.97): L.add([miz.at(miz.cap,0),lerp(th,pk,t)],INK,.5)
 L.add([(ce[0]+3,ce[1],51),(-101,4,40)],INK,.6); L.add([(ce[0]-6,ce[1],51.5),miz.at(miz.cap)],INK,.4); L.flush()
@@ -520,27 +535,17 @@ rope(fore.at(fore.top),bow(.6),1.3); rope(fore.at(fore.top-1.5),bow(.52),1.1); r
 for foot,z,a,b,clew,depth in((bow(1),128,.05,.80,(88,13,43),7.5),(JB,131,.04,.86,(106,15,50),8.5),(FJ,164,.05,.66,(131,12,65),6.5)):
     head=fore.at(z); tack=lerp(foot,head,a); triangle(tack,lerp(foot,head,b),clew,depth); L.add([clew,(80,16.5,31)],INK,.55); L.flush()
 
-# ---------- sea in front of the hull
-group('waves')
-def wave(X,Y,w,h,c,o): out.append(f'<path d="M{n(X-w/2)} {n(Y)}q{n(w*.25)}-{n(h)} {n(w*.5)}-{n(h*.35)}t{n(w*.5)} {n(h*.35)}q-{n(w*.3)} {n(h*.5)}-{n(w*.5)} {n(h*.35)}t-{n(w*.5)}-{n(h*.35)}z" fill="{c}" opacity="{o}"/>')
-waterline=[S((x,half(x,0),0)) for x in range(-88,91)]; foot=S((92,0,0))[1]; waterline+=[(S((x,0,0))[0],foot) for x in range(90,110)]
-for i in range(1000):
-    d=-135+375*R.random(); X=R.gauss(20,250); Y=level(d); w=R.uniform(18,62)*(1+d/300)
-    e=max(0,1-((X-40)/560)**2)*min(1,(d+150)/60)*(1-max(0,d)/260)
-    if e<.12 or any(abs(a-X)<w/2+6 and Y<b+5 for a,b in waterline): continue      # hidden by the hull
-    wave(X,Y,w,R.uniform(2,4.6)*(1+d/300),R.choice(['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']),f'{.12+.5*e:.2f}')
+# ---------- foam
 group('foam')
 def foam(lo,hi,c,o,x0=-88,x1=91,k=190):
     xs=[x0+(x1-x0)*i/k for i in range(k+1)]
     poly([(x,half(x,1)+.1,hi(x)) for x in xs]+[(x,half(x,1)+lo(x),-.2) for x in xs[::-1]],c,f' opacity="{o}"',cam)
 wash=lambda x:max(0,(x-58)/33)**2
 wob=lambda x:.35*sin(x*.8)+.25*sin(x*2.1+1)+.2*sin(x*.29)
-foam(lambda x:6.5+2.2*wob(x*.7)+8*wash(x),lambda x:.4,'#c9d3d1',.75)
-foam(lambda x:3+1.7*wob(x)+6*wash(x),lambda x:.8+.6*wob(x)+2.8*wash(x),CREAM,.95)
+foam(lambda x:6.5+2.2*wob(x*.7)+8*wash(x),lambda x:.4,'#c9d3d1',.75); slide()
+foam(lambda x:3+1.7*wob(x)+6*wash(x),lambda x:.8+.6*wob(x)+2.8*wash(x),CREAM,.95); finish()
 poly(smooth([(86,7,3),(91,.5,3.4),(94.5,-3,2.2),(98,-8,.8),(98,-3,-.6),(95,5,-1.2),(88,12,-1)]),CREAM,'',cam)      # foam round the stem
 poly(smooth(BOWWAVE),CREAM,'',cam)
-poly(smooth([(79,23,.5),(86,16,1.8),(90.5,9.5,2.6),(93,11,1.4),(88,20,.4)]),'#c9d3d1',' opacity=".8"',cam)
+poly(smooth([(79,23,.5),(86,16,1.8),(90.5,9.5,2.6),(93,11,1.4),(88,20,.4)]),'#c9d3d1',' opacity=".8"',cam); spray()
 poly(smooth([(-87,8,.9),(-95,8,.6),(-110,7,.1),(-136,10,-.2),(-116,19,-.5),(-88,24,-.5),(-84,18,-.2)]),CREAM,' opacity=".7"',cam)
-
-svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{X0} {Y0} {W} {H}" stroke-linejoin="round" stroke-linecap="round">\n<title>HMS Victory, 1805</title>\n<g>'+'\n'.join(out)+'</g>\n</svg>\n'
-open(sys.argv[1],'w').write(svg.replace('<g></g>','',1)); print(len(svg)//1024,'KB')
+layers.save(sys.argv[1])
