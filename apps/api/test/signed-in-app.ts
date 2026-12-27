@@ -20,7 +20,7 @@ export function useSignedInApp() {
   let app: INestApplication<App>;
   let prisma: PrismaService;
   let token: string;
-  let others: { areas: string; projects: string; tasks: string };
+  let others: { areas: string; projects: string; tasks: string; books: string };
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
@@ -46,7 +46,15 @@ export function useSignedInApp() {
     const task = await prisma.task.create({
       data: { userId, title: 'Private' },
     });
-    others = { areas: area.id, projects: project.id, tasks: task.id };
+    const book = await prisma.book.create({
+      data: { userId, title: 'Private' },
+    });
+    others = {
+      areas: area.id,
+      projects: project.id,
+      tasks: task.id,
+      books: book.id,
+    };
   });
 
   afterAll(async () => {

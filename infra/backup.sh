@@ -16,6 +16,7 @@ SELECT 'users', count(*) FROM users
 UNION ALL SELECT 'areas', count(*) FROM areas
 UNION ALL SELECT 'projects', count(*) FROM projects
 UNION ALL SELECT 'tasks', count(*) FROM tasks
+UNION ALL SELECT 'books', count(*) FROM books
 ORDER BY 1;
 SQL
 

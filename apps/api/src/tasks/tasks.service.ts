@@ -7,9 +7,9 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { ProjectsService } from '../projects/projects.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { sortSql } from '../validation/list.js';
+import { today } from '../validation/today.js';
 import type { CreateTask, ListTasks, Task, UpdateTask } from './task.dto.js';
 import { sortColumns, viewQuery } from './task-views.js';
-import { today } from './today.js';
 
 const select = {
   id: true,

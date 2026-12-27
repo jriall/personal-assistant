@@ -88,6 +88,8 @@ export class AreasService {
     userId: string,
     id: string,
     db: Prisma.TransactionClient = this.prisma,
+    /** The field of the request that chose the area. */
+    field = 'areaId',
   ): Promise<void> {
     const area = await db.area.findUnique({
       where: { id, userId },
@@ -95,6 +97,6 @@ export class AreasService {
     });
     if (area?.archivedAt === null) return;
     const message = area ? 'Area is archived' : 'Area not found';
-    throw new ValidationException([{ field: 'areaId', messages: [message] }]);
+    throw new ValidationException([{ field, messages: [message] }]);
   }
 }
