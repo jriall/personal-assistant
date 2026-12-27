@@ -1,6 +1,10 @@
 'use client';
 
-import { isRefusal, RequestError } from '@personal-assistant/shared';
+import {
+  isRefusal,
+  isUnexpected,
+  RequestError,
+} from '@personal-assistant/shared';
 import {
   MutationCache,
   QueryCache,
@@ -9,6 +13,7 @@ import {
 } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { Toaster } from '@/components/ui/toast';
+import { reportError } from '@/lib/error-reports';
 
 function createQueryClient() {
   const onError = (error: Error) => {
@@ -16,6 +21,8 @@ function createQueryClient() {
     if (error instanceof RequestError && error.status === 401) {
       window.location.assign('/sign-in');
     }
+    // These errors are shown to the user, so nothing else would report them.
+    if (isUnexpected(error)) reportError(error);
   };
   return new QueryClient({
     queryCache: new QueryCache({ onError }),
