@@ -12,7 +12,7 @@ import {
   projectStatusFilters,
   type Sort,
 } from '@personal-assistant/shared';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { AddButton } from '@/components/add-button';
@@ -24,8 +24,9 @@ import {
   SortControl,
 } from '@/components/list-controls';
 import { ProjectRow } from '@/components/project-row';
+import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { useToday } from '@/hooks/use-today';
-import { areasQuery, projectListQuery } from '@/lib/api';
+import { areasQuery, projectListQuery, projectPages } from '@/lib/api';
 
 export function ProjectListScreen() {
   const [areaId, setAreaId] = useState<string | null>(null);
@@ -90,17 +91,16 @@ export function ProjectListScreen() {
 
 function ProjectList({ query }: { query: ListProjects }) {
   const today = useToday();
-  const projects = useQuery({
-    ...projectListQuery(query),
-    // Keeps the list in place while a new filter or order loads.
-    placeholderData: keepPreviousData,
-  });
+  const projects = usePagedList(
+    projectPages(query),
+    useSavedList(projectListQuery(query)),
+  );
   const areas = useQuery(areasQuery);
   return (
     <ItemList
       item="project"
-      items={projects.data}
-      queries={[projects, areas]}
+      list={projects}
+      queries={[areas]}
       empty={
         query.areaId || query.status || query.due
           ? NO_MATCHES

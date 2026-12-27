@@ -18,7 +18,12 @@ import {
   type UpdateProject,
   type UpdateTask,
 } from '@personal-assistant/api-client';
-import { ConnectionError, toRequestError } from '@personal-assistant/shared';
+import {
+  ConnectionError,
+  toRequestError,
+  type Page,
+  type Paging,
+} from '@personal-assistant/shared';
 
 const client = createApiClient({ baseUrl: '/api' });
 
@@ -42,9 +47,11 @@ export async function signOut() {
   if (!response.ok) throw toRequestError(response.status, error);
 }
 
+// Lists on screen ask for a page. Without a limit, the API returns everything.
+
 /** Where the user is signed in. */
-export async function listSessions(): Promise<Session[]> {
-  return unwrap(await client.GET('/sessions')).items;
+export async function listSessions(query: Paging): Promise<Page<Session>> {
+  return unwrap(await client.GET('/sessions', { params: { query } }));
 }
 
 export async function endSession(id: string) {
@@ -55,8 +62,10 @@ export async function endSession(id: string) {
 }
 
 /** Without a view, includes finished and archived tasks. */
-export async function listTasks(query: ListTasks): Promise<Task[]> {
-  return unwrap(await client.GET('/tasks', { params: { query } })).items;
+export async function listTasks(
+  query: ListTasks & Paging,
+): Promise<Page<Task>> {
+  return unwrap(await client.GET('/tasks', { params: { query } }));
 }
 
 /** Also returns archived tasks. */
@@ -88,14 +97,26 @@ export async function restoreTask(id: string) {
 
 /** Includes archived projects, unless the query has a view. */
 export async function listProjects(
-  query: ListProjects = {},
-): Promise<Project[]> {
-  return unwrap(await client.GET('/projects', { params: { query } })).items;
+  query: ListProjects & Paging,
+): Promise<Page<Project>> {
+  return unwrap(await client.GET('/projects', { params: { query } }));
+}
+
+/** Every project, including archived ones. */
+export async function listAllProjects(): Promise<Project[]> {
+  return unwrap(await client.GET('/projects')).items;
 }
 
 /** Includes archived areas, unless the query has a view. */
-export async function listAreas(query: ListAreas = {}): Promise<Area[]> {
-  return unwrap(await client.GET('/areas', { params: { query } })).items;
+export async function listAreas(
+  query: ListAreas & Paging,
+): Promise<Page<Area>> {
+  return unwrap(await client.GET('/areas', { params: { query } }));
+}
+
+/** Every area, including archived ones. */
+export async function listAllAreas(): Promise<Area[]> {
+  return unwrap(await client.GET('/areas')).items;
 }
 
 export async function createProject(body: CreateProject) {
@@ -143,8 +164,10 @@ export async function restoreArea(id: string) {
 }
 
 /** Includes archived books, unless the query has a view. */
-export async function listBooks(query: ListBooks): Promise<Book[]> {
-  return unwrap(await client.GET('/books', { params: { query } })).items;
+export async function listBooks(
+  query: ListBooks & Paging,
+): Promise<Page<Book>> {
+  return unwrap(await client.GET('/books', { params: { query } }));
 }
 
 /** Also returns archived books. */
