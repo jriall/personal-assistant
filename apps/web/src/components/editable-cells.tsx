@@ -1,8 +1,13 @@
 'use client';
 
-import { EMPTY, formatDate, type Option } from '@personal-assistant/shared';
+import {
+  EMPTY,
+  formatDate,
+  type Option,
+  type DateShortcut,
+} from '@personal-assistant/shared';
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { DatePicker, type DateShortcut } from '@/components/date-picker';
+import { DatePicker } from '@/components/date-picker';
 import { MultiSelect, OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
