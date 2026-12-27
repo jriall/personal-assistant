@@ -3,8 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import * as SecureStore from 'expo-secure-store';
-import { AccessibilityInfo, Alert, type ViewProps } from 'react-native';
-import type { SwipeableProps } from 'react-native-gesture-handler/ReanimatedSwipeable';
+import { AccessibilityInfo, Alert } from 'react-native';
 import Account from '@/app/account';
 import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
@@ -19,8 +18,7 @@ import SignIn from '@/app/sign-in';
 import { requestIdToken } from '@/lib/google-sign-in';
 import { endSession, startSession } from '@/lib/session';
 
-// The whole app, with only Google, the network, secure storage and the swipe
-// gesture replaced.
+// The whole app, with only Google, the network and secure storage replaced.
 jest.mock('@/lib/google-sign-in', () => ({ requestIdToken: jest.fn() }));
 jest.mock('@/global.css', () => ({}));
 jest.mock('@/lib/api-url', () => ({ getApiUrl: () => 'http://api.test' }));
@@ -29,26 +27,6 @@ jest.mock('expo-secure-store', () => ({
   setItem: jest.fn(),
   deleteItemAsync: jest.fn(() => Promise.resolve()),
 }));
-// Its animations need native code. `swipe` below calls what a real swipe does.
-const mockClose = jest.fn();
-jest.mock('react-native-gesture-handler/ReanimatedSwipeable', () => {
-  const { View } =
-    jest.requireActual<typeof import('react-native')>('react-native');
-  const { useImperativeHandle } =
-    jest.requireActual<typeof import('react')>('react');
-  return {
-    __esModule: true,
-    default: function Swipeable({ ref, ...props }: SwipeableProps) {
-      useImperativeHandle(ref, () => ({
-        close: mockClose,
-        openLeft: () => {},
-        openRight: () => {},
-        reset: () => {},
-      }));
-      return <View {...(props as ViewProps)} testID="swipeable" />;
-    },
-  };
-});
 let mockSaved: string | null = null;
 jest.mock('expo-file-system', () => ({
   Paths: { cache: 'cache' },
@@ -197,8 +175,6 @@ const press = async (name: string) =>
   fireEvent.press(await screen.findByRole('button', { name }));
 const openTab = (name: string) =>
   press(`${name}, tab, ${name === 'Projects' ? 2 : 3} of 3`);
-const swipe = () =>
-  fireEvent(screen.getByTestId('swipeable'), 'swipeableWillOpen');
 const circle = (title: string) =>
   screen.findByRole('checkbox', { name: `Done: ${title}` });
 
@@ -405,36 +381,20 @@ describe('task lists', () => {
     expect(saved.status).toBe('not_started');
   });
 
-  it('archives by swiping', async () => {
+  it('moves a task between lists when it is archived and restored', async () => {
     serveTasks({ ...task });
     await openApp();
-    await screen.findByText('Buy milk');
-    await swipe();
-    expect(
-      await screen.findByText('Task archived successfully'),
-    ).toBeOnTheScreen();
+    await press('Buy milk, In progress');
+    await press('Archive');
+    await screen.findByRole('button', { name: 'Restore' });
+    await act(() => router.back());
     expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
-  });
-
-  it('archives and restores without swiping, for screen readers', async () => {
-    const act = (actionName: string) =>
-      fireEvent(screen.getByLabelText(/^Buy milk/), 'accessibilityAction', {
-        nativeEvent: { actionName },
-      });
-    serveTasks({ ...task });
-    await openApp();
-    await screen.findByText('Buy milk');
-    await act('archive');
-    expect(
-      await screen.findByText('Task archived successfully'),
-    ).toBeOnTheScreen();
 
     await openView('Archived');
-    await screen.findByText('Buy milk');
-    await act('archive');
-    expect(
-      await screen.findByText('Task restored successfully'),
-    ).toBeOnTheScreen();
+    await press('Buy milk, In progress');
+    await press('Restore');
+    await screen.findByRole('button', { name: 'Archive' });
+    await act(() => router.back());
     expect(await screen.findByText('Nothing is archived.')).toBeOnTheScreen();
 
     await press('Undo');
@@ -453,17 +413,6 @@ describe('task lists', () => {
     expect(screen.getByText(/Can't reach the server/)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     expect(await circle('Buy milk')).not.toBeChecked();
-  });
-
-  it('returns a swiped row to its place when archiving fails', async () => {
-    serveTasks(task);
-    await openApp();
-    await screen.findByText('Buy milk');
-    mockClose.mockClear();
-    mockApi.mockResolvedValueOnce(reply(500));
-    await swipe();
-    expect(await screen.findByText("Couldn't archive task")).toBeOnTheScreen();
-    expect(mockClose).toHaveBeenCalled();
   });
 
   it('keeps showing tasks when refreshing them fails', async () => {
@@ -707,34 +656,31 @@ describe('project and area lists', () => {
     expect(await screen.findByText('No areas yet.')).toBeOnTheScreen();
   });
 
-  it('archives a project by swiping, and Undo restores it', async () => {
-    serve({ projects: [{ ...house }], areas: [{ ...home }] });
+  it('moves a project between lists when it is archived, and Undo returns it', async () => {
+    serve({ projects: [{ ...house }], areas: [home] });
     await openApp();
     await openTab('Projects');
-    await screen.findByText('House');
-    await swipe();
-    expect(
-      await screen.findByText('Project archived successfully'),
-    ).toBeOnTheScreen();
+    await press('House, area Home');
+    await press('Archive');
+    await screen.findByRole('button', { name: 'Restore' });
+    await act(() => router.back());
     expect(await screen.findByText('No projects yet.')).toBeOnTheScreen();
 
     await press('Undo');
     expect(await screen.findByText('House')).toBeOnTheScreen();
   });
 
-  it('restores an archived area without swiping, for screen readers', async () => {
+  it('restores an archived area', async () => {
     serve({ areas: [{ ...home, archivedAt: time }] });
     await openApp();
     await openTab('Areas');
     await openView('Archived');
-    await fireEvent(
-      await screen.findByLabelText('Home'),
-      'accessibilityAction',
-      { nativeEvent: { actionName: 'archive' } },
-    );
+    await press('Home');
+    await press('Restore');
     expect(
       await screen.findByText('Area restored successfully'),
     ).toBeOnTheScreen();
+    await act(() => router.back());
     await openView('Active');
     expect(await screen.findByText('Home')).toBeOnTheScreen();
   });

@@ -454,7 +454,8 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 - Beneath the views, a row of buttons holds the project and area filters and the sorting. Filters stay when the view changes, but each view opens in its own order. Both last until the app is closed.
 - Tasks are a list, not a table. Each shows its title, with status, priority, due date, project and area beneath when they are set. Overdue dates are marked in words as well as colour.
 - Tapping a project or area opens it. Its screen is like that of a task, with its tasks, and an area's projects, in place of the description. As on the web, these include completed tasks, can be sorted, and have a **+** button for a new task unless the project or area is archived.
-- Tapping a task opens it. Tapping the circle on its left marks it done, and swiping archives it. Both offer Undo, and both can be done without the gesture for screen readers.
+- Tapping a task opens it. Tapping the circle on its left marks it done, with Undo.
+- Tasks, projects and areas are archived and restored on their own screens, with Undo. Swiping a row did this at first, but got in the way of scrolling.
 - A prominent **+** button adds a task. Only the title is required, and a due date for a Scheduled task. As on the web, it starts with the current view's action and any project or area being filtered by.
 - Colours, wording, saving and empty lists follow the web app, including HMS Surprise, which is a still image in the app.
 
@@ -561,8 +562,8 @@ The description is a plain text box showing Markdown for now, so every format is
 - [x] Screens that combine viewing and editing, opened by tapping a project or area, with archiving and restoring
 - [x] The tasks in each, and the projects in an area, with sorting and a button for a new task
 - [x] Shown without a connection, with the name locked until it has been refreshed
-- [ ] Tried on the phone
-- [ ] Merged
+- [x] Tried on the phone
+- [x] Merged
 
 ### Left until later
 
