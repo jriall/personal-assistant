@@ -5,6 +5,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
+import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import { today } from '../validation/today.js';
 import type {
   Project,
@@ -12,6 +13,7 @@ import type {
   UpdateProject,
   ListProjects,
   ProjectDue,
+  ProjectList,
   ProjectSort,
 } from './project.dto.js';
 
@@ -95,8 +97,8 @@ export class ProjectsService {
   async list(
     userId: string,
     timeZone: string,
-    { view, areaId, status, due, sort, direction }: ListProjects,
-  ): Promise<Project[]> {
+    { view, areaId, status, due, sort, direction, ...paging }: ListProjects,
+  ): Promise<ProjectList> {
     const filters = [
       Prisma.sql`p.user_id = ${userId}::uuid`,
       itemViewSql(Prisma.sql`p.archived_at`, view),
@@ -109,16 +111,24 @@ export class ProjectsService {
       Prisma.sql`p.created_at DESC`,
       Prisma.sql`p.id DESC`,
     ];
-    const projects = await this.prisma.$queryRaw<ProjectRow[]>`
+    const where = Prisma.join(filters, ' AND ');
+    const projects = this.prisma.$queryRaw<ProjectRow[]>`
       SELECT
         p.id, p.name, p.description, p.status, p.due_date AS "dueDate",
         p.area_id AS "areaId", p.archived_at AS "archivedAt", p.created_at AS "createdAt",
         p.updated_at AS "updatedAt"
       FROM projects p
       LEFT JOIN areas a ON a.id = p.area_id
-      WHERE ${Prisma.join(filters, ' AND ')}
-      ORDER BY ${Prisma.join(order)}`;
-    return projects.map(toProject);
+      WHERE ${where}
+      ORDER BY ${Prisma.join(order)}
+      ${pageSql(paging)}`;
+    const { items, total } = await findPage(paging, projects, async () =>
+      toTotal(
+        await this.prisma.$queryRaw`
+        SELECT count(*)::int AS total FROM projects p WHERE ${where}`,
+      ),
+    );
+    return { items: items.map(toProject), total };
   }
 
   /** Also returns archived projects. */

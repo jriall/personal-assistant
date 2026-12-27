@@ -17,6 +17,7 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
+import { Page, Paging } from '../validation/paging.js';
 import { TaskSort, TaskView } from './task-views.js';
 
 const TITLE_MAX = 500;
@@ -144,7 +145,7 @@ export class UpdateTask {
   areaId?: string | null;
 }
 
-export class ListTasks {
+export class ListTasks extends Paging {
   @ApiPropertyOptional({
     enum: TaskView,
     enumName: 'TaskView',
@@ -247,8 +248,7 @@ export class Task {
   updatedAt: Date;
 }
 
-// An object rather than a bare array, so paging can be added later.
-export class TaskList {
+export class TaskList extends Page {
   @ApiProperty({ type: [Task] })
   items: Task[];
 }

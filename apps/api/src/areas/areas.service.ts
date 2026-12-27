@@ -3,7 +3,14 @@ import { ValidationException } from '../errors/validation.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
-import type { Area, CreateArea, UpdateArea, ListAreas } from './area.dto.js';
+import { findPage, pageSql, toTotal } from '../validation/paging.js';
+import type {
+  Area,
+  AreaList,
+  CreateArea,
+  UpdateArea,
+  ListAreas,
+} from './area.dto.js';
 
 const select = {
   id: true,
@@ -29,22 +36,31 @@ export class AreasService {
   /** Newest first unless sorted, and including archived areas by default. */
   list(
     userId: string,
-    { view, sort, direction }: ListAreas = {},
-  ): Promise<Area[]> {
+    { view, sort, direction, ...paging }: ListAreas,
+  ): Promise<AreaList> {
     const order = [
       // The name is the only choice.
       ...(sort ? [sortSql(Prisma.sql`lower(name)`, direction)] : []),
       Prisma.sql`created_at DESC`,
       Prisma.sql`id DESC`,
     ];
-    return this.prisma.$queryRaw<Area[]>`
+    const where = Prisma.sql`
+      user_id = ${userId}::uuid
+      AND ${itemViewSql(Prisma.sql`archived_at`, view)}`;
+    const areas = this.prisma.$queryRaw<Area[]>`
       SELECT
         id, name, description, archived_at AS "archivedAt", created_at AS "createdAt",
         updated_at AS "updatedAt"
       FROM areas
-      WHERE user_id = ${userId}::uuid
-        AND ${itemViewSql(Prisma.sql`archived_at`, view)}
-      ORDER BY ${Prisma.join(order)}`;
+      WHERE ${where}
+      ORDER BY ${Prisma.join(order)}
+      ${pageSql(paging)}`;
+    return findPage(paging, areas, async () =>
+      toTotal(
+        await this.prisma.$queryRaw`
+        SELECT count(*)::int AS total FROM areas WHERE ${where}`,
+      ),
+    );
   }
 
   /** Also returns archived areas. */

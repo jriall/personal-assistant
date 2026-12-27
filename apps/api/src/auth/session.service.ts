@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { findPage, type Paging } from '../validation/paging.js';
 
 /** Counted from when the session was last used. */
 export const SESSION_LIFETIME_MS = 30 * 24 * 60 * 60 * 1000;
@@ -68,13 +69,19 @@ export class SessionService {
   }
 
   /** The user's sessions that have not expired, most recently used first. */
-  list(userId: string) {
-    return this.prisma.session.findMany({
-      where: { userId, expiresAt: { gt: new Date() } },
+  list(userId: string, paging: Paging) {
+    const where = { userId, expiresAt: { gt: new Date() } };
+    const sessions = this.prisma.session.findMany({
+      where,
       // Never the token's hash.
       select: { id: true, deviceName: true, createdAt: true, lastUsedAt: true },
       orderBy: [{ lastUsedAt: 'desc' }, { id: 'desc' }],
+      take: paging.limit,
+      skip: paging.offset,
     });
+    return findPage(paging, sessions, () =>
+      this.prisma.session.count({ where }),
+    );
   }
 
   /** Returns whether the user had such a session. */

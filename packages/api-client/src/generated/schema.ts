@@ -470,6 +470,8 @@ export interface components {
             isCurrent: boolean;
         };
         SessionList: {
+            /** @description How many items match, including any that were not returned */
+            total: number;
             items: components["schemas"]["Session"][];
         };
         CreateArea: {
@@ -498,6 +500,8 @@ export interface components {
         /** @enum {string} */
         SortDirection: "asc" | "desc";
         AreaList: {
+            /** @description How many items match, including any that were not returned */
+            total: number;
             items: components["schemas"]["Area"][];
         };
         UpdateArea: {
@@ -541,6 +545,8 @@ export interface components {
         /** @enum {string} */
         ProjectSort: "name" | "status" | "dueDate" | "area";
         ProjectList: {
+            /** @description How many items match, including any that were not returned */
+            total: number;
             items: components["schemas"]["Project"][];
         };
         UpdateProject: {
@@ -622,6 +628,8 @@ export interface components {
         /** @enum {string} */
         TaskSort: "title" | "status" | "priority" | "dueDate" | "project" | "area" | "action";
         TaskList: {
+            /** @description How many items match, including any that were not returned */
+            total: number;
             items: components["schemas"]["Task"][];
         };
         UpdateTask: {
@@ -696,6 +704,8 @@ export interface components {
         /** @enum {string} */
         BookSort: "title" | "author" | "status" | "rating" | "startDate" | "finishDate";
         BookList: {
+            /** @description How many items match, including any that were not returned */
+            total: number;
             items: components["schemas"]["Book"][];
         };
         UpdateBook: {
@@ -890,7 +900,12 @@ export interface operations {
     };
     SessionsController_list: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description The most items to return. Without it, all are returned */
+                limit?: number;
+                /** @description How many items to skip */
+                offset?: number;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -903,6 +918,14 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
                 };
             };
             401: {
@@ -969,6 +992,10 @@ export interface operations {
     AreasController_list: {
         parameters: {
             query?: {
+                /** @description The most items to return. Without it, all are returned */
+                limit?: number;
+                /** @description How many items to skip */
+                offset?: number;
                 /** @description Both active and archived unless given */
                 view?: components["schemas"]["ItemView"];
                 /** @description Newest first unless given */
@@ -1266,6 +1293,10 @@ export interface operations {
     ProjectsController_list: {
         parameters: {
             query?: {
+                /** @description The most items to return. Without it, all are returned */
+                limit?: number;
+                /** @description How many items to skip */
+                offset?: number;
                 /** @description Both active and archived unless given */
                 view?: components["schemas"]["ItemView"];
                 areaId?: string;
@@ -1567,6 +1598,10 @@ export interface operations {
     TasksController_list: {
         parameters: {
             query?: {
+                /** @description The most items to return. Without it, all are returned */
+                limit?: number;
+                /** @description How many items to skip */
+                offset?: number;
                 /** @description Next also shows scheduled tasks that are due, and active is everything not archived. Without a view, every task is returned, including archived ones */
                 view?: components["schemas"]["TaskView"];
                 projectId?: string;
@@ -1871,6 +1906,10 @@ export interface operations {
     BooksController_list: {
         parameters: {
             query?: {
+                /** @description The most items to return. Without it, all are returned */
+                limit?: number;
+                /** @description How many items to skip */
+                offset?: number;
                 /** @description Active is everything not archived. Without a view, every book is returned, including archived ones */
                 view?: components["schemas"]["BookView"];
                 areaId?: string;

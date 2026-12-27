@@ -17,6 +17,7 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
+import { Page, Paging } from '../validation/paging.js';
 import {
   DescriptionField,
   IsOmittable,
@@ -157,7 +158,7 @@ export class UpdateBook {
   areaIds?: string[];
 }
 
-export class ListBooks {
+export class ListBooks extends Paging {
   @OptionalEnum(
     BookView,
     'BookView',
@@ -229,8 +230,7 @@ export class Book {
   updatedAt: Date;
 }
 
-// An object rather than a bare array, so paging can be added later.
-export class BookList {
+export class BookList extends Page {
   @ApiProperty({ type: [Book] })
   items: Book[];
 }

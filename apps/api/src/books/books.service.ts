@@ -4,10 +4,17 @@ import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { sortSql } from '../validation/list.js';
+import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import { today } from '../validation/today.js';
 import { changeDates, type ReadingDates } from './book-dates.js';
 import { sortColumns, viewQuery } from './book-views.js';
-import type { Book, CreateBook, ListBooks, UpdateBook } from './book.dto.js';
+import type {
+  Book,
+  BookList,
+  CreateBook,
+  ListBooks,
+  UpdateBook,
+} from './book.dto.js';
 
 type BookRow = Omit<Book, 'startDate' | 'finishDate'> & {
   startDate: Date | null;
@@ -51,12 +58,13 @@ export class BooksService {
   /** Without a view, returns every book, including archived ones. */
   list(
     userId: string,
-    { view, areaId, sort, direction }: ListBooks,
-  ): Promise<Book[]> {
+    { view, areaId, sort, direction, ...paging }: ListBooks,
+  ): Promise<BookList> {
     const { where, orderBy } = view
       ? viewQuery(view)
       : { where: Prisma.sql`TRUE` };
     const filters = [
+      Prisma.sql`b.user_id = ${userId}::uuid`,
       where,
       ...(areaId
         ? [
@@ -73,7 +81,18 @@ export class BooksService {
       Prisma.sql`b.created_at DESC`,
       Prisma.sql`b.id DESC`,
     ];
-    return this.find(this.prisma, userId, filters, order);
+    const matches = Prisma.join(filters, ' AND ');
+    const books = this.find(
+      this.prisma,
+      matches,
+      Prisma.sql`ORDER BY ${Prisma.join(order)} ${pageSql(paging)}`,
+    );
+    return findPage(paging, books, async () =>
+      toTotal(
+        await this.prisma.$queryRaw`
+        SELECT count(*)::int AS total FROM books b WHERE ${matches}`,
+      ),
+    );
   }
 
   /** Also returns archived books. */
@@ -82,9 +101,10 @@ export class BooksService {
     id: string,
     db: Prisma.TransactionClient = this.prisma,
   ): Promise<Book> {
-    const [book] = await this.find(db, userId, [
-      Prisma.sql`b.id = ${id}::uuid`,
-    ]);
+    const [book] = await this.find(
+      db,
+      Prisma.sql`b.id = ${id}::uuid AND b.user_id = ${userId}::uuid`,
+    );
     // Also used for another user's book, so as not to reveal that it exists.
     if (!book) throw new NotFoundException('Book not found');
     return book;
@@ -150,11 +170,10 @@ export class BooksService {
 
   private async find(
     db: Prisma.TransactionClient,
-    userId: string,
-    filters: Prisma.Sql[],
-    order = [Prisma.sql`b.id`],
+    /** Must limit the books to those of one user. */
+    where: Prisma.Sql,
+    orderAndPage = Prisma.empty,
   ): Promise<Book[]> {
-    const where = [Prisma.sql`b.user_id = ${userId}::uuid`, ...filters];
     // Prisma cannot sort without regard to case, or put empty values last.
     const books = await db.$queryRaw<BookRow[]>`
       SELECT
@@ -170,8 +189,8 @@ export class BooksService {
         b.archived_at AS "archivedAt", b.created_at AS "createdAt",
         b.updated_at AS "updatedAt"
       FROM books b
-      WHERE ${Prisma.join(where, ' AND ')}
-      ORDER BY ${Prisma.join(order)}`;
+      WHERE ${where}
+      ${orderAndPage}`;
     return books.map((book) => ({
       ...book,
       startDate: book.startDate && fromDatabaseDate(book.startDate),

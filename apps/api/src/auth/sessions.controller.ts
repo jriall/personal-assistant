@@ -6,6 +6,7 @@ import {
   NotFoundException,
   Param,
   ParseUUIDPipe,
+  Query,
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
@@ -19,6 +20,7 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { ApiError } from '../errors/api-error.js';
+import { Page, Paging } from '../validation/paging.js';
 import type { CurrentSession as RequestSession } from './auth.guard.js';
 import { CurrentSession } from './current-session.decorator.js';
 import { SessionService } from './session.service.js';
@@ -44,7 +46,7 @@ class Session {
   isCurrent: boolean;
 }
 
-class SessionList {
+class SessionList extends Page {
   @ApiProperty({ type: [Session] })
   items: Session[];
 }
@@ -60,10 +62,15 @@ export class SessionsController {
     summary: 'List where the user is signed in, most recently used first',
   })
   @ApiOkResponse({ type: SessionList })
-  async list(@CurrentSession() current: RequestSession): Promise<SessionList> {
-    const sessions = await this.sessions.list(current.userId);
+  @ApiBadRequestResponse({ type: ApiError })
+  async list(
+    @CurrentSession() current: RequestSession,
+    @Query() paging: Paging,
+  ): Promise<SessionList> {
+    const { items, total } = await this.sessions.list(current.userId, paging);
     return {
-      items: sessions.map((session) => ({
+      total,
+      items: items.map((session) => ({
         ...session,
         isCurrent: session.id === current.id,
       })),

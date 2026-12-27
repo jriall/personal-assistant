@@ -56,11 +56,11 @@ export class ProjectsController {
   })
   @ApiOkResponse({ type: ProjectList })
   @ApiBadRequestResponse({ type: ApiError })
-  async list(
+  list(
     @CurrentSession() { userId, user }: Session,
     @Query() query: ListProjects,
   ): Promise<ProjectList> {
-    return { items: await this.projects.list(userId, user.timeZone, query) };
+    return this.projects.list(userId, user.timeZone, query);
   }
 
   @Get(':id')

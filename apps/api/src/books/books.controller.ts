@@ -57,11 +57,11 @@ export class BooksController {
   })
   @ApiOkResponse({ type: BookList })
   @ApiBadRequestResponse({ type: ApiError })
-  async list(
+  list(
     @CurrentSession() { userId }: Session,
     @Query() query: ListBooks,
   ): Promise<BookList> {
-    return { items: await this.books.list(userId, query) };
+    return this.books.list(userId, query);
   }
 
   @Get(':id')

@@ -55,11 +55,11 @@ export class AreasController {
   })
   @ApiOkResponse({ type: AreaList })
   @ApiBadRequestResponse({ type: ApiError })
-  async list(
+  list(
     @CurrentSession() { userId }: Session,
     @Query() query: ListAreas,
   ): Promise<AreaList> {
-    return { items: await this.areas.list(userId, query) };
+    return this.areas.list(userId, query);
   }
 
   @Get(':id')

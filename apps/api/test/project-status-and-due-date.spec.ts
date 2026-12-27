@@ -44,7 +44,7 @@ it('sets, keeps, changes and removes them', async () => {
   const path = `/projects/${project.id}`;
   expect((await send('get', path).expect(200)).body).toEqual(project);
   const list = await send('get', '/projects').expect(200);
-  expect(list.body).toEqual({ items: [project] });
+  expect(list.body).toEqual({ items: [project], total: 1 });
 
   const update = async (input: object) =>
     (await send('patch', path, input).expect(200)).body as object;
