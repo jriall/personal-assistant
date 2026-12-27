@@ -25,7 +25,7 @@ saved() { find "$BACKUP_DIR" -name '*.dump' | wc -l; }
 createdb app
 psql -qX app -c 'CREATE TABLE users (id int); CREATE TABLE areas (id int);
   CREATE TABLE projects (id int); CREATE TABLE tasks (id int, title text);
-  CREATE TABLE books (id int);'
+  CREATE TABLE books (id int); CREATE TABLE notes (id int);'
 psql -qX app -c "INSERT INTO tasks SELECT n, 'Task ' || n FROM generate_series(1, 10) n"
 
 backup || fail 'the first backup should succeed'

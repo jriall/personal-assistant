@@ -34,6 +34,13 @@ export type BookSort = components['schemas']['BookSort'];
 export type ListBooks = NonNullable<
   paths['/books']['get']['parameters']['query']
 >;
+export type Note = components['schemas']['Note'];
+export type CreateNote = components['schemas']['CreateNote'];
+export type UpdateNote = components['schemas']['UpdateNote'];
+export type NoteSort = components['schemas']['NoteSort'];
+export type ListNotes = NonNullable<
+  paths['/notes']['get']['parameters']['query']
+>;
 export type Session = components['schemas']['Session'];
 export type ApiError = components['schemas']['ApiError'];
 

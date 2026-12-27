@@ -2,6 +2,7 @@ import type { PrismaService } from '../src/prisma/prisma.service.js';
 
 /** In this order, because the database will not delete anything still in use. */
 export async function clearDatabase(prisma: PrismaService) {
+  await prisma.note.deleteMany();
   await prisma.book.deleteMany();
   await prisma.task.deleteMany();
   await prisma.project.deleteMany();

@@ -17,6 +17,7 @@ UNION ALL SELECT 'areas', count(*) FROM areas
 UNION ALL SELECT 'projects', count(*) FROM projects
 UNION ALL SELECT 'tasks', count(*) FROM tasks
 UNION ALL SELECT 'books', count(*) FROM books
+UNION ALL SELECT 'notes', count(*) FROM notes
 ORDER BY 1;
 SQL
 
