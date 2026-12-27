@@ -1,16 +1,58 @@
 import { NextResponse, type NextRequest } from 'next/server';
 
-export const config = { matcher: '/api/:path*' };
+export const config = {
+  // Everything except files that never change, which hold no pages.
+  matcher: '/((?!_next/static|_next/image).*)',
+};
+
+export function proxy(request: NextRequest) {
+  const { pathname } = request.nextUrl;
+  return pathname === '/api' || pathname.startsWith('/api/')
+    ? forwardToApi(request)
+    : protectPage(request);
+}
 
 /**
  * Forwards /api to the API, so that the browser only talks to one origin and
  * the session cookie works without cross-origin setup.
  */
-export function proxy(request: NextRequest) {
+function forwardToApi(request: NextRequest) {
   // Read on each request, so one build works in every environment.
   const url = new URL(process.env.API_URL ?? 'http://localhost:3001');
   // Set the path separately: parsing "//host" as a URL would change the host.
   url.pathname = request.nextUrl.pathname.slice('/api'.length);
   url.search = request.nextUrl.search;
   return NextResponse.rewrite(url);
+}
+
+/**
+ * Lets a page run only our own scripts and load from only our own origin. This
+ * is a second defence, in case someone else's HTML ever gets into a page.
+ */
+function protectPage(request: NextRequest) {
+  const nonce = crypto.randomUUID();
+  // React needs eval for its error messages, only in development.
+  const development =
+    process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
+  const policy = [
+    "default-src 'self'",
+    // Next.js writes scripts into the page, which need the nonce. The others are
+    // files on our own origin.
+    `script-src 'self' 'nonce-${nonce}'${development}`,
+    // Components set their own styles, which cannot be given a nonce.
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "object-src 'none'",
+    "base-uri 'none'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ');
+
+  // Next.js reads the nonce from the request and adds it to its own scripts.
+  const headers = new Headers(request.headers);
+  headers.set('Content-Security-Policy', policy);
+  const response = NextResponse.next({ request: { headers } });
+  response.headers.set('Content-Security-Policy', policy);
+  return response;
 }

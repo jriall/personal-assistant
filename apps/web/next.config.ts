@@ -6,6 +6,18 @@ export default {
   // settings write to it.
   agentRules: false,
   experimental: { agentUpgrade: false },
+  poweredByHeader: false,
+  // The Content Security Policy is in proxy.ts, because it changes each time.
+  headers: () => [
+    {
+      source: '/:path*',
+      headers: [
+        { key: 'X-Content-Type-Options', value: 'nosniff' },
+        // Links in descriptions do not reveal where they were followed from.
+        { key: 'Referrer-Policy', value: 'same-origin' },
+      ],
+    },
+  ],
   // A self-contained server for the production image, including the workspace
   // packages and dependencies stored outside this directory.
   output: 'standalone',

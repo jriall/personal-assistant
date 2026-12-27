@@ -16,6 +16,14 @@ resource "google_project_service" "enabled" {
   disable_on_destroy = false
 }
 
+# Google gives this account the Editor role when it creates it. Nothing here runs
+# as it, so without the role a mistake cannot give a service that much access.
+resource "google_project_iam_member_remove" "default_compute_editor" {
+  project = local.project
+  role    = "roles/editor"
+  member  = "serviceAccount:${local.project_number}-compute@developer.gserviceaccount.com"
+}
+
 # Sends email alerts. It does not stop spending. Normal use costs under £2,
 # so the first alert, at 10%, already means that something is wrong.
 resource "google_billing_budget" "monthly" {
