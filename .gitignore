@@ -25,3 +25,6 @@ next-env.d.ts
 *.tfstate.*
 *.tfvars
 *.tfplan
+
+# Python
+__pycache__/
