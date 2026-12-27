@@ -4,6 +4,8 @@ import type { components, paths } from './generated/schema';
 export type Task = components['schemas']['Task'];
 export type CreateTask = components['schemas']['CreateTask'];
 export type UpdateTask = components['schemas']['UpdateTask'];
+export type TaskAction = components['schemas']['TaskAction'];
+export type TaskStatus = components['schemas']['TaskStatus'];
 export type TaskView = components['schemas']['TaskView'];
 export type TaskSort = components['schemas']['TaskSort'];
 export type ProjectDue = components['schemas']['ProjectDue'];
