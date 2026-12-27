@@ -22,6 +22,7 @@ model User {
   areas    Area[]
   projects Project[]
   tasks    Task[]
+  books    Book[]
 
   @@map("users")
 }
@@ -64,6 +65,7 @@ model Area {
 
   projects Project[]
   tasks    Task[]
+  books    BookArea[]
 
   @@index([userId, createdAt])
   @@map("areas")
@@ -133,4 +135,47 @@ model Task {
 
   @@index([userId, createdAt])
   @@map("tasks")
+}
+
+enum BookStatus {
+  want_to_read
+  reading
+  read
+}
+
+/// The migration also adds checks that Prisma cannot express: see
+/// `create_books`.
+model Book {
+  id          String     @id @default(uuid(7)) @db.Uuid
+  userId      String     @map("user_id") @db.Uuid
+  user        User       @relation(fields: [userId], references: [id], onDelete: Restrict)
+  title       String
+  author      String?
+  description String?
+  status      BookStatus @default(want_to_read)
+  /// From 1 to 5.
+  rating      Int?       @db.SmallInt
+  startDate   DateTime?  @map("start_date") @db.Date
+  /// Only for a book that has been read, and never before the start date.
+  finishDate  DateTime?  @map("finish_date") @db.Date
+  archivedAt  DateTime?  @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  areas BookArea[]
+
+  @@index([userId, createdAt])
+  @@map("books")
+}
+
+/// The areas that a book is in.
+model BookArea {
+  bookId String @map("book_id") @db.Uuid
+  book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  areaId String @map("area_id") @db.Uuid
+  area   Area   @relation(fields: [areaId], references: [id], onDelete: Restrict)
+
+  @@id([bookId, areaId])
+  @@index([areaId])
+  @@map("book_areas")
 }

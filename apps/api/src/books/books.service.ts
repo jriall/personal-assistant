@@ -1,0 +1,205 @@
+import { Injectable, NotFoundException } from '@nestjs/common';
+import { AreasService } from '../areas/areas.service.js';
+import { Prisma } from '../generated/prisma/client.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { sortSql } from '../validation/list.js';
+import { today } from '../validation/today.js';
+import { changeDates, type ReadingDates } from './book-dates.js';
+import { sortColumns, viewQuery } from './book-views.js';
+import type { Book, CreateBook, ListBooks, UpdateBook } from './book.dto.js';
+
+type BookRow = Omit<Book, 'startDate' | 'finishDate'> & {
+  startDate: Date | null;
+  finishDate: Date | null;
+};
+
+const NEW_BOOK: ReadingDates = {
+  status: 'want_to_read',
+  startDate: null,
+  finishDate: null,
+};
+
+/** Every method is limited to one user's books. */
+@Injectable()
+export class BooksService {
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly areas: AreasService,
+  ) {}
+
+  create(userId: string, timeZone: string, input: CreateBook): Promise<Book> {
+    return this.prisma.$transaction(async (db) => {
+      const { title, author, description, rating } = input;
+      const areaIds = await this.checkAreas(db, userId, [], input.areaIds);
+      const { id } = await db.book.create({
+        data: {
+          userId,
+          title,
+          author,
+          description,
+          rating,
+          ...toData(changeDates(NEW_BOOK, input, today(timeZone))),
+          areas: { create: areaIds?.map((areaId) => ({ areaId })) },
+        },
+        select: { id: true },
+      });
+      return this.get(userId, id, db);
+    });
+  }
+
+  /** Without a view, returns every book, including archived ones. */
+  list(
+    userId: string,
+    { view, areaId, sort, direction }: ListBooks,
+  ): Promise<Book[]> {
+    const { where, orderBy } = view
+      ? viewQuery(view)
+      : { where: Prisma.sql`TRUE` };
+    const filters = [
+      where,
+      ...(areaId
+        ? [
+            Prisma.sql`EXISTS (
+              SELECT 1 FROM book_areas
+              WHERE book_id = b.id AND area_id = ${areaId}::uuid
+            )`,
+          ]
+        : []),
+    ];
+    const order = [
+      ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
+      ...(orderBy ? [orderBy] : []),
+      Prisma.sql`b.created_at DESC`,
+      Prisma.sql`b.id DESC`,
+    ];
+    return this.find(this.prisma, userId, filters, order);
+  }
+
+  /** Also returns archived books. */
+  async get(
+    userId: string,
+    id: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Book> {
+    const [book] = await this.find(db, userId, [
+      Prisma.sql`b.id = ${id}::uuid`,
+    ]);
+    // Also used for another user's book, so as not to reveal that it exists.
+    if (!book) throw new NotFoundException('Book not found');
+    return book;
+  }
+
+  update(
+    userId: string,
+    timeZone: string,
+    id: string,
+    input: UpdateBook,
+  ): Promise<Book> {
+    return this.prisma.$transaction(async (db) => {
+      // The rules depend on the saved fields, so make simultaneous changes to
+      // the same book take turns.
+      await db.$queryRaw`
+        SELECT 1 FROM books
+        WHERE id = ${id}::uuid AND user_id = ${userId}::uuid
+        FOR UPDATE`;
+      const current = await this.get(userId, id, db);
+      const { title, author, description, rating } = input;
+      const areaIds = await this.checkAreas(
+        db,
+        userId,
+        current.areaIds,
+        input.areaIds,
+      );
+      await db.book.update({
+        where: { id, userId },
+        data: {
+          title,
+          author,
+          description,
+          rating,
+          ...toData(changeDates(current, input, today(timeZone))),
+          areas: areaIds && {
+            deleteMany: { areaId: { notIn: areaIds } },
+            create: areaIds
+              .filter((areaId) => !current.areaIds.includes(areaId))
+              .map((areaId) => ({ areaId })),
+          },
+        },
+      });
+      return this.get(userId, id, db);
+    });
+  }
+
+  async archive(userId: string, id: string): Promise<Book> {
+    // Archiving twice, such as on a retry, keeps the original time.
+    await this.prisma.book.updateMany({
+      where: { id, userId, archivedAt: null },
+      data: { archivedAt: new Date() },
+    });
+    return this.get(userId, id);
+  }
+
+  async restore(userId: string, id: string): Promise<Book> {
+    await this.prisma.book.updateMany({
+      where: { id, userId, archivedAt: { not: null } },
+      data: { archivedAt: null },
+    });
+    return this.get(userId, id);
+  }
+
+  private async find(
+    db: Prisma.TransactionClient,
+    userId: string,
+    filters: Prisma.Sql[],
+    order = [Prisma.sql`b.id`],
+  ): Promise<Book[]> {
+    const where = [Prisma.sql`b.user_id = ${userId}::uuid`, ...filters];
+    // Prisma cannot sort without regard to case, or put empty values last.
+    const books = await db.$queryRaw<BookRow[]>`
+      SELECT
+        b.id, b.title, b.author, b.description, b.status, b.rating,
+        b.start_date AS "startDate", b.finish_date AS "finishDate",
+        ARRAY(
+          SELECT a.id
+          FROM book_areas ba
+          JOIN areas a ON a.id = ba.area_id
+          WHERE ba.book_id = b.id
+          ORDER BY lower(a.name), a.id
+        ) AS "areaIds",
+        b.archived_at AS "archivedAt", b.created_at AS "createdAt",
+        b.updated_at AS "updatedAt"
+      FROM books b
+      WHERE ${Prisma.join(where, ' AND ')}
+      ORDER BY ${Prisma.join(order)}`;
+    return books.map((book) => ({
+      ...book,
+      startDate: book.startDate && fromDatabaseDate(book.startDate),
+      finishDate: book.finishDate && fromDatabaseDate(book.finishDate),
+    }));
+  }
+
+  /** Returns the areas to save, or throws if the book cannot be put in one. */
+  private async checkAreas(
+    db: Prisma.TransactionClient,
+    userId: string,
+    currentIds: string[],
+    ids?: string[],
+  ) {
+    if (!ids) return undefined;
+    // The same ID can be written in capitals.
+    const areaIds = [...new Set(ids.map((id) => id.toLowerCase()))];
+    for (const id of areaIds) {
+      // A book already in an archived area may stay there.
+      if (currentIds.includes(id)) continue;
+      await this.areas.checkCanAddTo(userId, id, db, 'areaIds');
+    }
+    return areaIds;
+  }
+}
+
+const toData = ({ status, startDate, finishDate }: ReadingDates) => ({
+  status,
+  startDate: startDate && toDatabaseDate(startDate),
+  finishDate: finishDate && toDatabaseDate(finishDate),
+});

@@ -1,6 +1,6 @@
 # Personal assistant
 
-A personal assistant for a single user, starting with to-dos and growing to cover notes, reminders, integrations and summaries. It has two purposes: to be useful every day, and to be a place to learn infrastructure. Prefer simple solutions, except where the infrastructure is itself what we want to learn.
+A personal assistant for a single user, starting with to-dos and books, and growing to cover notes, reminders, integrations and summaries. It has two purposes: to be useful every day, and to be a place to learn infrastructure. Prefer simple solutions, except where the infrastructure is itself what we want to learn.
 
 This file holds long-term decisions and conventions. Setup and commands are in [README.md](README.md). The owner tracks what is left to do outside this repository.
 
@@ -55,7 +55,8 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - Task descriptions are Markdown. Every client must keep any format that another client can add, so support a new format in the installed Android app before adding it to the web app.
 - Descriptions may hold headings, bold, italic, strikethrough, links, nested bullet and numbered lists, checklists, quotes and code blocks. Every other format is turned off in the web editor, because Markdown or the Android editor could not keep it.
 - The web editor is BlockNote, without its `xl-*` packages, which are GPL or paid. It does not run on Android, where descriptions are plain Markdown text for now. The editor planned there, `react-native-enriched-markdown`, could not edit checklists, quotes or code blocks in version 1.2.0. Before adding one, try it on the phone and check that every format survives between the two editors.
-- Tasks, projects, areas and users are archived, never deleted. The database blocks deleting anything that is still in use, such as a user who has tasks.
+- A book can be in several areas, but has no project. A finish date is only for a book that has been read, and is never before the start date. The API fills in today as the start or finish date when the status changes, so that every client behaves the same.
+- Tasks, books, projects, areas and users are archived, never deleted. The database blocks deleting anything that is still in use, such as a user who has tasks.
 - Change the schema only through committed Prisma migrations. Never edit a migration that has been merged.
 - Migrations must work with the version of the app already running. Split destructive changes over more than one release.
 

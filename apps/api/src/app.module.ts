@@ -8,6 +8,7 @@ import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import { AreasModule } from './areas/areas.module.js';
 import { AuthModule } from './auth/auth.module.js';
+import { BooksModule } from './books/books.module.js';
 import { validateEnv } from './config/env.js';
 import { ApiExceptionFilter } from './errors/api-exception.filter.js';
 import { createValidationPipe } from './errors/validation.js';
@@ -24,6 +25,7 @@ import { TasksModule } from './tasks/tasks.module.js';
     AreasModule,
     ProjectsModule,
     TasksModule,
+    BooksModule,
   ],
   controllers: [HealthController],
   providers: [
