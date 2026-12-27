@@ -1,7 +1,6 @@
 import type { Area } from '@personal-assistant/api-client';
 import {
   AUTHOR_MAX,
-  DESCRIPTION_MAX,
   findBookView,
   ifActive,
   statusForNewBook,
@@ -14,8 +13,8 @@ import { Keyboard, View } from 'react-native';
 import { BookFields, type BookFieldValues } from '@/components/book-fields';
 import { FormScreen } from '@/components/form-screen';
 import { LoadError } from '@/components/load-error';
+import { NewDescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
 import { useLeaveForm } from '@/hooks/use-leave-form';
@@ -78,38 +77,21 @@ function BookForm({ areas }: { areas: Area[] }) {
 
   return (
     <FormScreen>
-      <View className="gap-2">
-        <Text className="text-sm font-medium">Title</Text>
-        <Input
-          autoFocus
-          accessibilityLabel="Title"
-          maxLength={TITLE_MAX}
-          value={title}
-          onChangeText={setTitle}
-        />
-      </View>
-      <View className="gap-2">
-        <Text className="text-sm font-medium">Author</Text>
-        <Input
-          accessibilityLabel="Author"
-          autoCapitalize="words"
-          maxLength={AUTHOR_MAX}
-          value={author}
-          onChangeText={setAuthor}
-        />
-      </View>
-      <View className="gap-2">
-        <Text className="text-sm font-medium">Description</Text>
-        <Input
-          multiline
-          textAlignVertical="top"
-          accessibilityLabel="Description"
-          className="min-h-24"
-          maxLength={DESCRIPTION_MAX}
-          value={description}
-          onChangeText={setDescription}
-        />
-      </View>
+      <TextField
+        label="Title"
+        autoFocus
+        maxLength={TITLE_MAX}
+        value={title}
+        onChangeText={setTitle}
+      />
+      <TextField
+        label="Author"
+        autoCapitalize="words"
+        maxLength={AUTHOR_MAX}
+        value={author}
+        onChangeText={setAuthor}
+      />
+      <NewDescriptionField value={description} onChangeText={setDescription} />
       <BookFields
         isNew
         values={fields}

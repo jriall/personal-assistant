@@ -11,7 +11,7 @@ export function useLeaveForm({
   hasText,
   isCreated,
 }: {
-  item: 'task' | 'book';
+  item: 'task' | 'project' | 'area' | 'book';
   /** True if something typed would be lost. */
   hasText: boolean;
   isCreated: boolean;

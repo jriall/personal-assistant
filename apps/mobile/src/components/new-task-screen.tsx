@@ -1,7 +1,6 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import {
   actionForNewTask,
-  DESCRIPTION_MAX,
   TITLE_MAX,
   findView,
   ifActive,
@@ -13,8 +12,8 @@ import { Keyboard, View } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
 import { LoadError } from '@/components/load-error';
 import { TaskFields, type TaskFieldValues } from '@/components/task-fields';
+import { NewDescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
 import { useLeaveForm } from '@/hooks/use-leave-form';
@@ -89,28 +88,14 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
 
   return (
     <FormScreen>
-      <View className="gap-2">
-        <Text className="text-sm font-medium">Title</Text>
-        <Input
-          autoFocus
-          accessibilityLabel="Title"
-          maxLength={TITLE_MAX}
-          value={title}
-          onChangeText={setTitle}
-        />
-      </View>
-      <View className="gap-2">
-        <Text className="text-sm font-medium">Description</Text>
-        <Input
-          multiline
-          textAlignVertical="top"
-          accessibilityLabel="Description"
-          className="min-h-24"
-          maxLength={DESCRIPTION_MAX}
-          value={description}
-          onChangeText={setDescription}
-        />
-      </View>
+      <TextField
+        label="Title"
+        autoFocus
+        maxLength={TITLE_MAX}
+        value={title}
+        onChangeText={setTitle}
+      />
+      <NewDescriptionField value={description} onChangeText={setDescription} />
       <TaskFields
         values={fields}
         projects={projects}

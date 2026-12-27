@@ -80,11 +80,27 @@ export default function RootLayout() {
               options={{ ...headerOptions, headerShown: true, title: 'Task' }}
             />
             <Stack.Screen
+              name="projects/new"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'New project',
+              }}
+            />
+            <Stack.Screen
               name="projects/[id]"
               options={{
                 ...headerOptions,
                 headerShown: true,
                 title: 'Project',
+              }}
+            />
+            <Stack.Screen
+              name="areas/new"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'New area',
               }}
             />
             <Stack.Screen

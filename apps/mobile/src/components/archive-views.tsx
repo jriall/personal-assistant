@@ -14,11 +14,13 @@ const tabs: { view: ItemView; label: string }[] = [
 /** A screen for a list whose items are only active or archived. */
 export function ArchiveViews({
   controls,
+  addButton,
   onChange,
   children,
 }: {
   /** Filters and sorting. */
   controls: ReactNode;
+  addButton: ReactNode;
   /** Called when the other view is chosen. */
   onChange: () => void;
   children: (view: ItemView) => ReactNode;
@@ -36,6 +38,7 @@ export function ArchiveViews({
       />
       <ListControls>{controls}</ListControls>
       {children(view)}
+      {addButton}
     </View>
   );
 }
