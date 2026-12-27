@@ -1,31 +1,33 @@
-"""What the ship illustrations have in common: a simple 3D model drawn as a flat SVG.
+"""What the ship illustrations have in common: a simple 3D model drawn as an SVG in layers.
 
 Units are feet. x is forward, y is to starboard (towards the viewer), z is up from
-the water. Call setup() first. Shapes are drawn in order, from far to near. The
-light and the way sails are shaded follow apps/web/scripts/draw-hms-surprise.py."""
+the water. Call setup() first. layers.py explains the layers: sails, flags, waves and foam
+get their own, and everything drawn between them shares one. Shapes are drawn in order, from far to near. The
+light and the way sails are shaded follow draw-hms-surprise.py."""
 import math, random
 from math import sin, cos, radians as rad
+import layers
+from layers import FPS, out, seen, finish, note, sway, flutter, stream, slide, spray
 INK,BLACK,CREAM,GOLD='#3a332a','#1e1d1d','#fffdf6','#d9a441'
 PINE,JET=('#c08d49','#80581f'),('#34302c','#171615')
 WHITE=('#f3efe4','#b9b3a4')
-out=[]
 class C: pass      # the camera and wind, set by setup()
 def setup(view,heel,dist,eye,scale,mid,brace,frame,wind=(.995,.1),lift=0):
     '''lift raises the ship, whose heights then start that far above the water.'''
     C.view,C.heel,C.dist,C.eye,C.scale,C.mid,C.brace,C.frame,C.wind,C.lift=rad(view),rad(heel),dist,eye,scale,mid,rad(brace),frame,wind,lift
-    out.clear()
+    layers.setup(frame,P,path)
 
 # ---------- projection
 def heel(p): x,y,z=p[0],p[1],p[2]+C.lift; return x, y*cos(C.heel)+z*sin(C.heel), z*cos(C.heel)-y*sin(C.heel)
 def plan(x,y): return (x-C.mid)*cos(C.view)-y*sin(C.view), (x-C.mid)*sin(C.view)+y*cos(C.view)
 def ground(r,d,z=0):
     '''A point given by how far it is to the right, and how far towards the viewer.'''
-    k=C.dist/(C.dist-d)*C.scale; return r*k, -(z-C.eye)*k-C.eye*C.scale
+    k=C.dist/(C.dist-d)*C.scale; return seen(r*k, -(z-C.eye)*k-C.eye*C.scale)
 def cam(p): return ground(*plan(p[0],p[1]),p[2])
 def P(p): return cam(heel(p))
-def flat(p): return p
+def flat(p): return seen(*p)
 def horizon(): return -C.eye*C.scale
-def level(d): return ground(0,d)[1]
+def level(d): return C.eye*C.scale*(C.dist/(C.dist-d)-1)
 
 # ---------- drawing
 def n(v):
@@ -48,11 +50,9 @@ class Lines:
         for (c,w),d in s.g.items(): out.append(f'<path d="{"".join(d)}" fill="none" stroke="{c}" stroke-width="{w}"/>')
         s.g={}
 L=Lines()
-def group(name): L.flush(); out.append(f'</g><g id="{name}">')
+def group(name): L.flush(); note(name)
 def dot(p,r,c,extra='',proj=P): a=proj(p); out.append(f'<circle cx="{n(a[0])}" cy="{n(a[1])}" r="{r}" fill="{c}"{" "+extra if extra else ""}/>')
-def save(file,title):
-    L.flush(); svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{" ".join(map(str,C.frame))}" stroke-linejoin="round" stroke-linecap="round">\n<title>{title}</title>\n<g>'+'\n'.join(out)+'</g>\n</svg>\n'
-    open(file,'w').write(svg.replace('<g></g>','',1)); print(len(svg)//1024,'KB')
+def save(file): L.flush(); layers.save(file)
 
 # ---------- shapes
 def lerp(a,b,t): return tuple(p+(q-p)*t for p,q in zip(a,b))
@@ -180,34 +180,39 @@ def square(m,zt,ht,zb,hb,depth,roach,cols,rows=7,reefs=0,shadow=.35,fwd=2.6,drop
         belly=depth*(1-abs(s)**2.3)*(sin(math.pi*min(1,v*.62+.03)))+depth*.25*v
         cx=c0[0]+(c1[0]-c0[0])*v
         return cx+d[0]*h*s+nrm[0]*belly, d[1]*h*s+nrm[1]*belly, z-drop*(v<.01)
-    surface(f,cols,rows,extra=lambda u,v:shadow*max(0,1-v*7)+.10*max(0,v-.6))
-    for r in range(reefs):
-        v=.1+.105*r; L.add([f(i/16,v) for i in range(17)],'#a39068',.6)
-        for i in range(1,cols*2): L.add([f(i/(cols*2),v-.012),f(i/(cols*2),v+.028)],'#8a7650',.4)
-    L.flush()
-    return f
+    def draw():
+        surface(f,cols,rows,extra=lambda u,v:shadow*max(0,1-v*7)+.10*max(0,v-.6))
+        for r in range(reefs):
+            v=.1+.105*r; L.add([f(i/16,v) for i in range(17)],'#a39068',.6)
+            for i in range(1,cols*2): L.add([f(i/(cols*2),v-.012),f(i/(cols*2),v+.028)],'#8a7650',.4)
+        L.flush()
+    L.flush(); sway(f(0,0),f(1,0),outline(f),draw)
+def outline(f,k=10):
+    e=[i/k for i in range(k+1)]; return [f(t,0) for t in e]+[f(1,t) for t in e]+[f(1-t,1) for t in e]+[f(0,1-t) for t in e]
 def triangle(tack,head,clew,depth,cols=8,rows=8):
     def f(u,v):    # v runs from head to foot, u from the stay to the leech
         a=lerp(head,tack,v); b=lerp(head,clew,v); p=lerp(a,b,u); w=v*depth*4*u*(1-u)*(1-.3*v)
         return p[0]+.35*w,p[1]+w+.15*depth*sin(math.pi*v)*(1-u),p[2]-.3*depth*4*u*(1-u)*max(0,v-.75)*3
-    surface(f,cols,rows,extra=lambda u,v:.3*u-.42)
+    L.flush(); sway(tack,head,outline(f),lambda:surface(f,cols,rows,extra=lambda u,v:.3*u-.42),.024,.012)
 def quad(throat,peak,clew,tack,depth,cols=12,rows=8,foot=.4):
     '''A gaff sail, or a staysail with four corners.'''
     def f(u,v):
         p=lerp(lerp(throat,tack,v),lerp(peak,clew,v),u); w=depth*4*u*(1-u)*sin(math.pi*(.15+.7*v))
         return p[0],p[1]+w,p[2]+foot*depth*4*u*(1-u)*v**4
-    surface(f,cols,rows,extra=lambda u,v:.2*(1-u)-.36)
+    L.flush(); sway(throat,clew,outline(f),lambda:surface(f,cols,rows,extra=lambda u,v:.2*(1-u)-.36),.013,.005)
 
 # ---------- flags
 RED,NAVY='#b5382c','#2f4560'
-def flag(at,length,hoist,cells,amp=1.0,cols=14,phase=.8,droop=.22):
+def flag(at,length,hoist,cells,amp=1.0,droop=.22,time=2.5):
+    L.flush(); flutter(lambda phase:moment(phase,at,length,hoist,cells,amp,droop),time)
+def moment(phase,at,length,hoist,cells,amp,droop,cols=12):
     wx,wy=C.wind
     def f(u,v):
         w=amp*sin(u*8.5+.6-phase)*u**.6
         return at[0]+wx*length*u-wy*w, at[1]+wy*length*u+wx*w, at[2]-hoist*v-u*u*hoist*droop
-    def patch(u0,u1,v0,v1,color,k=8): poly([f(u0+(u1-u0)*i/k,v0) for i in range(k+1)]+[f(u1-(u1-u0)*i/k,v1) for i in range(k+1)],color)
+    def patch(u0,u1,v0,v1,color,k=5): poly([f(u0+(u1-u0)*i/k,v0) for i in range(k+1)]+[f(u1-(u1-u0)*i/k,v1) for i in range(k+1)],color)
     def stripe(a,b,w,c): (u0,v0),(u1,v1)=a,b; poly([f(u0,v0),f(u0+w,v0),f(u1,v1),f(u1-w,v1)],c)
-    L.flush(); cells(patch,stripe)
+    cells(patch,stripe)
     for i in range(cols):
         k=max(0,-cos((i+.5)/cols*8.5+.6-phase))*.2
         if k>.01: poly([f(i/cols,0),f((i+1)/cols,0),f((i+1)/cols,1),f(i/cols,1)],BLACK,f'opacity="{k:.2f}"')
@@ -227,21 +232,18 @@ def ensign(field,patrick=True):
 # ---------- sea
 def backdrop(color='#6d808b',far=-150,strength=.55):
     '''Water that fades out at every edge of the picture.'''
-    X,Y,W,H=C.frame; y=n(level(far)); h=n(Y+H-float(y))
+    X,Y,W,H=C.frame; y=n(level(far)); h=n(Y+H-float(y)); seen(X,float(y)); seen(X+W,Y+H)
     out.append(f'<defs><linearGradient id="s"><stop offset=".02" stop-color="{color}" stop-opacity="0"/><stop offset=".2" stop-color="{color}" stop-opacity="{strength}"/><stop offset=".8" stop-color="{color}" stop-opacity="{strength}"/><stop offset=".98" stop-color="{color}" stop-opacity="0"/></linearGradient><linearGradient id="v" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m"><rect x="{X}" y="{y}" width="{W}" height="{h}" fill="url(#v)"/></mask></defs><rect x="{X}" y="{y}" width="{W}" height="{h}" fill="url(#s)" mask="url(#m)"/>')
-def waves(R,count,spread,hidden,colors,far=-135,near=240,center=20,size=1,height=1,strength=1):
-    '''hidden(X, Y, width) says where the ship or something else is in front.'''
-    X0,Y0,W,H=C.frame; depth=near-far
-    for _ in range(count):
+def waves(R,count,spread,colors,far=-135,near=240,center=20,size=1,height=1,strength=1,moving=True):
+    '''Draw these before the ship, which then hides the ones behind her as they pass.'''
+    X0,Y0,W,H=C.frame; depth=near-far; sea=[[] for _ in range(9)]; L.flush(); finish()
+    for i in range(count):
         d=far+depth*R.random(); X=R.gauss(center,spread*.45); k=C.dist/(C.dist-d); Y=level(d); w=R.uniform(18,62)*k*size; h=R.uniform(2,4.6)*k*height; c=R.choice(colors)
         e=max(0,1-((X-center-20)/spread)**2)*min(1,(d-far+15)/(depth*.16))*clamp((Y0+H-Y)/(H*.13))
-        if e<.12 or hidden(X,Y,w): continue
-        out.append(f'<path d="M{n(X-w/2)} {n(Y)}q{n(w*.25)}-{n(h)} {n(w*.5)}-{n(h*.35)}t{n(w*.5)} {n(h*.35)}q-{n(w*.3)} {n(h*.5)}-{n(w*.5)} {n(h*.35)}t-{n(w*.5)}-{n(h*.35)}z" fill="{c}" opacity="{min(1,(.12+.5*e)*strength):.2f}"/>')
-def behind(hull,x0,x1,stem):
-    '''For waves(): hides those that the hull would cover.'''
-    w=[cam((x0+(x1-x0)*i/120,hull.half(x0+(x1-x0)*i/120,0),0)) for i in range(121)]; f=cam((stem,0,0))
-    w+=[(f[0]+i*4,f[1]) for i in range(20)]
-    return lambda X,Y,W:any(abs(a-X)<W/2+6 and Y<b+5 for a,b in w)
+        if e<.12: continue
+        seen(X-w/2,Y-h*2); seen(X+w/2,Y+h*2); sea[int((d-far)/depth*3)*3+i%3].append(f'<path d="M{n(X-w/2)} {n(Y)}q{n(w*.25)}-{n(h)} {n(w*.5)}-{n(h*.35)}t{n(w*.5)} {n(h*.35)}q-{n(w*.3)} {n(h*.5)}-{n(w*.5)} {n(h*.35)}t-{n(w*.5)}-{n(h*.35)}z" fill="{c}" opacity="{min(1,(.12+.5*e)*strength):.2f}"/>')
+    if moving: stream(sea)
+    else: out.extend(w for waves in sea for w in waves); finish()
 def foam(hull,lo,hi,c,o,x0,x1,k=190):
     xs=[x0+(x1-x0)*i/k for i in range(k+1)]
     poly([(x,hull.half(x,1)+.1,hi(x)) for x in xs]+[(x,hull.half(x,1)+lo(x),-.2) for x in xs[::-1]],c,f'opacity="{o}"',cam)

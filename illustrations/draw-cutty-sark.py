@@ -16,7 +16,7 @@ Sources:
   o' Shanter's mare. The gilt shirt at the main masthead is her weathervane.
 The heights of the yards, the sails' curves and the running rigging are estimates.
 
-Run: python3 draw-cutty-sark.py cutty-sark.svg"""
+Run: python3 draw-cutty-sark.py ../apps/web/src/components/ships/cutty-sark"""
 import random, sys
 from shipkit import *
 setup(view=43,heel=5,dist=690,eye=34,scale=4.6,mid=18,brace=25,frame=(-560,-775,1260,925),wind=(.99,.12),lift=1.2)
@@ -50,6 +50,7 @@ def masts(m,base):
     r=3*k; L.add([m.at(tm-6.6,.2,-r),m.at(tm-6.6,.2,r)],BLACK,2); L.flush(); dot(m.at(truck,1.9*k),1.8,GOLD)
 
 group('sea'); backdrop('#5f7f90',-170,.6)
+waves(R,560,570,['#2f4d62','#3f5f73','#e9ebe4','#5b7888','#f6f4ea'],far=-165,near=265,center=30,height=1.25)
 group('far-side')
 H.band(up(RAIL,-5),up(RAIL,.2),'#d9d3c4',-1); L.add(H.edge(up(RAIL,.2),s=-1),TEAK,2)
 for x in range(-52,96,6): L.add([H.side(x,RAIL(x)-4,-1),H.side(x,RAIL(x),-1)],'#b48a55',1)
@@ -116,7 +117,7 @@ for a,b,w in((TOPS[miz][0],(main.at(14,-1.5)),1.1),(TOPS[miz][2]-6,main.at(TOPS[
 MY=[(68.6,39,.86),(85,34,.68),(105.5,32,.6),(124.5,24,.46),(138.6,19,.34),(149.6,15.6,.26)]
 for (z,h,_),t in zip(MZ,(main.at(58),main.at(70),main.at(80),main.at(108),main.at(128))): L.add([miz.arm(z,h*.96,1,3),t],INK,.4)
 L.flush(); masts(main,16); standing(main,1); crossed(main,MY); suit(main,MY,25.5)
-p=P(main.at(154.6,2.6)); q=lambda *a:'L'.join(f'{n(p[0]+x)} {n(p[1]+y)}' for x,y in a)
+p=P(main.at(154.6,2.6)); seen(p[0],p[1]-16); q=lambda *a:'L'.join(f'{n(p[0]+x)} {n(p[1]+y)}' for x,y in a)
 out.append(f'<path d="M{n(p[0])} {n(p[1])}v-15" stroke="{INK}" stroke-width="1"/><path d="M{q((1,-14),(4.5,-14),(6,-12.6),(7.5,-14),(11,-14),(15,-10.6),(12.6,-8.4),(10.8,-9.8),(11.6,-2.6),(.6,-2.6),(1.4,-9.8),(-.4,-8.4),(-2.6,-10.6))}z" fill="{GOLD}" stroke="#6d5230" stroke-width=".7"/>')
 
 group('main-staysails')
@@ -185,13 +186,11 @@ stay(fore,TOPS[fore][2]-7,BS(.97),.05,.74,(90,11,33),6,1.1,(66,16.6,18))
 stay(fore,TOPS[fore][2]-1,JB(.62),.05,.7,(110,12,38),6,.9,(72,16,18.4))
 stay(fore,TOPS[fore][3],JB(.95),.05,.6,(131,12,47),6,.8,(78,14.8,19))
 
-SEA=['#2f4d62','#3f5f73','#e9ebe4','#5b7888','#f6f4ea']
-group('waves'); waves(R,560,570,behind(H,-93,91,93),SEA,far=-165,near=265,center=30,height=1.25)
 group('foam')
 wash=lambda x:clamp((x-50)/41)**2
-foam(H,lambda x:6+2.2*wobble(x*.6)+7*wash(x),lambda x:.3,'#c9d3d1',.75,-93,91)
-foam(H,lambda x:2.8+1.6*wobble(x*.9)+5.4*wash(x),lambda x:.6+.6*wobble(x*.8)+2.6*wash(x),CREAM,.95,-93,91)
+foam(H,lambda x:6+2.2*wobble(x*.6)+7*wash(x),lambda x:.3,'#c9d3d1',.75,-93,91); slide()
+foam(H,lambda x:2.8+1.6*wobble(x*.9)+5.4*wash(x),lambda x:.6+.6*wobble(x*.8)+2.6*wash(x),CREAM,.95,-93,91); finish()
 poly(smooth([(76,8.6,1.2),(83,5.6,2.6),(88.4,2.6,4.2),(92,.5,4.8),(94.6,.6,3.4),(96.4,3.6,2.2),(97,8,1.2),(98,11.6,.5),(93,16,0),(84,21,-.2),(74,22,-.2)]),CREAM,'',cam)
 poly(smooth([(72,16,.4),(80,12.4,1.4),(87,8.4,2),(91.6,7,1.2),(88,14,.4)]),'#c9d3d1','opacity=".8"',cam)
-poly(smooth([(87,4.4,.6),(91,1.6,1.8),(93.6,-.6,1.4),(94.6,-1.6,.5),(95,2,-.5),(92,7,-.7),(87,10,-.6)]),CREAM,'',cam)
-save(sys.argv[1],'Cutty Sark, 1869')
+poly(smooth([(87,4.4,.6),(91,1.6,1.8),(93.6,-.6,1.4),(94.6,-1.6,.5),(95,2,-.5),(92,7,-.7),(87,10,-.6)]),CREAM,'',cam); spray()
+save(sys.argv[1])

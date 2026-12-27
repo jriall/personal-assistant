@@ -1,0 +1,541 @@
+{
+  "width": 864,
+  "height": 752,
+  "layers": [
+    {
+      "id": "l0",
+      "motion": "still",
+      "style": {
+        "left": "0.000%",
+        "top": "85.904%",
+        "width": "100.000%",
+        "height": "14.096%"
+      }
+    },
+    {
+      "id": "l1",
+      "motion": "still",
+      "style": {
+        "left": "12.153%",
+        "top": "53.324%",
+        "width": "87.037%",
+        "height": "36.303%"
+      }
+    },
+    {
+      "id": "l2",
+      "motion": "sail",
+      "style": {
+        "left": "7.523%",
+        "top": "54.521%",
+        "width": "18.981%",
+        "height": "21.144%",
+        "--a": "matrix(0.9952,-0.0043,-0.0093,0.9918,0.0000,0.0000)",
+        "--b": "matrix(1.0048,0.0043,0.0093,1.0082,0.0000,0.0000)",
+        "animationDuration": "3.75s",
+        "animationDelay": "-1.333s",
+        "animationTimingFunction": "steps(45)",
+        "transformOrigin": "92.002% 46.706%"
+      },
+      "shade": "s2"
+    },
+    {
+      "id": "l3",
+      "motion": "still",
+      "style": {
+        "left": "5.787%",
+        "top": "28.723%",
+        "width": "29.977%",
+        "height": "55.984%"
+      }
+    },
+    {
+      "id": "l4",
+      "motion": "sail",
+      "style": {
+        "left": "17.361%",
+        "top": "45.745%",
+        "width": "18.519%",
+        "height": "16.223%",
+        "--a": "matrix(0.9998,-0.0001,-0.0341,0.9792,0.0000,0.0000)",
+        "--b": "matrix(1.0002,0.0001,0.0341,1.0208,0.0000,0.0000)",
+        "animationDuration": "4.167s",
+        "animationDelay": "-2.583s",
+        "animationTimingFunction": "steps(50)",
+        "transformOrigin": "75.036% 6.248%"
+      },
+      "shade": "s4"
+    },
+    {
+      "id": "l5",
+      "motion": "sail",
+      "style": {
+        "left": "19.097%",
+        "top": "36.968%",
+        "width": "13.079%",
+        "height": "9.707%",
+        "--a": "matrix(1.0005,0.0003,-0.0337,0.9785,0.0000,0.0000)",
+        "--b": "matrix(0.9995,-0.0003,0.0337,1.0215,0.0000,0.0000)",
+        "animationDuration": "4.5s",
+        "animationDelay": "-3.917s",
+        "animationTimingFunction": "steps(54)",
+        "transformOrigin": "74.097% 12.166%"
+      },
+      "shade": "s5"
+    },
+    {
+      "id": "l6",
+      "motion": "sail",
+      "style": {
+        "left": "20.370%",
+        "top": "30.984%",
+        "width": "9.259%",
+        "height": "7.181%",
+        "--a": "matrix(1.0009,0.0006,-0.0334,0.9781,0.0000,0.0000)",
+        "--b": "matrix(0.9991,-0.0006,0.0334,1.0219,0.0000,0.0000)",
+        "animationDuration": "4.917s",
+        "animationDelay": "-0.1667s",
+        "animationTimingFunction": "steps(59)",
+        "transformOrigin": "72.561% 16.559%"
+      },
+      "shade": "s6"
+    },
+    {
+      "id": "l7",
+      "motion": "still",
+      "style": {
+        "left": "10.648%",
+        "top": "54.521%",
+        "width": "3.819%",
+        "height": "20.346%"
+      }
+    },
+    {
+      "id": "l8",
+      "motion": "flag",
+      "style": {
+        "left": "10.880%",
+        "top": "55.851%",
+        "width": "9.375%",
+        "height": "9.574%",
+        "--frames": 40,
+        "animationDuration": "2.5s",
+        "animationTimingFunction": "steps(40)"
+      }
+    },
+    {
+      "id": "l9",
+      "motion": "still",
+      "style": {
+        "left": "22.685%",
+        "top": "4.388%",
+        "width": "35.648%",
+        "height": "81.516%"
+      }
+    },
+    {
+      "id": "l10",
+      "motion": "sail",
+      "style": {
+        "left": "29.514%",
+        "top": "54.388%",
+        "width": "29.514%",
+        "height": "23.005%",
+        "--a": "matrix(0.9991,-0.0005,-0.0345,0.9799,0.0000,0.0000)",
+        "--b": "matrix(1.0009,0.0005,0.0345,1.0201,0.0000,0.0000)",
+        "animationDuration": "3.75s",
+        "animationDelay": "-1.5s",
+        "animationTimingFunction": "steps(45)",
+        "transformOrigin": "91.226% 4.502%"
+      },
+      "shade": "s10"
+    },
+    {
+      "id": "l11",
+      "motion": "sail",
+      "style": {
+        "left": "29.977%",
+        "top": "28.989%",
+        "width": "28.241%",
+        "height": "26.064%",
+        "--a": "matrix(1.0011,0.0007,-0.0333,0.9779,0.0000,0.0000)",
+        "--b": "matrix(0.9989,-0.0007,0.0333,1.0221,0.0000,0.0000)",
+        "animationDuration": "4.083s",
+        "animationDelay": "-2.833s",
+        "animationTimingFunction": "steps(49)",
+        "transformOrigin": "79.537% 6.531%"
+      },
+      "shade": "s11"
+    },
+    {
+      "id": "l12",
+      "motion": "sail",
+      "style": {
+        "left": "32.755%",
+        "top": "15.957%",
+        "width": "20.602%",
+        "height": "14.362%",
+        "--a": "matrix(1.0020,0.0014,-0.0326,0.9770,0.0000,0.0000)",
+        "--b": "matrix(0.9980,-0.0014,0.0326,1.0230,0.0000,0.0000)",
+        "animationDuration": "4.5s",
+        "animationDelay": "-4.083s",
+        "animationTimingFunction": "steps(54)",
+        "transformOrigin": "77.981% 13.208%"
+      },
+      "shade": "s12"
+    },
+    {
+      "id": "l13",
+      "motion": "sail",
+      "style": {
+        "left": "35.301%",
+        "top": "6.915%",
+        "width": "14.352%",
+        "height": "10.638%",
+        "--a": "matrix(1.0027,0.0020,-0.0320,0.9763,0.0000,0.0000)",
+        "--b": "matrix(0.9973,-0.0020,0.0320,1.0237,0.0000,0.0000)",
+        "animationDuration": "4.833s",
+        "animationDelay": "-0.4167s",
+        "animationTimingFunction": "steps(58)",
+        "transformOrigin": "76.123% 17.393%"
+      },
+      "shade": "s13"
+    },
+    {
+      "id": "l14",
+      "motion": "flag",
+      "style": {
+        "left": "40.278%",
+        "top": "1.729%",
+        "width": "15.625%",
+        "height": "5.452%",
+        "--frames": 48,
+        "animationDuration": "3s",
+        "animationTimingFunction": "steps(48)"
+      }
+    },
+    {
+      "id": "l15",
+      "motion": "still",
+      "style": {
+        "left": "19.560%",
+        "top": "5.984%",
+        "width": "60.185%",
+        "height": "80.186%"
+      }
+    },
+    {
+      "id": "l16",
+      "motion": "sail",
+      "style": {
+        "left": "56.597%",
+        "top": "58.245%",
+        "width": "23.611%",
+        "height": "19.814%",
+        "--a": "matrix(0.9987,-0.0007,-0.0347,0.9803,0.0000,0.0000)",
+        "--b": "matrix(1.0013,0.0007,0.0347,1.0197,0.0000,0.0000)",
+        "animationDuration": "3.75s",
+        "animationDelay": "-1.667s",
+        "animationTimingFunction": "steps(45)",
+        "transformOrigin": "91.752% 5.362%"
+      },
+      "shade": "s16"
+    },
+    {
+      "id": "l17",
+      "motion": "sail",
+      "style": {
+        "left": "57.060%",
+        "top": "37.101%",
+        "width": "22.917%",
+        "height": "21.941%",
+        "--a": "matrix(1.0005,0.0003,-0.0337,0.9785,0.0000,0.0000)",
+        "--b": "matrix(0.9995,-0.0003,0.0337,1.0215,0.0000,0.0000)",
+        "animationDuration": "4.083s",
+        "animationDelay": "-3s",
+        "animationTimingFunction": "steps(49)",
+        "transformOrigin": "79.388% 6.085%"
+      },
+      "shade": "s17"
+    },
+    {
+      "id": "l18",
+      "motion": "sail",
+      "style": {
+        "left": "59.838%",
+        "top": "25.665%",
+        "width": "16.319%",
+        "height": "12.367%",
+        "--a": "matrix(1.0014,0.0010,-0.0330,0.9776,0.0000,0.0000)",
+        "--b": "matrix(0.9986,-0.0010,0.0330,1.0224,0.0000,0.0000)",
+        "animationDuration": "4.5s",
+        "animationDelay": "-4.333s",
+        "animationTimingFunction": "steps(54)",
+        "transformOrigin": "78.274% 12.398%"
+      },
+      "shade": "s18"
+    },
+    {
+      "id": "l19",
+      "motion": "sail",
+      "style": {
+        "left": "62.037%",
+        "top": "18.085%",
+        "width": "11.458%",
+        "height": "8.910%",
+        "--a": "matrix(1.0020,0.0014,-0.0326,0.9770,0.0000,0.0000)",
+        "--b": "matrix(0.9980,-0.0014,0.0326,1.0230,0.0000,0.0000)",
+        "animationDuration": "4.833s",
+        "animationDelay": "-0.5833s",
+        "animationTimingFunction": "steps(58)",
+        "transformOrigin": "75.521% 16.840%"
+      },
+      "shade": "s19"
+    },
+    {
+      "id": "l20",
+      "motion": "still",
+      "style": {
+        "left": "29.745%",
+        "top": "22.872%",
+        "width": "69.444%",
+        "height": "60.239%"
+      }
+    },
+    {
+      "id": "l21",
+      "motion": "sail",
+      "style": {
+        "left": "69.329%",
+        "top": "43.218%",
+        "width": "16.667%",
+        "height": "33.245%",
+        "--a": "matrix(0.9874,0.0194,0.0074,0.9886,0.0000,0.0000)",
+        "--b": "matrix(1.0126,-0.0194,-0.0074,1.0114,0.0000,0.0000)",
+        "animationDuration": "3.75s",
+        "animationDelay": "-1.917s",
+        "animationTimingFunction": "steps(45)",
+        "transformOrigin": "94.744% 90.736%"
+      },
+      "shade": "s21"
+    },
+    {
+      "id": "l22",
+      "motion": "sail",
+      "style": {
+        "left": "69.213%",
+        "top": "39.362%",
+        "width": "23.843%",
+        "height": "34.707%",
+        "--a": "matrix(0.9923,0.0187,0.0067,0.9837,0.0000,0.0000)",
+        "--b": "matrix(1.0077,-0.0187,-0.0067,1.0163,0.0000,0.0000)",
+        "animationDuration": "4.083s",
+        "animationDelay": "-3.167s",
+        "animationTimingFunction": "steps(49)",
+        "transformOrigin": "96.515% 86.914%"
+      },
+      "shade": "s22"
+    },
+    {
+      "id": "l23",
+      "motion": "sail",
+      "style": {
+        "left": "74.074%",
+        "top": "35.505%",
+        "width": "23.495%",
+        "height": "33.910%",
+        "--a": "matrix(0.9917,0.0189,0.0069,0.9843,0.0000,0.0000)",
+        "--b": "matrix(1.0083,-0.0189,-0.0069,1.0157,0.0000,0.0000)",
+        "animationDuration": "4.417s",
+        "animationDelay": "-4.5s",
+        "animationTimingFunction": "steps(53)",
+        "transformOrigin": "96.076% 91.670%"
+      },
+      "shade": "s23"
+    },
+    {
+      "id": "l24",
+      "motion": "still",
+      "style": {
+        "left": "65.394%",
+        "top": "66.888%",
+        "width": "16.782%",
+        "height": "14.229%"
+      }
+    },
+    {
+      "id": "l25",
+      "motion": "wave",
+      "style": {
+        "left": "0.463%",
+        "top": "85.904%",
+        "width": "99.537%",
+        "height": "11.835%",
+        "--x": "3.6%",
+        "animationDuration": "6s",
+        "animationDelay": "-0s",
+        "animationTimingFunction": "steps(48)"
+      }
+    },
+    {
+      "id": "l26",
+      "motion": "wave",
+      "style": {
+        "left": "0.463%",
+        "top": "85.904%",
+        "width": "99.537%",
+        "height": "11.835%",
+        "--x": "3.6%",
+        "animationDuration": "6s",
+        "animationDelay": "-2s",
+        "animationTimingFunction": "steps(48)"
+      }
+    },
+    {
+      "id": "l27",
+      "motion": "wave",
+      "style": {
+        "left": "0.463%",
+        "top": "85.904%",
+        "width": "99.537%",
+        "height": "11.835%",
+        "--x": "3.6%",
+        "animationDuration": "6s",
+        "animationDelay": "-4s",
+        "animationTimingFunction": "steps(48)"
+      }
+    },
+    {
+      "id": "l28",
+      "motion": "wave",
+      "style": {
+        "left": "0.463%",
+        "top": "85.904%",
+        "width": "99.537%",
+        "height": "11.835%",
+        "--x": "5.6%",
+        "animationDuration": "6s",
+        "animationDelay": "-0s",
+        "animationTimingFunction": "steps(48)"
+      }
+    },
+    {
+      "id": "l29",
+      "motion": "wave",
+      "style": {
+        "left": "0.463%",
+        "top": "85.904%",
+        "width": "99.537%",
+        "height": "11.835%",
+        "--x": "5.6%",
+        "animationDuration": "6s",
+        "animationDelay": "-2s",
+        "animationTimingFunction": "steps(48)"
+      }
+    },
+    {
+      "id": "l30",
+      "motion": "wave",
+      "style": {
+        "left": "0.463%",
+        "top": "85.904%",
+        "width": "99.537%",
+        "height": "11.835%",
+        "--x": "5.6%",
+        "animationDuration": "6s",
+        "animationDelay": "-4s",
+        "animationTimingFunction": "steps(48)"
+      }
+    },
+    {
+      "id": "l31",
+      "motion": "wave",
+      "style": {
+        "left": "0.463%",
+        "top": "85.904%",
+        "width": "99.537%",
+        "height": "11.835%",
+        "--x": "8%",
+        "animationDuration": "6s",
+        "animationDelay": "-0s",
+        "animationTimingFunction": "steps(48)"
+      }
+    },
+    {
+      "id": "l32",
+      "motion": "wave",
+      "style": {
+        "left": "0.463%",
+        "top": "85.904%",
+        "width": "99.537%",
+        "height": "11.835%",
+        "--x": "8%",
+        "animationDuration": "6s",
+        "animationDelay": "-2s",
+        "animationTimingFunction": "steps(48)"
+      }
+    },
+    {
+      "id": "l33",
+      "motion": "wave",
+      "style": {
+        "left": "0.463%",
+        "top": "85.904%",
+        "width": "99.537%",
+        "height": "11.835%",
+        "--x": "8%",
+        "animationDuration": "6s",
+        "animationDelay": "-4s",
+        "animationTimingFunction": "steps(48)"
+      }
+    },
+    {
+      "id": "l34",
+      "motion": "wash",
+      "style": {
+        "left": "15.046%",
+        "top": "86.436%",
+        "width": "59.491%",
+        "height": "3.457%",
+        "--x": ".9%",
+        "--y": "5%",
+        "animationDuration": "2.333s",
+        "animationDelay": "-1.333s",
+        "animationTimingFunction": "steps(28)"
+      }
+    },
+    {
+      "id": "l35",
+      "motion": "still",
+      "style": {
+        "left": "15.741%",
+        "top": "85.505%",
+        "width": "58.796%",
+        "height": "4.255%"
+      }
+    },
+    {
+      "id": "l36",
+      "motion": "spray",
+      "style": {
+        "left": "64.236%",
+        "top": "85.372%",
+        "width": "12.847%",
+        "height": "4.654%",
+        "animationDuration": "2.25s",
+        "animationDelay": "-0s",
+        "animationTimingFunction": "steps(27)"
+      }
+    },
+    {
+      "id": "l37",
+      "motion": "still",
+      "style": {
+        "left": "1.620%",
+        "top": "86.170%",
+        "width": "15.972%",
+        "height": "2.793%"
+      }
+    }
+  ]
+}
