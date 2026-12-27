@@ -10,6 +10,7 @@ import {
   formatDate,
   ifActive,
   NONE,
+  pastShortcuts,
   ratingOptions,
   TITLE_MAX,
   toOptions,
@@ -21,7 +22,7 @@ import {
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
-import { DatePicker, pastShortcuts } from '@/components/date-picker';
+import { DatePicker } from '@/components/date-picker';
 import { MultiSelect, OptionSelect } from '@/components/option-select';
 import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
