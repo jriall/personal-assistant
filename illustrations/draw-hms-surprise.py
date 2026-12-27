@@ -1,9 +1,7 @@
 """Draws HMS Surprise as an SVG from a simple 3D model. Units are feet.
 x is forward, y is to starboard (towards the viewer), z is up from the water.
 
-The drawing is cut into layers, because a browser redraws a whole SVG for every
-frame of an animation inside it, which is slow. Moving finished layers is cheap.
-The SVG holds the layers one above another, and the JSON says where each belongs.
+layers.py explains how the drawing is cut into layers.
 
 The hull, ports, channels, masts and head are measured from the Admiralty's
 survey of the real ship, drawn at Plymouth in 1796 (commons.wikimedia.org,
@@ -11,38 +9,20 @@ survey of the real ship, drawn at Plymouth in 1796 (commons.wikimedia.org,
 those follow the ship used in the film Master and Commander. Neither shows how
 tall the real masts were, so the heights above the deck are estimates.
 
-Run: python3 draw-hms-surprise.py ../src/components/hms-surprise"""
-import json, math, sys
+Run: python3 draw-hms-surprise.py ../apps/web/src/components/ships/hms-surprise"""
+import math, sys
 from math import sin, cos, radians as rad
+import layers
+from layers import *
 VIEW, HEEL, DIST, EYE, SCALE = rad(24), rad(3.5), 620, 24, 4.2
 BRACE = rad(27)              # how far the yards are swung round
 WIND = (0.86, 0.51)          # where the wind blows to
-out=[]
-# ---------- layers
-W0,H0,W,H=-428,-662,864,752
-layers=[]; bounds=[]; FPS=12; WAVE_FPS=16
-def seen(x,y): bounds.append((x,y))
-def finish(motion='still',box=None,**extra):
-    '''Ends the current layer. Its box is around everything projected for it.'''
-    global out,bounds
-    if any(not o.startswith('<!--') for o in out):
-        if not box:
-            xs,ys=zip(*bounds); pad=7
-            x0,y0,x1,y1=max(W0,min(xs)-pad),max(H0,min(ys)-pad),min(W0+W,max(xs)+pad),min(H0+H,max(ys)+pad)
-            box=(math.floor(x0),math.floor(y0),math.ceil(x1)-math.floor(x0),math.ceil(y1)-math.floor(y0))
-        layers.append(dict(motion=motion,box=box,body=out,**extra))
-    out=[]; bounds=[]
-def ticks(t): return round(t*FPS)/FPS
-def timing(i,base): 
-    t=ticks(base+(i*.37)%1.5)
-    return {'animationDuration':f'{t:.4g}s','animationDelay':f'-{ticks(i*1.3%5):.4g}s','animationTimingFunction':f'steps({round(t*FPS)})'}
 def heel(p):
     x,y,z=p; return x, y*cos(HEEL)+z*sin(HEEL), z*cos(HEEL)-y*sin(HEEL)
 def cam(p):
     x,y,z=p; r=(x-8)*cos(VIEW)-y*sin(VIEW); d=(x-8)*sin(VIEW)+y*cos(VIEW)
     k=DIST/(DIST-d)*SCALE
-    q=r*k, -(z-EYE)*k-EYE*SCALE
-    seen(*q); return q
+    return seen(r*k, -(z-EYE)*k-EYE*SCALE)
 def P(p): return cam(heel(p))
 def n(v):
     t=f"{v:.1f}"; return t[:-2] if t.endswith('.0') else t
@@ -66,7 +46,7 @@ def lerp(a,b,t): return tuple(p+(q-p)*t for p,q in zip(a,b))
 def mix(a,b,t):
     t=max(0,min(1,t)); A=[int(a[i:i+2],16) for i in(1,3,5)]; B=[int(b[i:i+2],16) for i in(1,3,5)]
     return '#'+''.join(f'{round(p+(q-p)*t):02x}' for p,q in zip(A,B))
-def note(t): out.append(f'<!-- {t} -->')
+layers.setup((-428,-662,864,752),P,path)
 BLACK,OCHRE,RED,INK='#1c1b1a','#c8963e','#9c3d2e','#3a332a'
 SPAR,SPARD='#a87b35','#5e451d'
 
@@ -156,18 +136,6 @@ def yardarm(m,z,h,s,fwd=2.2):
 LIGHT=(.66,.12,.74)
 HF,SF=-1,-1
 CL,CM,CD='#fffdf6','#ece0c4','#a8946b'
-sails=0
-def sway(a,b,rim,draw,out_=.021,along=.034):
-    """Draws a sail that breathes, keeping the edge from a to b where it is."""
-    global sails
-    finish(); draw()
-    A,B=P(a),P(b); dx,dy=B[0]-A[0],B[1]-A[1]; l=math.hypot(dx,dy); t=(dx/l,dy/l); m=(-t[1],t[0])
-    def matrix(k):
-        w=[k*(out_*m[i]+along*t[i]) for i in(0,1)]
-        return 'matrix('+','.join(f'{v:.4f}' for v in(1+w[0]*m[0],w[1]*m[0],w[0]*m[1],1+w[1]*m[1],0,0))+')'
-    sails+=1
-    finish('sail',origin=A,style={'--a':matrix(-1),'--b':matrix(1),**timing(sails,3.4)},
-        shade=f'<path d="{path(rim)}" fill="url(#b)"/>')
 def shade(a,b,c,d,flip=1,extra=0):  # few steps, to keep the file small
     step=lambda t:round(max(0,min(1,t))*16)/16
     u=[c[i]-a[i] for i in range(3)]; v=[d[i]-b[i] for i in range(3)]
@@ -269,12 +237,8 @@ def flag(at,length,hoist,cells,amp=1.0,cols=12,time=2.5):
             add([f(i/cols,0),f((i+1)/cols,0),f((i+1)/cols,1),f(i/cols,1)],f'fill="{BLACK}"'); parts[-1]=parts[-1][:2]+(f'{max(0,-k)*.2:.2f}',)
         add([f(i/14,0) for i in range(15)]+[f(1-i/14,1) for i in range(15)],f'fill="none" stroke="{INK}" stroke-width=".4"',False)
         return parts
-    finish(); frames=round(time*WAVE_FPS); steps=[shape(2*math.pi*i/frames) for i in range(frames)]
-    xs,ys=zip(*bounds); x0,y0=math.floor(min(xs))-2,math.floor(min(ys))-2; w,h=math.ceil(max(xs))+2-x0,math.ceil(max(ys))+2-y0
-    w=math.ceil(w/27)*27    # whole pixels at the size used (448 wide), or the flag would shimmer
-    for i,parts in enumerate(steps):
-        out.append(f'<g transform="translate({i*w})">'+''.join(f'<path d="{d}" {a}'+(f' opacity="{o}"' if o else '')+'/>' for d,a,o in parts if o!='0.00')+'</g>')
-    finish('flag',(x0,y0,w,h),frames=frames,style={'--frames':frames,'animationDuration':f'{time}s','animationTimingFunction':f'steps({frames})'})
+    def draw(phase): out.extend(f'<path d="{d}" {a}'+(f' opacity="{o}"' if o else '')+'/>' for d,a,o in shape(phase) if o!='0.00')
+    flutter(draw,time)
 def ensign(f,patch,add):
     patch(0,1,0,1,RED,14)
     U,V=.46,.5; patch(0,U,0,V,'#2f4560')
@@ -433,7 +397,7 @@ j0=lerp(CAPB,JB,.62); triangle(lerp(j0,fore.at(92),.05),lerp(j0,fore.at(92),.86)
 triangle(lerp(JB,fore.at(111),.05),lerp(JB,fore.at(111),.72),(80,9,36),5,6)
 for a,b in(((58,9,24),(50,13,15.5)),((68,11,27.5),(52,12.5,15.5)),((80,9,36),(54,12,15.5))): L.add([a,b],INK,.45)
 L.flush()
-finish(); ship=layers; layers=[]
+finish(); ship=done[:]; done.clear()
 
 # ---------- sea
 def S(p): return cam(p)
@@ -445,48 +409,27 @@ X0,X1=-430,440
 Y0=n(S((0,-60,0))[1])
 out.append('<defs><linearGradient id="s"><stop offset=".02" stop-color="#6d808b" stop-opacity="0"/><stop offset=".28" stop-color="#6d808b" stop-opacity=".55"/><stop offset=".72" stop-color="#6d808b" stop-opacity=".5"/><stop offset=".97" stop-color="#6d808b" stop-opacity="0"/></linearGradient><linearGradient id="v" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m"><rect x="-430" y="'+Y0+'" width="870" height="92" fill="url(#v)"/></mask></defs>')
 out.append(f'<rect x="{X0}" y="{Y0}" width="{X1-X0}" height="92" fill="url(#s)" mask="url(#m)"/>')
-seen(X0,float(Y0)); seen(X1,float(Y0)+92); finish(); sea_back=layers; layers=[]; sea=[[] for _ in range(9)]     # three distances, each at three moments
+seen(X0,float(Y0)); seen(X1,float(Y0)+92); finish(); sea_back=done[:]; done.clear(); sea=[[] for _ in range(9)]     # three distances, each at three moments
 for i in range(360):
     y=16+165*R.random()**1.05; X=R.gauss(0,150); e=max(0,1-(X/400)**2)*(1-(y-16)/190)
     if e<.12: continue
     x=8+(X/SCALE+y*sin(VIEW))/cos(VIEW); k=1+y/120
     wave(x,y,R.uniform(18,58)*k*.8,R.uniform(1.4,3.4)*k,R.choice(['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']),f'{.12+.5*e:.2f}'); sea[min(2,int((y-16)/38))*3+i%3].append(out.pop())
-everything=bounds
-for i,waves in enumerate(sea):
-    far,moment=divmod(i,3); time=6; half_time=time*WAVE_FPS//2
-    bounds=list(everything); out.extend(waves)
-    finish('wave',style={'--x':f'{(3.6,5.6,8)[far]}%','animationDuration':f'{time}s','animationDelay':f'-{moment*time/3:.4g}s','animationTimingFunction':f'steps({half_time})'})
+stream(sea)
 note('Foam along the waterline and at the bow')
 def foam(lo,hi,c,o,x0=-64.6,x1=60.6,k=150):
     xs=[x0+(x1-x0)*i/k for i in range(k+1)]
     poly([(x,half(x,1)+.1,hi(x)) for x in xs]+[(x,half(x,1)+lo(x),-.2) for x in xs[::-1]],c,f' opacity="{o}"',cam)
 bow=lambda x:max(0,(x-36)/24)**2
 wob=lambda x:.35*sin(x*.9)+.25*sin(x*2.3+1)+.2*sin(x*.31)
-foam(lambda x:5.5+2*wob(x*.7)+7*bow(x),lambda x:.3,'#c9d3d1',.75); finish('wash',style={'--x':'.9%','--y':'5%',**timing(1,2)})
+foam(lambda x:5.5+2*wob(x*.7)+7*bow(x),lambda x:.3,'#c9d3d1',.75); slide('.9%','5%')
 foam(lambda x:2.6+1.5*wob(x)+5*bow(x),lambda x:.75+.6*wob(x)+2.6*bow(x),'#fffdf6',.95)
 finish()
 c=[(50,14,1.2),(54,11,2.2),(57,8,3.1),(60,4,3.8),(62.5,3,4),(64,5,3.1),(67,6,2.7),(66,8,1.7),(70,10,1),(68,13,.3),(63,16,-.2),(56,18,-.3),(48,18,-.2)]
 poly(smooth(c),'#fffdf6','',cam)
 poly(smooth([(52,15,.5),(58,10,1.6),(62,7,2.1),(63,9,1.2),(59,14,.3)]),'#c9d3d1',' opacity=".8"',cam)
-finish('spray',style=timing(0,2.25))
+spray()
 poly(smooth([(-64,9,.9),(-71,8,.6),(-84,7,.1),(-104,9,-.2),(-88,15,-.5),(-66,17,-.5),(-62,14,-.2)]),'#fffdf6',' opacity=".7"',cam)
-finish(); layers=sea_back+ship+layers
+finish(); done[:]=sea_back+ship+done
 
-# ---------- output
-body=['<defs><linearGradient id="b" x1="0" y1=".1" x2="1" y2=".9"><stop offset=".25" stop-color="#8a7448" stop-opacity="0"/><stop offset="1" stop-color="#8a7448" stop-opacity=".55"/></linearGradient></defs>']
-spec=[]; bottom=0; widest=0
-def place(name,box,items):
-    global bottom,widest
-    x,y,w,h=box; widest=max(widest,w)
-    body.append(f'<view id="{name}" viewBox="0 {bottom} {w} {h}"/><g transform="translate({-x} {bottom-y})">'+'\n'.join(items)+'</g>'); bottom+=h+20
-pc=lambda v,of:f'{100*v/of:.3f}%'
-for i,l in enumerate(layers):
-    x,y,w,h=l['box']; style={'left':pc(x-W0,W),'top':pc(y-H0,H),'width':pc(w,W),'height':pc(h,H),**l.get('style',{})}
-    if 'origin' in l: style['transformOrigin']=f"{pc(l['origin'][0]-x,w)} {pc(l['origin'][1]-y,h)}"
-    item={'id':f'l{i}','motion':l['motion'],'style':style}
-    place(f'l{i}',(x,y,w*l.get('frames',1),h),l['body'])
-    if 'shade' in l: item['shade']=f's{i}'; place(f's{i}',l['box'],[l['shade']])
-    spec.append(item)
-svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {widest} {bottom}" stroke-linejoin="round" stroke-linecap="round">\n'+'\n'.join(body)+'\n</svg>\n'
-open(sys.argv[1]+'.svg','w').write(svg); json.dump(spec,open(sys.argv[1]+'.json','w'),indent=2); open(sys.argv[1]+'.json','a').write('\n')
-print(len(svg)//1024,'KB in',len(spec),'layers')
+save(sys.argv[1])

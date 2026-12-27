@@ -10,7 +10,7 @@ import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, type MouseEvent, type ReactNode } from 'react';
-import { HmsSurprise } from '@/components/hms-surprise';
+import { Ship } from '@/components/ship';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { LoadMore } from '@/components/load-more';
@@ -86,7 +86,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
     <div {...container} className="outline-none">
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-4 py-6 text-lg text-muted-foreground">
-          <HmsSurprise />
+          <Ship />
           <p>{empty}</p>
         </div>
       ) : (

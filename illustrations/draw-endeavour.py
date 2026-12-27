@@ -14,10 +14,10 @@ Sources, all in the National Maritime Museum and on commons.wikimedia.org:
 She floats at about 11 ft, as the replica does. The heights of the masts depend on where they stood in the hold, which is an estimate, like
 the sails' curves and the running rigging.
 
-Run: python3 draw-endeavour.py endeavour.svg"""
+Run: python3 draw-endeavour.py ../apps/web/src/components/ships/endeavour"""
 import random, sys
 from shipkit import *
-setup(view=43,heel=2,dist=390,eye=27,scale=7.5,mid=4,brace=25,frame=(-500,-900,1110,1050),wind=(.98,.2),lift=1.5)
+setup(view=43,heel=2,dist=390,eye=27,scale=7.5,mid=4,brace=25,frame=(-505,-900,1120,1050),wind=(.98,.2),lift=1.5)
 OAK,OAKD,WALE,BOTTOM,BLUE,YELLOW='#b9763c','#8a5327','#24211f','#ece7d6','#33557a','#dca640'
 R=random.Random(1768)
 
@@ -54,6 +54,7 @@ def masts(m,k,base):
     L.flush()
 
 group('sea'); backdrop()
+waves(random.Random(1771),620,500,['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea'])
 group('far-side')
 H.band(MOULD,QTOP,'#7e2f22',-1,-999,STEP); H.band(up(MOULD,-3),WTOP,'#7e2f22',-1,STEP,None)
 H.deck(up(MOULD,-1.6),STEP,None,'#b99a68')
@@ -136,7 +137,7 @@ square(main,zt=102.2,ht=12.8,zb=84,hb=18.4,depth=4,roach=2.4,cols=12,rows=6)
 rope(main.arm(22,21,1,5),(-34,13.6,14),.8); L.flush()
 group('pendant')      # the long flag of a ship in the king's service
 def pendant(patch,stripe): patch(.16,1,0,.34,'#b5382c',24); patch(.16,1,.33,.67,CREAM,24); patch(.16,1,.66,1,NAVY,24); patch(0,.17,0,1,CREAM); patch(.065,.105,0,1,RED); patch(0,.17,.38,.62,RED)
-flag(main.at(113.6,1.9),20,1.9,pendant,1.3,phase=.2,droop=1.4)
+flag(main.at(113.6,1.9),20,1.9,pendant,1.3,droop=1.4,time=3)
 
 group('hull')
 WET=lambda x:half(x,0)*math.tan(C.heel)-.15-C.lift
@@ -217,11 +218,9 @@ across((BS(.72)[0]+.8,0,BS(.72)[2]-1.6),19.4,.36,True); across((JB(.72)[0],0,JB(
 stay(fore,TOPS[fore][2]-1,BS(.98),.05,.68,(41.5,8.6,24.5),3.6,1,True,(27,14,12))
 stay(fore,TOPS[fore][3]-1,JB(.95),.05,.6,(56,8.6,33.5),3.8,.8,True,(33,12.6,14))
 
-SEA=['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']
-group('waves'); waves(R,620,500,behind(H,-58,42,44),SEA)
 group('foam')
 wash=lambda x:clamp((x-14)/28)**2
-foam(H,lambda x:3.6+1.3*wobble(x*.9)+4.6*wash(x),lambda x:.25,'#c9d3d1',.75,-57,42.4)
-foam(H,lambda x:1.6+.9*wobble(x*1.3)+3.4*wash(x),lambda x:.4+.35*wobble(x*1.2)+1.1*wash(x),CREAM,.95,-57,42.4)
-poly(smooth([(35,11.6,.7),(39.6,8.4,1.9),(42.9,3.4,2.9),(44.6,.2,3.1),(46.2,-1,1.9),(48,1.6,1),(47.4,6,.4),(43,12,0),(36,17,-.2),(28,18.4,-.2)]),CREAM,'',cam)
-save(sys.argv[1],'HMS Endeavour, 1768')
+foam(H,lambda x:3.6+1.3*wobble(x*.9)+4.6*wash(x),lambda x:.25,'#c9d3d1',.75,-57,42.4); slide()
+foam(H,lambda x:1.6+.9*wobble(x*1.3)+3.4*wash(x),lambda x:.4+.35*wobble(x*1.2)+1.1*wash(x),CREAM,.95,-57,42.4); finish()
+poly(smooth([(35,11.6,.7),(39.6,8.4,1.9),(42.9,3.4,2.9),(44.6,.2,3.1),(46.2,-1,1.9),(48,1.6,1),(47.4,6,.4),(43,12,0),(36,17,-.2),(28,18.4,-.2)]),CREAM,'',cam); spray()
+save(sys.argv[1])
