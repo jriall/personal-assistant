@@ -1,10 +1,11 @@
 import type { ListTasks } from '@personal-assistant/api-client';
 import { nameOf } from '@personal-assistant/shared';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { ItemList } from '@/components/item-list';
 import { TaskRow } from '@/components/task-row';
+import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { useToday } from '@/hooks/use-today';
-import { areasQuery, projectsQuery, tasksQuery } from '@/lib/api';
+import { areasQuery, projectsQuery, taskPages, tasksQuery } from '@/lib/api';
 
 export function TaskList({
   query,
@@ -15,18 +16,14 @@ export function TaskList({
   empty: string;
 }) {
   const today = useToday();
-  const tasks = useQuery({
-    ...tasksQuery(query),
-    // Keeps the list in place while a new filter or order loads.
-    placeholderData: keepPreviousData,
-  });
+  const tasks = usePagedList(taskPages(query), useSavedList(tasksQuery(query)));
   const projects = useQuery(projectsQuery);
   const areas = useQuery(areasQuery);
   return (
     <ItemList
       item="task"
-      items={tasks.data}
-      queries={[tasks, projects, areas]}
+      list={tasks}
+      queries={[projects, areas]}
       empty={empty}
     >
       {(task) => (

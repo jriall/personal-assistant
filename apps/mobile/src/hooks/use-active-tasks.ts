@@ -1,13 +1,9 @@
 import type { Task, TaskSort } from '@personal-assistant/api-client';
 import type { Sort } from '@personal-assistant/shared';
-import {
-  keepPreviousData,
-  useQueries,
-  useQuery,
-  type UseQueryResult,
-} from '@tanstack/react-query';
+import { useQueries, type UseQueryResult } from '@tanstack/react-query';
 import { useState } from 'react';
-import { openTaskViews, tasksQuery } from '@/lib/api';
+import { usePagedList, type SavedList } from '@/hooks/use-paged-list';
+import { openTaskViews, taskPages, tasksQuery } from '@/lib/api';
 
 type Parent = { projectId: string } | { areaId: string };
 
@@ -17,11 +13,6 @@ type Parent = { projectId: string } | { areaId: string };
  */
 export function useActiveTasks(parent: Parent) {
   const [sort, setSort] = useState<Sort<TaskSort>>({});
-  const tasks = useQuery({
-    ...tasksQuery({ view: 'active', ...parent, ...sort }),
-    // Keeps the list in place while a new order loads.
-    placeholderData: keepPreviousData,
-  });
   const views = useQueries({
     // Only read here. They are loaded ahead.
     queries: openTaskViews.map((view) => ({
@@ -29,22 +20,18 @@ export function useActiveTasks(parent: Parent) {
       enabled: false,
     })),
   });
-  // The API does the sorting, so there is nothing to show in another order.
-  const saved = tasks.data || sort.sort ? undefined : openTasks(views, parent);
-  return {
-    items: tasks.data ?? saved?.items,
-    /** True if completed tasks are missing. */
-    isPartial: saved !== undefined,
-    dataUpdatedAt: saved?.updatedAt ?? tasks.dataUpdatedAt,
-    error: tasks.error,
-    isFetching: tasks.isFetching,
-    refetch: tasks.refetch,
-    sort,
-    setSort,
-  };
+  const list = usePagedList(
+    taskPages({ view: 'active', ...parent, ...sort }),
+    // The API does the sorting, so there is nothing to show in another order.
+    sort.sort ? undefined : openTasks(views, parent),
+  );
+  return { list, sort, setSort };
 }
 
-function openTasks(views: UseQueryResult<Task[]>[], parent: Parent) {
+function openTasks(
+  views: UseQueryResult<Task[]>[],
+  parent: Parent,
+): SavedList<Task> | undefined {
   if (!views.every((view) => view.data)) return undefined;
   // A task can be in two lists, and the newest copy is the right one.
   const byId = new Map(
@@ -63,5 +50,7 @@ function openTasks(views: UseQueryResult<Task[]>[], parent: Parent) {
       // The order that the API uses.
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt)),
     updatedAt: Math.min(...views.map((view) => view.dataUpdatedAt)),
+    // Completed tasks are not loaded ahead.
+    isPartial: true,
   };
 }
