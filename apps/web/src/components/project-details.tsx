@@ -13,6 +13,7 @@ import {
 } from '@/components/details-page';
 import { FilteredTaskTable } from '@/components/filtered-task-table';
 import { LoadError } from '@/components/load-error';
+import { NoteSection } from '@/components/note-section';
 import {
   ArchiveProjectButton,
   ProjectAreaCell,
@@ -72,6 +73,13 @@ export function ProjectDetails({ id }: { id: string }) {
             areas={areas.data}
           />
         </Section>
+        <NoteSection
+          item="project"
+          place={{ projectId: id }}
+          canAdd={project.archivedAt === null}
+          projects={projects.data ?? []}
+          areas={areas.data}
+        />
         <Section title="Description">
           <Description kind="project" item={project} />
         </Section>

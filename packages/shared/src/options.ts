@@ -1,4 +1,5 @@
 import type { Area, Project } from '@personal-assistant/api-client';
+import { NO_PLACE } from './notes';
 
 /** Names of the pill colours, which each app defines in its own theme. */
 export type PillColor =
@@ -71,10 +72,13 @@ export const findFilter = <Value extends string>(
 export const filterOptions = (
   name: 'project' | 'area',
   items: (Project | Area)[],
+  /** Whether to offer what is not in any project or area. */
+  { hasNone = false } = {},
 ): Option<string | null>[] => {
   const isArchived = ({ archivedAt }: Project | Area) => archivedAt !== null;
   return [
     { value: null, label: `All ${name}s` },
+    ...(hasNone ? [{ value: NO_PLACE, label: `No ${name}` }] : []),
     ...[...items]
       .sort((a, b) => Number(isArchived(a)) - Number(isArchived(b)))
       .map((item) => ({

@@ -39,7 +39,7 @@ export type Column<Key> = {
   width?: string;
 };
 
-/** A list of tasks, projects, areas or books that are edited in place. */
+/** A list of items, such as tasks, that are edited in place. */
 export function ItemTable<Item extends { id: string }, Key extends string>({
   name,
   queryKey,
@@ -50,7 +50,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   children,
 }: {
   /** What the list holds. */
-  name: 'tasks' | 'projects' | 'areas' | 'books';
+  name: 'tasks' | 'projects' | 'areas' | 'books' | 'notes';
   /** Says which items to list. The sort is added to it. */
   queryKey: [string, object];
   /** Asks the API for a page of the items, in order. */

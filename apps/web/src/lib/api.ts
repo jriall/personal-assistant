@@ -4,17 +4,21 @@ import {
   type Book,
   type CreateArea,
   type CreateBook,
+  type CreateNote,
   type CreateProject,
   type CreateTask,
   type ListAreas,
   type ListBooks,
+  type ListNotes,
   type ListProjects,
   type ListTasks,
+  type Note,
   type Project,
   type Session,
   type Task,
   type UpdateArea,
   type UpdateBook,
+  type UpdateNote,
   type UpdateProject,
   type UpdateTask,
 } from '@personal-assistant/api-client';
@@ -194,5 +198,39 @@ export async function archiveBook(id: string) {
 export async function restoreBook(id: string) {
   return unwrap(
     await client.POST('/books/{id}/restore', { params: { path: { id } } }),
+  );
+}
+
+/** Includes archived notes, unless the query has a view. */
+export async function listNotes(
+  query: ListNotes & Paging,
+): Promise<Page<Note>> {
+  return unwrap(await client.GET('/notes', { params: { query } }));
+}
+
+/** Also returns archived notes. */
+export async function getNote(id: string) {
+  return unwrap(await client.GET('/notes/{id}', { params: { path: { id } } }));
+}
+
+export async function createNote(body: CreateNote) {
+  return unwrap(await client.POST('/notes', { body }));
+}
+
+export async function updateNote(id: string, body: UpdateNote) {
+  return unwrap(
+    await client.PATCH('/notes/{id}', { params: { path: { id } }, body }),
+  );
+}
+
+export async function archiveNote(id: string) {
+  return unwrap(
+    await client.POST('/notes/{id}/archive', { params: { path: { id } } }),
+  );
+}
+
+export async function restoreNote(id: string) {
+  return unwrap(
+    await client.POST('/notes/{id}/restore', { params: { path: { id } } }),
   );
 }

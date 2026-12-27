@@ -16,6 +16,7 @@ import {
 } from '@/components/details-page';
 import { FilteredTaskTable } from '@/components/filtered-task-table';
 import { LoadError } from '@/components/load-error';
+import { NoteSection } from '@/components/note-section';
 import { ProjectTable } from '@/components/project-table';
 import { useAreas, useProjects } from '@/hooks/use-lists';
 
@@ -60,6 +61,12 @@ export function AreaDetails({ id }: { id: string }) {
         >
           <FilteredTaskTable {...lists} item="area" place={{ areaId: id }} />
         </Section>
+        <NoteSection
+          {...lists}
+          item="area"
+          place={{ areaId: id }}
+          canAdd={canAdd}
+        />
         <Section
           title="Books"
           createButton={

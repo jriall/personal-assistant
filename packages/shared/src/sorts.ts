@@ -1,6 +1,7 @@
 import type {
   AreaSort,
   BookSort,
+  NoteSort,
   ProjectSort,
   TaskSort,
 } from '@personal-assistant/api-client';
@@ -39,4 +40,12 @@ export const bookSorts: SortChoice<BookSort>[] = [
   { sortKey: 'rating', label: 'Rating' },
   { sortKey: 'startDate', label: 'Started' },
   { sortKey: 'finishDate', label: 'Finished' },
+];
+
+export const noteSorts: SortChoice<NoteSort>[] = [
+  { sortKey: 'title', label: 'Title' },
+  { sortKey: 'project', label: 'Project' },
+  { sortKey: 'area', label: 'Area' },
+  { sortKey: 'createdAt', label: 'Created' },
+  { sortKey: 'updatedAt', label: 'Updated' },
 ];

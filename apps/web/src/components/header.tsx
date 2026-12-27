@@ -11,6 +11,7 @@ const pages = [
   { path: '/tasks', href: '/tasks?view=next', label: 'Tasks' },
   { path: '/projects', href: '/projects', label: 'Projects' },
   { path: '/areas', href: '/areas', label: 'Areas' },
+  { path: '/notes', href: '/notes', label: 'Notes' },
   { path: '/books', href: '/books', label: 'Books' },
 ];
 
