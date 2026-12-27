@@ -23,6 +23,8 @@ export const taskSorts: SortChoice<TaskSort>[] = [
 
 export const projectSorts: SortChoice<ProjectSort>[] = [
   { sortKey: 'name', label: 'Name' },
+  { sortKey: 'status', label: 'Status' },
+  { sortKey: 'dueDate', label: 'Due date' },
   { sortKey: 'area', label: 'Area' },
 ];
 

@@ -27,7 +27,11 @@ const archive = (path: string, id: string) =>
 
 describe.each([
   { path: '/areas', kind: 'areas', extra: {} },
-  { path: '/projects', kind: 'projects', extra: { areaId: null } },
+  {
+    path: '/projects',
+    kind: 'projects',
+    extra: { status: 'not_started', dueDate: null, areaId: null },
+  },
 ] as const)('$path', ({ path, kind, extra }) => {
   // The two models have the same methods, but TypeScript cannot call a union.
   const find = (id: string) =>

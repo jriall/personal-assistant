@@ -3,12 +3,15 @@ import { AreasService } from '../areas/areas.service.js';
 import { ValidationException } from '../errors/validation.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
+import { today } from '../validation/today.js';
 import type {
   Project,
   CreateProject,
   UpdateProject,
   ListProjects,
+  ProjectDue,
   ProjectSort,
 } from './project.dto.js';
 
@@ -16,16 +19,50 @@ const select = {
   id: true,
   name: true,
   description: true,
+  status: true,
+  dueDate: true,
   areaId: true,
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
-};
+} satisfies Prisma.ProjectSelect;
 
+type ProjectRow = Prisma.ProjectGetPayload<{ select: typeof select }>;
+
+const toProject = (project: ProjectRow): Project => ({
+  ...project,
+  dueDate: project.dueDate && fromDatabaseDate(project.dueDate),
+});
+
+/** Leaves alone a date that is null or omitted. */
+const toDueDate = (date?: string | null) => date && toDatabaseDate(date);
+
+/** Statuses sort in the order the schema lists them. */
 const sortColumns: Record<ProjectSort, Prisma.Sql> = {
   name: Prisma.sql`lower(p.name)`,
+  status: Prisma.sql`p.status`,
+  dueDate: Prisma.sql`p.due_date`,
   area: Prisma.sql`lower(a.name)`,
 };
+
+/** Finished and archived projects are never due, as in the clients. */
+const isOpen = Prisma.sql`(
+  p.archived_at IS NULL AND p.status NOT IN ('done', 'not_doing')
+)`;
+
+function dueSql(due: ProjectDue, currentDate: string): Prisma.Sql {
+  const date = Prisma.sql`${currentDate}::date`;
+  switch (due) {
+    case 'overdue':
+      return Prisma.sql`(${isOpen} AND p.due_date <= ${date})`;
+    case 'within_week':
+      return Prisma.sql`(
+        ${isOpen} AND p.due_date BETWEEN ${date} AND ${date} + 7
+      )`;
+    case 'none':
+      return Prisma.sql`p.due_date IS NULL`;
+  }
+}
 
 /** Every method is limited to one user's projects. */
 @Injectable()
@@ -37,38 +74,51 @@ export class ProjectsService {
 
   async create(
     userId: string,
-    { name, description, areaId }: CreateProject,
+    { name, description, status, dueDate, areaId }: CreateProject,
   ): Promise<Project> {
     if (areaId) await this.areas.checkCanAddTo(userId, areaId);
-    return this.prisma.project.create({
-      data: { userId, name, description, areaId },
+    const project = await this.prisma.project.create({
+      data: {
+        userId,
+        name,
+        description,
+        status,
+        dueDate: toDueDate(dueDate),
+        areaId,
+      },
       select,
     });
+    return toProject(project);
   }
 
   /** Newest first unless sorted, and including archived projects by default. */
-  list(
+  async list(
     userId: string,
-    { view, areaId, sort, direction }: ListProjects = {},
+    timeZone: string,
+    { view, areaId, status, due, sort, direction }: ListProjects,
   ): Promise<Project[]> {
     const filters = [
       Prisma.sql`p.user_id = ${userId}::uuid`,
       itemViewSql(Prisma.sql`p.archived_at`, view),
       ...(areaId ? [Prisma.sql`p.area_id = ${areaId}::uuid`] : []),
+      ...(status ? [Prisma.sql`p.status = ${status}::"ProjectStatus"`] : []),
+      ...(due ? [dueSql(due, today(timeZone))] : []),
     ];
     const order = [
       ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
       Prisma.sql`p.created_at DESC`,
       Prisma.sql`p.id DESC`,
     ];
-    return this.prisma.$queryRaw<Project[]>`
+    const projects = await this.prisma.$queryRaw<ProjectRow[]>`
       SELECT
-        p.id, p.name, p.description, p.area_id AS "areaId", p.archived_at AS "archivedAt",
-        p.created_at AS "createdAt", p.updated_at AS "updatedAt"
+        p.id, p.name, p.description, p.status, p.due_date AS "dueDate",
+        p.area_id AS "areaId", p.archived_at AS "archivedAt", p.created_at AS "createdAt",
+        p.updated_at AS "updatedAt"
       FROM projects p
       LEFT JOIN areas a ON a.id = p.area_id
       WHERE ${Prisma.join(filters, ' AND ')}
       ORDER BY ${Prisma.join(order)}`;
+    return projects.map(toProject);
   }
 
   /** Also returns archived projects. */
@@ -79,24 +129,31 @@ export class ProjectsService {
     });
     // Also used for another user's project, so as not to reveal that it exists.
     if (!project) throw new NotFoundException('Project not found');
-    return project;
+    return toProject(project);
   }
 
   async update(
     userId: string,
     id: string,
-    { name, description, areaId }: UpdateProject,
+    { name, description, status, dueDate, areaId }: UpdateProject,
   ): Promise<Project> {
     const project = await this.get(userId, id);
     // A project already in an archived area may stay there.
     if (areaId && areaId !== project.areaId) {
       await this.areas.checkCanAddTo(userId, areaId);
     }
-    return this.prisma.project.update({
+    const updated = await this.prisma.project.update({
       where: { id, userId },
-      data: { name, description, areaId },
+      data: {
+        name,
+        description,
+        status,
+        dueDate: toDueDate(dueDate),
+        areaId,
+      },
       select,
     });
+    return toProject(updated);
   }
 
   async archive(userId: string, id: string): Promise<Project> {

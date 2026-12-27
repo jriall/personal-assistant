@@ -1,12 +1,20 @@
 import type { Area } from '@personal-assistant/api-client';
-import { available, ifActive, NAME_MAX } from '@personal-assistant/shared';
+import {
+  findFilter,
+  ifActive,
+  NAME_MAX,
+  projectStatusFilters,
+} from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
 import { LoadError } from '@/components/load-error';
-import { OptionField } from '@/components/option-field';
+import {
+  ProjectFields,
+  type ProjectFieldValues,
+} from '@/components/project-fields';
 import { NewDescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -30,11 +38,16 @@ export function NewProjectScreen() {
 }
 
 function ProjectForm({ areas }: { areas: Area[] }) {
-  const params = useLocalSearchParams<{ areaId?: string }>();
+  const params = useLocalSearchParams<{ areaId?: string; status?: string }>();
   const { mutate, isPending, isSuccess } = useItemChange();
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
-  const [areaId, setAreaId] = useState(ifActive(areas, params.areaId ?? null));
+  const [fields, setFields] = useState<ProjectFieldValues>({
+    status:
+      findFilter(projectStatusFilters, params.status ?? null) ?? 'not_started',
+    dueDate: null,
+    areaId: ifActive(areas, params.areaId ?? null),
+  });
   useLeaveForm({
     item: 'project',
     hasText: name.trim() !== '' || description.trim() !== '',
@@ -48,9 +61,9 @@ function ProjectForm({ areas }: { areas: Area[] }) {
       change: { verb: 'create', item: 'project' },
       run: () =>
         createProject({
+          ...fields,
           name,
           description: description.trim() ? description : null,
-          areaId,
         }),
     });
   }
@@ -65,11 +78,11 @@ function ProjectForm({ areas }: { areas: Area[] }) {
         onChangeText={setName}
       />
       <NewDescriptionField value={description} onChangeText={setDescription} />
-      <OptionField
-        label="Area"
-        value={areaId}
-        options={available(areas, areaId)}
-        onChange={setAreaId}
+      <ProjectFields
+        values={fields}
+        areas={areas}
+        isOverdue={false}
+        onChange={(changes) => setFields({ ...fields, ...changes })}
       />
       <Button
         disabled={name.trim() === '' || isPending || isSuccess}

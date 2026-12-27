@@ -51,15 +51,16 @@ export class ProjectsController {
 
   @Get()
   @ApiOperation({
-    summary: 'List projects, newest first unless sorted',
+    summary:
+      'List projects, optionally limited by status, due date or area, newest first unless sorted',
   })
   @ApiOkResponse({ type: ProjectList })
   @ApiBadRequestResponse({ type: ApiError })
   async list(
-    @CurrentSession() { userId }: Session,
+    @CurrentSession() { userId, user }: Session,
     @Query() query: ListProjects,
   ): Promise<ProjectList> {
-    return { items: await this.projects.list(userId, query) };
+    return { items: await this.projects.list(userId, user.timeZone, query) };
   }
 
   @Get(':id')
@@ -75,9 +76,7 @@ export class ProjectsController {
   }
 
   @Patch(':id')
-  @ApiOperation({
-    summary: 'Change the name, description or area of a project',
-  })
+  @ApiOperation({ summary: 'Change a project, leaving its tasks unchanged' })
   @ApiOkResponse({ type: Project })
   @ApiBadRequestResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })

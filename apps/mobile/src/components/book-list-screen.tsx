@@ -20,7 +20,7 @@ import { AddButton } from '@/components/add-button';
 import { BookRow } from '@/components/book-row';
 import { ItemList } from '@/components/item-list';
 import {
-  FilterControl,
+  PlaceFilterControl,
   ListControls,
   SortControl,
 } from '@/components/list-controls';
@@ -46,7 +46,7 @@ export function BookListScreen() {
         }}
       />
       <ListControls>
-        <FilterControl
+        <PlaceFilterControl
           name="area"
           items={areas.data}
           value={areaId}

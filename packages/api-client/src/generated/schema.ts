@@ -200,7 +200,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List projects, newest first unless sorted */
+        /** List projects, optionally limited by status, due date or area, newest first unless sorted */
         get: operations["ProjectsController_list"];
         put?: never;
         /** Create a project */
@@ -225,7 +225,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change the name, description or area of a project */
+        /** Change a project, leaving its tasks unchanged */
         patch: operations["ProjectsController_update"];
         trace?: never;
     };
@@ -504,9 +504,15 @@ export interface components {
             name?: string;
             description?: string | null;
         };
+        /** @enum {string} */
+        ProjectStatus: "not_started" | "in_progress" | "done" | "not_doing";
         CreateProject: {
             name: string;
             description?: string | null;
+            /** @default not_started */
+            status?: components["schemas"]["ProjectStatus"];
+            /** Format: date */
+            dueDate?: string | null;
             /** Format: uuid */
             areaId?: string | null;
         };
@@ -515,6 +521,9 @@ export interface components {
             id: string;
             name: string;
             description: string | null;
+            status: components["schemas"]["ProjectStatus"];
+            /** Format: date */
+            dueDate: string | null;
             /** Format: uuid */
             areaId: string | null;
             /**
@@ -528,13 +537,21 @@ export interface components {
             updatedAt: string;
         };
         /** @enum {string} */
-        ProjectSort: "name" | "area";
+        ProjectDue: "overdue" | "within_week" | "none";
+        /** @enum {string} */
+        ProjectSort: "name" | "status" | "dueDate" | "area";
         ProjectList: {
             items: components["schemas"]["Project"][];
         };
         UpdateProject: {
             name?: string;
             description?: string | null;
+            status?: components["schemas"]["ProjectStatus"];
+            /**
+             * Format: date
+             * @description Null removes the due date
+             */
+            dueDate?: string | null;
             /**
              * Format: uuid
              * @description Null removes the project from its area
@@ -1252,6 +1269,9 @@ export interface operations {
                 /** @description Both active and archived unless given */
                 view?: components["schemas"]["ItemView"];
                 areaId?: string;
+                status?: components["schemas"]["ProjectStatus"];
+                /** @description Overdue includes today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date */
+                due?: components["schemas"]["ProjectDue"];
                 /** @description Newest first unless given */
                 sort?: components["schemas"]["ProjectSort"];
                 /** @description Ascending unless given. Empty values come last in both directions */

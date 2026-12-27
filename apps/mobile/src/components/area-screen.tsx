@@ -27,11 +27,12 @@ import {
 import { FormScreen } from '@/components/form-screen';
 import { ItemSection } from '@/components/item-section';
 import { SortControl } from '@/components/list-controls';
-import { NameRow } from '@/components/name-row';
+import { ProjectRow } from '@/components/project-row';
 import { RefreshError } from '@/components/refresh-error';
 import { TaskSection } from '@/components/task-section';
 import { useActiveTasks } from '@/hooks/use-active-tasks';
 import { useItemText } from '@/hooks/use-item-text';
+import { useToday } from '@/hooks/use-today';
 import { areasQuery, projectListQuery, projectsQuery } from '@/lib/api';
 import { areaText } from '@/lib/item-text';
 import { isFromThisRun } from '@/lib/saved-lists';
@@ -74,6 +75,7 @@ function AreaEditor({
   canEditText: boolean;
 }) {
   const router = useRouter();
+  const today = useToday();
   const parent = { areaId: area.id };
   const name = useItemText(areaText(area.id, 'name'), area.name);
   const description = useItemText(
@@ -124,7 +126,7 @@ function AreaEditor({
             : undefined
         }
       >
-        {(project) => <NameRow kind="project" item={project} />}
+        {(project) => <ProjectRow project={project} today={today} />}
       </ItemSection>
       <TaskSection
         tasks={tasks}

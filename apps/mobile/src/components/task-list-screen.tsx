@@ -13,7 +13,7 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { AddButton } from '@/components/add-button';
 import {
-  FilterControl,
+  PlaceFilterControl,
   ListControls,
   SortControl,
 } from '@/components/list-controls';
@@ -44,13 +44,13 @@ export function TaskListScreen() {
         }}
       />
       <ListControls>
-        <FilterControl
+        <PlaceFilterControl
           name="project"
           items={projects.data}
           value={projectId}
           onChange={setProjectId}
         />
-        <FilterControl
+        <PlaceFilterControl
           name="area"
           items={areas.data}
           value={areaId}

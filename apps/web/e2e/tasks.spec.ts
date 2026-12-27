@@ -240,10 +240,46 @@ test.describe('signed in', () => {
     const dialog = page.getByRole('dialog', { name: 'New project' });
     await dialog.getByLabel('Name').fill('Kitchen');
     await dialog.getByLabel('Description').fill('Oak worktops');
+    await dialog.getByRole('combobox', { name: 'Status' }).click();
+    await page.getByRole('option', { name: 'In progress' }).click();
     await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText('Project created successfully')).toBeVisible();
 
     const kitchen = page.getByRole('row', { name: /Kitchen/ });
+    await expect(kitchen).toContainText('In progress');
+    const dueDate = kitchen.getByRole('button', { name: 'Due date' });
+    await dueDate.click();
+    await page
+      .getByRole('dialog', { name: 'Due date of' })
+      .getByRole('button', { name: 'Today', exact: true })
+      .click();
+    await expect(dueDate).toContainText('Overdue');
+
+    const filter = async (name: string, option: string) => {
+      await page.getByRole('combobox', { name: `Filter by ${name}` }).click();
+      await page.getByRole('option', { name: option, exact: true }).click();
+      // The status of a project has the same options, so the next step could
+      // find one in this list while it is closing.
+      await expect(page.getByRole('listbox')).toBeHidden();
+    };
+    await filter('due date', 'Overdue');
+    await filter('status', 'In progress');
+    await expect(page).toHaveURL('/projects?due=overdue&status=in_progress');
+    await expect(kitchen).toBeVisible();
+    // A finished project is never overdue.
+    await filter('status', 'All statuses');
+    await kitchen.getByRole('combobox', { name: 'Status' }).click();
+    await page.getByRole('option', { name: 'Done', exact: true }).click();
+    await expect(
+      page.getByText('Project status updated successfully'),
+    ).toBeVisible();
+    await expect(
+      page.getByText('Nothing matches these filters.'),
+    ).toBeVisible();
+    await filter('due date', 'Any due date');
+    await expect(dueDate).not.toContainText('Overdue');
+    await expect(page).toHaveURL('/projects');
+
     await kitchen.getByRole('combobox', { name: 'Area' }).click();
     await page.getByRole('option', { name: 'Home' }).click();
     await expect(

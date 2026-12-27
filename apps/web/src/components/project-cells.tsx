@@ -1,9 +1,14 @@
 'use client';
 
 import type { Area, Project } from '@personal-assistant/api-client';
-import { available } from '@personal-assistant/shared';
+import {
+  available,
+  isProjectOverdue,
+  projectStatusOptions,
+} from '@personal-assistant/shared';
 import { ArchiveButton } from '@/components/archive-button';
-import { SelectCell, TextCell } from '@/components/editable-cells';
+import { DateCell, SelectCell, TextCell } from '@/components/editable-cells';
+import { currentValue } from '@/hooks/use-change';
 import {
   useArchiveOrRestoreProject,
   useUpdateProject,
@@ -28,13 +33,36 @@ export function ProjectNameCell({
   );
 }
 
+export function ProjectStatusCell({ project }: Props) {
+  const save = useUpdateProject(project, 'status');
+  return (
+    <SelectCell
+      label={`Status of ${project.name}`}
+      value={currentValue(save, project, 'status')}
+      options={projectStatusOptions}
+      onSave={(status) => save.mutate({ status })}
+    />
+  );
+}
+
+export function ProjectDueDateCell({ project }: Props) {
+  const save = useUpdateProject(project, 'due date');
+  return (
+    <DateCell
+      label={`Due date of ${project.name}`}
+      value={currentValue(save, project, 'dueDate')}
+      isOverdue={isProjectOverdue(project)}
+      onSave={(dueDate) => save.mutate({ dueDate })}
+    />
+  );
+}
+
 export function ProjectAreaCell({ project, areas }: Props & { areas: Area[] }) {
   const save = useUpdateProject(project, 'area');
-  const pending = save.isPending ? save.variables.areaId : undefined;
   return (
     <SelectCell
       label={`Area of ${project.name}`}
-      value={pending === undefined ? project.areaId : pending}
+      value={currentValue(save, project, 'areaId')}
       options={available(areas, project.areaId)}
       onSave={(areaId) => save.mutate({ areaId })}
     />

@@ -6,8 +6,6 @@ import {
   actionLabels,
   available,
   DESCRIPTION_MAX,
-  EMPTY,
-  formatDate,
   ifActive,
   NONE,
   priorityColors,
@@ -16,20 +14,17 @@ import {
   statusLabels,
   toOptions,
 } from '@personal-assistant/shared';
-import { CalendarIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import {
   CreateDialog,
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
-import { DatePicker } from '@/components/date-picker';
+import { FormDatePicker } from '@/components/date-picker';
 import { OptionSelect } from '@/components/option-select';
-import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateTask } from '@/hooks/use-task-mutations';
-import { cn } from '@/lib/utils';
 
 type FormProps = {
   /** The action a new task starts with. */
@@ -148,7 +143,7 @@ function TaskForm({
           />
         </FormField>
         <FormField id="due-date" label="Due date">
-          <DatePicker
+          <FormDatePicker
             ref={dueDateButton}
             id="due-date"
             label="Due date"
@@ -156,14 +151,7 @@ function TaskForm({
             onChange={setDueDate}
             aria-invalid={showDueDateError}
             aria-describedby={showDueDateError ? 'due-date-error' : undefined}
-            className={cn(
-              buttonVariants({ variant: 'outline' }),
-              'w-full justify-between border-input bg-card font-normal hover:bg-card aria-expanded:bg-card',
-            )}
-          >
-            {dueDate ? formatDate(dueDate) : EMPTY}
-            <CalendarIcon className="text-muted-foreground" />
-          </DatePicker>
+          />
           {showDueDateError && (
             <p
               id="due-date-error"

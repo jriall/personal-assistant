@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  EMPTY,
   formatDate,
   fromDate,
   toDate,
@@ -9,8 +10,9 @@ import {
 } from '@personal-assistant/shared';
 import { addDays } from 'date-fns';
 import { enGB } from 'date-fns/locale/en-GB';
+import { CalendarIcon } from 'lucide-react';
 import { useState, type ComponentProps, type KeyboardEvent } from 'react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
 import {
@@ -19,6 +21,7 @@ import {
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { parseTypedDate } from '@/lib/dates';
+import { cn } from '@/lib/utils';
 
 /**
  * A calendar that opens from a button, with a field for typing the date
@@ -137,3 +140,26 @@ export function DatePicker({
     </Popover>
   );
 }
+
+/** A date picker that looks like the other fields of a form. */
+export const FormDatePicker = ({
+  empty = EMPTY,
+  className,
+  ...props
+}: Omit<ComponentProps<typeof DatePicker>, 'children' | 'className'> & {
+  /** Shown when there is no date. */
+  empty?: string;
+  className?: string;
+}) => (
+  <DatePicker
+    {...props}
+    className={cn(
+      buttonVariants({ variant: 'outline' }),
+      'w-full justify-between border-input bg-card font-normal hover:bg-card aria-expanded:bg-card',
+      className,
+    )}
+  >
+    {props.value ? formatDate(props.value) : empty}
+    <CalendarIcon className="text-muted-foreground" />
+  </DatePicker>
+);
