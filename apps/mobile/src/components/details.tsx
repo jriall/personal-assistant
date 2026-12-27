@@ -8,7 +8,6 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 import { LoadError } from '@/components/load-error';
-import { archiveLabel } from '@/components/swipe-row';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
@@ -114,7 +113,7 @@ export function ArchiveButton({
         color={isArchived ? colors.foreground : colors.destructive}
       />
       <Text className={isArchived ? undefined : 'text-destructive'}>
-        {archiveLabel(isArchived)}
+        {isArchived ? 'Restore' : 'Archive'}
       </Text>
     </Button>
   );
