@@ -4,6 +4,8 @@ import {
   fromDate,
   toDate,
   today,
+  upcomingShortcuts,
+  type DateShortcut,
 } from '@personal-assistant/shared';
 import {
   addDays,
@@ -25,28 +27,27 @@ import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-const shortcuts = [
-  { label: 'Today', days: 0 },
-  { label: 'Tomorrow', days: 1 },
-  { label: 'In a week', days: 7 },
-];
-
 export function DateField({
   label,
   value,
   isOverdue,
+  shortcuts = upcomingShortcuts,
+  defaultsToToday,
   error,
   onChange,
 }: {
   label: string;
   /** A date without a time, as YYYY-MM-DD. */
   value: string | null;
-  isOverdue: boolean;
+  isOverdue?: boolean;
+  shortcuts?: DateShortcut[];
+  /** Says that today is used if no date is chosen. */
+  defaultsToToday?: boolean;
   error?: string;
   onChange: (value: string | null) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const shown = value ? formatDate(value) : EMPTY;
+  const shown = value ? formatDate(value) : defaultsToToday ? 'Today' : EMPTY;
 
   function finish(date: string | null) {
     setIsOpen(false);
@@ -57,11 +58,20 @@ export function DateField({
     <>
       <Field
         label={label}
-        value={value ? `${shown}${isOverdue ? ', overdue' : ''}` : 'none'}
+        value={
+          shown === EMPTY ? 'none' : `${shown}${isOverdue ? ', overdue' : ''}`
+        }
         hasError={error !== undefined}
         onPress={() => setIsOpen(true)}
       >
-        <Text className={cn(isOverdue && 'text-destructive')}>{shown}</Text>
+        <Text
+          className={cn(
+            isOverdue && 'text-destructive',
+            !value && defaultsToToday && 'text-muted-foreground',
+          )}
+        >
+          {shown}
+        </Text>
         {isOverdue && (
           <Text className="ml-2 font-medium text-destructive">Overdue</Text>
         )}

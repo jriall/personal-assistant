@@ -111,9 +111,9 @@ export function useItemText<Item>(text: ItemText<Item>, saved: string) {
     change(next: string) {
       setValue(next);
       autosave.change(() => {
-        const isEmpty = next.trim() === '';
-        if (source.isRequired) return isEmpty ? autosave.stored : next.trim();
-        return isEmpty ? '' : next;
+        const trimmed = next.trim();
+        if (trimmed === '') return source.isRequired ? autosave.stored : '';
+        return source.isTrimmed ? trimmed : next;
       });
     },
     /** Saves at once. Required text that was emptied returns to the old text. */

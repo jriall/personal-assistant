@@ -7,9 +7,9 @@ import {
   ifActive,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
-import { useLocalSearchParams, usePreventRemove, useRouter } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { Alert, Keyboard, View } from 'react-native';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import { Keyboard, View } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
 import { LoadError } from '@/components/load-error';
 import { TaskFields, type TaskFieldValues } from '@/components/task-fields';
@@ -17,6 +17,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
+import { useLeaveForm } from '@/hooks/use-leave-form';
 import { areasQuery, projectsQuery } from '@/lib/api';
 import { create } from '@/lib/task-changes';
 
@@ -43,7 +44,6 @@ export function NewTaskScreen() {
 }
 
 function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
-  const router = useRouter();
   const params = useLocalSearchParams<{
     action?: string;
     projectId?: string;
@@ -60,29 +60,15 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
     projectId: ifActive(projects, params.projectId ?? null),
     areaId: ifActive(areas, params.areaId ?? null),
   });
-  const [isDiscarded, setIsDiscarded] = useState(false);
   const [showsMissing, setShowsMissing] = useState(false);
   const isDueDateMissing =
     fields.action === 'scheduled' && fields.dueDate === null;
 
-  // It is easy to go back by accident on a phone.
-  const hasText = title.trim() !== '' || description.trim() !== '';
-  usePreventRemove(hasText && !isSuccess && !isDiscarded, ({ repeat }) =>
-    Alert.alert('Discard this task?', 'It has not been created.', [
-      { text: 'Keep editing', style: 'cancel' },
-      {
-        text: 'Discard',
-        style: 'destructive',
-        onPress: () => {
-          setIsDiscarded(true);
-          repeat();
-        },
-      },
-    ]),
-  );
-  useEffect(() => {
-    if (isSuccess) router.back();
-  }, [isSuccess, router]);
+  useLeaveForm({
+    item: 'task',
+    hasText: title.trim() !== '' || description.trim() !== '',
+    isCreated: isSuccess,
+  });
 
   function submit() {
     // It would cover a message about a failure.

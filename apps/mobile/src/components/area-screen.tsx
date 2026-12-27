@@ -11,6 +11,7 @@ import {
 } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { BookSection, useActiveBooks } from '@/components/book-section';
 import {
   ArchiveButton,
   DetailsPlaceholder,
@@ -69,6 +70,9 @@ function AreaEditor({
   const parent = { areaId: area.id };
   const name = useItemText(areaName(area.id), area.name);
   const tasks = useActiveTasks(parent);
+  const books = useActiveBooks(area.id);
+  // Nothing can be added to an archived area.
+  const canAdd = area.archivedAt === null;
   const [sort, setSort] = useState<Sort<ProjectSort>>({});
   // Asks for every area's projects, because that list is saved for when there
   // is no connection.
@@ -84,6 +88,7 @@ function AreaEditor({
           ...queries,
           ...(active.data ? [active] : []),
           ...(tasks.items ? [tasks] : []),
+          ...(books.items ? [books.query] : []),
         ]}
       />
       <HeadingInput
@@ -107,11 +112,11 @@ function AreaEditor({
       <TaskSection
         tasks={tasks}
         parent={parent}
-        // Nothing can be added to an archived area.
-        canAdd={area.archivedAt === null}
+        canAdd={canAdd}
         projects={projects}
         empty="No tasks in this area."
       />
+      <BookSection books={books} areaId={area.id} canAdd={canAdd} />
       <ArchiveButton kind="area" item={area} />
     </FormScreen>
   );

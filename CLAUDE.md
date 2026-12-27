@@ -22,7 +22,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - **API changes must work with installed apps.** The Android app can be older than the API. Do not remove or rename anything it uses, or make a new request field required, until no installed version depends on the old behaviour. The app must cope with values it does not recognise, and an API change goes live before the app that needs it.
 - **Keep shared code portable.** Shared packages must not depend on Next.js, browser-only or Node-only APIs. Do not design API features that only work in a browser.
 - **The web app is for desktop and online only.** Phones have their own app, so do not build phone layouts for the web. The Android app shows a saved copy of its lists without a connection, but adding and editing need one. Making changes offline would affect the data design, so discuss it before adding any.
-- **Text in an offline copy cannot be edited.** It saves by itself, so the Android app locks it until the copy has been refreshed. Otherwise an old copy could replace newer text. Completed and archived tasks are not loaded ahead, because they keep growing, so the app says when they are missing.
+- **Text in an offline copy cannot be edited.** It saves by itself, so the Android app locks it until the copy has been refreshed. Otherwise an old copy could replace newer text. Completed and archived tasks are not loaded ahead, because they keep growing, so the app says when they are missing. Every list of books is loaded ahead, including read and archived ones, because there are far fewer of them.
 - **Notification channels are pluggable.** Code that decides to notify must not know how the message is delivered.
 
 ### Hosting
