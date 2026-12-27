@@ -41,7 +41,7 @@ export function NewAreaScreen() {
         value={name}
         onChangeText={setName}
       />
-      <NewDescriptionField value={description} onChangeText={setDescription} />
+      <NewDescriptionField onChange={setDescription} />
       <Button
         disabled={name.trim() === '' || isPending || isSuccess}
         onPress={submit}

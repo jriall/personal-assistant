@@ -1,9 +1,5 @@
 import type { Area, Project, Task } from '@personal-assistant/api-client';
-import {
-  DESCRIPTION_MAX,
-  isOverdue,
-  TITLE_MAX,
-} from '@personal-assistant/shared';
+import { isOverdue, TITLE_MAX } from '@personal-assistant/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -100,11 +96,7 @@ function TaskEditor({
         onChange={change}
       />
       <Times item={task} />
-      <DescriptionInput
-        text={description}
-        maxLength={DESCRIPTION_MAX}
-        editable={canEditText}
-      />
+      <DescriptionInput text={description} editable={canEditText} />
       <ArchiveButton kind="task" item={task} />
     </FormScreen>
   );

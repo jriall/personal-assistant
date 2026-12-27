@@ -3,6 +3,7 @@ export * from './books';
 export * from './changes';
 export * from './dates';
 export * from './errors';
+export * from './markdown';
 export * from './options';
 export * from './projects';
 export * from './ships';

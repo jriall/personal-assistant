@@ -6,6 +6,7 @@ export const colors = {
   accent: '#ede3cd',
   border: '#ddd2bc',
   primary: '#c8963e',
+  input: '#928569',
   ring: '#8a6420',
   mutedForeground: '#665e52',
   destructive: '#9c3d2e',

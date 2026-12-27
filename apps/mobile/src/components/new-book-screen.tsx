@@ -91,7 +91,7 @@ function BookForm({ areas }: { areas: Area[] }) {
         value={author}
         onChangeText={setAuthor}
       />
-      <NewDescriptionField value={description} onChangeText={setDescription} />
+      <NewDescriptionField onChange={setDescription} />
       <BookFields
         isNew
         values={fields}

@@ -7,6 +7,7 @@ import {
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react-native';
 import { View } from 'react-native';
+import { DescriptionEditor } from '@/components/description-editor';
 import { LoadError } from '@/components/load-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -74,21 +75,19 @@ export const LineInput = ({
   </View>
 );
 
-/** Markdown, edited in place as plain text. */
-export const DescriptionInput = ({ text, maxLength, editable }: TextProps) => (
+/** Rich text, edited in place. */
+export const DescriptionInput = ({
+  text,
+  editable,
+}: Omit<TextProps, 'maxLength'>) => (
   <View className="gap-2">
     <Text className="text-sm font-medium">Description</Text>
-    <Input
-      multiline
-      // Grows with its text, so that only the screen scrolls.
-      scrollEnabled={false}
-      textAlignVertical="top"
-      accessibilityLabel="Description"
+    <DescriptionEditor
+      // The editor keeps its own text, so a change elsewhere starts a new one.
+      key={text.version}
+      markdown={text.value}
       editable={editable}
-      className="min-h-32"
-      maxLength={maxLength}
-      value={text.value}
-      onChangeText={text.change}
+      onChange={text.change}
       onBlur={text.finish}
     />
     <SaveMessage status={text.status} />

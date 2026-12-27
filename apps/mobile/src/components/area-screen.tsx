@@ -3,12 +3,7 @@ import type {
   Project,
   ProjectSort,
 } from '@personal-assistant/api-client';
-import {
-  DESCRIPTION_MAX,
-  NAME_MAX,
-  projectSorts,
-  type Sort,
-} from '@personal-assistant/shared';
+import { NAME_MAX, projectSorts, type Sort } from '@personal-assistant/shared';
 import {
   keepPreviousData,
   useQuery,
@@ -136,11 +131,7 @@ function AreaEditor({
         empty="No tasks in this area."
       />
       <BookSection books={books} areaId={area.id} canAdd={canAdd} />
-      <DescriptionInput
-        text={description}
-        maxLength={DESCRIPTION_MAX}
-        editable={canEditText}
-      />
+      <DescriptionInput text={description} editable={canEditText} />
       <ArchiveButton kind="area" item={area} />
     </FormScreen>
   );
