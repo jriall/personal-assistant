@@ -5,6 +5,7 @@ import { BookTable } from '@/components/book-table';
 import { CreateBook } from '@/components/create-book';
 import { CreateProject } from '@/components/create-project';
 import { CreateTask } from '@/components/create-task';
+import { Description } from '@/components/description';
 import {
   DetailsPage,
   DetailsSkeleton,
@@ -81,6 +82,9 @@ export function AreaDetails({ id }: { id: string }) {
             sortParams={{ sort: 'bookSort', direction: 'bookDirection' }}
             empty="No books in this area."
           />
+        </Section>
+        <Section title="Description">
+          <Description kind="area" item={area} />
         </Section>
       </DetailsPage>
     );

@@ -1,4 +1,4 @@
-import type { Book, Task } from '@personal-assistant/api-client';
+import type { Area, Book, Project, Task } from '@personal-assistant/api-client';
 import {
   Autosave,
   DESCRIPTION_MAX,
@@ -6,17 +6,30 @@ import {
 } from '@personal-assistant/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { updateBook, updateTask } from '@/lib/api';
+import { updateArea, updateBook, updateProject, updateTask } from '@/lib/api';
 import { notifyFailure } from '@/lib/notify';
 
-export type DescribedKind = 'task' | 'book';
-export type DescribedItem = Pick<Task | Book, 'id' | 'description'>;
+type Item = Task | Book | Project | Area;
+export type DescribedKind = 'task' | 'book' | 'project' | 'area';
+export type DescribedItem = Pick<Item, 'id' | 'description'>;
 
-const updates = { task: updateTask, book: updateBook };
+const updates = {
+  task: updateTask,
+  book: updateBook,
+  project: updateProject,
+  area: updateArea,
+};
 
 /**
- * Descriptions that are open or not yet saved, by the ID of their task or book,
- * which is unique among both. One that could not be saved stays here after
+ * The query that the page of an item reads it from. A project or area comes
+ * from the list of them all, which other pages need too.
+ */
+const queryKeyOf = (kind: DescribedKind, id: string) =>
+  kind === 'project' || kind === 'area' ? [`${kind}s`] : [`${kind}s`, id];
+
+/**
+ * Descriptions that are open or not yet saved, by the ID of their item, which
+ * is unique among every kind. One that could not be saved stays here after
  * leaving its page, so reopening the page shows it.
  */
 const autosaves = new Map<string, Autosave>();
@@ -42,12 +55,15 @@ async function save(
   });
   // A request that started before the save could bring back the old text, so
   // start it again. It may be fetching another property that has changed.
-  const query = { queryKey: [`${kind}s`, id], exact: true };
+  const query = { queryKey: queryKeyOf(kind, id), exact: true };
   const isFetching = queryClient.isFetching(query) > 0;
   await queryClient.cancelQueries(query);
-  queryClient.setQueryData<Task | Book>(
+  const withSaved = (item: Item) =>
+    item.id === id ? { ...item, description, updatedAt } : item;
+  queryClient.setQueryData<Item | Item[]>(
     query.queryKey,
-    (item) => item && { ...item, description, updatedAt },
+    (data) =>
+      data && (Array.isArray(data) ? data.map(withSaved) : withSaved(data)),
   );
   // Lists refresh when they are next opened, rather than on every save.
   void queryClient.invalidateQueries({
@@ -150,7 +166,12 @@ export function useDescriptionAutosave(
   useEffect(() => {
     // Reads the cache rather than `item`, which can be a moment behind a save.
     const check = () => {
-      const latest = queryClient.getQueryData<Task | Book>([`${kind}s`, id]);
+      const data = queryClient.getQueryData<Item | Item[]>(
+        queryKeyOf(kind, id),
+      );
+      const latest = Array.isArray(data)
+        ? data.find((candidate) => candidate.id === id)
+        : data;
       if (!latest || autosave.hasUnsaved) return;
       const description = latest.description ?? '';
       if (description === autosave.stored) return;

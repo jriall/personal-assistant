@@ -37,7 +37,7 @@ const DescriptionEditor = dynamic(
   { ssr: false, loading: Loading },
 );
 
-/** The description of a task or book, which can be edited and saves itself. */
+/** The description of an item, which can be edited and saves itself. */
 export const Description = (props: {
   kind: DescribedKind;
   item: DescribedItem;

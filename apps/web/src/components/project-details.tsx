@@ -1,6 +1,7 @@
 'use client';
 
 import { CreateTask } from '@/components/create-task';
+import { Description } from '@/components/description';
 import {
   DetailsPage,
   DetailsSkeleton,
@@ -62,6 +63,9 @@ export function ProjectDetails({ id }: { id: string }) {
             areas={areas.data}
             empty="No tasks in this project."
           />
+        </Section>
+        <Section title="Description">
+          <Description kind="project" item={project} />
         </Section>
       </DetailsPage>
     );
