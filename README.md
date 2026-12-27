@@ -102,6 +102,23 @@ It stops if there are uncommitted changes or this is not the latest `master`, be
 
 When the build finishes, open its link on the phone and install the APK over the old one, which keeps the app signed in.
 
+### Error reports
+
+The everyday app can send unexpected errors to [Sentry](https://sentry.io), whose free plan is enough. Without these settings it works as usual and sends nothing. The development app never sends any.
+
+1. In Sentry, create a project for **React Native**. Skip its setup wizard.
+2. Under **Organization Tokens** in the organisation's settings, create a token. It is a secret that can only upload releases and source maps.
+3. In `apps/mobile`, give EAS all four settings. The command asks for the token, so that it is not saved in the terminal's history:
+
+   ```sh
+   eas env:set production --name EXPO_PUBLIC_SENTRY_DSN --value <DSN> --visibility plaintext
+   eas env:set production --name SENTRY_ORG --value <organisation slug> --visibility plaintext
+   eas env:set production --name SENTRY_PROJECT --value <project slug> --visibility plaintext
+   eas env:set production --name SENTRY_AUTH_TOKEN --visibility sensitive
+   ```
+
+4. [Release the app](#releasing-the-everyday-app). The build stops if only some of the settings are there.
+
 ### Using it
 
 Start the API and database as above, then run:
