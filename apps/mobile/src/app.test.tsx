@@ -26,6 +26,9 @@ import { endSession, startSession } from '@/lib/session';
 
 // The whole app, with only Google, the network and secure storage replaced.
 jest.mock('@/lib/google-sign-in', () => ({ requestIdToken: jest.fn() }));
+jest.mock('react-native-enriched-markdown', () =>
+  jest.requireActual('react-native-enriched-markdown/jest'),
+);
 jest.mock('@/global.css', () => ({}));
 jest.mock('@/lib/api-url', () => ({ getApiUrl: () => 'http://api.test' }));
 jest.mock('expo-secure-store', () => ({

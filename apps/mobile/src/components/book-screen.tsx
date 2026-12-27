@@ -1,9 +1,5 @@
 import type { Area, Book } from '@personal-assistant/api-client';
-import {
-  AUTHOR_MAX,
-  DESCRIPTION_MAX,
-  TITLE_MAX,
-} from '@personal-assistant/shared';
+import { AUTHOR_MAX, TITLE_MAX } from '@personal-assistant/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
@@ -96,11 +92,7 @@ function BookEditor({
         onChange={change}
       />
       <Times item={book} />
-      <DescriptionInput
-        text={description}
-        maxLength={DESCRIPTION_MAX}
-        editable={canEditText}
-      />
+      <DescriptionInput text={description} editable={canEditText} />
       <ArchiveButton kind="book" item={book} />
     </FormScreen>
   );

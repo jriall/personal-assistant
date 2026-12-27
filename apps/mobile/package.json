@@ -35,6 +35,7 @@
     "react": "19.3.0",
     "react-dom": "19.3.0",
     "react-native": "0.88.2",
+    "react-native-enriched-markdown": "1.3.0-nightly-20261223-bae46c1a8",
     "react-native-gesture-handler": "~3.3.0",
     "react-native-nitro-google-signin": "2.3.1",
     "react-native-nitro-modules": "0.37.2",
@@ -56,6 +57,11 @@
     "jest-expo": "~58.0.18",
     "test-renderer": "^1.0.0",
     "typescript": "~6.0.3"
+  },
+  "enriched-markdown": {
+    "enableCodeHighlight": false,
+    "enableMath": false,
+    "enableVideo": false
   },
   "jest": {
     "preset": "jest-expo",

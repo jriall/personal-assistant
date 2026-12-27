@@ -8,6 +8,7 @@ import {
   defaultStyleSpecs,
 } from '@blocknote/core';
 import { en } from '@blocknote/core/locales';
+import { escapeUnsupported } from '@personal-assistant/shared';
 
 // Descriptions are stored as Markdown and edited as BlockNote's blocks. Only
 // formats that Markdown and the Android editor can also hold are allowed, so
@@ -93,55 +94,6 @@ export const createEditor = (label: string, markdown: string) => {
   }
   return editor;
 };
-
-const START = /(?<=^ *)/.source;
-const START_IN_QUOTE = /(?<=^ *> ?)/.source;
-const PROTOCOLS = 'https?|ftps?|mailto|tel|callto|sms|cid|xmpp';
-
-/** Formats that BlockNote would remove, found by where they start. */
-const UNSUPPORTED = [
-  // HTML, except <br>, which BlockNote writes where Markdown has no other way.
-  /<(?!br>)(?=[a-z/!?])/.source,
-  // An image.
-  /!(?=\[)/.source,
-  // A link that the editor would not open, such as one to another app.
-  String.raw`\[(?=(?:\\.|[^\]\\\n])*\]\(\s*<?(?!(?:${PROTOCOLS}):)[a-z][a-z\d+.-]*:)`,
-  // A dividing line, and the line below the headings of a table.
-  `(?:${START}|${START_IN_QUOTE})` +
-    /(?=(?<rule>[-*_]) *(?:\k<rule> *){2,}$|\|?[ :-]*-[ :-]*\|[ |:-]*$)/.source,
-  // Any block inside a quote, which can only hold text.
-  START_IN_QUOTE + /(?=(?:[-*+]|#{1,6}) |[>|]|```|~~~)/.source,
-].join('|');
-
-const NEEDS_CHANGE = new RegExp(
-  [
-    // Code and escaped characters come first, because they are left alone.
-    /^ *(?<fence>```+(?=[^`\n]*$)|~~~+)[\s\S]*?(?:^ *\k<fence>[`~]* *$|(?![\s\S]))/
-      .source,
-    // Inline code can continue on the next line, but not into another block.
-    /(?<!`)(?<ticks>`+)(?!`)(?:[^\n]|\n(?! *(?:$|[-*+>#|]|\d+[.)]|```|~~~)))*?(?<!`)\k<ticks>(?!`)/
-      .source,
-    /\\[\s\S]/.source,
-    `(?<unsupported>${UNSUPPORTED})`,
-    `${START_IN_QUOTE}(?<number>${/\d+(?=[.)] )/.source})`,
-    /(?<emptyTask>^ *(?:[-*+]|\d+[.)]) \[[ x]\]$)/.source,
-  ].join('|'),
-  'gim',
-);
-
-/**
- * Makes formats that the editor lacks show as they were written. Otherwise
- * BlockNote removes them, along with ordinary text such as `List<string>`.
- */
-export const escapeUnsupported = (markdown: string) =>
-  markdown.replace(NEEDS_CHANGE, (match, ...rest) => {
-    const groups = rest.at(-1) as Record<string, string | undefined>;
-    if (groups.unsupported !== undefined) return `\\${match}`;
-    if (groups.number) return `${match}\\`;
-    // BlockNote leaves out the space that it needs to read this again.
-    if (groups.emptyTask) return `${match} `;
-    return match;
-  });
 
 export const getMarkdown = (editor: RichTextEditor) =>
   editor.blocksToMarkdownLossy(editor.document).trim();

@@ -95,7 +95,7 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         value={title}
         onChangeText={setTitle}
       />
-      <NewDescriptionField value={description} onChangeText={setDescription} />
+      <NewDescriptionField onChange={setDescription} />
       <TaskFields
         values={fields}
         projects={projects}

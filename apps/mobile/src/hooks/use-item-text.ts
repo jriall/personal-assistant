@@ -1,4 +1,8 @@
-import { Autosave, isRefusal } from '@personal-assistant/shared';
+import {
+  Autosave,
+  checkDescriptionLength,
+  isRefusal,
+} from '@personal-assistant/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
@@ -21,6 +25,7 @@ async function save<Item>(
   source: ItemText<Item>,
   text: string,
 ) {
+  if (source.change.property === 'description') checkDescriptionLength(text);
   const item = await source.save(text);
   // A request that started before the save could bring back the old text.
   await queryClient.cancelQueries({ queryKey: [`${source.change.item}s`] });
@@ -66,6 +71,7 @@ export function useItemText<Item>(text: ItemText<Item>, saved: string) {
   const [source] = useState(text);
   const [autosave] = useState(() => open(queryClient, source, saved));
   const [value, setValue] = useState(autosave.latest);
+  const [version, setVersion] = useState(0);
   const status = useSyncExternalStore(autosave.subscribe, autosave.getStatus);
 
   useEffect(() => {
@@ -97,6 +103,7 @@ export function useItemText<Item>(text: ItemText<Item>, saved: string) {
         return;
       autosave.accept(stored);
       setValue(stored);
+      setVersion((current) => current + 1);
     };
     const stops = [
       queryClient.getQueryCache().subscribe(check),
@@ -107,6 +114,8 @@ export function useItemText<Item>(text: ItemText<Item>, saved: string) {
 
   return {
     value,
+    /** Changes when the text is replaced by what another device wrote. */
+    version,
     status,
     change(next: string) {
       setValue(next);

@@ -7,6 +7,7 @@ import {
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react-native';
 import { View } from 'react-native';
+import { DescriptionEditor } from '@/components/description-editor';
 import { LoadError } from '@/components/load-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -15,6 +16,7 @@ import { useItemChange } from '@/hooks/use-item-change';
 import type { useItemText } from '@/hooks/use-item-text';
 import { archiveOrRestore } from '@/lib/item-changes';
 import { colors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 // What the screens of a single task, project, area or book have in common.
 
@@ -74,21 +76,27 @@ export const LineInput = ({
   </View>
 );
 
-/** Markdown, edited in place as plain text. */
-export const DescriptionInput = ({ text, maxLength, editable }: TextProps) => (
-  <View className="gap-2">
-    <Text className="text-sm font-medium">Description</Text>
-    <Input
-      multiline
-      // Grows with its text, so that only the screen scrolls.
-      scrollEnabled={false}
-      textAlignVertical="top"
-      accessibilityLabel="Description"
+/** Rich text, edited in place. */
+export const DescriptionInput = ({
+  text,
+  editable,
+  hasHeading = false,
+}: Omit<TextProps, 'maxLength'> & {
+  /** For when it follows lists that have one. Otherwise a line is above it. */
+  hasHeading?: boolean;
+}) => (
+  <View className={cn('gap-2', !hasHeading && 'border-t border-border pt-6')}>
+    {hasHeading && (
+      <Text role="heading" className="text-lg font-semibold">
+        Description
+      </Text>
+    )}
+    <DescriptionEditor
+      // The editor keeps its own text, so a change elsewhere starts a new one.
+      key={text.version}
+      markdown={text.value}
       editable={editable}
-      className="min-h-32"
-      maxLength={maxLength}
-      value={text.value}
-      onChangeText={text.change}
+      onChange={text.change}
       onBlur={text.finish}
     />
     <SaveMessage status={text.status} />

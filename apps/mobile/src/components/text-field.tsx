@@ -1,6 +1,6 @@
-import { DESCRIPTION_MAX } from '@personal-assistant/shared';
 import type { ComponentProps } from 'react';
 import { View } from 'react-native';
+import { DescriptionEditor } from '@/components/description-editor';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 
@@ -15,16 +15,14 @@ export const TextField = ({
   </View>
 );
 
-/** Markdown, written as plain text. */
-export const NewDescriptionField = (
-  props: Pick<ComponentProps<typeof Input>, 'value' | 'onChangeText'>,
-) => (
-  <TextField
-    label="Description"
-    multiline
-    textAlignVertical="top"
-    className="min-h-24"
-    maxLength={DESCRIPTION_MAX}
-    {...props}
-  />
+/** Rich text for the description in the same form, as Markdown. */
+export const NewDescriptionField = ({
+  onChange,
+}: {
+  onChange: (markdown: string) => void;
+}) => (
+  <View className="gap-2">
+    <Text className="text-sm font-medium">Description</Text>
+    <DescriptionEditor isFormField markdown="" onChange={onChange} />
+  </View>
 );

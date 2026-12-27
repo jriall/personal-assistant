@@ -8,6 +8,7 @@ allowBuilds:
   '@prisma/engines': true # downloads the engine used for migrations
   '@scarf/scarf': false # install telemetry
   prisma: false # only checks the Node version
+  react-native-enriched-markdown: false # downloads features we turn off
 
 # Prisma 7 pins versions of these with known vulnerabilities. Remove each once
 # Prisma depends on a fixed version.

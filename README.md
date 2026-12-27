@@ -123,7 +123,7 @@ pnpm --filter @personal-assistant/mobile exec expo install --fix
 pnpm --filter @personal-assistant/web update react react-dom
 ```
 
-Expo does not manage `react-native-nitro-google-signin` and `react-native-nitro-modules`. Check that they support the new React Native version and update them by hand.
+Expo does not manage `react-native-enriched-markdown`, `react-native-nitro-google-signin` and `react-native-nitro-modules`. Check that they support the new React Native version and update them by hand.
 
 ## Changing the API
 

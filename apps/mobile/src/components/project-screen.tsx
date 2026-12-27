@@ -1,9 +1,5 @@
 import type { Area, Project } from '@personal-assistant/api-client';
-import {
-  DESCRIPTION_MAX,
-  isProjectOverdue,
-  NAME_MAX,
-} from '@personal-assistant/shared';
+import { isProjectOverdue, NAME_MAX } from '@personal-assistant/shared';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import {
@@ -102,11 +98,7 @@ function ProjectEditor({
         canAdd={project.archivedAt === null}
         empty="No tasks in this project."
       />
-      <DescriptionInput
-        text={description}
-        maxLength={DESCRIPTION_MAX}
-        editable={canEditText}
-      />
+      <DescriptionInput hasHeading text={description} editable={canEditText} />
       <ArchiveButton kind="project" item={project} />
     </FormScreen>
   );

@@ -77,7 +77,7 @@ function ProjectForm({ areas }: { areas: Area[] }) {
         value={name}
         onChangeText={setName}
       />
-      <NewDescriptionField value={description} onChangeText={setDescription} />
+      <NewDescriptionField onChange={setDescription} />
       <ProjectFields
         values={fields}
         areas={areas}

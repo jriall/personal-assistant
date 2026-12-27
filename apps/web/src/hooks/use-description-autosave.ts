@@ -1,7 +1,7 @@
 import type { Area, Book, Project, Task } from '@personal-assistant/api-client';
 import {
   Autosave,
-  DESCRIPTION_MAX,
+  checkDescriptionLength,
   RequestError,
 } from '@personal-assistant/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
@@ -43,13 +43,7 @@ async function save(
   id: string,
   text: string,
 ) {
-  if (text.length > DESCRIPTION_MAX) {
-    const count = (value: number) => value.toLocaleString('en-GB');
-    throw new RequestError(
-      `It has ${count(text.length)} characters, and the most is ${count(DESCRIPTION_MAX)}.`,
-      400,
-    );
-  }
+  checkDescriptionLength(text);
   const { description, updatedAt } = await updates[kind](id, {
     description: text || null,
   });
