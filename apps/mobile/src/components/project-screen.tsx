@@ -80,6 +80,7 @@ function ProjectEditor({
         options={available(areas, areaId)}
         onChange={(newAreaId) => change({ areaId: newAreaId }, 'area')}
       />
+      <Times item={project} />
       <TaskSection
         tasks={tasks}
         parent={parent}
@@ -87,7 +88,6 @@ function ProjectEditor({
         canAdd={project.archivedAt === null}
         empty="No tasks in this project."
       />
-      <Times item={project} />
       <ArchiveButton kind="project" item={project} />
     </FormScreen>
   );

@@ -92,6 +92,7 @@ function AreaEditor({
         maxLength={NAME_MAX}
         editable={canEditName}
       />
+      <Times item={area} />
       <ItemSection
         item="project"
         items={active.data?.filter(({ areaId }) => areaId === area.id)}
@@ -111,7 +112,6 @@ function AreaEditor({
         projects={projects}
         empty="No tasks in this area."
       />
-      <Times item={area} />
       <ArchiveButton kind="area" item={area} />
     </FormScreen>
   );
