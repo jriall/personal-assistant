@@ -67,7 +67,11 @@ test('track a book from wanting to read it to finishing it', async ({
   await choose('Status', 'Read');
   await expect(finished).toHaveText(/\d{4}$/);
   await choose('Rating', '4 stars');
-  await expect(page.getByRole('img', { name: '4 stars' })).toBeVisible();
+  await expect(
+    page
+      .getByRole('combobox', { name: 'Rating of Dune' })
+      .getByRole('img', { name: '4 stars' }),
+  ).toBeVisible();
 
   // The author can be removed.
   await page.getByRole('button', { name: /^Author of Dune/ }).click();
