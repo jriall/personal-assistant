@@ -86,13 +86,21 @@ Set this up once, in `apps/mobile`. The app needs its own signing key and Androi
    eas env:set production --name EXPO_PUBLIC_GOOGLE_CLIENT_ID --value <web client ID> --visibility plaintext
    ```
 
-Then build it from an up-to-date `master` with nothing uncommitted, and install it in the same way as the development app:
+Then release it as below, and install it in the same way as the development app.
+
+### Releasing the everyday app
+
+Merging does not release the Android app. Everything is inside the APK, so any change to the app needs a build, which is started by hand:
 
 ```sh
-eas build --platform android --profile everyday
+git switch master && git pull
+pnpm install
+pnpm release:android
 ```
 
-To update it, build again and install the new APK over the old one, which keeps the app signed in. Everything is inside the APK, so any change to the app needs a build. Release the API first if the app needs something new from it.
+It stops if there are uncommitted changes or this is not the latest `master`, because every build counts towards EAS's monthly limit. If the app needs something new from the API, wait until that has been released.
+
+When the build finishes, open its link on the phone and install the APK over the old one, which keeps the app signed in.
 
 ### Using it
 
@@ -167,7 +175,7 @@ The app runs on Google Cloud Run in London (`europe-west2`), with its database o
 
 ### Releases
 
-Merging to `master` releases the app. Once the checks pass, the `deploy` job in `.github/workflows/ci.yml` builds the images, applies database migrations, updates the API and then the web app, and checks that the live app responds. If a step fails, the later ones do not run and whatever was already live stays live.
+Merging to `master` releases the API and web app. The Android app is [released by hand](#releasing-the-everyday-app). Once the checks pass, the `deploy` job in `.github/workflows/ci.yml` builds the images, applies database migrations, updates the API and then the web app, and checks that the live app responds. If a step fails, the later ones do not run and whatever was already live stays live.
 
 GitHub signs in to Google Cloud with a short-lived token that is only issued for pushes to `master`, so no Google credentials are stored in GitHub.
 
