@@ -16,6 +16,7 @@ import { useItemChange } from '@/hooks/use-item-change';
 import type { useItemText } from '@/hooks/use-item-text';
 import { archiveOrRestore } from '@/lib/item-changes';
 import { colors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 // What the screens of a single task, project, area or book have in common.
 
@@ -79,9 +80,17 @@ export const LineInput = ({
 export const DescriptionInput = ({
   text,
   editable,
-}: Omit<TextProps, 'maxLength'>) => (
-  <View className="gap-2">
-    <Text className="text-sm font-medium">Description</Text>
+  hasHeading = false,
+}: Omit<TextProps, 'maxLength'> & {
+  /** For when it follows lists that have one. Otherwise a line is above it. */
+  hasHeading?: boolean;
+}) => (
+  <View className={cn('gap-2', !hasHeading && 'border-t border-border pt-6')}>
+    {hasHeading && (
+      <Text role="heading" className="text-lg font-semibold">
+        Description
+      </Text>
+    )}
     <DescriptionEditor
       // The editor keeps its own text, so a change elsewhere starts a new one.
       key={text.version}

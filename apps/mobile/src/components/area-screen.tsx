@@ -131,7 +131,7 @@ function AreaEditor({
         empty="No tasks in this area."
       />
       <BookSection books={books} areaId={area.id} canAdd={canAdd} />
-      <DescriptionInput text={description} editable={canEditText} />
+      <DescriptionInput hasHeading text={description} editable={canEditText} />
       <ArchiveButton kind="area" item={area} />
     </FormScreen>
   );

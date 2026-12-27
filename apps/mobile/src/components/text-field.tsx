@@ -23,6 +23,6 @@ export const NewDescriptionField = ({
 }) => (
   <View className="gap-2">
     <Text className="text-sm font-medium">Description</Text>
-    <DescriptionEditor markdown="" onChange={onChange} />
+    <DescriptionEditor isFormField markdown="" onChange={onChange} />
   </View>
 );

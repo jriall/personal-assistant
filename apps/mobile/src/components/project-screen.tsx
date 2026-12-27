@@ -98,7 +98,7 @@ function ProjectEditor({
         canAdd={project.archivedAt === null}
         empty="No tasks in this project."
       />
-      <DescriptionInput text={description} editable={canEditText} />
+      <DescriptionInput hasHeading text={description} editable={canEditText} />
       <ArchiveButton kind="project" item={project} />
     </FormScreen>
   );

@@ -20,11 +20,14 @@ import { colors } from '@/lib/theme';
 export function DescriptionEditor({
   markdown,
   editable = true,
+  isFormField = false,
   onChange,
   onBlur,
 }: {
   markdown: string;
   editable?: boolean;
+  /** Has a box, like the other fields. Otherwise it is part of the page. */
+  isFormField?: boolean;
   onChange: (markdown: string) => void;
   onBlur?: () => void;
 }) {
@@ -93,17 +96,22 @@ export function DescriptionEditor({
         linkRegex={/https?:\/\/[^\s<>]+/i}
         cursorColor={colors.foreground}
         selectionColor={colors.primary}
+        // Without a box, nothing else shows where to tap.
+        placeholder={isFormField ? undefined : 'Add a description'}
+        placeholderTextColor={colors.mutedForeground}
         style={{
           minHeight: 128,
-          borderWidth: 1,
-          borderRadius: 8,
-          borderColor: isFocused ? colors.ring : colors.input,
-          backgroundColor: colors.card,
-          paddingHorizontal: 12,
-          paddingVertical: 10,
           fontSize: 16,
           lineHeight: 24,
           color: colors.foreground,
+          ...(isFormField && {
+            borderWidth: 1,
+            borderRadius: 8,
+            borderColor: isFocused ? colors.ring : colors.input,
+            backgroundColor: colors.card,
+            paddingHorizontal: 12,
+            paddingVertical: 10,
+          }),
         }}
         markdownStyle={markdownStyle}
         onChangeMarkdown={handleChange}
@@ -138,12 +146,12 @@ const markdownStyle = {
   blockquote: { borderColor: colors.primary, color: colors.mutedForeground },
   codeBlock: {
     color: colors.foreground,
-    backgroundColor: colors.accent,
+    backgroundColor: colors.muted,
     borderColor: colors.border,
     padding: 12,
   },
   taskList: {
-    checkedColor: colors.green,
+    checkedColor: colors.ring,
     borderColor: colors.input,
     checkboxSize: 20,
     checkedTextColor: colors.mutedForeground,

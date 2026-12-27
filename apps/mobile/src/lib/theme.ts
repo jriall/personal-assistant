@@ -3,6 +3,7 @@ export const colors = {
   background: '#faf6ec',
   foreground: '#1c1b1a',
   card: '#fffdf8',
+  muted: '#f1eadb',
   accent: '#ede3cd',
   border: '#ddd2bc',
   primary: '#c8963e',
