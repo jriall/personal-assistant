@@ -18,6 +18,7 @@ import {
 } from '@personal-assistant/shared';
 import { ArchiveButton } from '@/components/archive-button';
 import { DateCell, SelectCell, TextCell } from '@/components/editable-cells';
+import { currentValue } from '@/hooks/use-change';
 import {
   useArchiveOrRestoreTask,
   useUpdateTask,
@@ -47,7 +48,7 @@ export function DueDateCell({ task }: Props) {
   return (
     <DateCell
       label={`Due date of ${task.title}`}
-      value={current(save, task, 'dueDate')}
+      value={currentValue(save, task, 'dueDate')}
       isOverdue={isOverdue(task)}
       onSave={(dueDate) => save.mutate({ dueDate })}
     />
@@ -137,19 +138,9 @@ function ChoiceCell<Field extends ChoiceField>({
   return (
     <SelectCell
       label={`${name.charAt(0).toUpperCase()}${name.slice(1)} of ${task.title}`}
-      value={current(save, task, field)}
+      value={currentValue(save, task, field)}
       options={options}
       onSave={(value) => save.mutate({ [field]: value })}
     />
   );
-}
-
-/** The value being saved, or the saved one. A failure returns to the latter. */
-function current<Field extends ChoiceField | 'dueDate'>(
-  save: ReturnType<typeof useUpdateTask>,
-  task: Task,
-  field: Field,
-): Task[Field] {
-  const pending = save.isPending ? save.variables[field] : undefined;
-  return pending === undefined ? task[field] : (pending as Task[Field]);
 }

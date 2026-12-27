@@ -2,14 +2,18 @@
 
 import { EMPTY, formatDate, type Option } from '@personal-assistant/shared';
 import { useRef, useState, type KeyboardEvent } from 'react';
-import { DatePicker } from '@/components/date-picker';
-import { OptionSelect } from '@/components/option-select';
+import { DatePicker, type DateShortcut } from '@/components/date-picker';
+import { MultiSelect, OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
 // Only as wide as its content, because the space around it opens the row.
 const content =
   '-mx-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
+
+// Undoes the size and arrow that a dropdown has in a form.
+const dropdown =
+  'max-w-[calc(100%+0.75rem)] data-[size=default]:h-auto *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate [&>svg]:hidden';
 
 // Puts the text being edited exactly where it was, at the same size.
 const field =
@@ -39,6 +43,7 @@ export function TextCell({
   maxLength,
   className,
   isSaving,
+  isOptional,
   onSave,
 }: {
   label: string;
@@ -46,6 +51,8 @@ export function TextCell({
   maxLength: number;
   className?: string;
   isSaving: boolean;
+  /** Allows removing the text, which saves it as empty. */
+  isOptional?: boolean;
   /** Calls `onSaved` once saved. After a failure, the typed text stays. */
   onSave: (value: string, onSaved: () => void) => void;
 }) {
@@ -54,7 +61,8 @@ export function TextCell({
   function save() {
     if (isSaving) return;
     const text = input.current?.value.trim();
-    if (!text || text === value) close();
+    const isMissing = !text && !isOptional;
+    if (text === undefined || isMissing || text === value) close();
     else onSave(text, close);
   }
 
@@ -84,11 +92,11 @@ export function TextCell({
     <button
       type="button"
       autoFocus={returnFocus}
-      aria-label={`${label}: ${value}`}
+      aria-label={`${label}: ${value || 'none'}`}
       className={cn(content, 'font-medium wrap-anywhere', className)}
       onClick={open}
     >
-      {value}
+      {value || EMPTY}
     </button>
   );
 }
@@ -97,17 +105,20 @@ export function DateCell({
   label,
   value,
   isOverdue,
+  shortcuts,
   onSave,
 }: {
   label: string;
   value: string | null;
-  isOverdue: boolean;
+  isOverdue?: boolean;
+  shortcuts?: DateShortcut[];
   onSave: (value: string | null) => void;
 }) {
   return (
     <DatePicker
       label={label}
       value={value}
+      shortcuts={shortcuts}
       onChange={onSave}
       aria-label={`${label}: ${value ? formatDate(value) : 'none'}`}
       className={cn(
@@ -122,7 +133,7 @@ export function DateCell({
   );
 }
 
-export function SelectCell<Value extends string | null>({
+export function SelectCell<Value extends string | number | null>({
   label,
   value,
   options,
@@ -136,13 +147,29 @@ export function SelectCell<Value extends string | null>({
   return (
     <OptionSelect
       aria-label={label}
-      className={cn(
-        content,
-        'max-w-[calc(100%+0.75rem)] data-[size=default]:h-auto *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate [&>svg]:hidden',
-      )}
+      className={cn(content, dropdown)}
       value={value}
       options={options}
       onChange={onSave}
     />
   );
 }
+
+export const MultiSelectCell = ({
+  label,
+  onSave,
+  ...props
+}: {
+  label: string;
+  values: string[];
+  options: Option<string>[];
+  empty: string;
+  onSave: (values: string[]) => void;
+}) => (
+  <MultiSelect
+    {...props}
+    aria-label={label}
+    className={cn(content, dropdown)}
+    onChange={onSave}
+  />
+);

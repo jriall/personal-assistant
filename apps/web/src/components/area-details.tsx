@@ -1,6 +1,8 @@
 'use client';
 
 import { ArchiveAreaButton, AreaNameCell } from '@/components/area-cells';
+import { BookTable } from '@/components/book-table';
+import { CreateBook } from '@/components/create-book';
 import { CreateProject } from '@/components/create-project';
 import { CreateTask } from '@/components/create-task';
 import {
@@ -44,7 +46,7 @@ export function AreaDetails({ id }: { id: string }) {
           <ProjectTable
             query={{ view: 'active', areaId: id }}
             areas={lists.areas}
-            // The tasks below are sorted separately.
+            // Each list on the page is sorted separately.
             sortParams={{ sort: 'projectSort', direction: 'projectDirection' }}
             empty="No projects in this area."
           />
@@ -59,6 +61,25 @@ export function AreaDetails({ id }: { id: string }) {
             {...lists}
             query={{ view: 'active', areaId: id }}
             empty="No tasks in this area."
+          />
+        </Section>
+        <Section
+          title="Books"
+          createButton={
+            canAdd && (
+              <CreateBook
+                status="want_to_read"
+                areaId={id}
+                areas={lists.areas}
+              />
+            )
+          }
+        >
+          <BookTable
+            query={{ view: 'active', areaId: id }}
+            areas={lists.areas}
+            sortParams={{ sort: 'bookSort', direction: 'bookDirection' }}
+            empty="No books in this area."
           />
         </Section>
       </DetailsPage>

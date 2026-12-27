@@ -1,0 +1,102 @@
+import { expect, test } from '@playwright/test';
+import { signIn } from './database';
+
+test('track a book from wanting to read it to finishing it', async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  await signIn(context, baseURL ?? '');
+  for (const name of ['Home', 'Work']) {
+    await page.request.post('/api/areas', {
+      data: { name },
+      headers: { origin: baseURL ?? '' },
+    });
+  }
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Books' }).click();
+  await expect(page).toHaveTitle('Books');
+  await expect(page.getByText("You're not reading anything.")).toBeVisible();
+  const tab = (name: string) =>
+    page
+      .getByRole('navigation', { name: 'Books lists' })
+      .getByRole('link', { name, exact: true });
+  await tab('Want to read').click();
+
+  // Starts with the status of the current tab.
+  await page.getByRole('button', { name: 'New book' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New book' });
+  await expect(dialog.getByRole('combobox', { name: 'Status' })).toContainText(
+    'Want to read',
+  );
+  await dialog.getByLabel('Title').fill('Dune');
+  await dialog.getByLabel('Author').fill('Frank Herbert');
+  await dialog.getByRole('combobox', { name: 'Areas' }).click();
+  await page.getByRole('option', { name: 'Work' }).click();
+  await page.getByRole('option', { name: 'Home' }).click();
+  await page.keyboard.press('Escape');
+  await expect(dialog.getByRole('combobox', { name: 'Areas' })).toContainText(
+    'Home, Work',
+  );
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(page.getByText('Book created successfully')).toBeVisible();
+
+  const row = page.getByRole('row', { name: /Dune/ });
+  await expect(row).toContainText('Home, Work');
+  const choose = async (property: string, option: string) => {
+    await page.getByRole('combobox', { name: `${property} of Dune` }).click();
+    await page.getByRole('option', { name: option, exact: true }).click();
+  };
+  await choose('Status', 'Reading');
+  await expect(page.getByText('No books to read yet.')).toBeVisible();
+  await tab('Reading').click();
+  // The API fills in today.
+  const started = page.getByRole('button', { name: 'Start date of Dune' });
+  await expect(started).toHaveText(/\d{4}$/);
+
+  // White space in the row opens the book.
+  await row
+    .getByRole('cell')
+    .first()
+    .click({ position: { x: 2, y: 2 } });
+  await expect(page).toHaveURL(/\/books\/[\w-]{36}$/);
+  await expect(page).toHaveTitle('Book - Dune');
+  const finished = page.getByRole('button', { name: 'Finish date of Dune' });
+  await expect(started).toBeVisible();
+  await expect(finished).toHaveCount(0);
+  await choose('Status', 'Read');
+  await expect(finished).toHaveText(/\d{4}$/);
+  await choose('Rating', '4 stars');
+  await expect(
+    page
+      .getByRole('combobox', { name: 'Rating of Dune' })
+      .getByRole('img', { name: '4 stars' }),
+  ).toBeVisible();
+
+  // The author can be removed.
+  await page.getByRole('button', { name: /^Author of Dune/ }).click();
+  await page.getByRole('textbox', { name: 'Author of Dune' }).fill('');
+  await page.keyboard.press('Enter');
+  await expect(
+    page.getByRole('button', { name: 'Author of Dune: none' }),
+  ).toBeFocused();
+
+  // Several areas are saved together, once the dropdown closes.
+  await page.getByRole('combobox', { name: 'Areas of Dune' }).click();
+  await page.getByRole('option', { name: 'Work' }).click();
+  await expect(page.getByText('Book areas updated successfully')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.getByText('Book areas updated successfully')).toBeVisible();
+
+  // The book is on the page of its area.
+  await page.getByRole('link', { name: 'Areas', exact: true }).click();
+  await page.getByRole('link', { name: 'Open Home' }).press('Enter');
+  const books = page.getByRole('region', { name: 'Books' });
+  await expect(books.getByRole('row', { name: /Dune/ })).toBeVisible();
+  await books.getByRole('button', { name: 'Archive Dune' }).click();
+  await expect(page.getByText('No books in this area.')).toBeVisible();
+  await page.getByRole('link', { name: 'Books' }).click();
+  await tab('Archived').click();
+  await row.getByRole('button', { name: 'Restore Dune' }).click();
+  await expect(page.getByText('Nothing is archived.')).toBeVisible();
+});

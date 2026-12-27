@@ -168,7 +168,8 @@ model Book {
   @@map("books")
 }
 
-/// The areas that a book is in.
+/// Links a book to the areas it is in. These are the same areas that tasks and
+/// projects use. A book can have several, so it cannot hold the ID itself.
 model BookArea {
   bookId String @map("book_id") @db.Uuid
   book   Book   @relation(fields: [bookId], references: [id], onDelete: Cascade)

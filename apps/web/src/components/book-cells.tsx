@@ -1,0 +1,144 @@
+'use client';
+
+import type { Area, Book } from '@personal-assistant/api-client';
+import {
+  AUTHOR_MAX,
+  bookAreaOptions,
+  bookStatusColors,
+  bookStatusLabels,
+  EMPTY,
+  NONE,
+  ratingOptions,
+  TITLE_MAX,
+  toOptions,
+} from '@personal-assistant/shared';
+import { ArchiveButton } from '@/components/archive-button';
+import { pastShortcuts } from '@/components/date-picker';
+import {
+  DateCell,
+  MultiSelectCell,
+  SelectCell,
+  TextCell,
+} from '@/components/editable-cells';
+import {
+  useArchiveOrRestoreBook,
+  useUpdateBook,
+} from '@/hooks/use-book-mutations';
+import { currentValue } from '@/hooks/use-change';
+
+// Each property of a book, shown and edited in place. Used by both the table
+// and the book's own page, so that saving works the same in each.
+
+type Props = { book: Book };
+
+export function BookTitleCell({
+  book,
+  className,
+}: Props & { className?: string }) {
+  const save = useUpdateBook(book, 'title');
+  return (
+    <TextCell
+      label="Title"
+      value={book.title}
+      maxLength={TITLE_MAX}
+      className={className}
+      isSaving={save.isPending}
+      onSave={(title, onSuccess) => save.mutate({ title }, { onSuccess })}
+    />
+  );
+}
+
+export function AuthorCell({ book }: Props) {
+  const save = useUpdateBook(book, 'author');
+  return (
+    <TextCell
+      label={`Author of ${book.title}`}
+      value={book.author ?? ''}
+      maxLength={AUTHOR_MAX}
+      // Long names are cut short, so that every row has the same height.
+      className="max-w-[calc(100%+0.75rem)] truncate font-normal"
+      isSaving={save.isPending}
+      isOptional
+      onSave={(author, onSuccess) =>
+        save.mutate({ author: author || null }, { onSuccess })
+      }
+    />
+  );
+}
+
+export function BookStatusCell({ book }: Props) {
+  const save = useUpdateBook(book, 'status');
+  return (
+    <SelectCell
+      label={`Status of ${book.title}`}
+      value={currentValue(save, book, 'status')}
+      options={toOptions(bookStatusLabels, bookStatusColors)}
+      onSave={(status) => save.mutate({ status })}
+    />
+  );
+}
+
+export function RatingCell({ book }: Props) {
+  const save = useUpdateBook(book, 'rating');
+  return (
+    <SelectCell<number | null>
+      label={`Rating of ${book.title}`}
+      value={currentValue(save, book, 'rating')}
+      options={[NONE, ...ratingOptions]}
+      onSave={(rating) => save.mutate({ rating })}
+    />
+  );
+}
+
+export function StartDateCell({ book }: Props) {
+  const save = useUpdateBook(book, 'start date');
+  return (
+    <DateCell
+      label={`Start date of ${book.title}`}
+      value={currentValue(save, book, 'startDate')}
+      shortcuts={pastShortcuts}
+      onSave={(startDate) => save.mutate({ startDate })}
+    />
+  );
+}
+
+export function FinishDateCell({ book }: Props) {
+  const save = useUpdateBook(book, 'finish date');
+  // The API only accepts one for a book that has been read.
+  if (book.status !== 'read') {
+    return <span title="Added when the book is read">{EMPTY}</span>;
+  }
+  return (
+    <DateCell
+      label={`Finish date of ${book.title}`}
+      value={currentValue(save, book, 'finishDate')}
+      shortcuts={pastShortcuts}
+      onSave={(finishDate) => save.mutate({ finishDate })}
+    />
+  );
+}
+
+export function BookAreasCell({ book, areas }: Props & { areas: Area[] }) {
+  const save = useUpdateBook(book, 'areas');
+  return (
+    <MultiSelectCell
+      label={`Areas of ${book.title}`}
+      values={currentValue(save, book, 'areaIds')}
+      options={bookAreaOptions(areas, book.areaIds)}
+      empty="No areas yet."
+      onSave={(areaIds) => save.mutate({ areaIds })}
+    />
+  );
+}
+
+export const ArchiveBookButton = ({
+  book,
+  isIcon,
+}: Props & { isIcon?: boolean }) => (
+  <ArchiveButton
+    name={book.title}
+    isArchived={book.archivedAt !== null}
+    change={useArchiveOrRestoreBook(book)}
+    isIcon={isIcon}
+  />
+);

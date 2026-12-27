@@ -1,16 +1,20 @@
 import {
   createApiClient,
   type Area,
+  type Book,
   type CreateArea,
+  type CreateBook,
   type CreateProject,
   type CreateTask,
   type ListAreas,
+  type ListBooks,
   type ListProjects,
   type ListTasks,
   type Project,
   type Session,
   type Task,
   type UpdateArea,
+  type UpdateBook,
   type UpdateProject,
   type UpdateTask,
 } from '@personal-assistant/api-client';
@@ -135,5 +139,37 @@ export async function archiveArea(id: string) {
 export async function restoreArea(id: string) {
   return unwrap(
     await client.POST('/areas/{id}/restore', { params: { path: { id } } }),
+  );
+}
+
+/** Includes archived books, unless the query has a view. */
+export async function listBooks(query: ListBooks): Promise<Book[]> {
+  return unwrap(await client.GET('/books', { params: { query } })).items;
+}
+
+/** Also returns archived books. */
+export async function getBook(id: string) {
+  return unwrap(await client.GET('/books/{id}', { params: { path: { id } } }));
+}
+
+export async function createBook(body: CreateBook) {
+  return unwrap(await client.POST('/books', { body }));
+}
+
+export async function updateBook(id: string, body: UpdateBook) {
+  return unwrap(
+    await client.PATCH('/books/{id}', { params: { path: { id } }, body }),
+  );
+}
+
+export async function archiveBook(id: string) {
+  return unwrap(
+    await client.POST('/books/{id}/archive', { params: { path: { id } } }),
+  );
+}
+
+export async function restoreBook(id: string) {
+  return unwrap(
+    await client.POST('/books/{id}/restore', { params: { path: { id } } }),
   );
 }
