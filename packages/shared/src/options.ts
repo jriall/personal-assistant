@@ -61,6 +61,12 @@ export const nameOf = (items: (Project | Area)[], id: string | null) =>
 export const ifActive = (items: (Project | Area)[], id: string | null) =>
   items.some((item) => item.id === id && item.archivedAt === null) ? id : null;
 
+/** The filter with this name, or null when there is none or it is unknown. */
+export const findFilter = <Value extends string>(
+  options: Option<Value | null>[],
+  name: string | null,
+) => options.find(({ value }) => value === name)?.value ?? null;
+
 /** Archived items can be chosen too, because they still have tasks in them. */
 export const filterOptions = (
   name: 'project' | 'area',

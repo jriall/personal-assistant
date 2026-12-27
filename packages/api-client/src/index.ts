@@ -6,6 +6,7 @@ export type CreateTask = components['schemas']['CreateTask'];
 export type UpdateTask = components['schemas']['UpdateTask'];
 export type TaskView = components['schemas']['TaskView'];
 export type TaskSort = components['schemas']['TaskSort'];
+export type ProjectDue = components['schemas']['ProjectDue'];
 export type ProjectSort = components['schemas']['ProjectSort'];
 export type AreaSort = components['schemas']['AreaSort'];
 export type ListTasks = NonNullable<

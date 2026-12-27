@@ -1,6 +1,7 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import {
   filterOptions,
+  type Option,
   type Sort,
   type SortChoice,
 } from '@personal-assistant/shared';
@@ -72,20 +73,21 @@ const Control = ({
   </Pressable>
 );
 
-export function FilterControl({
+/** Filters a list by one of a fixed set of choices. Null shows everything. */
+export function FilterControl<Value extends string>({
   name,
-  items,
+  options,
   value,
+  disabled,
   onChange,
 }: {
-  name: 'project' | 'area';
-  /** Undefined until they have loaded. */
-  items: (Project | Area)[] | undefined;
-  value: string | null;
-  onChange: (id: string | null) => void;
+  name: string;
+  options: Option<Value | null>[];
+  value: Value | null;
+  disabled?: boolean;
+  onChange: (value: Value | null) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
-  const options = filterOptions(name, items ?? []);
   const text =
     options.find((option) => option.value === value)?.label ?? 'Unknown';
   return (
@@ -95,7 +97,7 @@ export function FilterControl({
         text={text}
         icon={ChevronDownIcon}
         isActive={value !== null}
-        disabled={!items}
+        disabled={disabled}
         onPress={() => setIsOpen(true)}
       />
       <OptionSheet
@@ -109,6 +111,26 @@ export function FilterControl({
     </>
   );
 }
+
+/** Filters a list by the project or area that its items are in. */
+export const PlaceFilterControl = ({
+  name,
+  items,
+  ...props
+}: {
+  name: 'project' | 'area';
+  /** Undefined until they have loaded. */
+  items: (Project | Area)[] | undefined;
+  value: string | null;
+  onChange: (id: string | null) => void;
+}) => (
+  <FilterControl
+    name={name}
+    options={filterOptions(name, items ?? [])}
+    disabled={!items}
+    {...props}
+  />
+);
 
 const directions = [
   { value: 'asc', label: 'Ascending' },

@@ -7,8 +7,6 @@ import {
   bookStatusColors,
   bookStatusLabels,
   DESCRIPTION_MAX,
-  EMPTY,
-  formatDate,
   ifActive,
   NONE,
   pastShortcuts,
@@ -16,20 +14,17 @@ import {
   TITLE_MAX,
   toOptions,
 } from '@personal-assistant/shared';
-import { CalendarIcon } from 'lucide-react';
 import { useState } from 'react';
 import {
   CreateDialog,
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
-import { DatePicker } from '@/components/date-picker';
+import { FormDatePicker } from '@/components/date-picker';
 import { MultiSelect, OptionSelect } from '@/components/option-select';
-import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateBook } from '@/hooks/use-book-mutations';
-import { cn } from '@/lib/utils';
 
 type FormProps = {
   /** The status a new book starts with. */
@@ -178,21 +173,15 @@ const DateField = ({
   onChange: (value: string | null) => void;
 }) => (
   <FormField id={id} label={label}>
-    <DatePicker
+    <FormDatePicker
       id={id}
       label={label}
       value={value}
       shortcuts={pastShortcuts}
       disabled={disabled}
       onChange={onChange}
-      className={cn(
-        buttonVariants({ variant: 'outline' }),
-        'w-full justify-between border-input bg-card font-normal hover:bg-card aria-expanded:bg-card',
-        !value && isFilledIn && 'text-muted-foreground',
-      )}
-    >
-      {value ? formatDate(value) : isFilledIn ? 'Today' : EMPTY}
-      <CalendarIcon className="text-muted-foreground" />
-    </DatePicker>
+      empty={isFilledIn ? 'Today' : undefined}
+      className={!value && isFilledIn ? 'text-muted-foreground' : undefined}
+    />
   </FormField>
 );

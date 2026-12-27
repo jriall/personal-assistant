@@ -1,5 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import { IsOptional, IsUUID } from 'class-validator';
+import { IsEnum, IsOptional, IsUUID } from 'class-validator';
+import { ProjectStatus } from '../generated/prisma/enums.js';
+import { IsDateOnly } from '../validation/date.js';
 import {
   ItemView,
   OptionalEnum,
@@ -22,6 +24,20 @@ export class CreateProject {
   @DescriptionField()
   description?: string | null;
 
+  @ApiPropertyOptional({
+    enum: ProjectStatus,
+    enumName: 'ProjectStatus',
+    default: ProjectStatus.not_started,
+  })
+  @IsOmittable()
+  @IsEnum(ProjectStatus)
+  status?: ProjectStatus;
+
+  @ApiPropertyOptional({ type: String, format: 'date', nullable: true })
+  @IsOptional()
+  @IsDateOnly()
+  dueDate?: string | null;
+
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   @IsOptional()
   @IsUUID()
@@ -38,6 +54,21 @@ export class UpdateProject {
   @DescriptionField()
   description?: string | null;
 
+  @ApiPropertyOptional({ enum: ProjectStatus, enumName: 'ProjectStatus' })
+  @IsOmittable()
+  @IsEnum(ProjectStatus)
+  status?: ProjectStatus;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'Null removes the due date',
+  })
+  @IsOptional()
+  @IsDateOnly()
+  dueDate?: string | null;
+
   @ApiPropertyOptional({
     type: String,
     format: 'uuid',
@@ -49,8 +80,20 @@ export class UpdateProject {
   areaId?: string | null;
 }
 
-export const ProjectSort = { name: 'name', area: 'area' } as const;
+export const ProjectSort = {
+  name: 'name',
+  status: 'status',
+  dueDate: 'dueDate',
+  area: 'area',
+} as const;
 export type ProjectSort = (typeof ProjectSort)[keyof typeof ProjectSort];
+
+export const ProjectDue = {
+  overdue: 'overdue',
+  within_week: 'within_week',
+  none: 'none',
+} as const;
+export type ProjectDue = (typeof ProjectDue)[keyof typeof ProjectDue];
 
 export class ListProjects {
   @OptionalEnum(ItemView, 'ItemView', 'Both active and archived unless given')
@@ -60,6 +103,16 @@ export class ListProjects {
   @IsOmittable()
   @IsUUID()
   areaId?: string;
+
+  @OptionalEnum(ProjectStatus, 'ProjectStatus')
+  status?: ProjectStatus;
+
+  @OptionalEnum(
+    ProjectDue,
+    'ProjectDue',
+    'Overdue includes today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date',
+  )
+  due?: ProjectDue;
 
   @OptionalEnum(ProjectSort, 'ProjectSort', 'Newest first unless given')
   sort?: ProjectSort;
@@ -77,6 +130,12 @@ export class Project {
 
   @ApiProperty({ type: String, nullable: true })
   description: string | null;
+
+  @ApiProperty({ enum: ProjectStatus, enumName: 'ProjectStatus' })
+  status: ProjectStatus;
+
+  @ApiProperty({ type: String, format: 'date', nullable: true })
+  dueDate: string | null;
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   areaId: string | null;

@@ -17,13 +17,13 @@ import {
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { DueDate } from '@/components/due-date';
 import { Pill } from '@/components/pill';
 import { Place } from '@/components/place';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
 import { toggleDone } from '@/lib/task-changes';
 import { colors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
 
 export function TaskRow({
   task,
@@ -104,22 +104,7 @@ export function TaskRow({
           {task.priority && priority && (
             <Pill color={priorityColors[task.priority]} label={priority} />
           )}
-          {due && (
-            <Text
-              className={cn(
-                'text-sm text-muted-foreground',
-                overdue && 'text-destructive',
-              )}
-            >
-              {due}
-              {overdue && (
-                <Text className="text-sm font-medium text-destructive">
-                  {' '}
-                  Overdue
-                </Text>
-              )}
-            </Text>
-          )}
+          {task.dueDate && <DueDate date={task.dueDate} isOverdue={overdue} />}
           {project && <Place icon={FolderIcon} name={project} />}
           {area && <Place icon={LayersIcon} name={area} />}
         </View>

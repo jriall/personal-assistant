@@ -9,7 +9,7 @@ import {
 } from '@personal-assistant/shared';
 import { ArchiveIcon, CircleCheckIcon, type LucideIcon } from 'lucide-react';
 import { CreateTask } from '@/components/create-task';
-import { FilterSelect } from '@/components/filter-select';
+import { PlaceFilterSelect } from '@/components/filter-select';
 import { ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { TaskTable } from '@/components/task-table';
@@ -54,13 +54,13 @@ export function TaskListPage() {
         projects.data &&
         areas.data && (
           <>
-            <FilterSelect
+            <PlaceFilterSelect
               name="project"
               items={projects.data}
               value={project?.id ?? null}
               onChange={(id) => address.set('project', id)}
             />
-            <FilterSelect
+            <PlaceFilterSelect
               name="area"
               items={areas.data}
               value={area?.id ?? null}

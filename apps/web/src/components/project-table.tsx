@@ -7,14 +7,18 @@ import { ItemRow, ItemTable, type Column } from '@/components/item-table';
 import {
   ArchiveProjectButton,
   ProjectAreaCell,
+  ProjectDueDateCell,
   ProjectNameCell,
+  ProjectStatusCell,
 } from '@/components/project-cells';
 import type { SortParams } from '@/hooks/use-sort';
 import { listProjects } from '@/lib/api';
 
 const columns: Column<ProjectSort>[] = [
   { label: 'Name', sortKey: 'name' },
-  { label: 'Area', sortKey: 'area', width: 'w-60' },
+  { label: 'Status', sortKey: 'status', width: 'w-32' },
+  { label: 'Due date', sortKey: 'dueDate', width: 'w-44' },
+  { label: 'Area', sortKey: 'area', width: 'w-52' },
 ];
 
 export const ProjectTable = ({
@@ -44,6 +48,8 @@ export const ProjectTable = ({
         address={`/projects/${project.id}`}
         cells={[
           <ProjectNameCell key="name" project={project} />,
+          <ProjectStatusCell key="status" project={project} />,
+          <ProjectDueDateCell key="due-date" project={project} />,
           <ProjectAreaCell key="area" project={project} areas={areas} />,
         ]}
         archiveButton={<ArchiveProjectButton project={project} isIcon />}

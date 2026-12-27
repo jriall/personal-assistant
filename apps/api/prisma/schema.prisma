@@ -28,11 +28,11 @@ model User {
 }
 
 model Session {
-  id        String   @id @default(uuid(7)) @db.Uuid
+  id         String   @id @default(uuid(7)) @db.Uuid
   /// SHA-256 of the token. The token itself is only ever held by the client.
-  tokenHash String   @unique @map("token_hash")
-  userId    String   @map("user_id") @db.Uuid
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  tokenHash  String   @unique @map("token_hash")
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   /// Shown to the owner, so that they can recognise a session.
   deviceName String?  @map("device_name")
   createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
@@ -55,14 +55,14 @@ model UsedIdToken {
 }
 
 model Area {
-  id         String    @id @default(uuid(7)) @db.Uuid
-  userId     String    @map("user_id") @db.Uuid
-  user       User      @relation(fields: [userId], references: [id], onDelete: Restrict)
-  name       String
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  name        String
   description String?
-  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  archivedAt  DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   projects Project[]
   tasks    Task[]
@@ -72,17 +72,29 @@ model Area {
   @@map("areas")
 }
 
+/// Separate from `TaskStatus`, although the values are the same for now. The
+/// status of a project neither depends on its tasks nor affects them.
+enum ProjectStatus {
+  not_started
+  in_progress
+  done
+  not_doing
+}
+
 model Project {
-  id         String    @id @default(uuid(7)) @db.Uuid
-  userId     String    @map("user_id") @db.Uuid
-  user       User      @relation(fields: [userId], references: [id], onDelete: Restrict)
-  name       String
+  id          String        @id @default(uuid(7)) @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  user        User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  name        String
   description String?
-  areaId     String?   @map("area_id") @db.Uuid
-  area       Area?     @relation(fields: [areaId], references: [id], onDelete: Restrict)
-  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
-  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
-  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+  status      ProjectStatus @default(not_started)
+  /// Unrelated to the due dates of its tasks.
+  dueDate     DateTime?     @map("due_date") @db.Date
+  areaId      String?       @map("area_id") @db.Uuid
+  area        Area?         @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  archivedAt  DateTime?     @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   tasks Task[]
 

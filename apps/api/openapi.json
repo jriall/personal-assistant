@@ -794,6 +794,23 @@
             }
           },
           {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ProjectStatus"
+            }
+          },
+          {
+            "name": "due",
+            "required": false,
+            "in": "query",
+            "description": "Overdue includes today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date",
+            "schema": {
+              "$ref": "#/components/schemas/ProjectDue"
+            }
+          },
+          {
             "name": "sort",
             "required": false,
             "in": "query",
@@ -844,7 +861,7 @@
             }
           }
         },
-        "summary": "List projects, newest first unless sorted",
+        "summary": "List projects, optionally limited by status, due date or area, newest first unless sorted",
         "tags": [
           "projects"
         ]
@@ -984,7 +1001,7 @@
             }
           }
         },
-        "summary": "Change the name, description or area of a project",
+        "summary": "Change a project, leaving its tasks unchanged",
         "tags": [
           "projects"
         ]
@@ -2268,6 +2285,15 @@
           }
         }
       },
+      "ProjectStatus": {
+        "type": "string",
+        "enum": [
+          "not_started",
+          "in_progress",
+          "done",
+          "not_doing"
+        ]
+      },
       "CreateProject": {
         "type": "object",
         "properties": {
@@ -2280,6 +2306,19 @@
             "type": "string",
             "nullable": true,
             "maxLength": 20000
+          },
+          "status": {
+            "default": "not_started",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectStatus"
+              }
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true
           },
           "areaId": {
             "type": "string",
@@ -2303,6 +2342,18 @@
           },
           "description": {
             "type": "string",
+            "nullable": true
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectStatus"
+              }
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
             "nullable": true
           },
           "areaId": {
@@ -2329,16 +2380,28 @@
           "id",
           "name",
           "description",
+          "status",
+          "dueDate",
           "areaId",
           "archivedAt",
           "createdAt",
           "updatedAt"
         ]
       },
+      "ProjectDue": {
+        "type": "string",
+        "enum": [
+          "overdue",
+          "within_week",
+          "none"
+        ]
+      },
       "ProjectSort": {
         "type": "string",
         "enum": [
           "name",
+          "status",
+          "dueDate",
           "area"
         ]
       },
@@ -2368,6 +2431,19 @@
             "type": "string",
             "nullable": true,
             "maxLength": 20000
+          },
+          "status": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/ProjectStatus"
+              }
+            ]
+          },
+          "dueDate": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "Null removes the due date"
           },
           "areaId": {
             "type": "string",

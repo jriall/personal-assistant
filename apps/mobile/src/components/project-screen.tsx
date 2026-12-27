@@ -1,7 +1,7 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import {
-  available,
   DESCRIPTION_MAX,
+  isProjectOverdue,
   NAME_MAX,
 } from '@personal-assistant/shared';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
@@ -14,12 +14,16 @@ import {
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
-import { OptionField } from '@/components/option-field';
+import {
+  ProjectFields,
+  type ProjectFieldValues,
+} from '@/components/project-fields';
 import { RefreshError } from '@/components/refresh-error';
 import { TaskSection } from '@/components/task-section';
 import { useActiveTasks } from '@/hooks/use-active-tasks';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { useItemText } from '@/hooks/use-item-text';
+import { useToday } from '@/hooks/use-today';
 import { areasQuery, projectsQuery, updateProject } from '@/lib/api';
 import { projectText } from '@/lib/item-text';
 import { isFromThisRun } from '@/lib/saved-lists';
@@ -57,6 +61,7 @@ function ProjectEditor({
   /** False for an old copy, which could replace newer text. */
   canEditText: boolean;
 }) {
+  const today = useToday();
   const parent = { projectId: project.id };
   const tasks = useActiveTasks(parent);
   const name = useItemText(projectText(project.id, 'name'), project.name);
@@ -64,13 +69,13 @@ function ProjectEditor({
     projectText(project.id, 'description'),
     project.description ?? '',
   );
-  const { pending, change } = useFieldChanges<Pick<Project, 'areaId'>>(
+  const { pending, change } = useFieldChanges<ProjectFieldValues>(
     (changes, property) => ({
       change: { verb: 'update', item: 'project', property },
       run: () => updateProject(project.id, changes),
     }),
   );
-  const { areaId } = { ...project, ...pending };
+  const values = { ...project, ...pending };
   return (
     <FormScreen>
       <RefreshError
@@ -83,11 +88,11 @@ function ProjectEditor({
         maxLength={NAME_MAX}
         editable={canEditText}
       />
-      <OptionField
-        label="Area"
-        value={areaId}
-        options={available(areas, areaId)}
-        onChange={(newAreaId) => change({ areaId: newAreaId }, 'area')}
+      <ProjectFields
+        values={values}
+        areas={areas}
+        isOverdue={isProjectOverdue(values, today)}
+        onChange={change}
       />
       <Times item={project} />
       <TaskSection

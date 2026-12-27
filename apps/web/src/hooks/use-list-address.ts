@@ -1,7 +1,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
 import { defaultSortParams } from '@/hooks/use-sort';
 
-type Param = 'view' | 'project' | 'area';
+type Param = 'view' | 'project' | 'area' | 'status' | 'due';
 
 /** The tab and filters of a list, which are kept in the address. */
 export function useListAddress(path: string) {

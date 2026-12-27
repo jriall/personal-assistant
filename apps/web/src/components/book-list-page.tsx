@@ -9,7 +9,7 @@ import {
 import { ArchiveIcon } from 'lucide-react';
 import { BookTable } from '@/components/book-table';
 import { CreateBook } from '@/components/create-book';
-import { FilterSelect } from '@/components/filter-select';
+import { PlaceFilterSelect } from '@/components/filter-select';
 import { ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { useListAddress } from '@/hooks/use-list-address';
@@ -36,7 +36,7 @@ export function BookListPage() {
       }
       filters={
         areas.data && (
-          <FilterSelect
+          <PlaceFilterSelect
             name="area"
             items={areas.data}
             value={area?.id ?? null}

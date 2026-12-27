@@ -1,4 +1,5 @@
 import type { Area, Book, Project, Task } from '@personal-assistant/api-client';
+import { today } from '@personal-assistant/shared';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -96,6 +97,8 @@ const house: Project = {
   id: 'p1',
   name: 'House',
   description: null,
+  status: 'not_started',
+  dueDate: null,
   areaId: 'r1',
   ...times,
 };
@@ -573,7 +576,7 @@ describe('without a connection', () => {
     ).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Buy milk/)).toBeOnTheScreen();
 
-    await press('House');
+    await press('House, Not started');
     expect(await screen.findByDisplayValue('House')).toBeOnTheScreen();
     expect(screen.getByLabelText('Name').props.editable).toBe(false);
     expect(screen.getByLabelText('Description').props.editable).toBe(false);
@@ -590,7 +593,7 @@ describe('without a connection', () => {
 
     await act(() => router.back());
     serveTasks();
-    await press('House');
+    await press('House, Not started');
     await waitFor(() =>
       expect(screen.getByLabelText('Name').props.editable).toBe(true),
     );
@@ -692,6 +695,30 @@ describe('filters and sorting', () => {
       }),
     );
   });
+
+  it('filters projects by status and due date, and starts new ones with the status', async () => {
+    serve({});
+    await openApp();
+    await openTab('Projects');
+    await press('Filter by status: All statuses');
+    await choose('In progress');
+    await press('Filter by due date: Any due date');
+    await choose('Due within a week');
+    expect(
+      await screen.findByText('Nothing matches these filters.'),
+    ).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(lastQuery('/projects')).toEqual({
+        view: 'active',
+        status: 'in_progress',
+        due: 'within_week',
+      }),
+    );
+    await press('New project');
+    expect(
+      await screen.findByLabelText('Status: In progress'),
+    ).toBeOnTheScreen();
+  });
 });
 
 describe('project and area lists', () => {
@@ -701,12 +728,37 @@ describe('project and area lists', () => {
     serve({ projects: [{ ...house }], areas: [{ ...home }] });
     await openApp();
     await openTab('Projects');
-    expect(await screen.findByLabelText('House, area Home')).toBeOnTheScreen();
+    expect(
+      await screen.findByLabelText('House, Not started, area Home'),
+    ).toBeOnTheScreen();
     expect(screen.getByText('1 project')).toBeOnTheScreen();
 
     await openTab('Areas');
     expect(await screen.findByLabelText('Home')).toBeOnTheScreen();
     expect(screen.getByText('1 area')).toBeOnTheScreen();
+  });
+
+  it('describes the status and due date of a project in words', async () => {
+    const undated = { ...house, areaId: null };
+    const dated = { ...undated, dueDate: '2000-07-03' };
+    // Added to the API after the app was built.
+    const newer = { status: 'blocked' } as unknown as object;
+    serve({
+      projects: [
+        dated,
+        { ...dated, id: 'p2', name: 'Shed', status: 'done' },
+        { ...undated, id: 'p3', name: 'Attic', ...newer },
+      ],
+    });
+    await openApp();
+    await openTab('Projects');
+    for (const label of [
+      'House, Not started, due 3 Jul 2000, overdue',
+      'Shed, Done, due 3 Jul 2000',
+      'Attic',
+    ]) {
+      expect(await screen.findByLabelText(label)).toBeOnTheScreen();
+    }
   });
 
   it('has its own message for each empty list', async () => {
@@ -724,7 +776,7 @@ describe('project and area lists', () => {
     serve({ projects: [{ ...house }], areas: [home] });
     await openApp();
     await openTab('Projects');
-    await press('House, area Home');
+    await press('House, Not started, area Home');
     await press('Archive');
     await screen.findByRole('button', { name: 'Restore' });
     await act(() => router.back());
@@ -894,6 +946,12 @@ describe('adding projects and areas', () => {
     await openTab('Projects');
     await press('New project');
     await fireEvent.changeText(await screen.findByLabelText('Name'), 'Shed');
+    await press('Status: Not started');
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'In progress' }),
+    );
+    await press('Due date: none');
+    await press('Today');
     await press('Area: none');
     await fireEvent.press(await screen.findByRole('radio', { name: 'Garden' }));
     await press('Create');
@@ -901,9 +959,16 @@ describe('adding projects and areas', () => {
       await screen.findByText('Project created successfully'),
     ).toBeOnTheScreen();
     expect(
-      await screen.findByRole('button', { name: 'Shed, area Garden' }),
+      await screen.findByRole('button', {
+        name: /^Shed, In progress, due .*, overdue, area Garden$/,
+      }),
     ).toBeOnTheScreen();
-    expect(projects[0]).toMatchObject({ areaId: 'r2', description: null });
+    expect(projects[0]).toMatchObject({
+      status: 'in_progress',
+      dueDate: today(),
+      areaId: 'r2',
+      description: null,
+    });
   });
 
   it('starts a project in the area on screen', async () => {
@@ -1045,7 +1110,7 @@ describe('the project and area screens', () => {
         { ...task, id: 'a3', title: 'Call Sam' },
       ],
     });
-    await open('Projects', 'House, area Home');
+    await open('Projects', 'House, Not started, area Home');
     expect(await screen.findByText('Paint')).toBeOnTheScreen();
     expect(screen.getByText('Buy milk')).toBeOnTheScreen();
     expect(screen.queryByText('Call Sam')).toBeNull();
@@ -1058,7 +1123,7 @@ describe('the project and area screens', () => {
   it('changes the area of a project, and returns it if saving fails', async () => {
     const saved = { ...house };
     serve({ projects: [saved], areas: [home, garden] });
-    await open('Projects', 'House, area Home');
+    await open('Projects', 'House, Not started, area Home');
     await press('Area: Home');
     await fireEvent.press(await screen.findByRole('radio', { name: 'Garden' }));
     expect(
@@ -1076,8 +1141,31 @@ describe('the project and area screens', () => {
     expect(await screen.findByLabelText('Area: Garden')).toBeOnTheScreen();
   });
 
+  it('changes the status and due date of a project', async () => {
+    const saved: Project = { ...house, dueDate: '2000-07-03' };
+    serve({ projects: [saved], areas: [home], tasks: [inHouse] });
+    await open('Projects', /^House/);
+    await press('Due date: 3 Jul 2000, overdue');
+    await press('Clear');
+    expect(
+      await screen.findByText('Project due date updated successfully'),
+    ).toBeOnTheScreen();
+    expect(saved.dueDate).toBeNull();
+
+    await press('Status: Not started');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Done' }));
+    expect(
+      await screen.findByText('Project status updated successfully'),
+    ).toBeOnTheScreen();
+    expect(saved.status).toBe('done');
+  });
+
   it.each([
-    { tab: 'Projects', row: 'House, area Home', other: 'Cottage, area Home' },
+    {
+      tab: 'Projects',
+      row: 'House, Not started, area Home',
+      other: 'Cottage, Not started, area Home',
+    },
     { tab: 'Areas', row: 'Home', other: 'Cottage' },
   ])('renames in $tab, but never to nothing', async ({ tab, row, other }) => {
     const data = { projects: [{ ...house }], areas: [{ ...home }] };
@@ -1100,7 +1188,7 @@ describe('the project and area screens', () => {
   });
 
   it.each([
-    { tab: 'Projects', row: 'House, area Home', item: 'project' },
+    { tab: 'Projects', row: 'House, Not started, area Home', item: 'project' },
     { tab: 'Areas', row: 'Home', item: 'area' },
   ])('edits the description in $tab', async ({ tab, row, item }) => {
     const project = { ...house, description: 'Oat' };
@@ -1164,7 +1252,7 @@ describe('the project and area screens', () => {
     ).toBeOnTheScreen();
     expect(screen.queryByText('Shed')).toBeNull();
     expect(screen.queryByText('Attic')).toBeNull();
-    await press('House');
+    await press('House, Not started');
     expect(await screen.findByLabelText('Area: Home')).toBeOnTheScreen();
     await press('Buy milk, In progress');
     expect(await screen.findByLabelText('Title')).toBeOnTheScreen();
@@ -1172,7 +1260,7 @@ describe('the project and area screens', () => {
 
   it('archives and restores, and adds nothing to what is archived', async () => {
     serve({ projects: [{ ...house }], areas: [home] });
-    await open('Projects', 'House, area Home');
+    await open('Projects', 'House, Not started, area Home');
     expect(
       await screen.findByText('No tasks in this project.'),
     ).toBeOnTheScreen();

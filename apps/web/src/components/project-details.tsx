@@ -15,7 +15,9 @@ import { LoadError } from '@/components/load-error';
 import {
   ArchiveProjectButton,
   ProjectAreaCell,
+  ProjectDueDateCell,
   ProjectNameCell,
+  ProjectStatusCell,
 } from '@/components/project-cells';
 import { TaskTable } from '@/components/task-table';
 import { useAreas, useProjects } from '@/hooks/use-lists';
@@ -36,6 +38,12 @@ export function ProjectDetails({ id }: { id: string }) {
         archiveButton={<ArchiveProjectButton project={project} />}
         properties={
           <>
+            <Property name="Status">
+              <ProjectStatusCell project={project} />
+            </Property>
+            <Property name="Due date">
+              <ProjectDueDateCell project={project} />
+            </Property>
             <Property name="Area">
               <ProjectAreaCell project={project} areas={areas.data} />
             </Property>

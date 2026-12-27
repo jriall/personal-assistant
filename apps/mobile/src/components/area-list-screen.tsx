@@ -4,10 +4,10 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { AddButton } from '@/components/add-button';
+import { AreaRow } from '@/components/area-row';
 import { ArchiveViews } from '@/components/archive-views';
 import { ItemList } from '@/components/item-list';
 import { SortControl } from '@/components/list-controls';
-import { NameRow } from '@/components/name-row';
 import { areaListQuery } from '@/lib/api';
 
 export function AreaListScreen() {
@@ -46,7 +46,7 @@ function AreaList({ query }: { query: ListAreas }) {
         query.view === 'archived' ? 'Nothing is archived.' : 'No areas yet.'
       }
     >
-      {(area) => <NameRow kind="area" item={area} />}
+      {(area) => <AreaRow area={area} />}
     </ItemList>
   );
 }
