@@ -2,7 +2,7 @@
 
 A personal assistant for a single user, starting with to-dos and growing to cover notes, reminders, integrations and summaries. It has two purposes: to be useful every day, and to be a place to learn infrastructure. Prefer simple solutions, except where the infrastructure is itself what we want to learn.
 
-This file holds long-term decisions and conventions. Current work and progress are in [plan.md](plan.md): read it before starting implementation work. Setup and commands are in [README.md](README.md).
+This file holds long-term decisions and conventions. Setup and commands are in [README.md](README.md). The owner tracks what is left to do outside this repository.
 
 ## Architecture
 
@@ -22,12 +22,13 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - **API changes must work with installed apps.** The Android app can be older than the API. Do not remove or rename anything it uses, or make a new request field required, until no installed version depends on the old behaviour. The app must cope with values it does not recognise, and an API change goes live before the app that needs it.
 - **Keep shared code portable.** Shared packages must not depend on Next.js, browser-only or Node-only APIs. Do not design API features that only work in a browser.
 - **The web app is for desktop and online only.** Phones have their own app, so do not build phone layouts for the web. The Android app shows a saved copy of its lists without a connection, but adding and editing need one. Making changes offline would affect the data design, so discuss it before adding any.
+- **Text in an offline copy cannot be edited.** It saves by itself, so the Android app locks it until the copy has been refreshed. Otherwise an old copy could replace newer text. Completed and archived tasks are not loaded ahead, because they keep growing, so the app says when they are missing.
 - **Notification channels are pluggable.** Code that decides to notify must not know how the message is delivered.
 
 ### Hosting
 
 - The app runs on Google Cloud Run. Kubernetes was ruled out because of its cost. Package services as ordinary containers, and keep provider-specific code at the edges.
-- PostgreSQL is hosted by Neon in London. Use only standard PostgreSQL features and a plain connection string, so that moving to another host is a dump and restore.
+- PostgreSQL is hosted by Neon in London. Use only standard PostgreSQL features and a plain connection string, so that moving to another host is a dump and restore. Backups do not use Neon's own features, for the same reason.
 - Google Cloud resources are defined in `infra/` with Terraform and applied by hand. Do not change them in the console. GitHub Actions may only release: never give it permission to change infrastructure or read secrets.
 - Services are stateless and may be stopped or scaled to zero at any time. Do not rely on local disk, in-memory state or in-process timers for anything that matters.
 - Configuration comes from environment variables, validated at startup.
@@ -36,6 +37,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 ## Security and privacy
 
 - Only the owner's Google account may sign in. The API owns authentication and supports browser cookies and mobile bearer tokens.
+- Signing in on the phone must never need a browser, because the owner often blocks Chrome. Only `google-sign-in.ts` may import the sign-in library, which is new and has a single maintainer, so that it can be replaced.
 - Endpoints are private by default. Making one public must be explicit and justified.
 - Never add an authentication bypass, even for tests or local development.
 - **This repository is public.** Anyone can read its files, full history, branches, pull requests, issues and Actions logs. Deleting something later does not remove it from the history.
@@ -49,7 +51,10 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - Every user-owned record has an owner, and every query filters by it, even though there is only one user.
 - Store moments in time in UTC. Keep date-only values, such as a due date without a time, as dates rather than midnight timestamps.
 - A to-do is called a task in the code, API and database.
+- A task's action is the list it sits in, and its status is its progress. Not doing records a decision not to do it, while archiving only puts it away.
 - Task descriptions are Markdown. Every client must keep any format that another client can add, so support a new format in the installed Android app before adding it to the web app.
+- Descriptions may hold headings, bold, italic, strikethrough, links, nested bullet and numbered lists, checklists, quotes and code blocks. Every other format is turned off in the web editor, because Markdown or the Android editor could not keep it.
+- The web editor is BlockNote, without its `xl-*` packages, which are GPL or paid. It does not run on Android, where descriptions are plain Markdown text for now. The editor planned there, `react-native-enriched-markdown`, could not edit checklists, quotes or code blocks in version 1.2.0. Before adding one, try it on the phone and check that every format survives between the two editors.
 - Tasks, projects, areas and users are archived, never deleted. The database blocks deleting anything that is still in use, such as a user who has tasks.
 - Change the schema only through committed Prisma migrations. Never edit a migration that has been merged.
 - Migrations must work with the version of the app already running. Split destructive changes over more than one release.
@@ -76,5 +81,6 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - Work in small pull requests that the owner reviews. Do not commit directly to `master` or merge pull requests.
 - Write descriptive pull request descriptions: what the change does and how it works, the main decisions and why, what was left out, how it was tested, and where to focus the review.
 - Before pushing, run all the checks listed in the README. Do not weaken or skip a check to make it pass.
-- Update documentation in the same pull request as the change it describes. Progress belongs in `plan.md`, lasting decisions here.
+- Check current library documentation and versions before installing or configuring anything. Do not rely on memory.
+- Update documentation in the same pull request as the change it describes. Lasting decisions belong here.
 - Ask before making a decision that would be hard to reverse.

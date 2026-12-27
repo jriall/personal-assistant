@@ -2,7 +2,7 @@
 
 > Yes, this is a simple personal assistant with its own cloud infrastructure. It is intentionally overengineered: built for my own personal use, and as an excuse to learn things.
 
-A single-user personal assistant, starting with to-dos. See [CLAUDE.md](CLAUDE.md) for the architecture and conventions, and [plan.md](plan.md) for the roadmap and progress.
+A single-user personal assistant, starting with to-dos. See [CLAUDE.md](CLAUDE.md) for the architecture and conventions.
 
 ## Setup
 
