@@ -32,7 +32,8 @@ export default function TabsLayout() {
           backgroundColor: colors.card,
           borderTopColor: colors.border,
         },
-        tabBarActiveTintColor: colors.ring,
+        tabBarActiveTintColor: colors.foreground,
+        tabBarActiveBackgroundColor: colors.accent,
         tabBarInactiveTintColor: colors.mutedForeground,
       }}
     >
