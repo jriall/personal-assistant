@@ -25,16 +25,14 @@ export function TaskSection({
 }) {
   const router = useRouter();
   const today = useToday();
-  const { items, isPartial, error, isFetching, sort, setSort } = tasks;
+  const { list, sort, setSort } = tasks;
   return (
     <ItemSection
       item="task"
-      // Finding none among the saved ones means little until loading fails.
-      items={isPartial && !error && items?.length === 0 ? undefined : items}
-      query={{ error, isFetching, refetch: tasks.refetch }}
+      list={list}
       empty={empty}
       note={
-        isPartial && error
+        list.isPartial && list.error
           ? 'Completed tasks are not shown, because they have not been loaded.'
           : undefined
       }

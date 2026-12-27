@@ -1,6 +1,7 @@
 import type { Book, Task } from '@personal-assistant/api-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
-import type { Query, QueryClient } from '@tanstack/react-query';
+import type { Page } from '@personal-assistant/shared';
+import type { InfiniteData, Query, QueryClient } from '@tanstack/react-query';
 import type {
   PersistedClient,
   PersistQueryClientOptions,
@@ -20,9 +21,17 @@ const startedAt = Date.now();
 /** False for a copy from before the app was opened, which may be out of date. */
 export const isFromThisRun = (updatedAt: number) => updatedAt >= startedAt;
 
+/** The items of a list, whether it was loaded all at once or in pages. */
+function itemsOf<Item>(data: unknown): Item[] | undefined {
+  if (Array.isArray(data)) return data as Item[];
+  if (typeof data !== 'object' || data === null || !('pages' in data))
+    return undefined;
+  return (data as InfiniteData<Page<Item>>).pages.flatMap(({ items }) => items);
+}
+
 const isRecentList = ({ queryKey: [name], state }: Query) =>
   ['tasks', 'projects', 'areas', 'books'].includes(String(name)) &&
-  Array.isArray(state.data) &&
+  itemsOf(state.data) !== undefined &&
   // Otherwise every filter ever used would be kept.
   state.dataUpdatedAt > Date.now() - 30 * DAY;
 
@@ -90,9 +99,9 @@ export function findInLists<Name extends keyof Listed>(
   for (const { state } of queryClient
     .getQueryCache()
     .findAll({ queryKey: [name] })) {
-    const item =
-      Array.isArray(state.data) &&
-      (state.data as Listed[Name][]).find((listed) => listed.id === id);
+    const item = itemsOf<Listed[Name]>(state.data)?.find(
+      (listed) => listed.id === id,
+    );
     if (item && state.dataUpdatedAt > (found?.updatedAt ?? 0)) {
       found = { item, updatedAt: state.dataUpdatedAt };
     }

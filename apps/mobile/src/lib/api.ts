@@ -19,7 +19,12 @@ import {
   type UpdateProject,
   type UpdateTask,
 } from '@personal-assistant/api-client';
-import { ConnectionError, toRequestError } from '@personal-assistant/shared';
+import {
+  ConnectionError,
+  toRequestError,
+  type Page,
+  type Paging,
+} from '@personal-assistant/shared';
 import { queryOptions } from '@tanstack/react-query';
 import Constants from 'expo-constants';
 import { getApiUrl } from './api-url';
@@ -86,6 +91,24 @@ export const currentUserQuery = queryOptions({
   retry: false,
 });
 
+/** A list that is loaded a page at a time, for `usePagedList`. */
+export type Pages<Item> = {
+  /** Differs from that of the same list loaded all at once. */
+  queryKey: (string | object)[];
+  list: (paging: Paging) => Promise<Page<Item>>;
+};
+
+export const taskPages = (query: ListTasks): Pages<Task> => ({
+  queryKey: ['tasks', 'pages', query],
+  list: async (paging) =>
+    unwrap(
+      await client.GET('/tasks', {
+        params: { query: { ...query, ...paging } },
+      }),
+    ),
+});
+
+/** Every matching task. Lists on screen use `taskPages`, except as a copy. */
 export const tasksQuery = (query: ListTasks) =>
   queryOptions({
     queryKey: ['tasks', query],
@@ -143,6 +166,17 @@ export const restoreTask = async (id: string) =>
     await client.POST('/tasks/{id}/restore', { params: { path: { id } } }),
   );
 
+export const projectPages = (query: ListProjects): Pages<Project> => ({
+  queryKey: ['projects', 'pages', query],
+  list: async (paging) =>
+    unwrap(
+      await client.GET('/projects', {
+        params: { query: { ...query, ...paging } },
+      }),
+    ),
+});
+
+/** Every matching project, for the saved copy. */
 export const projectListQuery = (query: ListProjects) =>
   queryOptions({
     queryKey: ['projects', query],
@@ -150,6 +184,17 @@ export const projectListQuery = (query: ListProjects) =>
       unwrap(await client.GET('/projects', { params: { query } })).items,
   });
 
+export const areaPages = (query: ListAreas): Pages<Area> => ({
+  queryKey: ['areas', 'pages', query],
+  list: async (paging) =>
+    unwrap(
+      await client.GET('/areas', {
+        params: { query: { ...query, ...paging } },
+      }),
+    ),
+});
+
+/** Every matching area, for the saved copy. */
 export const areaListQuery = (query: ListAreas) =>
   queryOptions({
     queryKey: ['areas', query],
@@ -191,6 +236,17 @@ export const restoreArea = async (id: string) =>
     await client.POST('/areas/{id}/restore', { params: { path: { id } } }),
   );
 
+export const bookPages = (query: ListBooks): Pages<Book> => ({
+  queryKey: ['books', 'pages', query],
+  list: async (paging) =>
+    unwrap(
+      await client.GET('/books', {
+        params: { query: { ...query, ...paging } },
+      }),
+    ),
+});
+
+/** Every matching book, for the saved copy. */
 export const booksQuery = (query: ListBooks) =>
   queryOptions({
     queryKey: ['books', query],

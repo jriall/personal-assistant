@@ -1,6 +1,5 @@
 import type { AreaSort, ListAreas } from '@personal-assistant/api-client';
 import { areaSorts, type Sort } from '@personal-assistant/shared';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { AddButton } from '@/components/add-button';
@@ -8,7 +7,8 @@ import { AreaRow } from '@/components/area-row';
 import { ArchiveViews } from '@/components/archive-views';
 import { ItemList } from '@/components/item-list';
 import { SortControl } from '@/components/list-controls';
-import { areaListQuery } from '@/lib/api';
+import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
+import { areaListQuery, areaPages } from '@/lib/api';
 
 export function AreaListScreen() {
   const [sort, setSort] = useState<Sort<AreaSort>>({});
@@ -32,16 +32,14 @@ export function AreaListScreen() {
 }
 
 function AreaList({ query }: { query: ListAreas }) {
-  const areas = useQuery({
-    ...areaListQuery(query),
-    // Keeps the list in place while a new order loads.
-    placeholderData: keepPreviousData,
-  });
+  const areas = usePagedList(
+    areaPages(query),
+    useSavedList(areaListQuery(query)),
+  );
   return (
     <ItemList
       item="area"
-      items={areas.data}
-      queries={[areas]}
+      list={areas}
       empty={
         query.view === 'archived' ? 'Nothing is archived.' : 'No areas yet.'
       }
