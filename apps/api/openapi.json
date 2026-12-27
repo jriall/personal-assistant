@@ -1346,6 +1346,30 @@
             }
           },
           {
+            "name": "action",
+            "required": false,
+            "in": "query",
+            "description": "Repeat to include more than one action. Every action unless given",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TaskAction"
+              }
+            }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "description": "Repeat to include more than one status. Every status in the view unless given",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/TaskStatus"
+              }
+            }
+          },
+          {
             "name": "sort",
             "required": false,
             "in": "query",
@@ -1396,7 +1420,7 @@
             }
           }
         },
-        "summary": "List tasks, optionally sorted and limited to a view, project or area",
+        "summary": "List tasks, optionally sorted and limited to a view, project, area, actions or statuses",
         "tags": [
           "tasks"
         ]

@@ -62,29 +62,29 @@ export function OptionSelect<Value extends string | number | null>({
  * A dropdown for choosing any number of options. It stays open while choosing,
  * and reports the choice once it closes. Other props go to its button.
  */
-export function MultiSelect({
+export function MultiSelect<Value extends string>({
   values,
   options,
   empty,
+  summarise = listLabels,
   onChange,
   ...trigger
 }: {
-  values: string[];
-  options: Option<string>[];
+  values: Value[];
+  options: Option<Value>[];
   /** Shown when there is nothing to choose from. */
-  empty: string;
-  onChange: (values: string[]) => void;
+  empty?: string;
+  /** What the button says about the chosen options. */
+  summarise?: (chosen: Option<Value>[]) => string;
+  onChange: (values: Value[]) => void;
 } & Pick<
   ComponentProps<typeof SelectTrigger>,
   'id' | 'className' | 'aria-label'
 >) {
   // Null while it is closed.
-  const [draft, setDraft] = useState<string[] | null>(null);
+  const [draft, setDraft] = useState<Value[] | null>(null);
   const shown = draft ?? values;
-  const labels = options
-    .filter(({ value }) => shown.includes(value))
-    .map(({ label }) => label)
-    .sort((a, b) => a.localeCompare(b));
+  const chosen = options.filter(({ value }) => shown.includes(value));
 
   function close() {
     setDraft(null);
@@ -102,16 +102,20 @@ export function MultiSelect({
       onOpenChange={(isOpening) => (isOpening ? setDraft(values) : close())}
     >
       <SelectTrigger {...trigger}>
-        <SelectValue>{labels.join(', ') || EMPTY}</SelectValue>
+        <SelectValue>{summarise(chosen)}</SelectValue>
       </SelectTrigger>
       <SelectContent
         className="bg-background"
         alignItemWithTrigger={false}
         align="start"
       >
-        {options.map(({ value, label }) => (
-          <SelectItem key={value} value={value} className="cursor-pointer">
-            {label}
+        {options.map((option) => (
+          <SelectItem
+            key={option.value}
+            value={option.value}
+            className="cursor-pointer"
+          >
+            <OptionLabel option={option} />
           </SelectItem>
         ))}
         {options.length === 0 && (
@@ -121,6 +125,12 @@ export function MultiSelect({
     </Select>
   );
 }
+
+const listLabels = (chosen: Option<string>[]) =>
+  chosen
+    .map(({ label }) => label)
+    .sort((a, b) => a.localeCompare(b))
+    .join(', ') || EMPTY;
 
 const OptionLabel = ({ option }: { option: Option<string | number | null> }) =>
   option.color ? (
