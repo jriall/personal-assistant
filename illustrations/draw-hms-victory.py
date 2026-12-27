@@ -20,11 +20,11 @@ The sails' curves, the heights of the yards and the rigging are estimates.
 Run: python3 draw-hms-victory.py hms-victory.svg"""
 import math, random, sys
 from math import sin, cos, radians as rad
-VIEW, HEEL, DIST, EYE, SCALE = rad(24), rad(3), 860, 34, 4.2
+VIEW, HEEL, DIST, EYE, SCALE = rad(47), rad(3), 600, 34, 4.2
 MID=22                       # the x that sits in the middle of the picture
 BRACE = rad(27)              # how far the yards are swung round
-WIND = (0.86, 0.51)          # where the wind blows to
-X0,Y0,W,H=-690,-922,1410,1052
+WIND = (0.995, 0.1)          # where the wind blows to
+X0,Y0,W,H=-555,-905,1255,1040
 out=[]
 def heel(p):
     x,y,z=p; return x, y*cos(HEEL)+z*sin(HEEL), z*cos(HEEL)-y*sin(HEEL)
@@ -103,7 +103,7 @@ def bowx(z): return stem(z) if z<18.4 else BEAK                       # the beak
 def half(x,z):
     zz=max(0,z); b=25.9*(1-.26*max(0,min(1,(zz-7)/21))**1.15)
     if x>28:
-        u=max(0,min(1,(x-28)/(stem(zz)+.6-28))); return b*max(0,1-u**(2.5+zz*.045))**(.62-.007*zz)
+        u=max(0,min(1,(x-28)/(stem(zz)+.05-28))); return b*max(0,1-u**(2.5+zz*.045))**(.62-.007*zz)
     w=max(0,min(1,(-12-x)/78)); a=.86-.68*min(1,zz/13)**.8
     return b*(1-a*w**2.7)
 def side(x,z,s=1,off=0): return (x,s*(half(x,z)+off),z)
@@ -122,10 +122,10 @@ STRIPES=((lower,-2.2,1.5),(middle,-2.1,1.3),(top,-2.5,1.0))
 def hullside(s):
     if s>0: band(lambda x:half(x,1)*sin(HEEL)-.1,lambda x:half(x,1)*sin(HEEL)+1.6,'#8a5b3d')      # copper, at the heeled waterline
     band(18.1,18.6,BLACK if s>0 else '#8f7146',s,-120,BEAK)
-    band(lambda x:s*half(x,1)*sin(HEEL)+1.5*(s>0),18.2,BLACK if s>0 else '#2b2622',s)
+    band(lambda x:s*half(x,1)*sin(HEEL)+1.5,18.2,BLACK if s>0 else '#2b2622',s)
     for rail,a,b in UPPER: band(18.5,rail,BLACK if s>0 else '#8f7146',s,a-.4,b)
+    for f,a,b in STRIPES: band(up(f,a),up(f,b),YELLOW if s>0 else SHADE,s)
     if s<0: return
-    for f,a,b in STRIPES: band(up(f,a),up(f,b),YELLOW)
     for f,a,b in STRIPES:
         L.add(edge(up(f,a)),SHADE,.9); L.add(edge(up(f,b)),SHADE,.7); L.add(edge(up(f,(a+b)/2+.9)),'#c99f69',.35)
     for z in(-3.3,-4.3): L.add(edge(up(lower,z)),'#4b4844',.6)
@@ -135,7 +135,7 @@ def hullside(s):
     for rail,a,b in UPPER: L.add(edge(rail,a,b),'#5a554f',1)
 def box(x,z,w,h,color,off=0): poly([side(x+i*w/2,z+j*h/2,1,off) for i,j in((-1,-1),(1,-1),(1,1),(-1,1))],color)
 def gun(x,z,l,w,o=0):
-    a,b=P((x,half(x,z)-.5,z-.25)),P((x,half(x,z)+l,z)); m=lerp(a,b,.93)
+    a,b=P((x,half(x,z)-.5,z-.25)),P((x,half(x,z)+l*.85,z)); m=lerp(a,b,.93)
     out.append(f'<path d="M{n(a[0])} {n(a[1])}L{n(b[0])} {n(b[1])}" stroke="#2c2a28" stroke-width="{w}"/><path d="M{n(m[0])} {n(m[1])}L{n(b[0])} {n(b[1])}" stroke="#5a5650" stroke-width="{w+.9}"/><circle cx="{n(b[0])}" cy="{n(b[1])}" r="{w*.24:.1f}" fill="#000"/>')
 def port(x,z,w,h,l,lid=True,g=3.6):
     box(x,z,w+.7,h+.7,RED if lid else '#84402f'); box(x,z,w,h,'#0f0e0d')
@@ -294,7 +294,8 @@ def rope(a,b,w=.8,sag=1.6): L.add([lerp(a,b,i/8)[:2]+(lerp(a,b,i/8)[2]-sag*sin(m
 def S(p): return cam(p)
 R=random.Random(1805)
 group('sea')
-sy=n(S((0,-80,0))[1]); sh=n(Y0+H-float(sy))
+level=lambda d:EYE*SCALE*(DIST/(DIST-d)-1)      # where water at a distance towards the viewer is drawn
+sy=n(level(-150)); sh=n(Y0+H-float(sy))
 out.append(f'<defs><linearGradient id="s"><stop offset=".02" stop-color="#6d808b" stop-opacity="0"/><stop offset=".22" stop-color="#6d808b" stop-opacity=".55"/><stop offset=".78" stop-color="#6d808b" stop-opacity=".5"/><stop offset=".98" stop-color="#6d808b" stop-opacity="0"/></linearGradient><linearGradient id="v" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".3" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><mask id="m"><rect x="{X0}" y="{sy}" width="{W}" height="{sh}" fill="url(#v)"/></mask></defs><rect x="{X0}" y="{sy}" width="{W}" height="{sh}" fill="url(#s)" mask="url(#m)"/>')
 
 group('far-side'); hullside(-1); L.flush()
@@ -306,6 +307,46 @@ for m in(miz,main,fore): shrouds(m,-1)
 L.flush()
 for m in(miz,main,fore): spar(m.at(19),m.at(m.foot+1),1.75*m.size,1.72*m.size,*PAINT)
 
+def h3(pts,w0=None):      # points on a rail: x, z and how far the rail stands from the middle
+    return [(x,y,z) for x,z,y in pts]
+WB=half(BEAK,24)
+RAILS=([(84.6,27.5,WB+.6),(85.6,23,WB+.4),(89,20.2,12.2),(94,19.8,8.6),(99,21.4,5.2),(103.4,24.4,2.6),(106.6,28.4,1.2)],
+       [(88.5,17.9,12.6),(93,17.5,8.9),(98,18.6,5.4),(102.6,21.6,2.8),(106,25.6,1.2)],
+       [(90,16,9.6),(94,15.7,7),(98.6,16.6,4.4),(102.6,19,2.4),(105.4,22.6,1.1)])
+def port_side(p): return [(x,-y,z) for x,y,z in p]
+CHEEKS=([(x,half(x,z)+.3,z) for x,z in((85,13.4),(89,13.2),(92,13.2))]+[(96,1.4,14),(100.5,1,16.6),(103.6,.9,20)],
+        [(x,half(x,z)+.3,z) for x,z in((86,7.4),(89.5,7.2),(92,7.2))]+[(96,1.3,7.8),(100.2,1,11),(103,.9,15),(105.3,.8,19.5),(107,.8,24)])
+BOOMKIN=[(93.5,8,18.6),(107.5,19,15.5),(99,0,5)]
+CAT=[(83,WB-1,27.6),(91.5,WB+8.5,31.4)]; CATKNEE=[(84.4,WB+.4,19),(85.4,WB+1.6,22.5),(87.5,WB+4,26.8),(89.5,WB+6.5,29.3)]
+ANCHOR=[(88.5,half(80,22)+9,23.5),(70.5,half(70.5,17)+3.6,17.3)]
+BOWWAVE=[(74,23,1.2),(80,18,2.4),(85.5,12.5,3.6),(89.5,6.5,4.6),(92.5,1.5,5),(95,2,3.6),(98,5,2.6),(98.5,9,1.6),(102,12,.9),(99,17,.2),(93,22,-.2),(84,27,-.3),(72,29,-.2)]
+def netting():      # above the rail
+    net=curve(h3(RAILS[0])); L.add([(p[0],p[1],p[2]+2.2) for p in net[10:-3]],'#8b8069',.6)
+    for i in range(10,len(net)-4): L.add([net[i],(net[i+1][0],net[i+1][1],net[i+1][2]+2.2)],'#8b8069',.35); L.add([net[i+1],(net[i][0],net[i][1],net[i][2]+2.2)],'#8b8069',.35)
+    L.flush()
+
+def headrails(side):
+    for r,k in((2,2.6),(1,2.6),(0,4.2)):
+        for c,d in((DARK,1),(YELLOW,0)): L.add(side(curve(h3(RAILS[r]))),c,k+d); L.flush()
+IRON,IROND='#3a3734','#191817'
+def anchor(ring,crown,arm,stock):
+    '''The arms and the wooden stock are at right angles to each other.'''
+    ax=lerp(ring,crown,1); u=[ring[i]-crown[i] for i in range(3)]; l=math.sqrt(sum(v*v for v in u)); u=[v/l for v in u]
+    pt=lambda s,t:tuple(crown[i]+s*arm[i]*7*t+u[i]*5.2*t*t for i in range(3))
+    for s in(-1,1): L.add([pt(s,t/6) for t in range(7)],IRON if s>0 else IROND,4.2); L.flush()
+    spar(ring,crown,.42,.62,IRON,IROND)
+    for s in(-1,1):
+        a,b=pt(s,1.04),pt(s,.6); m=lerp(a,b,.55); poly([a,tuple(m[i]+stock[i]*1.5 for i in range(3)),b,tuple(m[i]-stock[i]*1.5 for i in range(3))],'#46423d',' stroke="#6d675e" stroke-width=".5"')
+    c=lerp(ring,crown,.09); e=lambda k:tuple(c[i]+k*stock[i]*9.5 for i in range(3))
+    for k in(-1,1): spar(e(0),e(k),.95,.55,'#3b3835',BLACK)
+    for k in(-.8,-.5,-.2,.2,.5,.8): L.add([(e(k)[0]-.8,)+e(k)[1:],(e(k)[0]+.8,)+e(k)[1:]],'#66605a',1)
+    L.flush(); a=P(ring); out.append(f'<circle cx="{n(a[0])}" cy="{n(a[1])}" r="5" fill="none" stroke="{BLACK}" stroke-width="2"/>')
+def cathead(beam,knee):
+    L.add(curve(knee),YELLOW,3); L.flush(); spar(*beam,.95,.9,YELLOW,SHADE)
+    for a,b in((.3,.6),(.67,.93)): spar(lerp(*beam,a),lerp(*beam,b),.45,.45,BLUE,BLUE)
+group('port-bow')      # what shows of the far side beyond the bow
+anchor(*port_side(ANCHOR),(.08,.5,.86),(.1,-.42,.9)); cathead(port_side(CAT),port_side(CATKNEE)); L.add([lerp(*port_side(CAT),.92),port_side(ANCHOR)[0]],INK,1.4); L.flush()
+poly([(85,-2.2,18.4),(87.4,-2.2,18.4),(87.4,-2.2,26.5),(85,-2.2,26.5)],BLACK)
 group('bowsprit')
 BS=(84.8,0,21.8); CAPB=(133,0,50.5); JB=(160,0,66.5); FJ=(186,0,80.5); STR=(134,0,31)
 bow=lambda t:lerp(BS,CAPB,t)
@@ -322,7 +363,7 @@ def crossed(c,h,r):
 crossed((bow(.74)[0],0,bow(.74)[2]-2.6),32.2,.62); crossed((JB[0]-3,0,JB[2]-3),21.5,.42)       # spritsail and sprit topsail yards
 
 group('head')
-poly([(89.5,0,.2),(92,0,2)]+curve([(95,0,3.2),(99,0,6.2),(102.6,0,11),(105,0,16),(107,0,21),(108.6,0,25.5),(108.3,0,28.6)])+curve([(106.4,0,28.6),(105.2,0,24.5),(102.6,0,19.5),(98,0,16.5),(93.5,0,15.5)]),BLACK)
+KNEE=lambda: poly([(89.5,0,.2),(92,0,2)]+curve([(95,0,3.2),(99,0,6.2),(102.6,0,11),(105,0,16),(107,0,21),(108.6,0,25.5),(108.3,0,28.6)])+curve([(106.4,0,28.6),(105.2,0,24.5),(102.6,0,19.5),(98,0,16.5),(93.5,0,15.5)])+[(93.2,0,12),(92.8,0,8),(91.4,0,4)],BLACK)
 poly([side(BEAK,18.4,-1),side(BEAK,18.4)]+edge(18.3,BEAK-.1,120)[1:]+edge(18.3,BEAK-.1,120,-1)[::-1],'#5b4a33')       # the platform below the bulkhead
 def bulk(y0,y1,z0,z1,c,ex=''): poly([(BEAK+.1,y0,z0),(BEAK+.1,y1,z0),(BEAK+.1,y1,z1),(BEAK+.1,y0,z1)],c,ex)
 w=half(BEAK,24); bulk(-w,w,18.4,29.9,BLACK); bulk(-w,w,18.4,26.6,BLUE)
@@ -332,6 +373,9 @@ for i in range(9):
 bulk(-w,w,26.3,27,YELLOW); L.flush()
 spar(BS,bow(.4),1.7,1.58,*PAINT)
 for c,a,b in((BLACK,85,87.4),('#3b3835',87,87.4)): poly([(a,2.2,18.4),(b,2.2,18.4),(b,2.2,26.5),(a,2.2,26.5)],c)      # a knighthead, holding the bowsprit
+
+headrails(port_side); spar(*port_side(BOOMKIN[:2]),.55,.4,*JET); L.add(port_side(BOOMKIN[1:]),INK,.5); L.flush()
+poly(smooth(port_side(BOWWAVE)),CREAM,'',cam); KNEE()
 
 group('hull'); hullside(1); L.flush()
 band(POOP,BARRICADE,BLACK,1,-120,POOPEND,0,' stroke="#55504a" stroke-width=".8"')
@@ -357,8 +401,10 @@ for i in range(15):      # steps up the side, painted like the band behind them
 L.flush(); box(ex,ez,2.9,4.4,'#0f0e0d')
 for i in(-1.8,1.8): box(ex+i,ez+.1,.75,4.6,GOLD,.3)
 o=half(ex,ez+2.6)
-poly([(ex-2.9,o,ez+2.3),(ex-2.9,o+2.2,ez+2.5),(ex-1.5,o+2.4,ez+3.6),(ex+1.5,o+2.4,ez+3.6),(ex+2.9,o+2.2,ez+2.5),(ex+2.9,o,ez+2.3),(ex+1.5,o,ez+4.3),(ex-1.5,o,ez+4.3)],GOLD,f' stroke="{DARK}" stroke-width=".7"')
-out.append('<defs><linearGradient id="h" gradientUnits="userSpaceOnUse" x1="-440" x2="330"><stop offset="0" stop-opacity=".3"/><stop offset=".35" stop-opacity=".04"/><stop offset=".72" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".09"/></linearGradient></defs>')
+arch=((-2.8,2.3),(-1.5,3.5),(0,3.8),(1.5,3.5),(2.8,2.3))
+for (a,b),(c,d) in zip(arch,arch[1:]): poly([(ex+a,o-.3,ez+b+.5),(ex+c,o-.3,ez+d+.5),(ex+c,o+.9,ez+d),(ex+a,o+.9,ez+b)],'#b98a35')
+L.add([(ex+a,o+.9,ez+b) for a,b in arch],GOLD,2); L.flush()
+out.append('<defs><linearGradient id="h" gradientUnits="userSpaceOnUse" x1="-400" x2="280"><stop offset="0" stop-opacity=".3"/><stop offset=".35" stop-opacity=".04"/><stop offset=".72" stop-color="#fff" stop-opacity=".06"/><stop offset="1" stop-color="#fff" stop-opacity=".09"/></linearGradient></defs>')
 band(1.4,18.2,'url(#h)')
 for rail,a,b in UPPER: band(18.5,rail,'url(#h)',1,a,b)
 
@@ -386,70 +432,49 @@ for y in(-9,0,9):      # stern lanterns
     poly([(b[0]-1,y,41),(b[0]+1,y,41),(b[0]+1.6,y,44.6),(b[0]-1.6,y,44.6)],'#e9d6a4',f' stroke="{DARK}" stroke-width=".8"'); poly([(b[0]-1.8,y,44.6),(b[0]+1.8,y,44.6),(b[0],y,46.6)],GOLD,f' stroke="{DARK}" stroke-width=".6"')
 
 group('head-rails')
-def h3(pts,w0=None):      # points on a rail: x, z and how far the rail stands from the middle
-    return [(x,y,z) for x,z,y in pts]
-RAILS=([(84.6,27.5,w+.6),(85.6,23,w+.4),(89,20.2,12.2),(94,19.8,8.6),(99,21.4,5.2),(103.4,24.4,2.6),(106.6,28.4,1.2)],
-       [(88.5,17.9,12.6),(93,17.5,8.9),(98,18.6,5.4),(102.6,21.6,2.8),(106,25.6,1.2)],
-       [(90,16,9.6),(94,15.7,7),(98.6,16.6,4.4),(102.6,19,2.4),(105.4,22.6,1.1)])
-net=curve(h3(RAILS[0])); L.add([(p[0],p[1],p[2]+2.2) for p in net[10:-3]],'#8b8069',.6)      # netting above the rail
-for i in range(10,len(net)-4): L.add([net[i],(net[i+1][0],net[i+1][1],net[i+1][2]+2.2)],'#8b8069',.35); L.add([net[i+1],(net[i][0],net[i][1],net[i][2]+2.2)],'#8b8069',.35)
-L.flush()
+netting()
 def on(r,x):
     c=curve(h3(r)); return min(c,key=lambda p:abs(p[0]-x))
 for x in(91.5,95.5,99.3,102.6):      # timbers, blue between yellow edges
     a,b=on(RAILS[0],x+.8),on(RAILS[2],x); b=(b[0]-.2,b[1]*.95,b[2]-.1)
     for c,k in((YELLOW,4.6),(BLUE,2.6)): L.add([a,b],c,k); L.flush()
-for r,k in((2,2.6),(1,2.6),(0,4.2)):
-    for c,d in((DARK,1),(YELLOW,0)): L.add(curve(h3(RAILS[r])),c,k+d); L.flush()
-CHEEKS=([(x,half(x,z)+.3,z) for x,z in((85,14.6-1.2),(89,13.2),(92,13.2))]+[(96,1.4,14),(100.5,1,16.6),(103.6,.9,20)],
-        [(x,half(x,z)+.3,z) for x,z in((86,7.4),(89.5,7.2),(92,7.2))]+[(96,1.3,7.8),(100.2,1,11),(103,.9,15),(105.3,.8,19.5),(107,.8,24)])
+headrails(list)
 for c in CHEEKS:
     L.add(curve(c),DARK,3.6); L.flush(); L.add(curve(c),YELLOW,2.5); L.flush()
 for x in(89.6,91.2): 
     a=P(side(x,10.3,1,.1)); out.append(f'<ellipse cx="{n(a[0])}" cy="{n(a[1])}" rx="1.9" ry="2.6" fill="#000" stroke="#4b4844" stroke-width=".7"/>')      # hawse holes
-spar((93.5,8,18.6),(107.5,19,15.5),.55,.4,*JET); L.add([(107.5,19,15.5),(99,0,5)],INK,.5); L.flush()           # boomkin
-def tri(a,b,c,d,t): return lerp(lerp(a,b,t),lerp(c,d,t),t)
-cat=[(83,w-1,27.6),(91.5,w+8.5,31.4)]
-L.add(curve([(84.4,w+.4,19),(85.4,w+1.6,22.5),(87.5,w+4,26.8),(89.5,w+6.5,29.3)]),YELLOW,3); L.flush()           # its support
-spar(*cat,.95,.9,YELLOW,SHADE); spar(lerp(*cat,.3),lerp(*cat,.6),.45,.45,BLUE,BLUE); spar(lerp(*cat,.67),lerp(*cat,.93),.45,.45,BLUE,BLUE)
+spar(*BOOMKIN[:2],.55,.4,*JET); L.add(BOOMKIN[1:],INK,.5); L.flush()           # boomkin
+cathead(CAT,CATKNEE)
 
 group('figurehead')      # the royal arms under a crown, held up by a cherub on each side
-def fig(pts,c,ex=f' stroke="{DARK}" stroke-width=".5"',y=1.3,k=2): poly(smooth([(x,y,z) for x,z in pts],k) if k else [(x,y,z) for x,z in pts],c,ex)
+def turned(pts): return [(108+(x-108)*.85,1.3-(x-108)*.53,z) for x,z in pts]      # facing ahead as much as to the side
+def fig(pts,c,ex=f' stroke="{DARK}" stroke-width=".5"',k=2): poly(smooth(turned(pts),k) if k else turned(pts),c,ex)
+SKIN=' stroke="#a79f8c" stroke-width=".5"'
+def cherub(at,sash):
+    f=lambda pts,*a,**k:fig([(at(x),z) for x,z in pts],*a,**k)
+    f([(105.4,30.2),(106,32),(107.2,31.6),(107.6,28),(107.4,24.5),(106.4,22.8),(104.6,22.6),(104.8,26)],sash)
+    f([(106.3,28.8),(107.8,28.8),(108,26.8),(107.6,25.4),(108.3,23.8),(107.7,21.6),(106.9,21.6),(106.9,23.6),(106,25.6)],CREAM,SKIN)
+    f([(105.9,26.4),(107.9,26.1),(108,24.9),(106,24.6)],sash)
+    f([(107.1,28.6),(108.8,30.8),(109.7,31.2),(109.5,30.4),(107.8,27.9)],CREAM,SKIN); f(oval(107.2,30.3,.95,1.15),CREAM,SKIN,k=0)
+    f([(106.2,30.2),(106.3,31.5),(107.4,31.8),(108.2,31.1),(107.2,30.9)],'#e4dcc6','')
 oval=lambda cx,cz,rx,rz,a=0,b=360,m=24:[(cx+rx*cos(rad(a+(b-a)*i/m))+.18*rz*sin(rad(a+(b-a)*i/m)),cz+rz*sin(rad(a+(b-a)*i/m))) for i in range(m)]
-fig([(105,18.5),(107.4,17.6),(109.8,20.2),(111.6,22.6),(109.6,23.4),(106.8,22.6),(104.6,20.6)],GOLD)
-fig([(105.2,20.4),(108,21.2),(111.8,22.8),(111.6,21.6),(108.4,19.8),(105.4,19)],BLUE)
-fig([(105.4,30.2),(106,32),(107.2,31.6),(107.6,28),(107.4,24.5),(106.4,22.8),(104.6,22.6),(104.8,26)],'#6f97c4')
+fig([(104.8,20.6),(106.8,18.8),(109,18),(110.2,16),(111.2,16),(112.4,18),(114.6,18.8),(116.6,20.6),(114.8,22.8),(110.7,23.2),(106.6,22.8)],GOLD)
+fig([(105.2,21.9),(108,21.2),(110.7,20.6),(113.4,21.2),(116.2,21.9),(116.4,20.9),(113.4,19.9),(110.7,19.3),(108,19.9),(105,20.9)],BLUE)
+cherub(lambda x:221.5-x,'#a23b2b')
 fig(oval(110.6,26.2,2.7,3.7),GOLD,k=0); fig(oval(110.65,26.2,2.2,3.15),BLUE,'',k=0); fig(oval(110.75,26.2,1.65,2.5),FLAGRED,'',k=0)
 fig(oval(110.75,26.2,1.65,2.5,180,270,8)+[(110.75,26.2)],'#2f4560','',k=0)
-L.add([(109.6,1.4,27.4),(110.9,1.4,27.3)],GOLD,.8); L.add([(110.9,1.4,25.6),(112,1.4,25.4)],GOLD,.8); L.add([(111.2,1.4,28.4),(111,1.4,24)],GOLD,.5); L.flush()
+L.add(turned([(109.6,27.4),(110.9,27.3)]),GOLD,.8); L.add(turned([(110.9,25.6),(112,25.4)]),GOLD,.8); L.add(turned([(111.2,28.4),(111,24)]),GOLD,.5); L.flush()
 fig([(109.3,30.9),(109,33.1),(110.2,34.4),(111.4,33.8),(112.6,34.6),(114,33.3),(113.7,30.9)],FLAGRED)
-crown=lambda p,k:L.add(curve([(x,1.4,z) for x,z in p]),GOLD,k)
+crown=lambda p,k:L.add(curve(turned(p)),GOLD,k)
 crown([(109.3,31),(108.8,32.9),(109.9,34.5),(111.5,34)],1.7); crown([(113.7,31),(114.2,33.1),(113,34.7),(111.5,34)],1.7); crown([(111.4,31),(111.5,34)],1.4)
 for x in(109.4,110.45,111.5,112.55,113.6): crown([(x,31),(x,32)],1.3)
-crown([(109.2,30.6),(111.5,30.35),(113.8,30.6)],3); L.flush(); L.add([(109.2,1.45,30),(111.5,1.45,29.75),(113.8,1.45,30)],CREAM,2); L.flush()
-fig(oval(111.55,34.8,.55,.6),GOLD,k=0); L.add([(111.6,1.4,35.2),(111.6,1.4,36.5)],GOLD,.9); L.add([(111.2,1.4,35.9),(112,1.4,35.9)],GOLD,.9)
-L.flush(); SKIN=' stroke="#a79f8c" stroke-width=".5"'
-fig([(106.3,28.8),(107.8,28.8),(108,26.8),(107.6,25.4),(108.3,23.8),(107.7,21.6),(106.9,21.6),(106.9,23.6),(106,25.6)],CREAM,SKIN)
-fig([(105.9,26.4),(107.9,26.1),(108,24.9),(106,24.6)],'#6f97c4')
-fig([(107.1,28.6),(108.8,30.8),(109.7,31.2),(109.5,30.4),(107.8,27.9)],CREAM,SKIN); fig(oval(107.2,30.3,.95,1.15),CREAM,SKIN,k=0); fig([(106.2,30.2),(106.3,31.5),(107.4,31.8),(108.2,31.1),(107.2,30.9)],'#e4dcc6','')
+crown([(109.2,30.6),(111.5,30.35),(113.8,30.6)],3); L.flush(); L.add(turned([(109.2,30),(111.5,29.75),(113.8,30)]),CREAM,2); L.flush()
+fig(oval(111.55,34.8,.55,.6),GOLD,k=0); L.add(turned([(111.6,35.2),(111.6,36.5)]),GOLD,.9); L.add(turned([(111.2,35.9),(112,35.9)]),GOLD,.9)
+L.flush(); cherub(lambda x:x,'#6f97c4')
 
 group('anchors')
-IRON,IROND='#3a3734','#191817'
-def anchor(ring,crown,arm,stock):
-    '''The arms and the wooden stock are at right angles to each other.'''
-    ax=lerp(ring,crown,1); u=[ring[i]-crown[i] for i in range(3)]; l=math.sqrt(sum(v*v for v in u)); u=[v/l for v in u]
-    pt=lambda s,t:tuple(crown[i]+s*arm[i]*7*t+u[i]*5.2*t*t for i in range(3))
-    for s in(-1,1): L.add([pt(s,t/6) for t in range(7)],IRON if s>0 else IROND,4.2); L.flush()
-    spar(ring,crown,.42,.62,IRON,IROND)
-    for s in(-1,1):
-        a,b=pt(s,1.04),pt(s,.6); m=lerp(a,b,.55); poly([a,tuple(m[i]+stock[i]*1.5 for i in range(3)),b,tuple(m[i]-stock[i]*1.5 for i in range(3))],'#46423d',' stroke="#6d675e" stroke-width=".5"')
-    c=lerp(ring,crown,.09); e=lambda k:tuple(c[i]+k*stock[i]*9.5 for i in range(3))
-    for k in(-1,1): spar(e(0),e(k),.95,.55,'#3b3835',BLACK)
-    for k in(-.8,-.5,-.2,.2,.5,.8): L.add([(e(k)[0]-.8,)+e(k)[1:],(e(k)[0]+.8,)+e(k)[1:]],'#66605a',1)
-    L.flush(); a=P(ring); out.append(f'<circle cx="{n(a[0])}" cy="{n(a[1])}" r="5" fill="none" stroke="{BLACK}" stroke-width="2"/>')
-b0=(88.5,half(80,22)+9,23.5); b1=(70.5,half(70.5,17)+3.6,17.3)
-anchor(b0,b1,(.08,-.5,.86),(.1,.42,.9))
-L.add([lerp(*cat,.92),b0],INK,1.4); L.add([(b1[0]+1.5,b1[1],b1[2]),side(73,24,1,2.6)],'#b39a69',1.4); L.flush()       # the bower hangs from the cathead
+anchor(*ANCHOR,(.08,-.5,.86),(.1,.42,.9))
+L.add([lerp(*CAT,.92),ANCHOR[0]],INK,1.4); L.add([(72,)+ANCHOR[1][1:],side(73,24,1,2.6)],'#b39a69',1.4); L.flush()       # the bower hangs from the cathead
 
 def rig(m,sails,yards):
     topshrouds(m,-1); L.flush(); maststick(m)
@@ -497,12 +522,13 @@ for foot,z,a,b,clew,depth in((bow(1),128,.05,.80,(88,13,43),7.5),(JB,131,.04,.86
 
 # ---------- sea in front of the hull
 group('waves')
-def wave(x,y,w,h,c,o):
-    X,Y=S((x,y,0)); out.append(f'<path d="M{n(X-w/2)} {n(Y)}q{n(w*.25)}-{n(h)} {n(w*.5)}-{n(h*.35)}t{n(w*.5)} {n(h*.35)}q-{n(w*.3)} {n(h*.5)}-{n(w*.5)} {n(h*.35)}t-{n(w*.5)}-{n(h*.35)}z" fill="{c}" opacity="{o}"/>')
-for i in range(430):
-    y=26+175*R.random()**1.05; X=R.gauss(0,235); e=max(0,1-(X/600)**2)*(1-(y-26)/205)
-    if e<.12: continue
-    k=1+y/130; wave(MID+(X/SCALE+y*sin(VIEW))/cos(VIEW),y,R.uniform(18,62)*k*.85,R.uniform(1.4,3.4)*k,R.choice(['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']),f'{.12+.5*e:.2f}')
+def wave(X,Y,w,h,c,o): out.append(f'<path d="M{n(X-w/2)} {n(Y)}q{n(w*.25)}-{n(h)} {n(w*.5)}-{n(h*.35)}t{n(w*.5)} {n(h*.35)}q-{n(w*.3)} {n(h*.5)}-{n(w*.5)} {n(h*.35)}t-{n(w*.5)}-{n(h*.35)}z" fill="{c}" opacity="{o}"/>')
+waterline=[S((x,half(x,0),0)) for x in range(-88,91)]; foot=S((92,0,0))[1]; waterline+=[(S((x,0,0))[0],foot) for x in range(90,110)]
+for i in range(1000):
+    d=-135+375*R.random(); X=R.gauss(20,250); Y=level(d); w=R.uniform(18,62)*(1+d/300)
+    e=max(0,1-((X-40)/560)**2)*min(1,(d+150)/60)*(1-max(0,d)/260)
+    if e<.12 or any(abs(a-X)<w/2+6 and Y<b+5 for a,b in waterline): continue      # hidden by the hull
+    wave(X,Y,w,R.uniform(2,4.6)*(1+d/300),R.choice(['#33485a','#46586b','#e9ebe4','#5d6f7c','#f6f4ea']),f'{.12+.5*e:.2f}')
 group('foam')
 def foam(lo,hi,c,o,x0=-88,x1=91,k=190):
     xs=[x0+(x1-x0)*i/k for i in range(k+1)]
@@ -511,8 +537,9 @@ wash=lambda x:max(0,(x-58)/33)**2
 wob=lambda x:.35*sin(x*.8)+.25*sin(x*2.1+1)+.2*sin(x*.29)
 foam(lambda x:6.5+2.2*wob(x*.7)+8*wash(x),lambda x:.4,'#c9d3d1',.75)
 foam(lambda x:3+1.7*wob(x)+6*wash(x),lambda x:.8+.6*wob(x)+2.8*wash(x),CREAM,.95)
-poly(smooth([(74,22,1.4),(80,17,2.6),(86,12,3.8),(90.5,6,4.8),(94,3,5),(96,5,3.8),(100,7,3),(99,10,2),(104,12,1.1),(101,17,.3),(94,22,-.2),(84,26,-.3),(72,28,-.2)]),CREAM,'',cam)
-poly(smooth([(78,23,.6),(87,15,2),(92,9,2.7),(94,12,1.5),(88,20,.4)]),'#c9d3d1',' opacity=".8"',cam)
+poly(smooth([(86,7,3),(91,.5,3.4),(94.5,-3,2.2),(98,-8,.8),(98,-3,-.6),(95,5,-1.2),(88,12,-1)]),CREAM,'',cam)      # foam round the stem
+poly(smooth(BOWWAVE),CREAM,'',cam)
+poly(smooth([(79,23,.5),(86,16,1.8),(90.5,9.5,2.6),(93,11,1.4),(88,20,.4)]),'#c9d3d1',' opacity=".8"',cam)
 poly(smooth([(-87,8,.9),(-95,8,.6),(-110,7,.1),(-136,10,-.2),(-116,19,-.5),(-88,24,-.5),(-84,18,-.2)]),CREAM,' opacity=".7"',cam)
 
 svg=f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="{X0} {Y0} {W} {H}" stroke-linejoin="round" stroke-linecap="round">\n<title>HMS Victory, 1805</title>\n<g>'+'\n'.join(out)+'</g>\n</svg>\n'
