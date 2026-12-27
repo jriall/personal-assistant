@@ -4,11 +4,7 @@ import type {
   ProjectSort,
 } from '@personal-assistant/api-client';
 import { NAME_MAX, projectSorts, type Sort } from '@personal-assistant/shared';
-import {
-  keepPreviousData,
-  useQuery,
-  type UseQueryResult,
-} from '@tanstack/react-query';
+import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { BookSection, useActiveBooks } from '@/components/book-section';
@@ -27,8 +23,14 @@ import { RefreshError } from '@/components/refresh-error';
 import { TaskSection } from '@/components/task-section';
 import { useActiveTasks } from '@/hooks/use-active-tasks';
 import { useItemText } from '@/hooks/use-item-text';
+import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { useToday } from '@/hooks/use-today';
-import { areasQuery, projectListQuery, projectsQuery } from '@/lib/api';
+import {
+  areasQuery,
+  projectListQuery,
+  projectPages,
+  projectsQuery,
+} from '@/lib/api';
 import { areaText } from '@/lib/item-text';
 import { isFromThisRun } from '@/lib/saved-lists';
 
@@ -82,12 +84,15 @@ function AreaEditor({
   // Nothing can be added to an archived area.
   const canAdd = area.archivedAt === null;
   const [sort, setSort] = useState<Sort<ProjectSort>>({});
-  // Asks for every area's projects, because that list is saved for when there
-  // is no connection.
-  const active = useQuery({
-    ...projectListQuery({ view: 'active', ...sort }),
-    placeholderData: keepPreviousData,
-  });
+  // The copy has every area's projects.
+  const saved = useSavedList(projectListQuery({ view: 'active', ...sort }));
+  const active = usePagedList(
+    projectPages({ view: 'active', ...parent, ...sort }),
+    saved && {
+      ...saved,
+      items: saved.items.filter(({ areaId }) => areaId === area.id),
+    },
+  );
   return (
     <FormScreen>
       <RefreshError
@@ -95,8 +100,8 @@ function AreaEditor({
         queries={[
           ...queries,
           ...(active.data ? [active] : []),
-          ...(tasks.items ? [tasks] : []),
-          ...(books.items ? [books.query] : []),
+          ...(tasks.list.data ? [tasks.list] : []),
+          ...(books.list.data ? [books.list] : []),
         ]}
       />
       <HeadingInput
@@ -108,8 +113,7 @@ function AreaEditor({
       <Times item={area} />
       <ItemSection
         item="project"
-        items={active.data?.filter(({ areaId }) => areaId === area.id)}
-        query={active}
+        list={active}
         empty="No projects in this area."
         sortControl={
           <SortControl choices={sorts} sort={sort} onChange={setSort} />

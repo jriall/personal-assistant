@@ -5,6 +5,7 @@ export * from './dates';
 export * from './errors';
 export * from './markdown';
 export * from './options';
+export * from './paging';
 export * from './projects';
 export * from './ships';
 export * from './sorts';

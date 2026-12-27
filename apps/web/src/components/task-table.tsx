@@ -42,7 +42,7 @@ export const TaskTable = ({
   <ItemTable
     name="tasks"
     queryKey={['tasks', query]}
-    list={(sort) => listTasks({ ...query, ...sort })}
+    list={(options) => listTasks({ ...query, ...options })}
     columns={columns}
     empty={empty}
   >

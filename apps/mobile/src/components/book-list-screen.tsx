@@ -12,7 +12,7 @@ import {
   statusForNewBook,
   type Sort,
 } from '@personal-assistant/shared';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -25,7 +25,8 @@ import {
   SortControl,
 } from '@/components/list-controls';
 import { ViewTabs } from '@/components/view-tabs';
-import { areasQuery, booksQuery } from '@/lib/api';
+import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
+import { areasQuery, bookPages, booksQuery } from '@/lib/api';
 
 export function BookListScreen() {
   const [current, setCurrent] = useState<BookView | null>(null);
@@ -76,19 +77,10 @@ export function BookListScreen() {
 }
 
 function BookList({ query, empty }: { query: ListBooks; empty: string }) {
-  const books = useQuery({
-    ...booksQuery(query),
-    // Keeps the list in place while a new filter or order loads.
-    placeholderData: keepPreviousData,
-  });
+  const books = usePagedList(bookPages(query), useSavedList(booksQuery(query)));
   const areas = useQuery(areasQuery);
   return (
-    <ItemList
-      item="book"
-      items={books.data}
-      queries={[books, areas]}
-      empty={empty}
-    >
+    <ItemList item="book" list={books} queries={[areas]} empty={empty}>
       {(book) => (
         <BookRow
           book={book}

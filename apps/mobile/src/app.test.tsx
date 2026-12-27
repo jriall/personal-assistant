@@ -73,6 +73,15 @@ const reply = (status: number, body?: object) =>
       'Content-Length': body ? '1' : '0',
     },
   });
+/** Answers with the page of a list that was asked for, or all of it. */
+function replyPage(items: object[], searchParams: URLSearchParams) {
+  const offset = Number(searchParams.get('offset') ?? 0);
+  const limit = Number(searchParams.get('limit') ?? items.length);
+  return reply(200, {
+    items: items.slice(offset, offset + limit),
+    total: items.length,
+  });
+}
 const user = { id: '1', email: 'owner@example.com' };
 const signInButton = () =>
   screen.findByRole('button', { name: 'Sign in with Google' });
@@ -160,8 +169,8 @@ function serve({ projects = [], areas = [], tasks = [], books = [] }: Items) {
       return reply(200, found);
     }
     const view = searchParams.get('view');
-    return reply(200, {
-      items: items.filter(
+    return replyPage(
+      items.filter(
         (item) =>
           isIn(view, item) &&
           (!('rating' in item) ||
@@ -173,7 +182,8 @@ function serve({ projects = [], areas = [], tasks = [], books = [] }: Items) {
             return key in item && (item as Task)[key] === wanted;
           }),
       ),
-    });
+      searchParams,
+    );
   });
 }
 
@@ -192,12 +202,12 @@ function serveTasks(...tasks: Task[]) {
     const { pathname, searchParams } = new URL(request.url);
     const [, collection, id, step] = pathname.split('/');
     if (collection === 'projects') {
-      return reply(200, { items: [house] });
+      return reply(200, { items: [house], total: 1 });
     }
     if (collection === 'areas') {
-      return reply(200, { items: [home] });
+      return reply(200, { items: [home], total: 1 });
     }
-    if (collection === 'books') return reply(200, { items: [] });
+    if (collection === 'books') return reply(200, { items: [], total: 0 });
     if (collection !== 'tasks') return reply(200, user);
     if (request.method === 'POST' && !id) {
       const created = {
@@ -216,9 +226,10 @@ function serveTasks(...tasks: Task[]) {
           (key) =>
             !searchParams.has(key) || item[key] === searchParams.get(key),
         );
-      return reply(200, {
-        items: tasks.filter(isIn(searchParams.get('view'))).filter(matches),
-      });
+      return replyPage(
+        tasks.filter(isIn(searchParams.get('view'))).filter(matches),
+        searchParams,
+      );
     }
     if (step) found.archivedAt = step === 'archive' ? time : null;
     else if (request.method === 'PATCH') {
@@ -338,8 +349,9 @@ it('ignores a late reply about an earlier session', async () => {
 
   await act(() => startSession('new'));
   await act(async () => answer(reply(401, { message: 'Not signed in' })));
+  // The copy that was loaded ahead is shown instead.
   expect(
-    await screen.findByText('Could not load your tasks'),
+    await screen.findByText(/^Could not refresh your tasks/),
   ).toBeOnTheScreen();
   expect(SecureStore.deleteItemAsync).not.toHaveBeenCalled();
 });
@@ -623,15 +635,162 @@ describe('without a connection', () => {
   });
 });
 
+describe('long lists', () => {
+  const offline = () =>
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+  /** Numbered from 1, in the order that the API returns them. */
+  const many = (count: number, input: Partial<Task> = {}) =>
+    Array.from({ length: count }, (_, index) => ({
+      ...task,
+      ...input,
+      id: `${input.action ?? 'next'}${index + 1}`,
+      title: `Task ${index + 1}`,
+    }));
+  /** The list only draws the rows near the screen. */
+  const loadedIds = () =>
+    (screen.getByTestId('task-list').props as { data: Task[] }).data.map(
+      ({ id }) => id,
+    );
+  const idsOf = (tasks: Task[]) => tasks.map(({ id }) => id);
+  const expectLoaded = (tasks: Task[]) =>
+    waitFor(() => expect(loadedIds()).toEqual(idsOf(tasks)), { timeout: 5000 });
+  const offsets = () =>
+    mockApi.mock.calls
+      .map(([{ url }]) => new URL(url).searchParams)
+      .filter((query) => query.get('view') === 'next' && query.has('limit'))
+      .map((query) => query.get('offset'));
+  const isSaved = (text: string) =>
+    waitFor(() => expect(mockSaved).toContain(text), { timeout: 5000 });
+
+  beforeEach(() => startSession('session'));
+
+  it('load 25 at a time, and count everything', async () => {
+    const tasks = many(55);
+    serveTasks(...tasks);
+    await openApp();
+    await expectLoaded(tasks.slice(0, 25));
+    expect(screen.getByText('55 tasks')).toBeOnTheScreen();
+    await press('Load More');
+    await expectLoaded(tasks.slice(0, 50));
+    expect(screen.getByText('55 tasks')).toBeOnTheScreen();
+    await press('Load More');
+    await expectLoaded(tasks);
+    expect(screen.getByText('55 tasks')).toBeOnTheScreen();
+    expect(screen.queryByText('Load More')).toBeNull();
+    expect(offsets()).toEqual(['0', '25', '50']);
+  });
+
+  it('continue from the saved copy when the connection is lost', async () => {
+    const tasks = many(55);
+    serveTasks(...tasks);
+    await openApp();
+    await expectLoaded(tasks.slice(0, 25));
+    await isSaved('Task 55');
+    offline();
+    await press('Load More');
+    await expectLoaded(tasks.slice(0, 50));
+    expect(screen.getByText(/^Could not refresh your tasks/)).toBeOnTheScreen();
+    await press('Load More');
+    await expectLoaded(tasks);
+    expect(screen.getByText('55 tasks')).toBeOnTheScreen();
+    expect(screen.queryByText('Load More')).toBeNull();
+  });
+
+  it('can be read to the end without a connection', async () => {
+    const tasks = many(30, { action: 'waiting' });
+    serveTasks(...tasks);
+    const app = await openApp();
+    await isSaved('Task 30');
+    await app.unmount();
+    offline();
+    await openApp();
+    await openView('Waiting');
+    await expectLoaded(tasks.slice(0, 25));
+    expect(screen.getByText('30 tasks')).toBeOnTheScreen();
+    await press('Load More');
+    await expectLoaded(tasks);
+  });
+
+  it('show the newest copy without a connection, even if it is not the one last on screen', async () => {
+    const waiting = { ...task, id: 'w1', title: 'Old', action: 'waiting' };
+    serveTasks({ ...task }, waiting as Task);
+    const app = await openApp();
+    await openView('Waiting');
+    await screen.findByText('Old');
+    await openView('Next');
+    // Changed elsewhere, then loaded ahead because of another change.
+    waiting.title = 'New';
+    await fireEvent.press(await circle('Buy milk'));
+    await isSaved('New');
+    await app.unmount();
+    offline();
+    await openApp();
+    await openView('Waiting');
+    expect(await screen.findByText('New')).toBeOnTheScreen();
+    expect(screen.queryByText('Old')).toBeNull();
+  });
+
+  it('say when more cannot be loaded and there is no copy, and can try again', async () => {
+    const tasks = many(30, { status: 'done', completedAt: time });
+    serveTasks(...tasks);
+    const app = await openApp();
+    await openView('Completed');
+    await expectLoaded(tasks.slice(0, 25));
+    offline();
+    await press('Load More');
+    expect(
+      await screen.findByText(
+        /^Could not load more tasks/,
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
+    expect(loadedIds()).toHaveLength(25);
+    expect(screen.queryByText(/^Could not refresh/)).toBeNull();
+    serveTasks(...tasks);
+    await press('Load More');
+    await expectLoaded(tasks);
+    expect(screen.queryByText(/^Could not load more/)).toBeNull();
+
+    // What was opened is saved too, and its tasks can be opened.
+    await isSaved('Task 30');
+    await app.unmount();
+    offline();
+    await openApp();
+    await openView('Completed');
+    await expectLoaded(tasks);
+    await fireEvent.press(await screen.findByLabelText(/^Task 1,/));
+    expect(await screen.findByDisplayValue('Task 1')).toBeOnTheScreen();
+  });
+
+  it('load 25 at a time in a project too', async () => {
+    serveTasks(...many(30, { projectId: 'p1' }));
+    await openApp();
+    await openTab('Projects');
+    await press('House, Not started, area Home');
+    expect(await screen.findByText('30 tasks')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Task 25\b/)).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Task 26\b/)).toBeNull();
+    await press('Load More');
+    expect(await screen.findByLabelText(/^Task 30\b/)).toBeOnTheScreen();
+    expect(screen.queryByText('Load More')).toBeNull();
+  });
+});
+
 describe('filters and sorting', () => {
   /** What the latest request for a list asked for. */
   const lastQuery = (path: string) => {
     const urls = mockApi.mock.calls.map(([{ url }]) => new URL(url));
     const url = urls.findLast(
       ({ pathname, searchParams }) =>
-        pathname === path && searchParams.has('view'),
+        // Lists that are loaded ahead have no limit.
+        pathname === path && searchParams.has('limit'),
     );
-    return Object.fromEntries(url?.searchParams ?? []);
+    const { limit, offset, ...query } = Object.fromEntries(
+      url?.searchParams ?? [],
+    );
+    expect({ limit, offset }).toEqual({ limit: '25', offset: '0' });
+    return query;
   };
   const choose = async (name: string) =>
     fireEvent.press(await screen.findByRole('radio', { name }));

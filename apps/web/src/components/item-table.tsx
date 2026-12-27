@@ -1,14 +1,19 @@
 'use client';
 
-import type { Sort } from '@personal-assistant/shared';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  countLabel,
+  type Page,
+  type Paging,
+  type Sort,
+} from '@personal-assistant/shared';
 import { ArrowDownIcon, ArrowUpIcon, FileTextIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
+import { useRef, type MouseEvent, type ReactNode } from 'react';
 import { Ship } from '@/components/ship';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
+import { LoadMore } from '@/components/load-more';
 import { buttonVariants } from '@/components/ui/button';
 import {
   Table,
@@ -19,6 +24,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
+import { useKeepFocus } from '@/hooks/use-keep-focus';
+import { usePagedList } from '@/hooks/use-paged-list';
 import { defaultSortParams, useSort, type SortParams } from '@/hooks/use-sort';
 import { cn } from '@/lib/utils';
 
@@ -33,7 +40,7 @@ export type Column<Key> = {
 };
 
 /** A list of tasks, projects, areas or books that are edited in place. */
-export function ItemTable<Item, Key extends string>({
+export function ItemTable<Item extends { id: string }, Key extends string>({
   name,
   queryKey,
   list,
@@ -46,8 +53,8 @@ export function ItemTable<Item, Key extends string>({
   name: 'tasks' | 'projects' | 'areas' | 'books';
   /** Says which items to list. The sort is added to it. */
   queryKey: [string, object];
-  /** Asks the API for the items, in order. */
-  list: (sort: Sort<Key>) => Promise<Item[]>;
+  /** Asks the API for a page of the items, in order. */
+  list: (options: Sort<Key> & Paging) => Promise<Page<Item>>;
   /** One without a width takes the space that is left. */
   columns: Column<Key>[];
   /** Needed when a page has more than one table. */
@@ -55,43 +62,28 @@ export function ItemTable<Item, Key extends string>({
   empty: string;
   children: (item: Item) => ReactNode;
 }) {
-  const container = useRef<HTMLDivElement>(null);
-  const lastFocused = useRef<Element>(null);
   const { sort, changeSort } = useSort(
     columns.flatMap(({ sortKey }) => sortKey ?? []),
     sortParams,
   );
-  const query = useQuery({
-    queryKey: [...queryKey, sort],
-    queryFn: () => list(sort),
-    // Keeps the table, and keyboard focus, in place while a new order loads.
-    placeholderData: keepPreviousData,
-  });
-  const items = query.data;
+  const paged = usePagedList([...queryKey, sort], (paging) =>
+    list({ ...sort, ...paging }),
+  );
+  const { query } = paged;
+  // A change can move the item being edited to another tab, and Load More goes
+  // away at the end.
+  const container = useKeepFocus(query.data);
 
-  // A change can move the item being edited to another tab. Keep keyboard users
-  // in the list instead of sending them back to the top of the page.
-  useEffect(() => {
-    const wasRemoved = lastFocused.current?.isConnected === false;
-    if (wasRemoved && document.activeElement === document.body) {
-      container.current?.focus({ preventScroll: true });
-    }
-  }, [items]);
-
-  if (!items) {
+  if (!query.data) {
     return query.error ? (
       <LoadError title={`Could not load your ${name}`} queries={[query]} />
     ) : (
       <ListSkeleton label={`Loading ${name}`} />
     );
   }
+  const { items, total } = query.data;
   return (
-    <div
-      ref={container}
-      tabIndex={-1}
-      className="outline-none"
-      onFocus={(event) => (lastFocused.current = event.target)}
-    >
+    <div {...container} className="outline-none">
       {items.length === 0 ? (
         <div className="flex flex-col items-center gap-4 py-6 text-lg text-muted-foreground">
           <Ship />
@@ -140,10 +132,11 @@ export function ItemTable<Item, Key extends string>({
           </TableHeader>
           <TableBody>{items.map(children)}</TableBody>
           <TableCaption className="px-2 text-left">
-            {items.length} {items.length === 1 ? name.slice(0, -1) : name}
+            {countLabel(total, name.slice(0, -1))}
           </TableCaption>
         </Table>
       )}
+      <LoadMore name={name} list={paged} />
     </div>
   );
 }

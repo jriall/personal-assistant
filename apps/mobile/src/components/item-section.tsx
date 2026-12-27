@@ -1,9 +1,10 @@
-import type { UseQueryResult } from '@tanstack/react-query';
 import { PlusIcon } from 'lucide-react-native';
 import { Fragment, type ReactElement, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import { ListFooter } from '@/components/list-footer';
 import { LoadError } from '@/components/load-error';
 import { Text } from '@/components/ui/text';
+import type { PagedList } from '@/hooks/use-paged-list';
 import { colors } from '@/lib/theme';
 
 const titles = { task: 'Tasks', project: 'Projects', book: 'Books' };
@@ -11,8 +12,7 @@ const titles = { task: 'Tasks', project: 'Projects', book: 'Books' };
 /** A heading and list within the screen of a project or area. */
 export function ItemSection<Item extends { id: string }>({
   item,
-  items,
-  query,
+  list,
   empty,
   note,
   sortControl,
@@ -21,9 +21,7 @@ export function ItemSection<Item extends { id: string }>({
 }: {
   /** What the list holds. */
   item: 'task' | 'project' | 'book';
-  /** Undefined until they have loaded. */
-  items: Item[] | undefined;
-  query: Pick<UseQueryResult, 'error' | 'isFetching' | 'refetch'>;
+  list: PagedList<Item>;
   empty: string;
   /** Shown beneath the items. */
   note?: string;
@@ -33,6 +31,12 @@ export function ItemSection<Item extends { id: string }>({
   children: (item: Item) => ReactElement;
 }) {
   const title = titles[item];
+  const { error } = list;
+  // Finding none in a partial copy means little until loading fails.
+  const items =
+    list.isPartial && !error && list.data?.items.length === 0
+      ? undefined
+      : list.data?.items;
   return (
     <View role="region" aria-label={title} className="gap-2">
       <View className="flex-row items-center gap-2">
@@ -63,16 +67,17 @@ export function ItemSection<Item extends { id: string }>({
               ))}
             </View>
           )}
+          <ListFooter item={item} list={list} />
           {note && (
             <Text className="text-sm text-muted-foreground">{note}</Text>
           )}
         </>
-      ) : query.error ? (
+      ) : error ? (
         <LoadError
           title={`Could not load the ${item}s`}
-          error={query.error}
-          isRetrying={query.isFetching}
-          onRetry={() => void query.refetch()}
+          error={error}
+          isRetrying={list.isFetching}
+          onRetry={() => void list.refetch()}
         />
       ) : (
         <View
