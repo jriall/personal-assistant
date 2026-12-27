@@ -17,6 +17,16 @@ export type ItemChange = {
   undo?: ItemChange;
 };
 
+/** The first part of the key of every query that a change makes out of date. */
+export function affectedLists({ verb, item }: Change): string[] {
+  const own = `${item}s`;
+  if (verb !== 'update') return [own];
+  // A task takes its project's area, and lists can be sorted by these names.
+  if (item === 'project') return [own, 'tasks'];
+  if (item === 'area') return [own, 'projects', 'tasks'];
+  return [own];
+}
+
 const requests = {
   task: { archive: archiveTask, restore: restoreTask },
   project: { archive: archiveProject, restore: restoreProject },

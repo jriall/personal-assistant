@@ -437,8 +437,8 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 **Decisions**
 
-- **Scope:** mainly tasks. Projects and areas can be listed, archived and restored, and a task's project and area can be set, shown and filtered by. Creating, opening and editing projects and areas is still done on the web.
-- **Viewing works offline, changes do not.** Without a connection, the app shows the lists it last loaded and says how old they are. The copy is a file in the app's private cache folder, which is not backed up and is deleted on signing out. Text in a task can be edited only once the task has been refreshed, so that an old copy never replaces newer text. Adding and editing offline come later.
+- **Scope:** mainly tasks. Projects and areas can be listed, opened, edited, archived and restored, and a task's project and area can be set, shown and filtered by. Creating projects and areas is still done on the web.
+- **Viewing works offline, changes do not.** Without a connection, the app shows the lists it last loaded and says how old they are. The copy is a file in the app's private cache folder, which is not backed up and is deleted on signing out. Text in a task, and the name of a project or area, can be edited only once it has been refreshed, so that an old copy never replaces newer text. A project or area that was never opened shows its open tasks and says that completed ones are missing, because those are not loaded ahead. Adding and editing offline come later.
 - **Two apps, installed side by side.** The development app uses the local API and the everyday app uses the live one, so testing never touches real tasks. There is no staging environment.
 - **Connection:** the app calls the API directly, not through the web app, using a bearer token kept in the phone's secure storage.
 - **Sign-in** uses Android's own Google account picker, because the owner often blocks Chrome on their phone. No step may need a browser. The library is `react-native-nitro-google-signin`: it is free and uses Google's current Credential Manager, but it is new and has a single maintainer. Only one file may import it, so that it can be replaced. The alternative costs $79 a year.
@@ -449,10 +449,11 @@ Development can start at any time, but the backup tests in PR 9 must be finished
 
 **Screens**
 
-- The bottom bar has Tasks, Projects and Areas, leaving room for others. The lists of projects and areas look and work like the task list, with Active and Archived views, but tapping a row does nothing yet. An account button at the top right holds sign-out.
+- The bottom bar has Tasks, Projects and Areas, leaving room for others. The lists of projects and areas look and work like the task list, with Active and Archived views. An account button at the top right holds sign-out.
 - A row of views at the top of the task list scrolls sideways: Inbox, Next, Waiting, Scheduled, Someday, Completed and Archived. The app opens on Next.
 - Beneath the views, a row of buttons holds the project and area filters and the sorting. Filters stay when the view changes, but each view opens in its own order. Both last until the app is closed.
 - Tasks are a list, not a table. Each shows its title, with status, priority, due date, project and area beneath when they are set. Overdue dates are marked in words as well as colour.
+- Tapping a project or area opens it. Its screen is like that of a task, with its tasks, and an area's projects, in place of the description. As on the web, these include completed tasks, can be sorted, and have a **+** button for a new task unless the project or area is archived.
 - Tapping a task opens it. Tapping the circle on its left marks it done, and swiping archives it. Both offer Undo, and both can be done without the gesture for screen readers.
 - A prominent **+** button adds a task. Only the title is required, and a due date for a Scheduled task. As on the web, it starts with the current view's action and any project or area being filtered by.
 - Colours, wording, saving and empty lists follow the web app, including HMS Surprise, which is a still image in the app.
@@ -532,7 +533,7 @@ The description is a plain text box showing Markdown for now, so every format is
 - [x] `EXPO_PUBLIC_GOOGLE_CLIENT_ID` set for the everyday build
 - [x] Everyday app built, installed on the owner's phone and signed in to the live API
 - [x] README steps followed for the release, and nothing needed correcting
-- [ ] Merged
+- [x] Merged
 
 #### PR 31: rich description editor
 
@@ -553,11 +554,19 @@ The description is a plain text box showing Markdown for now, so every format is
 - [x] Lists saved on the phone and shown when the app opens without a connection, with when they were last updated
 - [x] Main views loaded ahead, so that they are saved without being opened
 - [x] Saved copy deleted on signing out
+- [x] Merged
+
+#### PR 35: project and area screens
+
+- [x] Screens that combine viewing and editing, opened by tapping a project or area, with archiving and restoring
+- [x] The tasks in each, and the projects in an area, with sorting and a button for a new task
+- [x] Shown without a connection, with the name locked until it has been refreshed
+- [ ] Tried on the phone
 - [ ] Merged
 
 ### Left until later
 
-Creating, opening and editing projects and areas, adding and editing tasks offline, the Play Store, over-the-air updates, and automated tests on a phone or emulator.
+Creating projects and areas, adding and editing tasks offline, the Play Store, over-the-air updates, and automated tests on a phone or emulator.
 
 ## Milestone 5: reminders
 

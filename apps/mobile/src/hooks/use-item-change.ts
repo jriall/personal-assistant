@@ -1,7 +1,7 @@
 import { successMessage } from '@personal-assistant/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { taskQuery } from '@/lib/api';
-import type { ItemChange } from '@/lib/item-changes';
+import { affectedLists, type ItemChange } from '@/lib/item-changes';
 import { showFailure, showToast } from '@/lib/toast';
 
 /** Changes an item, reports the result in a toast, and refreshes the lists. */
@@ -10,14 +10,18 @@ export function useItemChange() {
   return useMutation({
     mutationFn: ({ run }: ItemChange) => run(),
     onSuccess: (item, { change, undo }) => {
-      // Only a task has a screen of its own to keep up to date.
+      // The screens of projects and areas read from the lists instead.
       if ('status' in item) {
         queryClient.setQueryData(taskQuery(item.id).queryKey, item);
       }
       showToast({ title: successMessage(change), undo });
       // Stays pending until the lists are up to date, so that a row does not
       // return to its old state before it moves.
-      return queryClient.invalidateQueries({ queryKey: [`${change.item}s`] });
+      return Promise.all(
+        affectedLists(change).map((name) =>
+          queryClient.invalidateQueries({ queryKey: [name] }),
+        ),
+      );
     },
     onError: (error, { change }) => showFailure(change, error),
   });

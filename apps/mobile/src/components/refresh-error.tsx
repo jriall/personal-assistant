@@ -10,13 +10,16 @@ export function RefreshError({
 }: {
   /** What is shown, such as "your tasks". */
   name: string;
-  /** All of them must have data. */
-  queries: UseQueryResult[];
+  /** Everything shown. */
+  queries: Pick<UseQueryResult, 'error' | 'dataUpdatedAt'>[];
   className?: string;
 }) {
   const error = queries.find((query) => query.error)?.error;
   if (!error) return null;
-  const updatedAt = Math.min(...queries.map((query) => query.dataUpdatedAt));
+  const updatedAt = Math.min(
+    // Zero while a new order loads.
+    ...queries.map((query) => query.dataUpdatedAt).filter(Boolean),
+  );
   return (
     <Text role="alert" className={className}>
       <Text className="text-sm text-destructive">

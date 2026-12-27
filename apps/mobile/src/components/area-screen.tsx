@@ -1,0 +1,118 @@
+import type {
+  Area,
+  Project,
+  ProjectSort,
+} from '@personal-assistant/api-client';
+import { NAME_MAX, projectSorts, type Sort } from '@personal-assistant/shared';
+import {
+  keepPreviousData,
+  useQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+import {
+  ArchiveButton,
+  DetailsPlaceholder,
+  HeadingInput,
+  Times,
+} from '@/components/details';
+import { FormScreen } from '@/components/form-screen';
+import { ItemSection } from '@/components/item-section';
+import { SortControl } from '@/components/list-controls';
+import { NameRow } from '@/components/name-row';
+import { RefreshError } from '@/components/refresh-error';
+import { TaskSection } from '@/components/task-section';
+import { useActiveTasks } from '@/hooks/use-active-tasks';
+import { useItemText } from '@/hooks/use-item-text';
+import { areasQuery, projectListQuery, projectsQuery } from '@/lib/api';
+import { areaName } from '@/lib/item-text';
+import { isFromThisRun } from '@/lib/saved-lists';
+
+// The projects shown are all in the same area.
+const sorts = projectSorts.filter(({ sortKey }) => sortKey !== 'area');
+
+export function AreaScreen() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  // The list holds every area, so there is no need to ask for this one.
+  const areas = useQuery(areasQuery);
+  const projects = useQuery(projectsQuery);
+  const area = areas.data?.find((candidate) => candidate.id === id);
+  return area && projects.data ? (
+    <AreaEditor
+      key={id}
+      area={area}
+      projects={projects.data}
+      queries={[areas, projects]}
+      canEditName={isFromThisRun(areas.dataUpdatedAt)}
+    />
+  ) : (
+    <DetailsPlaceholder kind="area" queries={[areas, projects]} />
+  );
+}
+
+/** Shows an area. Its name can be edited in place, and saves by itself. */
+function AreaEditor({
+  area,
+  projects,
+  queries,
+  canEditName,
+}: {
+  area: Area;
+  /** Every project, to name those that tasks are in. */
+  projects: Project[];
+  /** Where these came from. */
+  queries: UseQueryResult[];
+  /** False for an old copy, which could replace a newer name. */
+  canEditName: boolean;
+}) {
+  const parent = { areaId: area.id };
+  const name = useItemText(areaName(area.id), area.name);
+  const tasks = useActiveTasks(parent);
+  const [sort, setSort] = useState<Sort<ProjectSort>>({});
+  // Asks for every area's projects, because that list is saved for when there
+  // is no connection.
+  const active = useQuery({
+    ...projectListQuery({ view: 'active', ...sort }),
+    placeholderData: keepPreviousData,
+  });
+  return (
+    <FormScreen>
+      <RefreshError
+        name="this area"
+        queries={[
+          ...queries,
+          ...(active.data ? [active] : []),
+          ...(tasks.items ? [tasks] : []),
+        ]}
+      />
+      <HeadingInput
+        label="Name"
+        text={name}
+        maxLength={NAME_MAX}
+        editable={canEditName}
+      />
+      <ItemSection
+        item="project"
+        items={active.data?.filter(({ areaId }) => areaId === area.id)}
+        query={active}
+        empty="No projects in this area."
+        sortControl={
+          <SortControl choices={sorts} sort={sort} onChange={setSort} />
+        }
+      >
+        {(project) => <NameRow kind="project" item={project} />}
+      </ItemSection>
+      <TaskSection
+        tasks={tasks}
+        parent={parent}
+        // Nothing can be added to an archived area.
+        canAdd={area.archivedAt === null}
+        projects={projects}
+        empty="No tasks in this area."
+      />
+      <Times item={area} />
+      <ArchiveButton kind="area" item={area} />
+    </FormScreen>
+  );
+}

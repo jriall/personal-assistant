@@ -1,40 +1,46 @@
-import type { Task } from '@personal-assistant/api-client';
 import { Autosave, isRefusal } from '@personal-assistant/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
-import { taskQuery, updateTask } from '@/lib/api';
+import { affectedLists } from '@/lib/item-changes';
+import type { ItemText } from '@/lib/item-text';
 import { showFailure } from '@/lib/toast';
-
-type Field = 'title' | 'description';
 
 /**
  * Text that is open or not yet saved. What could not be saved stays here after
- * leaving its screen, so that opening the task again shows it.
+ * leaving its screen, so that opening the item again shows it.
  */
 const autosaves = new Map<string, Autosave>();
 const openKeys = new Set<string>();
 
-async function save(
+const keyOf = <Item>({ id, change }: ItemText<Item>) =>
+  `${id} ${change.property}`;
+
+async function save<Item>(
   queryClient: QueryClient,
-  id: string,
-  field: Field,
+  source: ItemText<Item>,
   text: string,
 ) {
-  const task = await updateTask(id, { [field]: text || null });
+  const item = await source.save(text);
   // A request that started before the save could bring back the old text.
-  await queryClient.cancelQueries({ queryKey: ['tasks'] });
-  queryClient.setQueryData(taskQuery(id).queryKey, task);
-  void queryClient.invalidateQueries({ queryKey: ['tasks'] });
+  await queryClient.cancelQueries({ queryKey: [`${source.change.item}s`] });
+  source.store(queryClient, item);
+  for (const name of affectedLists(source.change)) {
+    void queryClient.invalidateQueries({ queryKey: [name] });
+  }
 }
 
-function open(queryClient: QueryClient, task: Task, field: Field) {
-  const key = `${task.id} ${field}`;
+function open<Item>(
+  queryClient: QueryClient,
+  source: ItemText<Item>,
+  saved: string,
+) {
+  const key = keyOf(source);
   const existing = autosaves.get(key);
   if (existing) return existing;
   const autosave = new Autosave({
-    saved: task[field] ?? '',
-    save: (text) => save(queryClient, task.id, field, text),
+    saved,
+    save: (text) => save(queryClient, source, text),
     canRetry: (error) => !isRefusal(error),
   });
   autosaves.set(key, autosave);
@@ -45,24 +51,25 @@ function open(queryClient: QueryClient, task: Task, field: Field) {
     else if (autosave.status.state === 'failed' && !isReported) {
       // Its screen can no longer show this. Trying again does not repeat it.
       isReported = true;
-      showFailure(
-        { verb: 'update', item: 'task', property: field },
-        autosave.status.error,
-      );
+      showFailure(source.change, autosave.status.error);
     }
   });
   return autosave;
 }
 
-/** Text that saves itself a moment after typing stops. */
-export function useTaskText(task: Task, field: Field) {
+/**
+ * Text that saves itself a moment after typing stops. Give the component a
+ * `key`, because it keeps the first `text` it is given.
+ */
+export function useItemText<Item>(text: ItemText<Item>, saved: string) {
   const queryClient = useQueryClient();
-  const [autosave] = useState(() => open(queryClient, task, field));
-  const [text, setText] = useState(autosave.latest);
+  const [source] = useState(text);
+  const [autosave] = useState(() => open(queryClient, source, saved));
+  const [value, setValue] = useState(autosave.latest);
   const status = useSyncExternalStore(autosave.subscribe, autosave.getStatus);
 
   useEffect(() => {
-    const key = `${task.id} ${field}`;
+    const key = keyOf(source);
     autosaves.set(key, autosave);
     openKeys.add(key);
     // Android may stop the app at any time once it is in the background.
@@ -75,39 +82,43 @@ export function useTaskText(task: Task, field: Field) {
       if (autosave.hasUnsaved) void autosave.flush();
       else autosaves.delete(key);
     };
-  }, [task.id, field, autosave]);
+  }, [source, autosave]);
 
   // Shows text that was changed on another device, unless some here is unsaved.
   useEffect(() => {
     const check = () => {
-      // The cache, because `task` can be a moment behind a save.
-      const latest = queryClient.getQueryData(taskQuery(task.id).queryKey);
-      const stored = latest?.[field] ?? '';
-      if (!latest || autosave.hasUnsaved || stored === autosave.stored) return;
+      // The cache, because what was rendered can be a moment behind a save.
+      const stored = source.find(queryClient);
+      if (
+        stored === undefined ||
+        autosave.hasUnsaved ||
+        stored === autosave.stored
+      )
+        return;
       autosave.accept(stored);
-      setText(stored);
+      setValue(stored);
     };
     const stops = [
       queryClient.getQueryCache().subscribe(check),
       autosave.subscribe(check),
     ];
     return () => stops.forEach((stop) => stop());
-  }, [queryClient, task.id, field, autosave]);
+  }, [queryClient, source, autosave]);
 
   return {
-    text,
+    value,
     status,
     change(next: string) {
-      setText(next);
+      setValue(next);
       autosave.change(() => {
         const isEmpty = next.trim() === '';
-        if (field === 'title') return isEmpty ? autosave.stored : next.trim();
+        if (source.isRequired) return isEmpty ? autosave.stored : next.trim();
         return isEmpty ? '' : next;
       });
     },
-    /** Saves at once. A title that was emptied returns to the old one. */
+    /** Saves at once. Required text that was emptied returns to the old text. */
     finish() {
-      if (field === 'title' && text.trim() === '') setText(autosave.latest);
+      if (source.isRequired && value.trim() === '') setValue(autosave.latest);
       void autosave.flush();
     },
   };
