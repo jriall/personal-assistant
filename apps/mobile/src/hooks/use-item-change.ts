@@ -10,7 +10,7 @@ export function useItemChange() {
     mutationFn: ({ run }: ItemChange) => run(),
     onSuccess: (item, { change, undo }) => {
       // The screens of projects and areas read from the lists instead.
-      if (change.item === 'task' || change.item === 'book') {
+      if (['task', 'book', 'note'].includes(change.item)) {
         queryClient.setQueryData([`${change.item}s`, item.id], item);
       }
       showToast({ title: successMessage(change), undo });

@@ -5,17 +5,21 @@ import {
   type BookView,
   type CreateArea,
   type CreateBook,
+  type CreateNote,
   type CreateProject,
   type CreateTask,
   type ListAreas,
   type ListBooks,
+  type ListNotes,
   type ListProjects,
   type ListTasks,
+  type Note,
   type Project,
   type Task,
   type TaskView,
   type UpdateArea,
   type UpdateBook,
+  type UpdateNote,
   type UpdateProject,
   type UpdateTask,
 } from '@personal-assistant/api-client';
@@ -288,4 +292,52 @@ export const archiveBook = async (id: string) =>
 export const restoreBook = async (id: string) =>
   unwrap(
     await client.POST('/books/{id}/restore', { params: { path: { id } } }),
+  );
+
+export const notePages = (query: ListNotes): Pages<Note> => ({
+  queryKey: ['notes', 'pages', query],
+  list: async (paging) =>
+    unwrap(
+      await client.GET('/notes', {
+        params: { query: { ...query, ...paging } },
+      }),
+    ),
+});
+
+/** Every matching note, for the saved copy. */
+export const notesQuery = (query: ListNotes) =>
+  queryOptions({
+    queryKey: ['notes', query],
+    queryFn: async (): Promise<Note[]> =>
+      unwrap(await client.GET('/notes', { params: { query } })).items,
+  });
+
+/**
+ * The notes that are loaded ahead. Archived ones keep growing, so they load only
+ * when opened.
+ */
+export const savedNotesQuery = notesQuery({ view: 'active' });
+
+/** Also finds archived notes. */
+export const noteQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['notes', id],
+    queryFn: async (): Promise<Note> =>
+      unwrap(await client.GET('/notes/{id}', { params: { path: { id } } })),
+  });
+
+export const createNote = async (body: CreateNote) =>
+  unwrap(await client.POST('/notes', { body }));
+
+export const updateNote = async (id: string, body: UpdateNote) =>
+  unwrap(await client.PATCH('/notes/{id}', { params: { path: { id } }, body }));
+
+export const archiveNote = async (id: string) =>
+  unwrap(
+    await client.POST('/notes/{id}/archive', { params: { path: { id } } }),
+  );
+
+export const restoreNote = async (id: string) =>
+  unwrap(
+    await client.POST('/notes/{id}/restore', { params: { path: { id } } }),
   );

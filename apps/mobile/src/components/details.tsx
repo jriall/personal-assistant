@@ -18,9 +18,9 @@ import { archiveOrRestore } from '@/lib/item-changes';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-// What the screens of a single task, project, area or book have in common.
+// What the screens of a single item, such as a task, have in common.
 
-type Kind = 'task' | 'project' | 'area' | 'book';
+type Kind = 'task' | 'project' | 'area' | 'book' | 'note';
 
 type TextProps = {
   text: ReturnType<typeof useItemText>;

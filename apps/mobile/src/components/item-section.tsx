@@ -7,7 +7,12 @@ import { Text } from '@/components/ui/text';
 import type { PagedList } from '@/hooks/use-paged-list';
 import { colors } from '@/lib/theme';
 
-const titles = { task: 'Tasks', project: 'Projects', book: 'Books' };
+const titles = {
+  task: 'Tasks',
+  project: 'Projects',
+  book: 'Books',
+  note: 'Notes',
+};
 
 /** A heading and list within the screen of a project or area. */
 export function ItemSection<Item extends { id: string }>({
@@ -20,7 +25,7 @@ export function ItemSection<Item extends { id: string }>({
   children,
 }: {
   /** What the list holds. */
-  item: 'task' | 'project' | 'book';
+  item: keyof typeof titles;
   list: PagedList<Item>;
   empty: string;
   /** Shown beneath the items. */

@@ -116,17 +116,20 @@ export function FilterControl<Value extends string>({
 export const PlaceFilterControl = ({
   name,
   items,
+  hasNone,
   ...props
 }: {
   name: 'project' | 'area';
   /** Undefined until they have loaded. */
   items: (Project | Area)[] | undefined;
+  /** Whether to offer what is not in any project or area. */
+  hasNone?: boolean;
   value: string | null;
   onChange: (id: string | null) => void;
 }) => (
   <FilterControl
     name={name}
-    options={filterOptions(name, items ?? [])}
+    options={filterOptions(name, items ?? [], { hasNone })}
     disabled={!items}
     {...props}
   />

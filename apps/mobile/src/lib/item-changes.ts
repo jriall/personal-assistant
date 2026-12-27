@@ -1,32 +1,41 @@
-import type { Area, Book, Project, Task } from '@personal-assistant/api-client';
+import type {
+  Area,
+  Book,
+  Note,
+  Project,
+  Task,
+} from '@personal-assistant/api-client';
 import type { Change } from '@personal-assistant/shared';
 import {
   archiveArea,
   archiveBook,
+  archiveNote,
   archiveProject,
   archiveTask,
   restoreArea,
   restoreBook,
+  restoreNote,
   restoreProject,
   restoreTask,
 } from './api';
 
-/** Something to do to a task, project, area or book, and how to undo it. */
+/** Something to do to an item, such as a task, and how to undo it. */
 export type ItemChange = {
   /** Words the message shown afterwards, and says which lists to refresh. */
   change: Change;
-  run: () => Promise<Task | Project | Area | Book>;
+  run: () => Promise<Task | Project | Area | Book | Note>;
   undo?: ItemChange;
 };
 
 /** The first part of the key of every query that a change makes out of date. */
-export function affectedLists({ verb, item }: Change): string[] {
+export function affectedLists({ verb, item, property }: Change): string[] {
   const own = `${item}s`;
-  if (verb !== 'update') return [own];
-  // A task takes its project's area, and lists can be sorted by these names. The
-  // areas of a book are in order of name.
-  if (item === 'project') return [own, 'tasks'];
-  if (item === 'area') return [own, 'projects', 'tasks', 'books'];
+  // Other lists do not show the description, which saves often while typing.
+  if (verb !== 'update' || property === 'description') return [own];
+  // Tasks and notes take their project's area, and lists can be sorted by these
+  // names. The areas of a book are in order of name.
+  if (item === 'project') return [own, 'tasks', 'notes'];
+  if (item === 'area') return [own, 'projects', 'tasks', 'books', 'notes'];
   return [own];
 }
 
@@ -35,6 +44,7 @@ const requests = {
   project: { archive: archiveProject, restore: restoreProject },
   area: { archive: archiveArea, restore: restoreArea },
   book: { archive: archiveBook, restore: restoreBook },
+  note: { archive: archiveNote, restore: restoreNote },
 };
 
 /** Archives an active item, or restores an archived one. */
