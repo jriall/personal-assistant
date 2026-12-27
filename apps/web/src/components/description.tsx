@@ -1,10 +1,13 @@
 'use client';
 
-import type { Task } from '@personal-assistant/api-client';
 import dynamic from 'next/dynamic';
 import { ErrorAlert } from '@/components/error-alert';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
+import type {
+  DescribedItem,
+  DescribedKind,
+} from '@/hooks/use-description-autosave';
 
 const Loading = () => (
   <div role="status" aria-label="Loading description">
@@ -34,6 +37,8 @@ const DescriptionEditor = dynamic(
   { ssr: false, loading: Loading },
 );
 
-export const Description = ({ task }: { task: Task }) => (
-  <DescriptionEditor key={task.id} task={task} />
-);
+/** The description of a task or book, which can be edited and saves itself. */
+export const Description = (props: {
+  kind: DescribedKind;
+  item: DescribedItem;
+}) => <DescriptionEditor key={props.item.id} {...props} />;

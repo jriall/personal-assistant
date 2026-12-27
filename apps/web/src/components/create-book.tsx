@@ -6,10 +6,12 @@ import {
   bookAreaOptions,
   bookStatusColors,
   bookStatusLabels,
+  DESCRIPTION_MAX,
   EMPTY,
   formatDate,
   ifActive,
   NONE,
+  pastShortcuts,
   ratingOptions,
   TITLE_MAX,
   toOptions,
@@ -21,10 +23,11 @@ import {
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
-import { DatePicker, pastShortcuts } from '@/components/date-picker';
+import { DatePicker } from '@/components/date-picker';
 import { MultiSelect, OptionSelect } from '@/components/option-select';
 import { buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { useCreateBook } from '@/hooks/use-book-mutations';
 import { cn } from '@/lib/utils';
 
@@ -50,6 +53,7 @@ function BookForm({
 }: FormProps & { onCreated: () => void }) {
   const [title, setTitle] = useState('');
   const [author, setAuthor] = useState('');
+  const [description, setDescription] = useState('');
   const [status, setStatus] = useState(initialStatus);
   const [rating, setRating] = useState<number | null>(null);
   const [startDate, setStartDate] = useState<string | null>(null);
@@ -68,6 +72,7 @@ function BookForm({
           {
             title,
             author: author.trim() || null,
+            description: description.trim() || null,
             status,
             rating,
             // The API fills in a date that is left out, but not one that is null.
@@ -96,6 +101,15 @@ function BookForm({
           maxLength={AUTHOR_MAX}
           value={author}
           onChange={(event) => setAuthor(event.target.value)}
+        />
+      </FormField>
+      <FormField id="description" label="Description">
+        <Textarea
+          id="description"
+          maxLength={DESCRIPTION_MAX}
+          className="max-h-60"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
         />
       </FormField>
       <div className="grid grid-cols-2 gap-4">

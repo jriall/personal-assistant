@@ -15,6 +15,7 @@ import type {
 const select = {
   id: true,
   name: true,
+  description: true,
   areaId: true,
   archivedAt: true,
   createdAt: true,
@@ -36,11 +37,11 @@ export class ProjectsService {
 
   async create(
     userId: string,
-    { name, areaId }: CreateProject,
+    { name, description, areaId }: CreateProject,
   ): Promise<Project> {
     if (areaId) await this.areas.checkCanAddTo(userId, areaId);
     return this.prisma.project.create({
-      data: { userId, name, areaId },
+      data: { userId, name, description, areaId },
       select,
     });
   }
@@ -62,7 +63,7 @@ export class ProjectsService {
     ];
     return this.prisma.$queryRaw<Project[]>`
       SELECT
-        p.id, p.name, p.area_id AS "areaId", p.archived_at AS "archivedAt",
+        p.id, p.name, p.description, p.area_id AS "areaId", p.archived_at AS "archivedAt",
         p.created_at AS "createdAt", p.updated_at AS "updatedAt"
       FROM projects p
       LEFT JOIN areas a ON a.id = p.area_id
@@ -84,7 +85,7 @@ export class ProjectsService {
   async update(
     userId: string,
     id: string,
-    { name, areaId }: UpdateProject,
+    { name, description, areaId }: UpdateProject,
   ): Promise<Project> {
     const project = await this.get(userId, id);
     // A project already in an archived area may stay there.
@@ -93,7 +94,7 @@ export class ProjectsService {
     }
     return this.prisma.project.update({
       where: { id, userId },
-      data: { name, areaId },
+      data: { name, description, areaId },
       select,
     });
   }

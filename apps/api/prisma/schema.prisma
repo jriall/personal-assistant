@@ -59,6 +59,7 @@ model Area {
   userId     String    @map("user_id") @db.Uuid
   user       User      @relation(fields: [userId], references: [id], onDelete: Restrict)
   name       String
+  description String?
   archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
   createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
@@ -76,6 +77,7 @@ model Project {
   userId     String    @map("user_id") @db.Uuid
   user       User      @relation(fields: [userId], references: [id], onDelete: Restrict)
   name       String
+  description String?
   areaId     String?   @map("area_id") @db.Uuid
   area       Area?     @relation(fields: [areaId], references: [id], onDelete: Restrict)
   archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)

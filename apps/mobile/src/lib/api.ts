@@ -1,14 +1,19 @@
 import {
   createApiClient,
   type Area,
+  type Book,
+  type BookView,
+  type CreateBook,
   type CreateTask,
   type ListAreas,
+  type ListBooks,
   type ListProjects,
   type ListTasks,
   type Project,
   type Task,
   type TaskView,
   type UpdateArea,
+  type UpdateBook,
   type UpdateProject,
   type UpdateTask,
 } from '@personal-assistant/api-client';
@@ -176,4 +181,47 @@ export const archiveArea = async (id: string) =>
 export const restoreArea = async (id: string) =>
   unwrap(
     await client.POST('/areas/{id}/restore', { params: { path: { id } } }),
+  );
+
+export const booksQuery = (query: ListBooks) =>
+  queryOptions({
+    queryKey: ['books', query],
+    queryFn: async (): Promise<Book[]> =>
+      unwrap(await client.GET('/books', { params: { query } })).items,
+  });
+
+/**
+ * Every list of books is loaded ahead, unlike those of finished tasks, because
+ * there are far fewer of them. The screens of areas use the active one.
+ */
+export const savedBookViews: BookView[] = [
+  'reading',
+  'want_to_read',
+  'read',
+  'archived',
+  'active',
+];
+
+/** Also finds archived books. */
+export const bookQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['books', id],
+    queryFn: async (): Promise<Book> =>
+      unwrap(await client.GET('/books/{id}', { params: { path: { id } } })),
+  });
+
+export const createBook = async (body: CreateBook) =>
+  unwrap(await client.POST('/books', { body }));
+
+export const updateBook = async (id: string, body: UpdateBook) =>
+  unwrap(await client.PATCH('/books/{id}', { params: { path: { id } }, body }));
+
+export const archiveBook = async (id: string) =>
+  unwrap(
+    await client.POST('/books/{id}/archive', { params: { path: { id } } }),
+  );
+
+export const restoreBook = async (id: string) =>
+  unwrap(
+    await client.POST('/books/{id}/restore', { params: { path: { id } } }),
   );

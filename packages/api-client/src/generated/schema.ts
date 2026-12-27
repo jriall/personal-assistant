@@ -155,7 +155,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Rename an area */
+        /** Change the name or description of an area */
         patch: operations["AreasController_update"];
         trace?: never;
     };
@@ -225,7 +225,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Change the name or area of a project */
+        /** Change the name, description or area of a project */
         patch: operations["ProjectsController_update"];
         trace?: never;
     };
@@ -474,11 +474,13 @@ export interface components {
         };
         CreateArea: {
             name: string;
+            description?: string | null;
         };
         Area: {
             /** Format: uuid */
             id: string;
             name: string;
+            description: string | null;
             /**
              * Format: date-time
              * @description Null while the area is active
@@ -500,9 +502,11 @@ export interface components {
         };
         UpdateArea: {
             name?: string;
+            description?: string | null;
         };
         CreateProject: {
             name: string;
+            description?: string | null;
             /** Format: uuid */
             areaId?: string | null;
         };
@@ -510,6 +514,7 @@ export interface components {
             /** Format: uuid */
             id: string;
             name: string;
+            description: string | null;
             /** Format: uuid */
             areaId: string | null;
             /**
@@ -529,6 +534,7 @@ export interface components {
         };
         UpdateProject: {
             name?: string;
+            description?: string | null;
             /**
              * Format: uuid
              * @description Null removes the project from its area
@@ -603,7 +609,6 @@ export interface components {
         };
         UpdateTask: {
             title?: string;
-            /** @description Null removes the description */
             description?: string | null;
             action?: components["schemas"]["TaskAction"];
             status?: components["schemas"]["TaskStatus"];

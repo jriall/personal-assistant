@@ -9,9 +9,9 @@ import {
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { PlusIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { AddButton } from '@/components/add-button';
 import {
   FilterControl,
   ListControls,
@@ -20,7 +20,6 @@ import {
 import { TaskList } from '@/components/task-list';
 import { ViewTabs } from '@/components/view-tabs';
 import { areasQuery, projectsQuery } from '@/lib/api';
-import { colors } from '@/lib/theme';
 
 export function TaskListScreen() {
   // The web app's Tasks link opens Next too.
@@ -69,10 +68,8 @@ export function TaskListScreen() {
         }}
         empty={isFiltered ? NO_MATCHES : empty}
       />
-      <Pressable
-        role="button"
-        accessibilityLabel="New task"
-        className="absolute right-4 bottom-4 size-14 items-center justify-center rounded-full bg-primary shadow-lg active:bg-primary/90"
+      <AddButton
+        label="New task"
         onPress={() =>
           router.navigate({
             pathname: '/tasks/new',
@@ -83,9 +80,7 @@ export function TaskListScreen() {
             },
           })
         }
-      >
-        <PlusIcon size={28} color={colors.foreground} />
-      </Pressable>
+      />
     </View>
   );
 }
