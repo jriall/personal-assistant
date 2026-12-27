@@ -31,6 +31,7 @@ test('track a book from wanting to read it to finishing it', async ({
   );
   await dialog.getByLabel('Title').fill('Dune');
   await dialog.getByLabel('Author').fill('Frank Herbert');
+  await dialog.getByLabel('Description').fill('Lent by a friend');
   await dialog.getByRole('combobox', { name: 'Areas' }).click();
   await page.getByRole('option', { name: 'Work' }).click();
   await page.getByRole('option', { name: 'Home' }).click();
@@ -80,6 +81,20 @@ test('track a book from wanting to read it to finishing it', async ({
   await expect(
     page.getByRole('button', { name: 'Author of Dune: none' }),
   ).toBeFocused();
+
+  // The description is rich text, which saves by itself.
+  const description = page.getByRole('textbox', { name: 'Description' });
+  await expect(description).toHaveText('Lent by a friend');
+  await description.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.press('Enter');
+  await page.keyboard.type('- Sandworms');
+  await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(description).toContainText('Lent by a friend');
+  await expect(
+    description.locator('[data-content-type="bulletListItem"]'),
+  ).toHaveText('Sandworms');
 
   // Several areas are saved together, once the dropdown closes.
   await page.getByRole('combobox', { name: 'Areas of Dune' }).click();

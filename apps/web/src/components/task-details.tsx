@@ -97,7 +97,7 @@ function Details({
         </>
       }
     >
-      <Description task={task} />
+      <Description kind="task" item={task} />
     </DetailsPage>
   );
 }

@@ -1,4 +1,4 @@
-import type { Task } from '@personal-assistant/api-client';
+import type { Book, Task } from '@personal-assistant/api-client';
 import {
   Autosave,
   DESCRIPTION_MAX,
@@ -6,19 +6,30 @@ import {
 } from '@personal-assistant/shared';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useEffect, useEffectEvent, useState } from 'react';
-import { updateTask } from '@/lib/api';
+import { updateBook, updateTask } from '@/lib/api';
 import { notifyFailure } from '@/lib/notify';
 
+export type DescribedKind = 'task' | 'book';
+export type DescribedItem = Pick<Task | Book, 'id' | 'description'>;
+
+const updates = { task: updateTask, book: updateBook };
+
 /**
- * Descriptions that are open or not yet saved, by task ID. One that could not
- * be saved stays here after leaving its page, so reopening the task shows it.
+ * Descriptions that are open or not yet saved, by the ID of their task or book,
+ * which is unique among both. One that could not be saved stays here after
+ * leaving its page, so reopening the page shows it.
  */
 const autosaves = new Map<string, Autosave>();
 const openIds = new Set<string>();
 /** Failures already reported, so that trying again does not repeat them. */
 const reportedIds = new Set<string>();
 
-async function save(queryClient: QueryClient, id: string, text: string) {
+async function save(
+  queryClient: QueryClient,
+  kind: DescribedKind,
+  id: string,
+  text: string,
+) {
   if (text.length > DESCRIPTION_MAX) {
     const count = (value: number) => value.toLocaleString('en-GB');
     throw new RequestError(
@@ -26,47 +37,51 @@ async function save(queryClient: QueryClient, id: string, text: string) {
       400,
     );
   }
-  const { description, updatedAt } = await updateTask(id, {
+  const { description, updatedAt } = await updates[kind](id, {
     description: text || null,
   });
   // A request that started before the save could bring back the old text, so
   // start it again. It may be fetching another property that has changed.
-  const query = { queryKey: ['tasks', id], exact: true };
+  const query = { queryKey: [`${kind}s`, id], exact: true };
   const isFetching = queryClient.isFetching(query) > 0;
   await queryClient.cancelQueries(query);
-  queryClient.setQueryData<Task>(
+  queryClient.setQueryData<Task | Book>(
     query.queryKey,
-    (task) => task && { ...task, description, updatedAt },
+    (item) => item && { ...item, description, updatedAt },
   );
   // Lists refresh when they are next opened, rather than on every save.
   void queryClient.invalidateQueries({
-    queryKey: ['tasks'],
+    queryKey: [`${kind}s`],
     refetchType: 'none',
   });
   if (isFetching) void queryClient.refetchQueries(query);
 }
 
-function open(queryClient: QueryClient, task: Task) {
-  const existing = autosaves.get(task.id);
+function open(
+  queryClient: QueryClient,
+  kind: DescribedKind,
+  { id, description }: DescribedItem,
+) {
+  const existing = autosaves.get(id);
   if (existing) return existing;
   const autosave = new Autosave({
-    saved: task.description ?? '',
-    save: (text) => save(queryClient, task.id, text),
+    saved: description ?? '',
+    save: (text) => save(queryClient, kind, id, text),
     // The owner can sign in again in another tab, which keeps the text.
     canRetry: (error) =>
       !(error instanceof RequestError) ||
       error.status >= 500 ||
       error.status === 401,
   });
-  autosaves.set(task.id, autosave);
+  autosaves.set(id, autosave);
   autosave.subscribe(() => {
-    if (!openIds.has(task.id)) finish(task.id, autosave);
+    if (!openIds.has(id)) finish(kind, id, autosave);
   });
   return autosave;
 }
 
 /** After leaving the page, reports a failed save, which it can no longer show. */
-function finish(id: string, autosave: Autosave) {
+function finish(kind: DescribedKind, id: string, autosave: Autosave) {
   const { status, hasUnsaved } = autosave;
   if (!hasUnsaved) {
     autosaves.delete(id);
@@ -74,7 +89,7 @@ function finish(id: string, autosave: Autosave) {
   } else if (status.state === 'failed' && !reportedIds.has(id)) {
     reportedIds.add(id);
     notifyFailure(
-      { verb: 'update', item: 'task', property: 'description' },
+      { verb: 'update', item: kind, property: 'description' },
       status.error,
     );
   }
@@ -96,7 +111,7 @@ const saveWhenHidden = () => {
 
 let isListening = false;
 
-/** Never removed, because saving can outlast the page of the task. */
+/** Never removed, because saving can outlast the page of the item. */
 function listen() {
   if (isListening) return;
   isListening = true;
@@ -110,30 +125,32 @@ function listen() {
  * and nothing here is unsaved.
  */
 export function useDescriptionAutosave(
-  task: Task,
+  kind: DescribedKind,
+  item: DescribedItem,
   onChangedElsewhere: (description: string) => void,
 ) {
   const queryClient = useQueryClient();
-  const [autosave] = useState(() => open(queryClient, task));
+  const { id } = item;
+  const [autosave] = useState(() => open(queryClient, kind, item));
 
   useEffect(() => {
     listen();
     // React runs this twice in development, with the clean-up in between.
-    autosaves.set(task.id, autosave);
-    openIds.add(task.id);
-    reportedIds.delete(task.id);
+    autosaves.set(id, autosave);
+    openIds.add(id);
+    reportedIds.delete(id);
     return () => {
-      openIds.delete(task.id);
+      openIds.delete(id);
       void autosave.flush();
-      finish(task.id, autosave);
+      finish(kind, id, autosave);
     };
-  }, [task.id, autosave]);
+  }, [kind, id, autosave]);
 
   const notifyChanged = useEffectEvent(onChangedElsewhere);
   useEffect(() => {
-    // Reads the cache rather than `task`, which can be a moment behind a save.
+    // Reads the cache rather than `item`, which can be a moment behind a save.
     const check = () => {
-      const latest = queryClient.getQueryData<Task>(['tasks', task.id]);
+      const latest = queryClient.getQueryData<Task | Book>([`${kind}s`, id]);
       if (!latest || autosave.hasUnsaved) return;
       const description = latest.description ?? '';
       if (description === autosave.stored) return;
@@ -146,7 +163,7 @@ export function useDescriptionAutosave(
       autosave.subscribe(check),
     ];
     return () => stops.forEach((stop) => stop());
-  }, [queryClient, task.id, autosave]);
+  }, [queryClient, kind, id, autosave]);
 
   return autosave;
 }
