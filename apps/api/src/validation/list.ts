@@ -1,5 +1,6 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiPropertyOptional } from '@nestjs/swagger';
+import { Transform } from 'class-transformer';
 import { IsEnum } from 'class-validator';
 import { Prisma } from '../generated/prisma/client.js';
 import { IsOmittable } from './text.js';
@@ -23,6 +24,22 @@ export const OptionalEnum = (
     IsEnum(values),
   );
 
+/** An optional query parameter that can be repeated, to match any of its values. */
+export const OptionalEnums = (
+  values: Record<string, string>,
+  enumName: string,
+  description: string,
+) =>
+  applyDecorators(
+    ApiPropertyOptional({ enum: values, enumName, isArray: true, description }),
+    // One that is given only once arrives as plain text.
+    Transform(({ value }: { value: unknown }) =>
+      value === undefined || Array.isArray(value) ? value : [value],
+    ),
+    IsOmittable(),
+    IsEnum(values, { each: true }),
+  );
+
 export const SortDirectionParam = () =>
   OptionalEnum(
     SortDirection,
@@ -35,6 +52,16 @@ export const sortSql = (value: Prisma.Sql, direction: SortDirection = 'asc') =>
   direction === 'asc'
     ? Prisma.sql`${value} ASC NULLS LAST`
     : Prisma.sql`${value} DESC NULLS LAST`;
+
+/** Whether an enum column has any of these values. There must be at least one. */
+export const anyOfSql = (
+  column: Prisma.Sql,
+  type: Prisma.Sql,
+  values: string[],
+) =>
+  Prisma.sql`${column} IN (${Prisma.join(
+    values.map((value) => Prisma.sql`${value}::${type}`),
+  )})`;
 
 export const itemViewSql = (archivedAt: Prisma.Sql, view?: ItemView) => {
   if (!view) return Prisma.sql`TRUE`;

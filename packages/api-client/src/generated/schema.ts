@@ -271,7 +271,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List tasks, optionally sorted and limited to a view, project or area
+         * List tasks, optionally sorted and limited to a view, project, area, actions or statuses
          * @description Unless a sort is given, Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.
          */
         get: operations["TasksController_list"];
@@ -1572,6 +1572,10 @@ export interface operations {
                 projectId?: string;
                 /** @description Includes tasks in projects that belong to the area */
                 areaId?: string;
+                /** @description Repeat to include more than one action. Every action unless given */
+                action?: components["schemas"]["TaskAction"][];
+                /** @description Repeat to include more than one status. Every status in the view unless given */
+                status?: components["schemas"]["TaskStatus"][];
                 /** @description Used before the view's own order */
                 sort?: components["schemas"]["TaskSort"];
                 /** @description Ascending unless given. Empty values come last in both directions */

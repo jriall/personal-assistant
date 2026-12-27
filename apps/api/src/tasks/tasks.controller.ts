@@ -52,7 +52,7 @@ export class TasksController {
   @Get()
   @ApiOperation({
     summary:
-      'List tasks, optionally sorted and limited to a view, project or area',
+      'List tasks, optionally sorted and limited to a view, project, area, actions or statuses',
     description:
       'Unless a sort is given, Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.',
   })
