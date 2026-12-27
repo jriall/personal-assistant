@@ -1,7 +1,7 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
 import { FlatList, RefreshControl, View } from 'react-native';
-import { HmsSurprise } from '@/components/hms-surprise';
+import { Ship } from '@/components/ship';
 import { ListFooter } from '@/components/list-footer';
 import { LoadError } from '@/components/load-error';
 import { RefreshError } from '@/components/refresh-error';
@@ -66,7 +66,7 @@ export function ItemList<Item extends { id: string }>({
       ListEmptyComponent={
         loaded ? (
           <View className="grow items-center justify-center gap-4 p-6">
-            <HmsSurprise />
+            <Ship />
             <Text className="text-center text-lg text-muted-foreground">
               {empty}
             </Text>

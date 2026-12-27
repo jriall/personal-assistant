@@ -15,10 +15,10 @@ Sources:
 - The islands, bergs and the blue ensign: Shackleton, South, chapters 1 and 4.
 Staysails, the sails' curves and the running rigging are estimates.
 
-Run: python3 draw-endurance.py endurance.svg"""
+Run: python3 draw-endurance.py ../apps/web/src/components/ships/endurance"""
 import random, sys
 from shipkit import *
-setup(view=43,heel=2.5,dist=430,eye=27,scale=7.2,mid=9,brace=24,frame=(-690,-740,1380,950))
+setup(view=43,heel=2.5,dist=430,eye=27,scale=7.2,mid=9,brace=24,frame=(-700,-740,1400,950))
 BUFF=('#c9995c','#8f6432'); DARK=('#3f3a35','#1b1918'); PALE='#efeade'
 R=random.Random(1914)
 
@@ -47,7 +47,7 @@ def ragged(pts,amp,seed,k=5):
     return q+[pts[-1]]
 F=lambda pts,c,ex='':poly(pts,c,ex,flat)
 group('sky')
-X,Y,W,HH=C.frame; hz=horizon()
+X,Y,W,HH=C.frame; hz=horizon(); seen(X,Y); seen(X+W,Y+HH)
 out.append(f'<defs><radialGradient id="k" gradientUnits="userSpaceOnUse" cx="0" cy="{hz}" r="655" gradientTransform="translate(0 {hz*.12:.0f}) scale(1 .88)"><stop offset="0" stop-color="#f3e6d3"/><stop offset=".3" stop-color="#d5dfe2"/><stop offset=".62" stop-color="#b4cbd8" stop-opacity=".85"/><stop offset="1" stop-color="#a9c4d4" stop-opacity="0"/></radialGradient>'
  f'<linearGradient id="w" gradientUnits="userSpaceOnUse" x1="0" y1="{hz}" x2="0" y2="{Y+HH}"><stop offset="0" stop-color="#9db4bf"/><stop offset=".22" stop-color="#557488"/><stop offset=".6" stop-color="#3f6178"/><stop offset="1" stop-color="#4d7186"/></linearGradient>'
  f'<radialGradient id="e" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="1" gradientTransform="translate(0 {hz+40}) scale(685 325)"><stop offset=".62" stop-color="#fff"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient><mask id="f"><rect x="{X}" y="{Y}" width="{W}" height="{HH}" fill="url(#e)"/></mask></defs>'
@@ -139,10 +139,11 @@ for i in range(420):
     if not lead and (r*k*7.2/600)**2+((level(d)-horizon()-40)/235)**2<1: try_(r,d,w,w*R.uniform(.5,.75),100+i)
 FLOES.sort(key=lambda q:q[1])
 SEA=['#2f5067','#3c5d73','#5c7f92','#86a4b1','#dfe8ea']
-group('far-waves'); waves(R,260,560,lambda X_,Y_,w:False,SEA,far=-420,near=0,center=0,size=.8,height=.7,strength=.8)
+group('far-waves'); waves(R,260,560,SEA,far=-420,near=0,center=0,size=.8,height=.7,strength=.8,moving=False)
 group('far-floes')
 for q in FLOES:
     if q[5]==0: floe(*q[:5])
+group('waves'); waves(R,380,600,SEA,far=-60,near=135,center=0,size=.8,height=.8,strength=.95)
 
 # ---------- the ship
 def boat(x,s,cover):
@@ -303,16 +304,15 @@ stay(fore,TOPS[fore][2]-1,BS(.62),.05,.8,(56.5,8,20),2.8,.9,True,(40,12.4,11))
 stay(fore,TOPS[fore][3]-1,BS(.97),.05,.66,(75,7,23.5),2.8,.8,True,(46,12,12))
 
 # ---------- water and ice in front of her
-group('waves'); waves(R,380,600,behind(H,-64,62,63),SEA,far=-60,near=135,center=0,size=.8,height=.8,strength=.95)
 group('foam')
 wash=lambda x:max(0,(x-34)/28)**2
-foam(H,lambda x:3+wobble(x*.9)+3.2*wash(x),lambda x:.25,'#b9d0d8',.7,-62,62)
-foam(H,lambda x:1.3+.8*wobble(x*1.4)+2.6*wash(x),lambda x:.45+.3*wobble(x*1.3)+1*wash(x),CREAM,.95,-62,62)
-poly(smooth([(56,8.5,.4),(59.5,4.6,1.7),(62.6,.6,2.5),(65,.4,1.5),(66,3.4,.8),(63.4,8,.2),(58,12.5,-.1),(51,14.5,-.1)]),CREAM,'',cam)
+foam(H,lambda x:3+wobble(x*.9)+3.2*wash(x),lambda x:.25,'#b9d0d8',.7,-62,62); slide()
+foam(H,lambda x:1.3+.8*wobble(x*1.4)+2.6*wash(x),lambda x:.45+.3*wobble(x*1.3)+1*wash(x),CREAM,.95,-62,62); finish()
+poly(smooth([(56,8.5,.4),(59.5,4.6,1.7),(62.6,.6,2.5),(65,.4,1.5),(66,3.4,.8),(63.4,8,.2),(58,12.5,-.1),(51,14.5,-.1)]),CREAM,'',cam); spray()
 poly(smooth([(-62,3,.5),(-69,3,.3),(-88,4,0),(-104,9,-.1),(-84,12,-.2),(-62,11,-.2)]),CREAM,'opacity=".6"',cam)
 group('near-floes')
 for q in FLOES:
     if q[5]==1: floe(*q[:5])
 group('penguins')      # emperors came to look at the ship
 for r,d,s,t in((-56,72,1.05,1),(-53.6,74.5,1,1),(-49.6,71.4,1.05,-1),(-45,75.6,1,1),(-42.8,73.2,.95,1)): penguin(r,d,1.5,s,t)
-save(sys.argv[1],'Endurance, 7 December 1914')
+save(sys.argv[1])
