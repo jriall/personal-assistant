@@ -1,5 +1,5 @@
 import { expect, test, type Locator } from '@playwright/test';
-import { signIn, signInElsewhere } from './database';
+import { addInboxTasks, signIn, signInElsewhere } from './database';
 
 test.describe('signed in', () => {
   const blocked: string[] = [];
@@ -441,6 +441,42 @@ test.describe('signed in', () => {
     await expect(page).toHaveURL('/tasks?view=next');
     await expect(titles).toHaveText(['Bake']);
     await expect(tasksLink).toHaveAttribute('aria-current', 'page');
+
+    // Long lists load 25 at a time, but the count is always of them all.
+    await addInboxTasks(52);
+    await page.getByRole('link', { name: 'Inbox' }).click();
+    const total = page.getByText('55 tasks', { exact: true });
+    const loadMore = page.getByRole('button', { name: 'Load More' });
+    await expect(titles).toHaveCount(25);
+    await expect(total).toBeVisible();
+    await page.route('**/api/tasks?*offset=25*', (route) => route.abort());
+    await loadMore.click();
+    await expect(page.getByText('Could not load more tasks')).toBeVisible({
+      timeout: 15_000,
+    });
+    await expect(titles).toHaveCount(25);
+    await page.unroute('**/api/tasks?*offset=25*');
+    await loadMore.click();
+    await expect(titles).toHaveCount(50);
+    await expect(total).toBeVisible();
+    await expect(loadMore).toBeFocused();
+    await loadMore.click();
+    await expect(titles).toHaveCount(55);
+    await expect(total).toBeVisible();
+    await expect(loadMore).toBeHidden();
+    // A change keeps everything that was loaded.
+    await page
+      .getByRole('button', { name: 'Archive Task 7', exact: true })
+      .click();
+    await expect(page.getByText('54 tasks', { exact: true })).toBeVisible();
+    await expect(titles).toHaveCount(54);
+    // Another order starts from the top again.
+    await page
+      .getByRole('columnheader', { name: 'Title' })
+      .getByRole('button')
+      .click();
+    await expect(titles).toHaveCount(25);
+    await expect(titles.first()).toHaveText('Arrange');
   });
 
   test('works with only a keyboard', async ({ page }) => {

@@ -36,7 +36,7 @@ export const ProjectTable = ({
   <ItemTable
     name="projects"
     queryKey={['projects', query]}
-    list={(sort) => listProjects({ ...query, ...sort })}
+    list={(options) => listProjects({ ...query, ...options })}
     columns={columns}
     sortParams={sortParams}
     empty={empty}

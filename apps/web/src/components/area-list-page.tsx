@@ -25,7 +25,7 @@ export function AreaListPage() {
         key={view}
         name="areas"
         queryKey={['areas', { view }]}
-        list={(sort) => listAreas({ view, ...sort })}
+        list={(options) => listAreas({ view, ...options })}
         columns={columns}
         empty={isArchived ? 'Nothing is archived.' : 'No areas yet.'}
       >

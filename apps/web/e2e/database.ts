@@ -61,3 +61,19 @@ export async function signInElsewhere(deviceName: string) {
     await client.end();
   }
 }
+
+/** Adds tasks to the inbox, called "Task 1", "Task 2" and so on. */
+export async function addInboxTasks(count: number) {
+  const client = new Client(databaseUrl);
+  await client.connect();
+  try {
+    await client.query(
+      `INSERT INTO tasks (id, user_id, title, updated_at)
+       SELECT gen_random_uuid(), users.id, 'Task ' || number, now()
+       FROM users, generate_series(1, $1::int) AS number`,
+      [count],
+    );
+  } finally {
+    await client.end();
+  }
+}

@@ -39,7 +39,7 @@ export const BookTable = ({
   <ItemTable
     name="books"
     queryKey={['books', query]}
-    list={(sort) => listBooks({ ...query, ...sort })}
+    list={(options) => listBooks({ ...query, ...options })}
     columns={columns}
     sortParams={sortParams}
     empty={empty}
