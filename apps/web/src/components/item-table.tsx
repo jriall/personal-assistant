@@ -2,7 +2,7 @@
 
 import type { Sort } from '@personal-assistant/shared';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ArrowDownIcon, ArrowUpIcon } from 'lucide-react';
+import { ArrowDownIcon, ArrowUpIcon, FileTextIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useRef, type MouseEvent, type ReactNode } from 'react';
@@ -151,11 +151,14 @@ export function ItemTable<Item, Key extends string>({
 /** A row that opens its item when its white space is clicked. */
 export function ItemRow({
   name,
+  description,
   address,
   cells,
   archiveButton,
 }: {
   name: string;
+  /** Marked with an icon in the first cell, if there is one. */
+  description: string | null;
   address: string;
   /** In the same order as the table's columns. */
   cells: ReactNode[];
@@ -163,6 +166,7 @@ export function ItemRow({
 }) {
   const router = useRouter();
   const wasEditing = useRef(false);
+  const hasDescription = !!description?.trim();
 
   function openFromWhiteSpace({ target, currentTarget }: MouseEvent) {
     // React also reports clicks in this row's dropdowns, which are elsewhere on
@@ -183,7 +187,21 @@ export function ItemRow({
     >
       {cells.map((cell, index) => (
         <TableCell key={index} className="py-3 first:whitespace-normal">
-          {cell}
+          {index === 0 && hasDescription ? (
+            <div className="flex gap-2">
+              {/* Level with the first line of a long title. */}
+              <span className="mt-1 flex h-lh shrink-0 items-center">
+                <FileTextIcon
+                  role="img"
+                  aria-label="Has a description"
+                  className="size-4 text-muted-foreground"
+                />
+              </span>
+              <div className="min-w-0 flex-1">{cell}</div>
+            </div>
+          ) : (
+            cell
+          )}
         </TableCell>
       ))}
       <TableCell>

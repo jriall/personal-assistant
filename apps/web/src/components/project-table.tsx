@@ -45,6 +45,7 @@ export const ProjectTable = ({
       <ItemRow
         key={project.id}
         name={project.name}
+        description={project.description}
         address={`/projects/${project.id}`}
         cells={[
           <ProjectNameCell key="name" project={project} />,

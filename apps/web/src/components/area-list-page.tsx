@@ -33,6 +33,7 @@ export function AreaListPage() {
           <ItemRow
             key={area.id}
             name={area.name}
+            description={area.description}
             address={`/areas/${area.id}`}
             cells={[<AreaNameCell key="name" area={area} />]}
             archiveButton={<ArchiveAreaButton area={area} isIcon />}
