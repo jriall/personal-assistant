@@ -7,7 +7,7 @@ import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 
 /** A sheet for choosing one option, which closes it. */
-export const OptionSheet = <Value extends string | null>({
+export const OptionSheet = <Value extends string | number | null>({
   title,
   value,
   options,
@@ -34,7 +34,7 @@ export const OptionSheet = <Value extends string | null>({
   </Sheet>
 );
 
-export const OptionList = <Value extends string | null>({
+export const OptionList = <Value extends string | number | null>({
   value,
   options,
   onChoose,
@@ -49,7 +49,9 @@ export const OptionList = <Value extends string | null>({
         key={option.value}
         role="radio"
         aria-checked={option.value === value}
-        accessibilityLabel={option.label === EMPTY ? 'None' : option.label}
+        accessibilityLabel={
+          option.label === EMPTY ? 'None' : (option.spokenLabel ?? option.label)
+        }
         className="min-h-14 flex-row items-center justify-between gap-4 px-6 active:bg-accent"
         onPress={() => onChoose(option.value)}
       >
@@ -62,7 +64,11 @@ export const OptionList = <Value extends string | null>({
   </View>
 );
 
-export const OptionLabel = ({ option }: { option: Option<string | null> }) =>
+export const OptionLabel = ({
+  option,
+}: {
+  option: Option<string | number | null>;
+}) =>
   option.color ? (
     <Pill color={option.color} label={option.label} />
   ) : (

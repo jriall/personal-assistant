@@ -1,4 +1,4 @@
-import type { Area, Project, Task } from '@personal-assistant/api-client';
+import type { Area, Book, Project, Task } from '@personal-assistant/api-client';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -8,9 +8,12 @@ import Account from '@/app/account';
 import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
 import Areas from '@/app/(tabs)/areas';
+import Books from '@/app/(tabs)/books';
 import Tasks from '@/app/(tabs)/index';
 import Projects from '@/app/(tabs)/projects';
 import OpenArea from '@/app/areas/[id]';
+import NewBook from '@/app/books/new';
+import OpenBook from '@/app/books/[id]';
 import OpenProject from '@/app/projects/[id]';
 import NewTask from '@/app/tasks/new';
 import OpenTask from '@/app/tasks/[id]';
@@ -54,6 +57,8 @@ jest.mock('@personal-assistant/api-client', () => {
 });
 
 const mockApi = jest.fn<Promise<Response>, [Request]>();
+/** What was sent to create each book. */
+const createdBodies: object[] = [];
 const reply = (status: number, body?: object) =>
   new Response(body && JSON.stringify(body), {
     status,
@@ -86,15 +91,42 @@ const time = '2026-07-01T09:00:00.000Z';
 const times = { archivedAt: null, createdAt: time, updatedAt: time };
 const home: Area = { id: 'r1', name: 'Home', ...times };
 const house: Project = { id: 'p1', name: 'House', areaId: 'r1', ...times };
+const dune: Book = {
+  id: 'k1',
+  title: 'Dune',
+  author: null,
+  description: null,
+  status: 'reading',
+  rating: null,
+  startDate: null,
+  finishDate: null,
+  areaIds: [],
+  ...times,
+};
+
+type Items = {
+  projects?: Project[];
+  areas?: Area[];
+  tasks?: Task[];
+  books?: Book[];
+};
 
 /** Answers like the API, keeping changes to these items. */
-function serve(data: { projects?: Project[]; areas?: Area[]; tasks?: Task[] }) {
-  const { projects = [], areas = [], tasks = [] } = data;
+function serve({ projects = [], areas = [], tasks = [], books = [] }: Items) {
+  const isIn = (view: string | null, item: { archivedAt: string | null }) =>
+    !view || (view === 'archived') === (item.archivedAt !== null);
   mockApi.mockImplementation(async (request) => {
     const { pathname, searchParams } = new URL(request.url);
     const [, collection, id, step] = pathname.split('/');
-    const items: (Project | Area | Task)[] =
-      { projects, areas, tasks }[collection ?? ''] ?? [];
+    if (collection === 'books' && !id && request.method === 'POST') {
+      const body = (await request.json()) as Book;
+      createdBodies.push(body);
+      const created = { ...dune, ...body, id: 'k9' };
+      books.push(created);
+      return reply(201, created);
+    }
+    const items: (Project | Area | Task | Book)[] =
+      { projects, areas, tasks, books }[collection ?? ''] ?? [];
     const found = items.find((item) => item.id === id);
     if (found) {
       if (step) found.archivedAt = step === 'archive' ? time : null;
@@ -107,12 +139,15 @@ function serve(data: { projects?: Project[]; areas?: Area[]; tasks?: Task[] }) {
     return reply(200, {
       items: items.filter(
         (item) =>
-          (!view || (view === 'archived') === (item.archivedAt !== null)) &&
-          (['projectId', 'areaId'] as const).every(
-            (key) =>
-              !searchParams.has(key) ||
-              (key in item && (item as Task)[key] === searchParams.get(key)),
-          ),
+          isIn(view, item) &&
+          (!('rating' in item) ||
+            [null, 'active', 'archived', item.status].includes(view)) &&
+          (['projectId', 'areaId'] as const).every((key) => {
+            const wanted = searchParams.get(key);
+            if (!wanted) return true;
+            if ('areaIds' in item) return item.areaIds.includes(wanted);
+            return key in item && (item as Task)[key] === wanted;
+          }),
       ),
     });
   });
@@ -138,6 +173,7 @@ function serveTasks(...tasks: Task[]) {
     if (collection === 'areas') {
       return reply(200, { items: [home] });
     }
+    if (collection === 'books') return reply(200, { items: [] });
     if (collection !== 'tasks') return reply(200, user);
     if (request.method === 'POST' && !id) {
       const created = {
@@ -174,7 +210,9 @@ const openView = async (name: string) =>
 const press = async (name: string) =>
   fireEvent.press(await screen.findByRole('button', { name }));
 const openTab = (name: string) =>
-  press(`${name}, tab, ${name === 'Projects' ? 2 : 3} of 3`);
+  press(
+    `${name}, tab, ${['Projects', 'Areas', 'Books'].indexOf(name) + 2} of 4`,
+  );
 const circle = (title: string) =>
   screen.findByRole('checkbox', { name: `Done: ${title}` });
 
@@ -185,11 +223,14 @@ const openApp = () =>
     '(tabs)/index': Tasks,
     '(tabs)/projects': Projects,
     '(tabs)/areas': Areas,
+    '(tabs)/books': Books,
     account: Account,
     'tasks/new': NewTask,
     'tasks/[id]': OpenTask,
     'projects/[id]': OpenProject,
     'areas/[id]': OpenArea,
+    'books/new': NewBook,
+    'books/[id]': OpenBook,
     'sign-in': SignIn,
   });
 
@@ -203,6 +244,7 @@ afterEach(async () => {
   await act(() => endSession());
   mockApi.mockReset();
   mockSaved = null;
+  createdBodies.length = 0;
   jest.mocked(SecureStore.setItem).mockClear();
   jest.mocked(SecureStore.deleteItemAsync).mockClear();
 });
@@ -614,7 +656,7 @@ describe('filters and sorting', () => {
   it('filters and sorts projects', async () => {
     serveTasks();
     await openApp();
-    await press('Projects, tab, 2 of 3');
+    await openTab('Projects');
     await press('Filter by area: All areas');
     await choose('Home');
     await press('Sort: default');
@@ -1013,5 +1055,195 @@ describe('the project and area screens', () => {
     expect(
       await screen.findByRole('button', { name: 'New task' }),
     ).toBeOnTheScreen();
+  });
+});
+
+describe('books', () => {
+  const garden: Area = { ...home, id: 'r2', name: 'Garden' };
+
+  beforeEach(() => startSession('session'));
+
+  it('shows each list, and describes a book in words', async () => {
+    serve({
+      areas: [home, garden],
+      books: [
+        {
+          ...dune,
+          author: 'Frank Herbert',
+          status: 'read',
+          rating: 4,
+          finishDate: '2026-07-03',
+          areaIds: ['r2', 'r1'],
+        },
+      ],
+    });
+    await openApp();
+    await openTab('Books');
+    expect(
+      await screen.findByText("You're not reading anything."),
+    ).toBeOnTheScreen();
+    await openView('Read');
+    expect(
+      await screen.findByLabelText(
+        'Dune, by Frank Herbert, Read, 4 stars, Finished 3 Jul 2026, in Garden, Home',
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('1 book')).toBeOnTheScreen();
+  });
+
+  it('copes with a status and rating added after the app was built', async () => {
+    const newer = { status: 'paused', rating: 9 } as unknown as Book;
+    serve({ areas: [home], books: [{ ...dune, ...newer, areaIds: ['r1'] }] });
+    await openApp();
+    await openTab('Areas');
+    await press('Home');
+    await press('Dune');
+    expect(await screen.findByLabelText('Status: Unknown')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Rating: Unknown')).toBeOnTheScreen();
+  });
+
+  it('adds a book, leaving the dates that the API fills in', async () => {
+    const books: Book[] = [];
+    serve({ areas: [home, garden], books });
+    await openApp();
+    await openTab('Books');
+    await openView('Read');
+    await press('New book');
+    await fireEvent.changeText(await screen.findByLabelText('Title'), 'Emma');
+    await fireEvent.changeText(screen.getByLabelText('Author'), 'Jane Austen ');
+    expect(screen.getByLabelText('Finished: Today')).toBeOnTheScreen();
+    await press('Rating: none');
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: '5 stars' }),
+    );
+    await press('Areas: none');
+    for (const name of ['Home', 'Garden']) {
+      await fireEvent.press(await screen.findByRole('checkbox', { name }));
+    }
+    await press('Done');
+    expect(
+      await screen.findByLabelText('Areas: Garden, Home'),
+    ).toBeOnTheScreen();
+    await press('Create');
+
+    expect(
+      await screen.findByText('Book created successfully'),
+    ).toBeOnTheScreen();
+    const sent = createdBodies[0];
+    expect(await screen.findByLabelText(/^Emma, by Jane/)).toBeOnTheScreen();
+    // Null would mean that no date is wanted.
+    expect(sent).not.toHaveProperty('finishDate');
+    expect(books[0]).toMatchObject({
+      author: 'Jane Austen',
+      status: 'read',
+      rating: 5,
+      areaIds: ['r1', 'r2'],
+    });
+  });
+
+  it('saves several areas together, and returns them if saving fails', async () => {
+    const saved = { ...dune, areaIds: ['r1'] };
+    serve({ areas: [home, garden], books: [saved] });
+    await openApp();
+    await openTab('Books');
+    await press('Dune, Reading, in Home');
+    await press('Areas: Home');
+    await fireEvent.press(
+      await screen.findByRole('checkbox', { name: 'Garden' }),
+    );
+    expect(saved.areaIds).toEqual(['r1']);
+    await press('Done');
+    expect(
+      await screen.findByText('Book areas updated successfully'),
+    ).toBeOnTheScreen();
+    expect(saved.areaIds).toEqual(['r1', 'r2']);
+
+    await press('Areas: Garden, Home');
+    await fireEvent.press(
+      await screen.findByRole('checkbox', { name: 'Home' }),
+    );
+    mockApi.mockResolvedValueOnce(reply(500));
+    await press('Done');
+    expect(
+      await screen.findByText("Couldn't update book areas"),
+    ).toBeOnTheScreen();
+    expect(
+      await screen.findByLabelText('Areas: Garden, Home'),
+    ).toBeOnTheScreen();
+  });
+
+  it('allows the author to be removed, but not the title', async () => {
+    const saved: Book = { ...dune, author: 'Frank Herbert' };
+    serve({ books: [saved] });
+    await openApp();
+    await openTab('Books');
+    await press('Dune, by Frank Herbert, Reading');
+    // Only a book that has been read has one.
+    expect(await screen.findByLabelText('Started: none')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^Finished/)).toBeNull();
+    for (const label of ['Author', 'Title']) {
+      const input = screen.getByLabelText(label);
+      await fireEvent.changeText(input, ' ');
+      await fireEvent(input, 'blur');
+    }
+    expect(await screen.findByText('Saved')).toBeOnTheScreen();
+    expect(saved).toMatchObject({ title: 'Dune', author: null });
+  });
+
+  it('shows the books in an area, and starts new ones there', async () => {
+    serve({
+      areas: [home],
+      books: [
+        { ...dune, areaIds: ['r1'] },
+        { ...dune, id: 'k2', title: 'Emma' },
+      ],
+    });
+    await openApp();
+    await openTab('Areas');
+    await press('Home');
+    expect(await screen.findByLabelText('Dune, Reading')).toBeOnTheScreen();
+    expect(screen.queryByText('Emma')).toBeNull();
+    await press('New book');
+    expect(await screen.findByLabelText('Areas: Home')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Status: Want to read')).toBeOnTheScreen();
+  });
+
+  it('shows every list without a connection, but does not edit its text', async () => {
+    serve({
+      areas: [home],
+      books: [
+        { ...dune, status: 'read', areaIds: ['r1'] },
+        { ...dune, id: 'k2', title: 'Emma', archivedAt: time },
+      ],
+    });
+    const app = await openApp();
+    await waitFor(
+      () => {
+        for (const text of ['Dune', 'Emma', 'Home']) {
+          expect(mockSaved).toContain(text);
+        }
+      },
+      { timeout: 5000 },
+    );
+    await app.unmount();
+    mockSaved = (mockSaved ?? '').replace(
+      /"dataUpdatedAt":(\d+)/g,
+      (_, updated) => `"dataUpdatedAt":${Number(updated) - 3_600_000}`,
+    );
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+
+    await openApp();
+    await openTab('Books');
+    await openView('Archived');
+    expect(await screen.findByText('Emma')).toBeOnTheScreen();
+    await openView('Read');
+    await press('Dune, Read, in Home');
+    for (const label of ['Title', 'Author', 'Description']) {
+      expect((await screen.findByLabelText(label)).props.editable).toBe(false);
+    }
+    await act(() => router.back());
+    await openTab('Areas');
+    await press('Home');
+    expect(await screen.findByLabelText('Dune, Read')).toBeOnTheScreen();
   });
 });

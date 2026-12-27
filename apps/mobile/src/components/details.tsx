@@ -16,9 +16,15 @@ import type { useItemText } from '@/hooks/use-item-text';
 import { archiveOrRestore } from '@/lib/item-changes';
 import { colors } from '@/lib/theme';
 
-// What the screens of a single task, project or area have in common.
+// What the screens of a single task, project, area or book have in common.
 
-type Kind = 'task' | 'project' | 'area';
+type Kind = 'task' | 'project' | 'area' | 'book';
+
+type TextProps = {
+  text: ReturnType<typeof useItemText>;
+  maxLength: number;
+  editable: boolean;
+};
 
 /** The title or name of the item, edited in place. */
 export const HeadingInput = ({
@@ -26,12 +32,7 @@ export const HeadingInput = ({
   text,
   maxLength,
   editable,
-}: {
-  label: string;
-  text: ReturnType<typeof useItemText>;
-  maxLength: number;
-  editable: boolean;
-}) => (
+}: TextProps & { label: string }) => (
   <View className="gap-1">
     <Input
       multiline
@@ -50,7 +51,51 @@ export const HeadingInput = ({
   </View>
 );
 
-export const SaveMessage = ({ status }: { status: SaveStatus }) => {
+/** A short text property, edited in place. */
+export const LineInput = ({
+  label,
+  text,
+  maxLength,
+  editable,
+}: TextProps & { label: string }) => (
+  <View className="gap-2">
+    <Text className="text-sm font-medium">{label}</Text>
+    <Input
+      accessibilityLabel={label}
+      autoCapitalize="words"
+      returnKeyType="done"
+      editable={editable}
+      maxLength={maxLength}
+      value={text.value}
+      onChangeText={text.change}
+      onBlur={text.finish}
+    />
+    <SaveMessage status={text.status} />
+  </View>
+);
+
+/** Markdown, edited in place as plain text. */
+export const DescriptionInput = ({ text, maxLength, editable }: TextProps) => (
+  <View className="gap-2">
+    <Text className="text-sm font-medium">Description</Text>
+    <Input
+      multiline
+      // Grows with its text, so that only the screen scrolls.
+      scrollEnabled={false}
+      textAlignVertical="top"
+      accessibilityLabel="Description"
+      editable={editable}
+      className="min-h-32"
+      maxLength={maxLength}
+      value={text.value}
+      onChangeText={text.change}
+      onBlur={text.finish}
+    />
+    <SaveMessage status={text.status} />
+  </View>
+);
+
+const SaveMessage = ({ status }: { status: SaveStatus }) => {
   if (status.state === 'failed') {
     return (
       <Text role="alert" className="text-sm text-destructive">

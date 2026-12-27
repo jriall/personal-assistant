@@ -8,9 +8,11 @@ import { useEffect } from 'react';
 import {
   areaListQuery,
   areasQuery,
+  booksQuery,
   openTaskViews,
   projectListQuery,
   projectsQuery,
+  savedBookViews,
   tasksQuery,
 } from '@/lib/api';
 
@@ -19,6 +21,9 @@ const staleTime = 60_000;
 function loadLists(queryClient: QueryClient) {
   for (const view of openTaskViews) {
     void queryClient.prefetchQuery({ ...tasksQuery({ view }), staleTime });
+  }
+  for (const view of savedBookViews) {
+    void queryClient.prefetchQuery({ ...booksQuery({ view }), staleTime });
   }
   void queryClient.prefetchQuery({ ...projectsQuery, staleTime });
   void queryClient.prefetchQuery({ ...areasQuery, staleTime });

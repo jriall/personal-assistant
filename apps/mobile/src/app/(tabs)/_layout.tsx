@@ -1,5 +1,6 @@
 import { Link, Tabs } from 'expo-router';
 import {
+  BookOpenIcon,
   CircleUserRoundIcon,
   FolderIcon,
   LayersIcon,
@@ -59,6 +60,15 @@ export default function TabsLayout() {
           title: 'Areas',
           tabBarIcon: ({ color, size }) => (
             <LayersIcon color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="books"
+        options={{
+          title: 'Books',
+          tabBarIcon: ({ color, size }) => (
+            <BookOpenIcon color={color} size={size} />
           ),
         }}
       />
