@@ -1,7 +1,11 @@
 'use client';
 
 import type { Area } from '@personal-assistant/api-client';
-import { available, ifActive } from '@personal-assistant/shared';
+import {
+  available,
+  DESCRIPTION_MAX,
+  ifActive,
+} from '@personal-assistant/shared';
 import { useState } from 'react';
 import {
   CreateDialog,
@@ -10,6 +14,7 @@ import {
 } from '@/components/create-dialog';
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
+import { Textarea } from '@/components/ui/textarea';
 import { useCreateProject } from '@/hooks/use-project-mutations';
 
 type FormProps = {
@@ -30,12 +35,18 @@ function ProjectForm({
   onCreated,
 }: FormProps & { onCreated: () => void }) {
   const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
   const [areaId, setAreaId] = useState(ifActive(areas, initialAreaId));
   const create = useCreateProject();
   return (
     <CreateForm
       canSubmit={name.trim() !== '' && !create.isPending}
-      onSubmit={() => create.mutate({ name, areaId }, { onSuccess: onCreated })}
+      onSubmit={() =>
+        create.mutate(
+          { name, description: description.trim() || null, areaId },
+          { onSuccess: onCreated },
+        )
+      }
     >
       <FormField id="name" label="Name">
         <Input
@@ -45,6 +56,15 @@ function ProjectForm({
           maxLength={200}
           value={name}
           onChange={(event) => setName(event.target.value)}
+        />
+      </FormField>
+      <FormField id="description" label="Description">
+        <Textarea
+          id="description"
+          maxLength={DESCRIPTION_MAX}
+          className="max-h-60"
+          value={description}
+          onChange={(event) => setDescription(event.target.value)}
         />
       </FormField>
       <FormField id="area" label="Area">

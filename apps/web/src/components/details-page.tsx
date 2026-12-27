@@ -97,14 +97,14 @@ export const Times = ({
   </>
 );
 
-/** A list of what belongs to the item. */
+/** A part of the page with a heading, such as a list of what is in the item. */
 export const Section = ({
   title,
   createButton,
   children,
 }: {
   title: string;
-  createButton: ReactNode;
+  createButton?: ReactNode;
   children: ReactNode;
 }) => (
   <section aria-label={title} className="flex flex-col gap-2">

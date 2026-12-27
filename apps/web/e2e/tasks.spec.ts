@@ -223,12 +223,13 @@ test.describe('signed in', () => {
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
   });
 
-  test('organise tasks into projects and areas', async ({ page }) => {
+  test('organise tasks into projects and areas', async ({ page, baseURL }) => {
     await page.getByRole('link', { name: 'Areas' }).click();
     await expect(page.getByText('No areas yet.')).toBeVisible();
     await expect(page).toHaveTitle('Areas');
     await page.getByRole('button', { name: 'New area' }).click();
     await page.getByRole('textbox', { name: 'Name' }).fill('Home');
+    await page.getByLabel('Description').fill('Where we live');
     await page.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText('Area created successfully')).toBeVisible();
 
@@ -238,6 +239,7 @@ test.describe('signed in', () => {
     await page.getByRole('button', { name: 'New project' }).click();
     const dialog = page.getByRole('dialog', { name: 'New project' });
     await dialog.getByLabel('Name').fill('Kitchen');
+    await dialog.getByLabel('Description').fill('Oak worktops');
     await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText('Project created successfully')).toBeVisible();
 
@@ -270,11 +272,36 @@ test.describe('signed in', () => {
     await expect(task).toContainText('New kitchen');
     await expect(page).toHaveTitle('Project - New kitchen');
 
+    // The description is rich text, which saves by itself.
+    const description = page.getByRole('textbox', { name: 'Description' });
+    await expect(description).toHaveText('Oak worktops');
+    await description.click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' and shelves');
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    // A change from another device appears.
+    const id = new URL(page.url()).pathname.split('/').at(-1);
+    await page.request.patch(`/api/projects/${id}`, {
+      data: { description: 'Pine worktops' },
+      headers: { origin: baseURL ?? '' },
+    });
+    await page.evaluate(() =>
+      document.dispatchEvent(new Event('visibilitychange', { bubbles: true })),
+    );
+    await expect(description).toHaveText('Pine worktops');
+
     // An area shows its projects, and the tasks in them.
     await page.getByRole('link', { name: 'Areas' }).click();
     await page.getByRole('link', { name: 'Open Home' }).press('Enter');
     await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
     await expect(page).toHaveTitle('Area - Home');
+    await expect(description).toHaveText('Where we live');
+    await description.click();
+    await page.keyboard.press('Control+End');
+    await page.keyboard.type(' now');
+    await expect(page.getByText('Saved', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(description).toHaveText('Where we live now');
     const projects = page.getByRole('region', { name: 'Projects' });
     await expect(projects.getByRole('row', { name: /kitchen/ })).toBeVisible();
     await expect(
