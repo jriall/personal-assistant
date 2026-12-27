@@ -543,12 +543,13 @@ describe('without a connection', () => {
     );
   });
 
-  it('shows projects and areas that were never opened, without editing their names', async () => {
+  it('shows projects and areas that were never opened, without editing their text', async () => {
     await openApp();
     await openTab('Areas');
     await press('Home');
     expect(await screen.findByDisplayValue('Home')).toBeOnTheScreen();
     expect(screen.getByLabelText('Name').props.editable).toBe(false);
+    expect(screen.getByLabelText('Description').props.editable).toBe(false);
     expect(
       await screen.findByText(
         /^Could not refresh this area.* Last updated/,
@@ -561,6 +562,7 @@ describe('without a connection', () => {
     await press('House');
     expect(await screen.findByDisplayValue('House')).toBeOnTheScreen();
     expect(screen.getByLabelText('Name').props.editable).toBe(false);
+    expect(screen.getByLabelText('Description').props.editable).toBe(false);
     expect(screen.getByLabelText('Area: Home')).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Buy milk/)).toBeOnTheScreen();
     expect(screen.queryByText('Hear from Sam')).toBeNull();
@@ -1002,6 +1004,36 @@ describe('the project and area screens', () => {
     );
     await act(() => router.back());
     expect(await screen.findByRole('button', { name: other })).toBeVisible();
+  });
+
+  it.each([
+    { tab: 'Projects', row: 'House, area Home', item: 'project' },
+    { tab: 'Areas', row: 'Home', item: 'area' },
+  ])('edits the description in $tab', async ({ tab, row, item }) => {
+    const project = { ...house, description: 'Oat' };
+    const area = { ...home, description: 'Oat' };
+    serve({ projects: [project], areas: [area] });
+    await open(tab, row);
+    const saved = item === 'project' ? project : area;
+    const description = screen.getByLabelText('Description');
+    expect(description).toHaveDisplayValue('Oat');
+    await fireEvent.changeText(description, '- [ ] Paint\n');
+    await fireEvent(description, 'blur');
+    expect(await screen.findByText('Saved')).toBeOnTheScreen();
+    expect(saved.description).toBe('- [ ] Paint\n');
+
+    // Another device changes it.
+    saved.description = 'Written on the web';
+    await act(() => router.back());
+    await press(row);
+    expect(
+      await screen.findByDisplayValue('Written on the web'),
+    ).toBeOnTheScreen();
+
+    await fireEvent.changeText(screen.getByLabelText('Description'), ' ');
+    await fireEvent(screen.getByLabelText('Description'), 'blur');
+    expect(await screen.findByText('Saved')).toBeOnTheScreen();
+    expect(saved.description).toBeNull();
   });
 
   it('keeps a name that could not be saved', async () => {

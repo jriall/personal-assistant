@@ -67,33 +67,46 @@ const replace = <Item extends { id: string }>(
   saved: Item,
 ) => items?.map((item) => (item.id === saved.id ? saved : item));
 
-const nameIn = (items: (Project | Area)[] | undefined, id: string) =>
-  items?.find((item) => item.id === id)?.name;
+/** The text of a project or area, whose screens read it from the full list. */
+const textIn = (
+  items: (Project | Area)[] | undefined,
+  id: string,
+  property: 'name' | 'description',
+) => {
+  const item = items?.find((candidate) => candidate.id === id);
+  return item && (item[property] ?? '');
+};
 
-export const projectName = (id: string): ItemText<Project> => ({
+export const projectText = (
+  id: string,
+  property: 'name' | 'description',
+): ItemText<Project> => ({
   id,
-  change: { verb: 'update', item: 'project', property: 'name' },
-  isRequired: true,
-  isTrimmed: true,
-  save: (name) => updateProject(id, { name }),
+  change: { verb: 'update', item: 'project', property },
+  isRequired: property === 'name',
+  isTrimmed: property === 'name',
+  save: (text) => updateProject(id, { [property]: text || null }),
   store: (queryClient, project) =>
     queryClient.setQueryData(projectsQuery.queryKey, (projects) =>
       replace(projects, project),
     ),
   find: (queryClient) =>
-    nameIn(queryClient.getQueryData(projectsQuery.queryKey), id),
+    textIn(queryClient.getQueryData(projectsQuery.queryKey), id, property),
 });
 
-export const areaName = (id: string): ItemText<Area> => ({
+export const areaText = (
+  id: string,
+  property: 'name' | 'description',
+): ItemText<Area> => ({
   id,
-  change: { verb: 'update', item: 'area', property: 'name' },
-  isRequired: true,
-  isTrimmed: true,
-  save: (name) => updateArea(id, { name }),
+  change: { verb: 'update', item: 'area', property },
+  isRequired: property === 'name',
+  isTrimmed: property === 'name',
+  save: (text) => updateArea(id, { [property]: text || null }),
   store: (queryClient, area) =>
     queryClient.setQueryData(areasQuery.queryKey, (areas) =>
       replace(areas, area),
     ),
   find: (queryClient) =>
-    nameIn(queryClient.getQueryData(areasQuery.queryKey), id),
+    textIn(queryClient.getQueryData(areasQuery.queryKey), id, property),
 });
