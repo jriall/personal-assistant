@@ -2,10 +2,21 @@ import { expect, test, type Locator } from '@playwright/test';
 import { signIn, signInElsewhere } from './database';
 
 test.describe('signed in', () => {
+  const blocked: string[] = [];
+
   test.beforeEach(async ({ context, page, baseURL }) => {
+    blocked.length = 0;
+    page.on('console', (message) => {
+      if (/Content Security Policy/i.test(message.text())) {
+        blocked.push(message.text());
+      }
+    });
     await signIn(context, baseURL ?? '');
     await page.goto('/');
   });
+
+  // The browser reports anything of ours that the policy in proxy.ts stops.
+  test.afterEach(() => expect(blocked).toEqual([]));
 
   test('create, edit, archive and restore a task', async ({
     page,
@@ -531,4 +542,15 @@ test('asks for sign-in without a session', async ({ page }) => {
   await expect(
     page.getByRole('link', { name: 'Sign in with Google' }),
   ).toHaveAttribute('href', '/api/auth/google');
+
+  // A script that got into the page must not run.
+  await page.evaluate(() => {
+    const image = document.createElement('div');
+    image.innerHTML = '<img src="data:," onerror="document.title = \'Run\'">';
+    const script = document.createElement('script');
+    script.textContent = "document.title = 'Run'";
+    document.body.append(image, script);
+    return new Promise((resolve) => setTimeout(resolve, 200));
+  });
+  await expect(page).toHaveTitle('Personal assistant');
 });

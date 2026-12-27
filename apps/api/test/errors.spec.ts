@@ -13,6 +13,7 @@ import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { Public } from '../src/auth/public.decorator.js';
 import { AppModule } from '../src/app.module.js';
+import { PrismaService } from '../src/prisma/prisma.service.js';
 
 class Inner {
   @IsString()
@@ -31,6 +32,8 @@ class Input {
 @Public()
 @Controller('probe')
 class ProbeController {
+  constructor(private readonly prisma: PrismaService) {}
+
   @Post()
   create(@Body() input: Input) {
     return input;
@@ -40,17 +43,29 @@ class ProbeController {
   crash() {
     throw new Error('internal detail');
   }
+
+  @Get('faulty-query')
+  async faultyQuery() {
+    // The types would normally prevent this.
+    await this.prisma.task.create({
+      data: { title: 'Private title', unknown: true } as never,
+    });
+  }
 }
 
 describe('error responses', () => {
   let app: INestApplication<App>;
+  const logged: unknown[] = [];
+  const log = (...message: unknown[]) => void logged.push(...message);
 
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [ProbeController],
     }).compile();
-    app = module.createNestApplication({ logger: false });
+    app = module.createNestApplication({
+      logger: { log: () => undefined, warn: log, error: log },
+    });
     await app.init();
   });
 
@@ -114,4 +129,22 @@ describe('error responses', () => {
     api()
       .get('/probe/crash')
       .expect(500, { statusCode: 500, message: 'Internal server error' }));
+
+  it('logs unexpected errors', async () => {
+    logged.length = 0;
+    await api().get('/probe/crash').expect(500);
+    expect(logged.join('\n')).toContain('internal detail');
+  });
+
+  it('keeps what the user wrote out of the log', async () => {
+    logged.length = 0;
+    await api()
+      .get('/probe/faulty-query')
+      .expect(500, { statusCode: 500, message: 'Internal server error' });
+    const log = logged.join('\n');
+    expect(log).toContain('PrismaClientValidationError');
+    // Still says where it happened.
+    expect(log).toContain('ProbeController.faultyQuery');
+    expect(log).not.toContain('Private title');
+  });
 });

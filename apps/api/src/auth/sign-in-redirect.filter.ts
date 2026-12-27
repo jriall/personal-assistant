@@ -11,6 +11,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 import type { Env } from '../config/env.js';
+import { describeError } from '../errors/describe-error.js';
 
 /**
  * The browser visits the Google endpoints directly, so failures go back to the
@@ -43,9 +44,7 @@ export class SignInRedirectFilter implements ExceptionFilter {
       return 'failed';
     }
     if (!(exception instanceof HttpException)) {
-      this.logger.error(
-        exception instanceof Error ? exception.stack : String(exception),
-      );
+      this.logger.error(describeError(exception));
     }
     return 'unavailable';
   }
