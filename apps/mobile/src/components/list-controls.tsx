@@ -25,7 +25,8 @@ export const ListControls = ({ children }: { children: ReactNode }) => (
   <ScrollView
     horizontal
     showsHorizontalScrollIndicator={false}
-    className="grow-0 border-b border-border"
+    // A long list below would otherwise squash this row.
+    className="shrink-0 grow-0 border-b border-border"
     contentContainerClassName="gap-2 px-4"
   >
     {children}

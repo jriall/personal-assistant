@@ -27,7 +27,8 @@ export const ViewTabs = <View extends string>({
     horizontal
     role="tablist"
     showsHorizontalScrollIndicator={false}
-    className="grow-0 border-b border-border"
+    // A long list below would otherwise squash this row.
+    className="shrink-0 grow-0 border-b border-border"
     contentContainerClassName="px-2"
   >
     {tabs.map(({ view, label }) => {
