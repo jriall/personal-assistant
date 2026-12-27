@@ -79,6 +79,18 @@ export default function RootLayout() {
               name="tasks/[id]"
               options={{ ...headerOptions, headerShown: true, title: 'Task' }}
             />
+            <Stack.Screen
+              name="projects/[id]"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'Project',
+              }}
+            />
+            <Stack.Screen
+              name="areas/[id]"
+              options={{ ...headerOptions, headerShown: true, title: 'Area' }}
+            />
           </Stack.Protected>
           <Stack.Protected guard={!isSignedIn}>
             <Stack.Screen name="sign-in" />

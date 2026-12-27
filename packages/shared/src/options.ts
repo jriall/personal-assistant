@@ -14,6 +14,9 @@ export type PillColor =
   | 'amber'
   | 'sage';
 
+/** The longest name of a project or area that the API accepts. */
+export const NAME_MAX = 200;
+
 export const EMPTY = '—';
 
 /** Shown for an empty list that is filtered. */

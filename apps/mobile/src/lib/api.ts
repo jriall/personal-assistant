@@ -7,6 +7,9 @@ import {
   type ListTasks,
   type Project,
   type Task,
+  type TaskView,
+  type UpdateArea,
+  type UpdateProject,
   type UpdateTask,
 } from '@personal-assistant/api-client';
 import { ConnectionError, toRequestError } from '@personal-assistant/shared';
@@ -83,6 +86,18 @@ export const tasksQuery = (query: ListTasks) =>
       unwrap(await client.GET('/tasks', { params: { query } })).items,
   });
 
+/**
+ * Together these hold every open task, and are loaded ahead. Completed and
+ * archived tasks keep growing, so they load only when opened.
+ */
+export const openTaskViews: TaskView[] = [
+  'inbox',
+  'next',
+  'waiting',
+  'scheduled',
+  'someday',
+];
+
 /** Also finds archived tasks. */
 export const taskQuery = (id: string) =>
   queryOptions({
@@ -135,6 +150,11 @@ export const areaListQuery = (query: ListAreas) =>
       unwrap(await client.GET('/areas', { params: { query } })).items,
   });
 
+export const updateProject = async (id: string, body: UpdateProject) =>
+  unwrap(
+    await client.PATCH('/projects/{id}', { params: { path: { id } }, body }),
+  );
+
 export const archiveProject = async (id: string) =>
   unwrap(
     await client.POST('/projects/{id}/archive', { params: { path: { id } } }),
@@ -144,6 +164,9 @@ export const restoreProject = async (id: string) =>
   unwrap(
     await client.POST('/projects/{id}/restore', { params: { path: { id } } }),
   );
+
+export const updateArea = async (id: string, body: UpdateArea) =>
+  unwrap(await client.PATCH('/areas/{id}', { params: { path: { id } }, body }));
 
 export const archiveArea = async (id: string) =>
   unwrap(

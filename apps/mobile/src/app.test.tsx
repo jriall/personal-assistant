@@ -11,6 +11,8 @@ import TabsLayout from '@/app/(tabs)/_layout';
 import Areas from '@/app/(tabs)/areas';
 import Tasks from '@/app/(tabs)/index';
 import Projects from '@/app/(tabs)/projects';
+import OpenArea from '@/app/areas/[id]';
+import OpenProject from '@/app/projects/[id]';
 import NewTask from '@/app/tasks/new';
 import OpenTask from '@/app/tasks/[id]';
 import SignIn from '@/app/sign-in';
@@ -102,29 +104,61 @@ const task: Task = {
   updatedAt: '2026-07-01T09:00:00.000Z',
 };
 
+const time = '2026-07-01T09:00:00.000Z';
+const times = { archivedAt: null, createdAt: time, updatedAt: time };
+const home: Area = { id: 'r1', name: 'Home', ...times };
+const house: Project = { id: 'p1', name: 'House', areaId: 'r1', ...times };
+
+/** Answers like the API, keeping changes to these items. */
+function serve(data: { projects?: Project[]; areas?: Area[]; tasks?: Task[] }) {
+  const { projects = [], areas = [], tasks = [] } = data;
+  mockApi.mockImplementation(async (request) => {
+    const { pathname, searchParams } = new URL(request.url);
+    const [, collection, id, step] = pathname.split('/');
+    const items: (Project | Area | Task)[] =
+      { projects, areas, tasks }[collection ?? ''] ?? [];
+    const found = items.find((item) => item.id === id);
+    if (found) {
+      if (step) found.archivedAt = step === 'archive' ? time : null;
+      else if (request.method === 'PATCH') {
+        Object.assign(found, await request.json());
+      }
+      return reply(200, found);
+    }
+    const view = searchParams.get('view');
+    return reply(200, {
+      items: items.filter(
+        (item) =>
+          (!view || (view === 'archived') === (item.archivedAt !== null)) &&
+          (['projectId', 'areaId'] as const).every(
+            (key) =>
+              !searchParams.has(key) ||
+              (key in item && (item as Task)[key] === searchParams.get(key)),
+          ),
+      ),
+    });
+  });
+}
+
 /** Answers like the API, keeping changes to these tasks. */
 function serveTasks(...tasks: Task[]) {
-  const time = '2026-07-03T09:00:00.000Z';
   const isIn = (view: string | null) => (item: Task) =>
     view === 'archived'
       ? item.archivedAt !== null
       : item.archivedAt === null &&
-        (view === 'completed'
-          ? item.completedAt !== null
-          : item.completedAt === null && item.action === view);
+        (view === 'active' ||
+          (view === 'completed'
+            ? item.completedAt !== null
+            : item.completedAt === null && item.action === view));
 
   mockApi.mockImplementation(async (request) => {
     const { pathname, searchParams } = new URL(request.url);
     const [, collection, id, step] = pathname.split('/');
     if (collection === 'projects') {
-      return reply(200, {
-        items: [{ id: 'p1', name: 'House', archivedAt: null }],
-      });
+      return reply(200, { items: [house] });
     }
     if (collection === 'areas') {
-      return reply(200, {
-        items: [{ id: 'r1', name: 'Home', archivedAt: null }],
-      });
+      return reply(200, { items: [home] });
     }
     if (collection !== 'tasks') return reply(200, user);
     if (request.method === 'POST' && !id) {
@@ -161,6 +195,8 @@ const openView = async (name: string) =>
   fireEvent.press(await screen.findByRole('tab', { name }));
 const press = async (name: string) =>
   fireEvent.press(await screen.findByRole('button', { name }));
+const openTab = (name: string) =>
+  press(`${name}, tab, ${name === 'Projects' ? 2 : 3} of 3`);
 const swipe = () =>
   fireEvent(screen.getByTestId('swipeable'), 'swipeableWillOpen');
 const circle = (title: string) =>
@@ -176,6 +212,8 @@ const openApp = () =>
     account: Account,
     'tasks/new': NewTask,
     'tasks/[id]': OpenTask,
+    'projects/[id]': OpenProject,
+    'areas/[id]': OpenArea,
     'sign-in': SignIn,
   });
 
@@ -465,7 +503,7 @@ describe('without a connection', () => {
   beforeEach(async () => {
     startSession('session');
     serveTasks(
-      { ...task, description: 'Oat' },
+      { ...task, description: 'Oat', projectId: 'p1', areaId: 'r1' },
       { ...task, id: 'a2', title: 'Hear from Sam', action: 'waiting' },
     );
     const app = await openApp();
@@ -505,6 +543,43 @@ describe('without a connection', () => {
     await screen.findByDisplayValue('Written on the web');
     await waitFor(() =>
       expect(screen.getByLabelText('Description').props.editable).toBe(true),
+    );
+  });
+
+  it('shows projects and areas that were never opened, without editing their names', async () => {
+    await openApp();
+    await openTab('Areas');
+    await press('Home');
+    expect(await screen.findByDisplayValue('Home')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Name').props.editable).toBe(false);
+    expect(
+      await screen.findByText(
+        /^Could not refresh this area.* Last updated/,
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Buy milk/)).toBeOnTheScreen();
+
+    await press('House');
+    expect(await screen.findByDisplayValue('House')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Name').props.editable).toBe(false);
+    expect(screen.getByLabelText('Area: Home')).toBeOnTheScreen();
+    expect(screen.getByLabelText(/^Buy milk/)).toBeOnTheScreen();
+    expect(screen.queryByText('Hear from Sam')).toBeNull();
+    expect(
+      await screen.findByText(
+        /^Completed tasks are not shown/,
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
+
+    await act(() => router.back());
+    serveTasks();
+    await press('House');
+    await waitFor(() =>
+      expect(screen.getByLabelText('Name').props.editable).toBe(true),
     );
   });
 
@@ -607,41 +682,6 @@ describe('filters and sorting', () => {
 });
 
 describe('project and area lists', () => {
-  const time = '2026-07-01T09:00:00.000Z';
-  const times = { archivedAt: null, createdAt: time, updatedAt: time };
-  const home: Area = { id: 'r1', name: 'Home', ...times };
-  const house: Project = { id: 'p1', name: 'House', areaId: 'r1', ...times };
-
-  /** Answers like the API, keeping what is archived. */
-  function serve(data: { projects?: Project[]; areas?: Area[] }) {
-    const { projects = [], areas = [] } = data;
-    mockApi.mockImplementation(async (request) => {
-      const { pathname, searchParams } = new URL(request.url);
-      const [, collection, id, step] = pathname.split('/');
-      const items =
-        collection === 'projects'
-          ? projects
-          : collection === 'areas'
-            ? areas
-            : [];
-      const found = items.find((item) => item.id === id);
-      if (found) {
-        found.archivedAt = step === 'archive' ? time : null;
-        return reply(200, found);
-      }
-      const view = searchParams.get('view');
-      return reply(200, {
-        items: items.filter(
-          ({ archivedAt }) =>
-            !view || (view === 'archived') === (archivedAt !== null),
-        ),
-      });
-    });
-  }
-
-  const openTab = (name: string) =>
-    press(`${name}, tab, ${name === 'Projects' ? 2 : 3} of 3`);
-
   beforeEach(() => startSession('session'));
 
   it('shows projects with their areas, and areas', async () => {
@@ -890,6 +930,142 @@ describe('the task screen', () => {
     await press('Restore');
     expect(
       await screen.findByText('Task restored successfully'),
+    ).toBeOnTheScreen();
+  });
+});
+
+describe('the project and area screens', () => {
+  const garden: Area = { ...home, id: 'r2', name: 'Garden' };
+  const inHouse: Task = { ...task, projectId: 'p1', areaId: 'r1' };
+  const open = async (tab: string, name: string | RegExp) => {
+    await openApp();
+    await openTab(tab);
+    await fireEvent.press(await screen.findByRole('button', { name }));
+    await screen.findByLabelText('Name');
+  };
+
+  beforeEach(() => startSession('session'));
+
+  it('shows the tasks in a project, including completed ones', async () => {
+    serve({
+      projects: [house],
+      areas: [home],
+      tasks: [
+        inHouse,
+        { ...inHouse, id: 'a2', title: 'Paint', completedAt: time },
+        { ...task, id: 'a3', title: 'Call Sam' },
+      ],
+    });
+    await open('Projects', 'House, area Home');
+    expect(await screen.findByText('Paint')).toBeOnTheScreen();
+    expect(screen.getByText('Buy milk')).toBeOnTheScreen();
+    expect(screen.queryByText('Call Sam')).toBeNull();
+    expect(screen.queryByText(/^Completed tasks are not shown/)).toBeNull();
+
+    await press('New task');
+    expect(await screen.findByLabelText('Project: House')).toBeOnTheScreen();
+  });
+
+  it('changes the area of a project, and returns it if saving fails', async () => {
+    const saved = { ...house };
+    serve({ projects: [saved], areas: [home, garden] });
+    await open('Projects', 'House, area Home');
+    await press('Area: Home');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Garden' }));
+    expect(
+      await screen.findByText('Project area updated successfully'),
+    ).toBeOnTheScreen();
+    expect(saved.areaId).toBe('r2');
+
+    await press('Area: Garden');
+    const none = await screen.findByRole('radio', { name: 'None' });
+    mockApi.mockResolvedValueOnce(reply(500));
+    await fireEvent.press(none);
+    expect(
+      await screen.findByText("Couldn't update project area"),
+    ).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Area: Garden')).toBeOnTheScreen();
+  });
+
+  it.each([
+    { tab: 'Projects', row: 'House, area Home', other: 'Cottage, area Home' },
+    { tab: 'Areas', row: 'Home', other: 'Cottage' },
+  ])('renames in $tab, but never to nothing', async ({ tab, row, other }) => {
+    const data = { projects: [{ ...house }], areas: [{ ...home }] };
+    serve(data);
+    await open(tab, row);
+    const old = tab === 'Projects' ? 'House' : 'Home';
+    const name = screen.getByLabelText('Name');
+    await fireEvent.changeText(name, ' ');
+    await fireEvent(name, 'blur');
+    expect(await screen.findByDisplayValue(old)).toBeOnTheScreen();
+
+    await fireEvent.changeText(name, 'Cottage ');
+    await fireEvent(name, 'blur');
+    expect(await screen.findByText('Saved')).toBeOnTheScreen();
+    expect((tab === 'Projects' ? data.projects : data.areas)[0]?.name).toBe(
+      'Cottage',
+    );
+    await act(() => router.back());
+    expect(await screen.findByRole('button', { name: other })).toBeVisible();
+  });
+
+  it('keeps a name that could not be saved', async () => {
+    const saved = { ...home };
+    serve({ areas: [saved] });
+    await open('Areas', 'Home');
+    await fireEvent.changeText(screen.getByLabelText('Name'), 'Cottage');
+    mockApi.mockResolvedValueOnce(reply(400, { message: 'Not allowed' }));
+    await act(() => router.back());
+    expect(
+      await screen.findByText("Couldn't update area name"),
+    ).toBeOnTheScreen();
+    expect(saved.name).toBe('Home');
+
+    await press('Home');
+    expect(await screen.findByDisplayValue('Cottage')).toBeOnTheScreen();
+    await fireEvent(screen.getByLabelText('Name'), 'blur');
+    expect(await screen.findByText('Saved')).toBeOnTheScreen();
+    expect(saved.name).toBe('Cottage');
+  });
+
+  it('shows the projects and tasks in an area, and opens them', async () => {
+    serve({
+      projects: [
+        house,
+        { ...house, id: 'p2', name: 'Shed', areaId: 'r2' },
+        { ...house, id: 'p3', name: 'Attic', archivedAt: time },
+      ],
+      areas: [home, garden],
+      tasks: [inHouse],
+    });
+    await open('Areas', 'Home');
+    expect(
+      await screen.findByLabelText('Buy milk, In progress, project House'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Shed')).toBeNull();
+    expect(screen.queryByText('Attic')).toBeNull();
+    await press('House');
+    expect(await screen.findByLabelText('Area: Home')).toBeOnTheScreen();
+    await press('Buy milk, In progress');
+    expect(await screen.findByLabelText('Title')).toBeOnTheScreen();
+  });
+
+  it('archives and restores, and adds nothing to what is archived', async () => {
+    serve({ projects: [{ ...house }], areas: [home] });
+    await open('Projects', 'House, area Home');
+    expect(
+      await screen.findByText('No tasks in this project.'),
+    ).toBeOnTheScreen();
+    await press('Archive');
+    expect(
+      await screen.findByText('Project archived successfully'),
+    ).toBeOnTheScreen();
+    await screen.findByRole('button', { name: 'Restore' });
+    expect(screen.queryByRole('button', { name: 'New task' })).toBeNull();
+    await press('Restore');
+    expect(
+      await screen.findByRole('button', { name: 'New task' }),
     ).toBeOnTheScreen();
   });
 });

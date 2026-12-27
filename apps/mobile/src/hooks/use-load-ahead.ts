@@ -1,4 +1,3 @@
-import type { TaskView } from '@personal-assistant/api-client';
 import {
   focusManager,
   useIsRestoring,
@@ -9,18 +8,16 @@ import { useEffect } from 'react';
 import {
   areaListQuery,
   areasQuery,
+  openTaskViews,
   projectListQuery,
   projectsQuery,
   tasksQuery,
 } from '@/lib/api';
 
-// Completed and archived tasks keep growing, so they load only when opened.
-const views: TaskView[] = ['inbox', 'next', 'waiting', 'scheduled', 'someday'];
-
 const staleTime = 60_000;
 
 function loadLists(queryClient: QueryClient) {
-  for (const view of views) {
+  for (const view of openTaskViews) {
     void queryClient.prefetchQuery({ ...tasksQuery({ view }), staleTime });
   }
   void queryClient.prefetchQuery({ ...projectsQuery, staleTime });
