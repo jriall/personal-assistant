@@ -22,7 +22,8 @@
     "typecheck": "pnpm -r --if-present run typecheck",
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
-    "e2e": "pnpm --filter @personal-assistant/api --filter @personal-assistant/web run build && pnpm --filter @personal-assistant/web e2e"
+    "e2e": "pnpm --filter @personal-assistant/api --filter @personal-assistant/web run build && pnpm --filter @personal-assistant/web e2e",
+    "release:android": "pnpm --filter @personal-assistant/mobile run release"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
