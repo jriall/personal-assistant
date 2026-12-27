@@ -1,9 +1,14 @@
 import type { Area, Project } from '@personal-assistant/api-client';
-import { available, NAME_MAX } from '@personal-assistant/shared';
+import {
+  available,
+  DESCRIPTION_MAX,
+  NAME_MAX,
+} from '@personal-assistant/shared';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import {
   ArchiveButton,
+  DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
   Times,
@@ -16,7 +21,7 @@ import { useActiveTasks } from '@/hooks/use-active-tasks';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { useItemText } from '@/hooks/use-item-text';
 import { areasQuery, projectsQuery, updateProject } from '@/lib/api';
-import { projectName } from '@/lib/item-text';
+import { projectText } from '@/lib/item-text';
 import { isFromThisRun } from '@/lib/saved-lists';
 
 export function ProjectScreen() {
@@ -31,7 +36,7 @@ export function ProjectScreen() {
       project={project}
       areas={areas.data}
       queries={[projects, areas]}
-      canEditName={isFromThisRun(projects.dataUpdatedAt)}
+      canEditText={isFromThisRun(projects.dataUpdatedAt)}
     />
   ) : (
     <DetailsPlaceholder kind="project" queries={[projects, areas]} />
@@ -43,18 +48,22 @@ function ProjectEditor({
   project,
   areas,
   queries,
-  canEditName,
+  canEditText,
 }: {
   project: Project;
   areas: Area[];
   /** Where these came from. */
   queries: UseQueryResult[];
-  /** False for an old copy, which could replace a newer name. */
-  canEditName: boolean;
+  /** False for an old copy, which could replace newer text. */
+  canEditText: boolean;
 }) {
   const parent = { projectId: project.id };
   const tasks = useActiveTasks(parent);
-  const name = useItemText(projectName(project.id), project.name);
+  const name = useItemText(projectText(project.id, 'name'), project.name);
+  const description = useItemText(
+    projectText(project.id, 'description'),
+    project.description ?? '',
+  );
   const { pending, change } = useFieldChanges<Pick<Project, 'areaId'>>(
     (changes, property) => ({
       change: { verb: 'update', item: 'project', property },
@@ -72,7 +81,7 @@ function ProjectEditor({
         label="Name"
         text={name}
         maxLength={NAME_MAX}
-        editable={canEditName}
+        editable={canEditText}
       />
       <OptionField
         label="Area"
@@ -87,6 +96,11 @@ function ProjectEditor({
         // Nothing can be added to an archived project.
         canAdd={project.archivedAt === null}
         empty="No tasks in this project."
+      />
+      <DescriptionInput
+        text={description}
+        maxLength={DESCRIPTION_MAX}
+        editable={canEditText}
       />
       <ArchiveButton kind="project" item={project} />
     </FormScreen>

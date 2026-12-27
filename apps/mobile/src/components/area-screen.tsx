@@ -3,7 +3,12 @@ import type {
   Project,
   ProjectSort,
 } from '@personal-assistant/api-client';
-import { NAME_MAX, projectSorts, type Sort } from '@personal-assistant/shared';
+import {
+  DESCRIPTION_MAX,
+  NAME_MAX,
+  projectSorts,
+  type Sort,
+} from '@personal-assistant/shared';
 import {
   keepPreviousData,
   useQuery,
@@ -14,6 +19,7 @@ import { useState } from 'react';
 import { BookSection, useActiveBooks } from '@/components/book-section';
 import {
   ArchiveButton,
+  DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
   Times,
@@ -27,7 +33,7 @@ import { TaskSection } from '@/components/task-section';
 import { useActiveTasks } from '@/hooks/use-active-tasks';
 import { useItemText } from '@/hooks/use-item-text';
 import { areasQuery, projectListQuery, projectsQuery } from '@/lib/api';
-import { areaName } from '@/lib/item-text';
+import { areaText } from '@/lib/item-text';
 import { isFromThisRun } from '@/lib/saved-lists';
 
 // The projects shown are all in the same area.
@@ -45,30 +51,34 @@ export function AreaScreen() {
       area={area}
       projects={projects.data}
       queries={[areas, projects]}
-      canEditName={isFromThisRun(areas.dataUpdatedAt)}
+      canEditText={isFromThisRun(areas.dataUpdatedAt)}
     />
   ) : (
     <DetailsPlaceholder kind="area" queries={[areas, projects]} />
   );
 }
 
-/** Shows an area. Its name can be edited in place, and saves by itself. */
+/** Shows an area. Its text can be edited in place, and saves by itself. */
 function AreaEditor({
   area,
   projects,
   queries,
-  canEditName,
+  canEditText,
 }: {
   area: Area;
   /** Every project, to name those that tasks are in. */
   projects: Project[];
   /** Where these came from. */
   queries: UseQueryResult[];
-  /** False for an old copy, which could replace a newer name. */
-  canEditName: boolean;
+  /** False for an old copy, which could replace newer text. */
+  canEditText: boolean;
 }) {
   const parent = { areaId: area.id };
-  const name = useItemText(areaName(area.id), area.name);
+  const name = useItemText(areaText(area.id, 'name'), area.name);
+  const description = useItemText(
+    areaText(area.id, 'description'),
+    area.description ?? '',
+  );
   const tasks = useActiveTasks(parent);
   const books = useActiveBooks(area.id);
   // Nothing can be added to an archived area.
@@ -95,7 +105,7 @@ function AreaEditor({
         label="Name"
         text={name}
         maxLength={NAME_MAX}
-        editable={canEditName}
+        editable={canEditText}
       />
       <Times item={area} />
       <ItemSection
@@ -117,6 +127,11 @@ function AreaEditor({
         empty="No tasks in this area."
       />
       <BookSection books={books} areaId={area.id} canAdd={canAdd} />
+      <DescriptionInput
+        text={description}
+        maxLength={DESCRIPTION_MAX}
+        editable={canEditText}
+      />
       <ArchiveButton kind="area" item={area} />
     </FormScreen>
   );
