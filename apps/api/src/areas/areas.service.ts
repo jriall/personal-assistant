@@ -8,6 +8,7 @@ import type { Area, CreateArea, UpdateArea, ListAreas } from './area.dto.js';
 const select = {
   id: true,
   name: true,
+  description: true,
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -18,8 +19,11 @@ const select = {
 export class AreasService {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(userId: string, { name }: CreateArea): Promise<Area> {
-    return this.prisma.area.create({ data: { userId, name }, select });
+  create(userId: string, { name, description }: CreateArea): Promise<Area> {
+    return this.prisma.area.create({
+      data: { userId, name, description },
+      select,
+    });
   }
 
   /** Newest first unless sorted, and including archived areas by default. */
@@ -35,7 +39,7 @@ export class AreasService {
     ];
     return this.prisma.$queryRaw<Area[]>`
       SELECT
-        id, name, archived_at AS "archivedAt", created_at AS "createdAt",
+        id, name, description, archived_at AS "archivedAt", created_at AS "createdAt",
         updated_at AS "updatedAt"
       FROM areas
       WHERE user_id = ${userId}::uuid
@@ -57,11 +61,11 @@ export class AreasService {
   async update(
     userId: string,
     id: string,
-    { name }: UpdateArea,
+    { name, description }: UpdateArea,
   ): Promise<Area> {
     await this.prisma.area.updateMany({
       where: { id, userId },
-      data: { name },
+      data: { name, description },
     });
     return this.get(userId, id);
   }

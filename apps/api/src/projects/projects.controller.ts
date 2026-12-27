@@ -75,7 +75,9 @@ export class ProjectsController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Change the name or area of a project' })
+  @ApiOperation({
+    summary: 'Change the name, description or area of a project',
+  })
   @ApiOkResponse({ type: Project })
   @ApiBadRequestResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })

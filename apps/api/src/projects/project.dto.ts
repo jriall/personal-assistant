@@ -6,7 +6,11 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
-import { IsOmittable, RequiredText } from '../validation/text.js';
+import {
+  DescriptionField,
+  IsOmittable,
+  RequiredText,
+} from '../validation/text.js';
 
 const NAME_MAX = 200;
 
@@ -14,6 +18,9 @@ export class CreateProject {
   @ApiProperty({ minLength: 1, maxLength: NAME_MAX })
   @RequiredText(NAME_MAX)
   name: string;
+
+  @DescriptionField()
+  description?: string | null;
 
   @ApiPropertyOptional({ type: String, format: 'uuid', nullable: true })
   @IsOptional()
@@ -27,6 +34,9 @@ export class UpdateProject {
   @IsOmittable()
   @RequiredText(NAME_MAX)
   name?: string;
+
+  @DescriptionField()
+  description?: string | null;
 
   @ApiPropertyOptional({
     type: String,
@@ -64,6 +74,9 @@ export class Project {
 
   @ApiProperty()
   name: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  description: string | null;
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   areaId: string | null;

@@ -5,7 +5,11 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
-import { IsOmittable, RequiredText } from '../validation/text.js';
+import {
+  DescriptionField,
+  IsOmittable,
+  RequiredText,
+} from '../validation/text.js';
 
 const NAME_MAX = 200;
 
@@ -13,6 +17,9 @@ export class CreateArea {
   @ApiProperty({ minLength: 1, maxLength: NAME_MAX })
   @RequiredText(NAME_MAX)
   name: string;
+
+  @DescriptionField()
+  description?: string | null;
 }
 
 /** Omitted fields are left unchanged. */
@@ -21,6 +28,9 @@ export class UpdateArea {
   @IsOmittable()
   @RequiredText(NAME_MAX)
   name?: string;
+
+  @DescriptionField()
+  description?: string | null;
 }
 
 export const AreaSort = { name: 'name' } as const;
@@ -43,6 +53,9 @@ export class Area {
 
   @ApiProperty()
   name: string;
+
+  @ApiProperty({ type: String, nullable: true })
+  description: string | null;
 
   @ApiProperty({
     type: String,

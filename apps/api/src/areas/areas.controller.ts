@@ -75,7 +75,7 @@ export class AreasController {
   }
 
   @Patch(':id')
-  @ApiOperation({ summary: 'Rename an area' })
+  @ApiOperation({ summary: 'Change the name or description of an area' })
   @ApiOkResponse({ type: Area })
   @ApiBadRequestResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })

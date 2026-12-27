@@ -1,7 +1,9 @@
 import { applyDecorators } from '@nestjs/common';
+import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import {
   IsNotEmpty,
+  IsOptional,
   IsString,
   MaxLength,
   NotContains,
@@ -27,6 +29,20 @@ export const Text = (maxLength: number) =>
 /** Text that cannot be blank, such as a name. Surrounding spaces are removed. */
 export const RequiredText = (maxLength: number) =>
   applyDecorators(Trim(), IsNotEmpty(), Text(maxLength));
+
+const DESCRIPTION_MAX = 20_000;
+
+/** An optional Markdown description. */
+export const DescriptionField = () =>
+  applyDecorators(
+    ApiPropertyOptional({
+      type: String,
+      nullable: true,
+      maxLength: DESCRIPTION_MAX,
+    }),
+    IsOptional(),
+    Text(DESCRIPTION_MAX),
+  );
 
 /** Allows a field to be omitted. Unlike IsOptional, this rejects null. */
 export const IsOmittable = () =>

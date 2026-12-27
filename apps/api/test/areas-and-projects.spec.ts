@@ -4,6 +4,7 @@ import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 type Item = {
   id: string;
   name: string;
+  description: string | null;
   archivedAt: string | null;
   areaId?: string | null;
 };
@@ -45,6 +46,7 @@ describe.each([
     expect(item).toEqual({
       id: expect.any(String),
       name: 'Home',
+      description: null,
       ...extra,
       archivedAt: null,
       createdAt: expect.any(String),
@@ -101,6 +103,11 @@ describe.each([
     ['an overlong name', { name: 'a'.repeat(201) }, 'name'],
     ['a null name', { name: null }, 'name'],
     ['a null character', { name: 'a\0b' }, 'name'],
+    [
+      'an overlong description',
+      { name: 'a', description: 'a'.repeat(20_001) },
+      'description',
+    ],
     ['an unknown field', { name: 'a', userId: UNKNOWN_ID }, 'userId'],
   ])('rejects creating with %s', async (_, input, field) => {
     const { body } = await send('post', path, input).expect(400);
@@ -116,13 +123,33 @@ describe.each([
     expect(await list(path)).toEqual([body]);
   });
 
-  it.each([{ name: '' }, { name: null }, { archivedAt: null }])(
-    'rejects updating with %j',
-    async (input) => {
-      const { id } = await create(path);
-      await send('patch', `${path}/${id}`, input).expect(400);
-    },
-  );
+  it('sets, keeps, changes and removes a description', async () => {
+    const description = '  **Oat**\n';
+    const item = await create(path, { name: 'Home', description });
+    expect(item.description).toBe(description);
+    expect(await list(path)).toEqual([item]);
+
+    const update = async (input: object) =>
+      (await send('patch', `${path}/${item.id}`, input).expect(200)).body;
+    expect(await update({ name: 'Work' })).toMatchObject({ description });
+    expect(await update({ description: 'New' })).toMatchObject({
+      name: 'Work',
+      description: 'New',
+    });
+    const removed = await update({ description: null });
+    expect(removed).toMatchObject({ name: 'Work', description: null });
+    expect(await list(path)).toEqual([removed]);
+  });
+
+  it.each([
+    { name: '' },
+    { name: null },
+    { description: 1 },
+    { archivedAt: null },
+  ])('rejects updating with %j', async (input) => {
+    const { id } = await create(path);
+    await send('patch', `${path}/${id}`, input).expect(400);
+  });
 
   it('archives an item, which can still be listed and got', async () => {
     const { id } = await create(path);

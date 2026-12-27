@@ -6,7 +6,11 @@ import {
   TaskStatus,
 } from '../generated/prisma/enums.js';
 import { IsDateOnly } from '../validation/date.js';
-import { IsOmittable, RequiredText, Text } from '../validation/text.js';
+import {
+  DescriptionField,
+  IsOmittable,
+  RequiredText,
+} from '../validation/text.js';
 import {
   OptionalEnum,
   SortDirectionParam,
@@ -15,20 +19,13 @@ import {
 import { TaskSort, TaskView } from './task-views.js';
 
 const TITLE_MAX = 500;
-const DESCRIPTION_MAX = 20_000;
 
 export class CreateTask {
   @ApiProperty({ minLength: 1, maxLength: TITLE_MAX })
   @RequiredText(TITLE_MAX)
   title: string;
 
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    maxLength: DESCRIPTION_MAX,
-  })
-  @IsOptional()
-  @Text(DESCRIPTION_MAX)
+  @DescriptionField()
   description?: string | null;
 
   @ApiPropertyOptional({
@@ -92,14 +89,7 @@ export class UpdateTask {
   @RequiredText(TITLE_MAX)
   title?: string;
 
-  @ApiPropertyOptional({
-    type: String,
-    nullable: true,
-    maxLength: DESCRIPTION_MAX,
-    description: 'Null removes the description',
-  })
-  @IsOptional()
-  @Text(DESCRIPTION_MAX)
+  @DescriptionField()
   description?: string | null;
 
   @ApiPropertyOptional({ enum: TaskAction, enumName: 'TaskAction' })

@@ -563,7 +563,7 @@
             }
           }
         },
-        "summary": "Rename an area",
+        "summary": "Change the name or description of an area",
         "tags": [
           "areas"
         ]
@@ -984,7 +984,7 @@
             }
           }
         },
-        "summary": "Change the name or area of a project",
+        "summary": "Change the name, description or area of a project",
         "tags": [
           "projects"
         ]
@@ -2170,6 +2170,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20000
           }
         },
         "required": [
@@ -2185,6 +2190,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
           },
           "archivedAt": {
             "type": "string",
@@ -2204,6 +2213,7 @@
         "required": [
           "id",
           "name",
+          "description",
           "archivedAt",
           "createdAt",
           "updatedAt"
@@ -2250,6 +2260,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20000
           }
         }
       },
@@ -2260,6 +2275,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20000
           },
           "areaId": {
             "type": "string",
@@ -2280,6 +2300,10 @@
           },
           "name": {
             "type": "string"
+          },
+          "description": {
+            "type": "string",
+            "nullable": true
           },
           "areaId": {
             "type": "string",
@@ -2304,6 +2328,7 @@
         "required": [
           "id",
           "name",
+          "description",
           "areaId",
           "archivedAt",
           "createdAt",
@@ -2338,6 +2363,11 @@
             "type": "string",
             "minLength": 1,
             "maxLength": 200
+          },
+          "description": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 20000
           },
           "areaId": {
             "type": "string",
@@ -2572,8 +2602,7 @@
           "description": {
             "type": "string",
             "nullable": true,
-            "maxLength": 20000,
-            "description": "Null removes the description"
+            "maxLength": 20000
           },
           "action": {
             "allOf": [

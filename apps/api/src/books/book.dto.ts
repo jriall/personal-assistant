@@ -17,12 +17,15 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
-import { IsOmittable, RequiredText, Text } from '../validation/text.js';
+import {
+  DescriptionField,
+  IsOmittable,
+  RequiredText,
+} from '../validation/text.js';
 import { BookSort, BookView } from './book-views.js';
 
 const TITLE_MAX = 500;
 const AUTHOR_MAX = 200;
-const DESCRIPTION_MAX = 20_000;
 const RATING_MAX = 5;
 const AREAS_MAX = 100;
 
@@ -38,17 +41,6 @@ const AuthorField = () =>
     }),
     IsOptional(),
     RequiredText(AUTHOR_MAX),
-  );
-
-const DescriptionField = () =>
-  applyDecorators(
-    ApiPropertyOptional({
-      type: String,
-      nullable: true,
-      maxLength: DESCRIPTION_MAX,
-    }),
-    IsOptional(),
-    Text(DESCRIPTION_MAX),
   );
 
 const RatingField = () =>
