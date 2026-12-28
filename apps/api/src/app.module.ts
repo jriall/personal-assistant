@@ -18,6 +18,7 @@ import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { SearchModule } from './search/search.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
+import { TracingShutdown } from './tracing/tracing-shutdown.js';
 
 @Module({
   imports: [
@@ -35,6 +36,7 @@ import { TasksModule } from './tasks/tasks.module.js';
   providers: [
     { provide: APP_FILTER, useClass: ApiExceptionFilter },
     { provide: APP_PIPE, useFactory: createValidationPipe },
+    TracingShutdown,
   ],
 })
 export class AppModule implements NestModule {

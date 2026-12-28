@@ -1,0 +1,123 @@
+import type { ReadableSpan } from '@opentelemetry/sdk-trace';
+import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { startTracing, stopTracing } from '../src/tracing/tracing.js';
+
+const SECRET = 'Private title';
+
+const spans: ReadableSpan[] = [];
+process.env.OTEL_BSP_SCHEDULE_DELAY = '10';
+await startTracing({
+  export: (batch, done) => {
+    spans.push(...batch);
+    done({ code: 0 });
+  },
+  shutdown: () => Promise.resolve(),
+});
+// Imported afterwards, as main.ts does, because it loads the traced libraries.
+const { useSignedInApp } = await import('./signed-in-app.js');
+
+/** Waits for a request's own span, which is the last of its trace to finish. */
+const traceOf = async (route: string) => {
+  const root = await vi.waitFor(() => {
+    const found = spans.find(
+      (span) =>
+        span.kind === 1 && // a request to the API
+        span.attributes['http.route'] === route,
+    );
+    if (!found) throw new Error(`No trace of ${route}`);
+    return found;
+  });
+  const { traceId } = root.spanContext();
+  return {
+    root,
+    all: spans.filter((span) => span.spanContext().traceId === traceId),
+  };
+};
+
+/** Everything that would be sent, apart from what is the same for all spans. */
+const sent = () =>
+  JSON.stringify(
+    spans.map(({ name, attributes, events, links, status }) => ({
+      name,
+      attributes,
+      events,
+      links,
+      status,
+    })),
+  );
+
+// Uses the real libraries, because what they record can change.
+describe('tracing', () => {
+  const api = useSignedInApp();
+
+  beforeEach(() => {
+    spans.length = 0;
+  });
+
+  afterAll(stopTracing);
+
+  it('follows a request from its route to the database', async () => {
+    await api.send('get', '/tasks').expect(200);
+    const { root, all } = await traceOf('/tasks');
+    expect(root.name).toBe('GET /tasks');
+    const names = all.map(({ name }) => name);
+    expect(names).toContain('TasksController.list');
+    expect(names).toContain('prisma:client:operation');
+    expect(names).toContainEqual(expect.stringMatching(/^pg\.query:SELECT/));
+  });
+
+  it('continues a trace that the caller marked as not sampled', async () => {
+    const traceId = 'a'.repeat(32);
+    await api
+      .send('get', '/tasks')
+      .set('traceparent', `00-${traceId}-${'b'.repeat(16)}-00`)
+      .expect(200);
+    const { root } = await traceOf('/tasks');
+    expect(root.spanContext().traceId).toBe(traceId);
+  });
+
+  it('leaves out what the user wrote', async () => {
+    const { body } = await api
+      .send('post', '/tasks', { title: SECRET })
+      .expect(201);
+    await api
+      .send('patch', `/tasks/${body.id}`, { description: SECRET })
+      .expect(200);
+    await traceOf('/tasks');
+    await traceOf('/tasks/:id');
+    await api.send('post', '/search', { text: SECRET }).expect(200);
+    await traceOf('/search');
+    expect(sent()).toContain('INSERT INTO');
+    expect(sent()).not.toContain(SECRET);
+    expect(sent()).not.toContain(body.id);
+  });
+
+  it('leaves out codes from Google and other queries', async () => {
+    await api.sendSignedOut(
+      'get',
+      '/auth/google/callback?code=secret-code&state=secret-state',
+    );
+    await traceOf('/auth/google/callback');
+    expect(sent()).not.toContain('secret-');
+  });
+
+  it("leaves out errors' messages", async () => {
+    // As Prisma's can, the message repeats what the user wrote.
+    vi.spyOn(api.prisma.task, 'create').mockImplementationOnce(() => {
+      throw new Error(`Invalid value: ${SECRET}`);
+    });
+    await api.send('post', '/tasks', { title: 'Other' }).expect(500);
+    const { root } = await traceOf('/tasks');
+    expect(root.status.code).toBe(2); // an error
+    expect(sent()).toContain('"exception.type":"Error"');
+    expect(sent()).not.toContain(SECRET);
+  });
+
+  it('leaves out health checks, including their queries', async () => {
+    await api.sendSignedOut('get', '/health/ready').expect(200);
+    await api.send('get', '/tasks').expect(200);
+    await traceOf('/tasks');
+    expect(sent()).not.toContain('HealthController');
+    expect(sent()).not.toContain('SELECT 1');
+  });
+});

@@ -18,5 +18,12 @@ services:
       timeout: 3s
       retries: 15
 
+  # Shows traces at http://localhost:16686. Keeps them only until it stops.
+  jaeger:
+    image: jaegertracing/jaeger:2.23.0
+    ports:
+      - '127.0.0.1:16686:16686'
+      - '127.0.0.1:4318:4318' # receives traces from the API
+
 volumes:
   postgres-data:

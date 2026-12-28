@@ -46,6 +46,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - If a secret is ever pushed, replace it with a new one straight away. Removing the commit is not enough.
 - Never log tokens, cookies or the contents of to-dos, notes or messages. Log unexpected errors through `describeError`, because Prisma's messages can repeat them.
 - Errors go to Sentry only through `toPrivateReport`, which copies what is known to be safe and leaves out the rest, including all but a few fixed phrases of each message. Do not turn on breadcrumbs, screenshots, session replay or tracing, because they record what the user sees and does. Crashes in Android's own code cannot go through it, so their messages are sent as they are. The browser sends its reports to our own `/error-reports`, which passes on nothing else about the request. The API has its own version of the same rules, in `error-reports.ts`, and sends a report before it replies, because Cloud Run may pause it afterwards.
+- Traces leave the API only through `PrivateSpanExporter`, which sends the listed attributes and drops the rest. The tracing libraries record Google's sign-in codes and errors' messages by default. Before adding an attribute to the list, check that it can never hold what the user wrote.
 - The web app's Content Security Policy, in `apps/web/src/proxy.ts`, only runs our own script files, and scripts in the page that carry the request's nonce. Pages are therefore rendered on each request, not built in advance. Allow a new source there only when a feature needs it.
 - Pin GitHub Actions to a commit, with the version in a comment.
 - Integrations request the narrowest permissions that work. Personal content may be sent to an AI provider's API when a feature needs it, but send only what is relevant.
@@ -72,6 +73,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 ## Code
 
 - Keep TypeScript strict. Avoid `any`, non-null assertions and disabled lint rules; if one is unavoidable, explain why in a comment.
+- `apps/api/src/main.ts` starts error reports, then tracing, then imports the rest of the API. Tracing changes libraries as they load, so do not import `@nestjs/core`, Express or Prisma there or in anything it imports at the top.
 - Validate data where it enters the system: requests, environment variables and third-party responses.
 - Organise API code by feature, not by technical layer. Keep controllers thin and put logic in services.
 - Add an abstraction or dependency when there is a present need, not in anticipation of one.
