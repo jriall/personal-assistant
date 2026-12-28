@@ -123,7 +123,7 @@ export class TaskTools {
             .enum(TaskAction)
             .default('inbox')
             .describe(
-              'The list to put it in. Always inbox unless the user names another, even if it has a due date. scheduled needs a due date',
+              'The list to put it in. inbox unless the user names another list or asks to schedule the task. A due date alone does not mean scheduled, so a reminder with a date stays in the inbox. scheduled needs a due date: if the user gave none, ask them for it before creating the task',
             ),
           priority: z
             .enum(TaskPriority)
@@ -141,6 +141,9 @@ export class TaskTools {
           idempotentHint: false,
           openWorldHint: false,
         },
+        // The owner approves each new task for now. Claude Code then always
+        // asks, even in auto mode. Other Claude apps may ignore this.
+        _meta: { 'anthropic/requiresUserInteraction': true },
       },
       (input) =>
         answer(async () => {

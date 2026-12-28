@@ -183,6 +183,8 @@ claude mcp add --transport http assistant http://localhost:3001/mcp \
 claude
 ```
 
+Claude Code asks before it creates each task, even in auto mode.
+
 `claude mcp remove assistant` disconnects it, and signing out makes the token useless.
 
 ## Changing the API
