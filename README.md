@@ -160,10 +160,10 @@ Claude can read tasks through an [MCP](https://modelcontextprotocol.io) server, 
 
 Whatever a tool returns is sent to Anthropic, including from the local database.
 
-To try it, start the app and sign in at <http://localhost:3000>. In the browser's developer tools, copy the value of the `session` cookie. It gives full access to the local app, so treat it as a password. Paste it when asked:
+To try it, start the app and sign in at <http://localhost:3000>. In the browser's developer tools, copy the value of the `session` cookie. It gives full access to the local app, so treat it as a password. Put it between the quotes. The space at the start keeps it out of Bash's history on Ubuntu:
 
 ```sh
-read -rs ASSISTANT_TOKEN && export ASSISTANT_TOKEN
+ export ASSISTANT_TOKEN='<token>'
 ```
 
 In the same terminal, use the MCP Inspector to call a tool without Claude:
