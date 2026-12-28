@@ -126,17 +126,18 @@ describe('tracing', () => {
     const { body } = await api
       .send('post', '/tasks', { title: SECRET })
       .expect(201);
-    const call = (name: string) =>
+    const call = (name: string, args: object = { id: body.id }) =>
       api
         .send('post', '/mcp', {
           jsonrpc: '2.0',
           id: 1,
           method: 'tools/call',
-          params: { name, arguments: { id: body.id } },
+          params: { name, arguments: args },
         })
         .set('accept', 'application/json, text/event-stream')
         .expect(200);
     expect((await call('get_task')).text).toContain(SECRET);
+    await call('create_task', { title: SECRET, description: SECRET });
     await call(SECRET); // not a tool
     await traceOf('/mcp');
     await vi.waitFor(() => expect(sent()).toContain('tools/call get_task'));

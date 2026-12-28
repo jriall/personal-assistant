@@ -1,6 +1,7 @@
 import { HttpException, Logger } from '@nestjs/common';
 import { describeError } from '../errors/describe-error.js';
 import { reportError } from '../errors/error-reports.js';
+import { ValidationException } from '../errors/validation.js';
 
 const logger = new Logger('McpTools');
 
@@ -21,6 +22,13 @@ export async function answer<Result>(run: () => Promise<Result>) {
     return { structuredContent: await run() };
   } catch (error) {
     await reportError(error);
+    // Says what is wrong with each field, so that Claude can correct it.
+    if (error instanceof ValidationException) {
+      const problems = error.fields.map(
+        ({ field, messages }) => `${field}: ${messages.join(', ')}`,
+      );
+      return failure([error.message, ...problems].join('\n'));
+    }
     if (error instanceof HttpException && error.getStatus() < 500) {
       return failure(error.message);
     }

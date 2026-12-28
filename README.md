@@ -153,10 +153,11 @@ Expo does not manage `react-native-enriched-markdown`, `react-native-nitro-googl
 
 ## Claude
 
-Claude can read tasks through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is being built in steps: it is only for local use so far, and is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has two tools:
+Claude can read and create tasks through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is being built in steps: it is only for local use so far, and is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has three tools:
 
 - `list_tasks`: lists tasks, without their descriptions
 - `get_task`: gets one task in full
+- `create_task`: creates a task, in the inbox unless told otherwise. It cannot choose a project or area
 
 Whatever a tool returns is sent to Anthropic, including from the local database.
 

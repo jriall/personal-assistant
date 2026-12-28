@@ -2,8 +2,10 @@ import { Injectable } from '@nestjs/common';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { CurrentSession } from '../auth/auth.guard.js';
+import { createValidationPipe } from '../errors/validation.js';
+import { TaskAction, TaskPriority } from '../generated/prisma/enums.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { ListTasks, Task } from '../tasks/task.dto.js';
+import { CreateTask, type ListTasks, type Task } from '../tasks/task.dto.js';
 import { TasksService } from '../tasks/tasks.service.js';
 import {
   listedTaskSchema,
@@ -28,9 +30,11 @@ const views = {
   archived: { view: 'archived' },
 } satisfies Record<string, ListTasks>;
 
-/** The tools that let Claude read tasks. */
+/** The tools that let Claude read and create tasks. */
 @Injectable()
 export class TaskTools {
+  private readonly validation = createValidationPipe();
+
   constructor(
     private readonly tasks: TasksService,
     private readonly prisma: PrismaService,
@@ -99,6 +103,62 @@ export class TaskTools {
           return toOpenedTask(task, await this.findNames(userId, [task]));
         }),
     );
+
+    server.registerTool(
+      'create_task',
+      {
+        title: 'Create a task',
+        description:
+          'Creates a task for the user, and returns it. It cannot be put in a project or an area.',
+        // Only the shape. `CreateTask` has the limits, as for other clients.
+        inputSchema: z.strictObject({
+          title: z.string().describe('Up to 500 characters of plain text'),
+          description: z
+            .string()
+            .optional()
+            .describe(
+              'Details that do not fit in the title. Markdown, limited to headings, bold, italic, strikethrough, inline code, links, nested lists, checklists, quotes and code blocks',
+            ),
+          action: z
+            .enum(TaskAction)
+            .default('inbox')
+            .describe(
+              'The list to put it in. Always inbox unless the user names another, even if it has a due date. scheduled needs a due date',
+            ),
+          priority: z
+            .enum(TaskPriority)
+            .optional()
+            .describe('Only if the user gives one'),
+          dueDate: z
+            .string()
+            .optional()
+            .describe('YYYY-MM-DD. Only if the user gives one'),
+        }),
+        outputSchema: openedTaskSchema,
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          idempotentHint: false,
+          openWorldHint: false,
+        },
+      },
+      (input) =>
+        answer(async () => {
+          const task = await this.tasks.create(
+            userId,
+            await this.validate(input),
+          );
+          return toOpenedTask(task, await this.findNames(userId, [task]));
+        }),
+    );
+  }
+
+  /** Applies the same checks as a request to create a task. */
+  private async validate(input: object): Promise<CreateTask> {
+    return (await this.validation.transform(input, {
+      type: 'body',
+      metatype: CreateTask,
+    })) as CreateTask;
   }
 
   /** Finds the names of the projects and areas that the tasks are in. */
