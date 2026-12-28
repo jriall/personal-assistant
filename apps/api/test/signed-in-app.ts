@@ -5,8 +5,10 @@ import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { SessionService } from '../src/auth/session.service.js';
 import { setBodyLimit } from '../src/body-limit.js';
+import { APP_FETCH } from '../src/oauth/oauth-provider.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { clearDatabase } from './clear-database.js';
+import { fetchApp } from './claude.js';
 
 export const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
@@ -31,7 +33,10 @@ export function useSignedInApp() {
   beforeAll(async () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
-    }).compile();
+    })
+      .overrideProvider(APP_FETCH)
+      .useValue(fetchApp)
+      .compile();
     app = module.createNestApplication<NestExpressApplication>({
       logger: false,
     });

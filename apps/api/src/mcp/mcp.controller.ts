@@ -7,19 +7,26 @@ import {
   Logger,
   Req,
   Res,
+  UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { ApiExcludeController } from '@nestjs/swagger';
 import type { Request, Response } from 'express';
 import type { CurrentSession as Session } from '../auth/auth.guard.js';
 import { CurrentSession } from '../auth/current-session.decorator.js';
+import { Public } from '../auth/public.decorator.js';
 import type { Env } from '../config/env.js';
+import type { Permission } from '../oauth/permissions.js';
+import { McpAuthGuard, Permissions } from './mcp-auth.guard.js';
 import { TaskTools } from './task-tools.service.js';
 
 /**
  * Lets Claude use the app, through the Model Context Protocol. Not in the
  * OpenAPI spec, because MCP clients ask the server itself what it can do.
  */
+// Not really public: it has its own check, because it takes different tokens.
+@Public()
+@UseGuards(McpAuthGuard)
 @ApiExcludeController()
 @Controller('mcp')
 export class McpController {
@@ -38,6 +45,7 @@ export class McpController {
   @All()
   async handle(
     @CurrentSession() session: Session,
+    @Permissions() permissions: Permission[],
     @Req() request: Request,
     @Res() response: Response,
   ) {
@@ -49,17 +57,20 @@ export class McpController {
 
     // Made for each request, so that nothing is kept between requests and the
     // tools can only reach this user's data.
-    const handler = createMcpHandler(() => this.createServer(session), {
-      // These stay open to announce new tools, which would keep the API running
-      // for nothing: the tools only change with a release.
-      maxSubscriptions: 0,
-      // Only the kind, because the message can repeat what was sent.
-      onerror: ({ name }) => this.logger.warn(`Request rejected: ${name}`),
-    });
+    const handler = createMcpHandler(
+      () => this.createServer(session, permissions),
+      {
+        // These stay open to announce new tools, which would keep the API running
+        // for nothing: the tools only change with a release.
+        maxSubscriptions: 0,
+        // Only the kind, because the message can repeat what was sent.
+        onerror: ({ name }) => this.logger.warn(`Request rejected: ${name}`),
+      },
+    );
     await toNodeHandler(handler)(request, response, request.body);
   }
 
-  private createServer(session: Session) {
+  private createServer(session: Session, permissions: Permission[]) {
     const server = new McpServer(
       {
         name: 'personal-assistant',
@@ -72,7 +83,7 @@ export class McpController {
         openTelemetry: true,
       },
     );
-    this.taskTools.register(server, session);
+    this.taskTools.register(server, session, permissions);
     return server;
   }
 }

@@ -1,5 +1,6 @@
 import type { ReadableSpan } from '@opentelemetry/sdk-trace';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Attempt } from './claude.js';
 import { startTracing, stopTracing } from '../src/tracing/tracing.js';
 
 const SECRET = 'Private title';
@@ -126,9 +127,13 @@ describe('tracing', () => {
     const { body } = await api
       .send('post', '/tasks', { title: SECRET })
       .expect(201);
+    const attempt = new Attempt(await api.listen(), { token: api.token });
+    const tokens = await attempt.connect();
     const call = (name: string, args: object = { id: body.id }) =>
       api
-        .send('post', '/mcp', {
+        .sendSignedOut('post', '/mcp')
+        .auth(tokens.access_token, { type: 'bearer' })
+        .send({
           jsonrpc: '2.0',
           id: 1,
           method: 'tools/call',
@@ -141,6 +146,8 @@ describe('tracing', () => {
     await call(SECRET); // not a tool
     await traceOf('/mcp');
     await vi.waitFor(() => expect(sent()).toContain('tools/call get_task'));
+    expect(sent()).not.toContain(tokens.access_token);
+    expect(sent()).not.toContain('claude-state');
     expect(sent()).not.toContain(SECRET);
     expect(sent()).not.toContain(body.id);
   });

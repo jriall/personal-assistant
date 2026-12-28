@@ -24,6 +24,10 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: '@prisma/*'
         update-types: ['version-update:semver-major']
+      # A minor version can change the experimental feature that Claude needs.
+      - dependency-name: oidc-provider
+        update-types:
+          ['version-update:semver-major', 'version-update:semver-minor']
       # Each Expo version works with particular versions of these, so
       # `expo install --fix` updates them together. These rules cannot tell the
       # Android app from the web app, so the web app's React is updated at the same time.

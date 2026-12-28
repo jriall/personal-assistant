@@ -161,31 +161,11 @@ Claude can read and create tasks through an [MCP](https://modelcontextprotocol.i
 
 Whatever a tool returns is sent to Anthropic, including from the local database.
 
-To try it, start the app and sign in at <http://localhost:3000>. In the browser's developer tools, copy the value of the `session` cookie. It gives full access to the local app, so treat it as a password. Put it between the quotes. The space at the start keeps it out of Bash's history on Ubuntu:
+Claude connects with OAuth, which gives it its own tokens. They only work on the MCP server, at `<web address>/api/mcp`, and only for what was approved. Connecting needs a page in the web app where the owner approves it, which does not exist yet.
 
-```sh
- export ASSISTANT_TOKEN='<token>'
-```
-
-In the same terminal, use the MCP Inspector to call a tool without Claude:
-
-```sh
-npx @modelcontextprotocol/inspector --cli http://localhost:3001/mcp --transport http \
-  --header "Authorization: Bearer $ASSISTANT_TOKEN" \
-  --method tools/call --tool-name list_tasks
-```
-
-Or connect Claude Code, which reads the token from the terminal each time it starts, because of the single quotes:
-
-```sh
-claude mcp add --transport http assistant http://localhost:3001/mcp \
-  --header 'Authorization: Bearer ${ASSISTANT_TOKEN}'
-claude
-```
+Each connection is listed with the owner's other devices, as "Claude" or "Claude Code". Signing it out there ends it straight away. It also ends after 30 days without being used.
 
 Claude Code asks before it creates each task, even in auto mode.
-
-`claude mcp remove assistant` disconnects it, and signing out makes the token useless.
 
 ## Changing the API
 
