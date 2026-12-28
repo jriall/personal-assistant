@@ -160,40 +160,33 @@ export class ProjectsService {
     id: string,
     { name, description, status, dueDate, areaId }: UpdateProject,
   ): Promise<Project> {
-    return this.events.changeItem(
-      userId,
-      'project',
-      id,
-      'updated',
-      async (db) => {
-        // Whether the area is allowed depends on the one that is saved.
-        const project = await this.get(userId, id, db);
-        // A project already in an archived area may stay there.
-        if (areaId && areaId !== project.areaId) {
-          await this.areas.checkCanAddTo(userId, areaId, db);
-        }
-        const updated = await db.project.update({
-          where: { id, userId },
-          data: {
-            name,
-            description,
-            status,
-            dueDate: toDueDate(dueDate),
-            areaId,
-          },
-          select,
-        });
-        return toProject(updated);
-      },
-    );
+    return this.events.changeItem(userId, 'project.updated', id, async (db) => {
+      // Whether the area is allowed depends on the one that is saved.
+      const project = await this.get(userId, id, db);
+      // A project already in an archived area may stay there.
+      if (areaId && areaId !== project.areaId) {
+        await this.areas.checkCanAddTo(userId, areaId, db);
+      }
+      const updated = await db.project.update({
+        where: { id, userId },
+        data: {
+          name,
+          description,
+          status,
+          dueDate: toDueDate(dueDate),
+          areaId,
+        },
+        select,
+      });
+      return toProject(updated);
+    });
   }
 
   archive(userId: string, id: string): Promise<Project> {
     return this.events.changeItem(
       userId,
-      'project',
+      'project.archived',
       id,
-      'archived',
       async (db) => {
         // Archiving twice, such as on a retry, keeps the original time.
         await db.project.updateMany({
@@ -208,9 +201,8 @@ export class ProjectsService {
   restore(userId: string, id: string): Promise<Project> {
     return this.events.changeItem(
       userId,
-      'project',
+      'project.restored',
       id,
-      'restored',
       async (db) => {
         await db.project.updateMany({
           where: { id, userId, archivedAt: { not: null } },

@@ -52,7 +52,7 @@ describe.each([
     type: 'task',
     input: { title: PRIVATE, dueDate: '2026-01-31', priority: 'high' },
     update: { action: 'scheduled', status: 'done', description: PRIVATE },
-    changed: ['action', 'completedAt', 'description', 'status'],
+    changed: ['action', 'completedAt', 'descriptionLength', 'status'],
   },
   {
     type: 'project',
@@ -64,7 +64,7 @@ describe.each([
     type: 'area',
     input: { name: PRIVATE },
     update: { name: `${PRIVATE}!` },
-    changed: ['name'],
+    changed: ['nameLength'],
   },
   {
     type: 'book',
@@ -77,7 +77,7 @@ describe.each([
     type: 'note',
     input: { title: PRIVATE },
     update: { description: PRIVATE },
-    changed: ['description'],
+    changed: ['descriptionLength'],
   },
 ])('the events of a $type', ({ type, input, update, changed }) => {
   it('match what was saved after each kind of change', async () => {
@@ -136,26 +136,30 @@ it('notices new text of the same length', async () => {
   await change(`/tasks/${id}`, { title: 'Buy ink' });
   const [, event] = await findEvents(id);
   expect(event?.data.changes).toEqual({
-    title: { fromLength: 7, toLength: 7 },
+    titleLength: { from: 7, to: 7 },
   });
 });
 
 it.each(['task', 'note'])(
-  'says which area a %s is in through its project, then without it',
+  "leaves the area of a %s in a project to the project's own events",
   async (type) => {
-    const area = await create('/areas', { name: 'Home' });
-    const project = await create('/projects', { name: 'A', areaId: area.id });
+    const [home, work] = [
+      await create('/areas', { name: 'Home' }),
+      await create('/areas', { name: 'Work' }),
+    ];
+    const project = await create('/projects', { name: 'A', areaId: home.id });
     const input = { title: 'A', projectId: project.id };
     const { id } = await create(`/${type}s`, input);
-    await change(`/${type}s/${id}`, { projectId: null });
-    const [created, moved] = await findEvents(id);
-    expect(created?.data.state).toMatchObject({
-      projectId: project.id,
-      areaId: area.id,
-    });
+    await change(`/projects/${project.id}`, { areaId: work.id });
+    await change(`/${type}s/${id}`, { title: 'B!' });
+
+    const [created, updated] = await findEvents(id);
+    const place = { projectId: project.id, areaId: null };
+    expect(created?.data.state).toMatchObject(place);
+    expect(updated?.data.changes).toEqual({ titleLength: { from: 1, to: 2 } });
+    const [, moved] = await findEvents(project.id);
     expect(moved?.data.changes).toEqual({
-      projectId: { from: project.id, to: null },
-      areaId: { from: area.id, to: null },
+      areaId: { from: home.id, to: work.id },
     });
   },
 );
@@ -209,8 +213,11 @@ describe('images', () => {
     const { sizeBytes, createdAt, deletedAt } =
       await app.prisma.image.findUniqueOrThrow({ where: { id: UNKNOWN_ID } });
     const state = {
-      itemType: 'task',
-      itemId: task.id,
+      taskId: task.id,
+      projectId: null,
+      areaId: null,
+      bookId: null,
+      noteId: null,
       width: 6,
       height: 4,
       sizeBytes,

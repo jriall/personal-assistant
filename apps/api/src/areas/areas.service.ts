@@ -95,7 +95,7 @@ export class AreasService {
     id: string,
     { name, description }: UpdateArea,
   ): Promise<Area> {
-    return this.events.changeItem(userId, 'area', id, 'updated', async (db) => {
+    return this.events.changeItem(userId, 'area.updated', id, async (db) => {
       await db.area.updateMany({
         where: { id, userId },
         data: { name, description },
@@ -105,36 +105,24 @@ export class AreasService {
   }
 
   archive(userId: string, id: string): Promise<Area> {
-    return this.events.changeItem(
-      userId,
-      'area',
-      id,
-      'archived',
-      async (db) => {
-        // Archiving twice, such as on a retry, keeps the original time.
-        await db.area.updateMany({
-          where: { id, userId, archivedAt: null },
-          data: { archivedAt: new Date() },
-        });
-        return this.get(userId, id, db);
-      },
-    );
+    return this.events.changeItem(userId, 'area.archived', id, async (db) => {
+      // Archiving twice, such as on a retry, keeps the original time.
+      await db.area.updateMany({
+        where: { id, userId, archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+      return this.get(userId, id, db);
+    });
   }
 
   restore(userId: string, id: string): Promise<Area> {
-    return this.events.changeItem(
-      userId,
-      'area',
-      id,
-      'restored',
-      async (db) => {
-        await db.area.updateMany({
-          where: { id, userId, archivedAt: { not: null } },
-          data: { archivedAt: null },
-        });
-        return this.get(userId, id, db);
-      },
-    );
+    return this.events.changeItem(userId, 'area.restored', id, async (db) => {
+      await db.area.updateMany({
+        where: { id, userId, archivedAt: { not: null } },
+        data: { archivedAt: null },
+      });
+      return this.get(userId, id, db);
+    });
   }
 
   /** Rejects a request that would put something in this area if it cannot. */
