@@ -11,7 +11,7 @@ resource "google_cloud_scheduler_job" "keep_awake" {
   http_target {
     http_method = "GET"
     # The web app forwards this to the API, so it reaches both. It does not use
-    # the database, which would otherwise never sleep.
+    # the database, because waking that would use up most of Neon's free hours.
     uri = "${local.web_url}/api/health/live"
   }
 
