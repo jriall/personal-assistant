@@ -12,7 +12,11 @@ import {
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
 import { RefreshError } from '@/components/refresh-error';
-import { TaskFields, type TaskFieldValues } from '@/components/task-fields';
+import {
+  TaskFields,
+  type TaskFieldValues,
+  useAskForDueDate,
+} from '@/components/task-fields';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { useItemText } from '@/hooks/use-item-text';
 import { useToday } from '@/hooks/use-today';
@@ -75,10 +79,11 @@ function TaskEditor({
     task.description ?? '',
   );
   // What was chosen is shown while it is being saved.
-  const { pending, change } = useFieldChanges<TaskFieldValues>(
+  const { pending, change: save } = useFieldChanges<TaskFieldValues>(
     (changes, property) => update(task.id, changes, property),
   );
   const values = { ...task, ...pending };
+  const { change, dueDateSheet } = useAskForDueDate(values, save);
   return (
     <FormScreen>
       {notice}
@@ -95,6 +100,7 @@ function TaskEditor({
         isOverdue={isOverdue(values, today)}
         onChange={change}
       />
+      {dueDateSheet}
       <Times item={task} />
       <DescriptionInput
         kind="task"

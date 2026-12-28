@@ -43,8 +43,9 @@ export function DevicesPage() {
           Devices
         </h1>
         <p className="text-muted-foreground">
-          Where you are signed in. A device is signed out after 30 days without
-          use, and its last use is recorded at most once an hour.
+          Where you are signed in, and the apps you have connected. Each is
+          signed out after 30 days without use, and its last use is recorded at
+          most once an hour.
         </p>
       </div>
       {query.data ? (

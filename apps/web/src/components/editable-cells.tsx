@@ -6,7 +6,7 @@ import {
   type Option,
   type DateShortcut,
 } from '@personal-assistant/shared';
-import { useRef, useState, type KeyboardEvent } from 'react';
+import { useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { DatePicker } from '@/components/date-picker';
 import { MultiSelect, OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
@@ -139,11 +139,13 @@ export function DateCell({
 }
 
 export function SelectCell<Value extends string | number | null>({
+  ref,
   label,
   value,
   options,
   onSave,
 }: {
+  ref?: Ref<HTMLButtonElement>;
   label: string;
   value: Value;
   options: Option<Value>[];
@@ -151,6 +153,7 @@ export function SelectCell<Value extends string | number | null>({
 }) {
   return (
     <OptionSelect
+      ref={ref}
       aria-label={label}
       className={cn(content, dropdown)}
       value={value}

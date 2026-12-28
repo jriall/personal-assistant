@@ -11,11 +11,17 @@ import { useState, type ReactNode } from 'react';
 import { Toaster } from '@/components/ui/toast';
 import { reportError } from '@/lib/error-reports';
 
+/** Signing in returns to connecting an app, if that is what needs it. */
+function toSignInPage() {
+  const id = /^\/connect\/([\w-]+)$/.exec(window.location.pathname)?.[1];
+  return id ? `/sign-in?connect=${id}` : '/sign-in';
+}
+
 function createQueryClient() {
   const onError = (error: Error) => {
     // A full page load also clears everything cached for the old session.
     if (error instanceof RequestError && error.status === 401) {
-      window.location.assign('/sign-in');
+      window.location.assign(toSignInPage());
     }
     // These errors are shown to the user, so nothing else would report them.
     reportError(error);

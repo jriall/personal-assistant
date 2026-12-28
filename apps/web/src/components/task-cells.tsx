@@ -5,9 +5,11 @@ import {
   actionColors,
   actionLabels,
   available,
+  DUE_DATE_NEEDED,
   EMPTY,
   isOverdue,
   nameOf,
+  needsDueDate,
   NONE,
   type Option,
   priorityColors,
@@ -16,7 +18,9 @@ import {
   statusLabels,
   toOptions,
 } from '@personal-assistant/shared';
+import { useRef, useState } from 'react';
 import { ArchiveButton } from '@/components/archive-button';
+import { DatePrompt } from '@/components/date-picker';
 import { DateCell, SelectCell, TextCell } from '@/components/editable-cells';
 import { currentValue } from '@/hooks/use-change';
 import {
@@ -55,14 +59,41 @@ export function DueDateCell({ task }: Props) {
   );
 }
 
-export const ActionCell = ({ task }: Props) => (
-  <ChoiceCell
-    task={task}
-    field="action"
-    name="action"
-    options={toOptions(actionLabels, actionColors)}
-  />
-);
+/** Scheduling a task that has no due date asks for one, and saves both. */
+export function ActionCell({ task }: Props) {
+  const button = useRef<HTMLButtonElement>(null);
+  const [isAsking, setIsAsking] = useState(false);
+  const save = useUpdateTask(task, 'action');
+  const schedule = useUpdateTask(task, 'action and due date');
+  return (
+    <>
+      <SelectCell
+        ref={button}
+        label={`Action of ${task.title}`}
+        value={currentValue(
+          schedule.isPending ? schedule : save,
+          task,
+          'action',
+        )}
+        options={toOptions(actionLabels, actionColors)}
+        onSave={(action) => {
+          if (needsDueDate({ ...task, action })) setIsAsking(true);
+          else save.mutate({ action });
+        }}
+      />
+      <DatePrompt
+        label={`Due date of ${task.title}`}
+        reason={DUE_DATE_NEEDED}
+        anchor={button}
+        open={isAsking}
+        onClose={() => setIsAsking(false)}
+        onChoose={(dueDate) =>
+          schedule.mutate({ action: 'scheduled', dueDate })
+        }
+      />
+    </>
+  );
+}
 
 export const StatusCell = ({ task }: Props) => (
   <ChoiceCell
@@ -121,7 +152,7 @@ export const ArchiveTaskButton = ({
   />
 );
 
-type ChoiceField = 'action' | 'status' | 'priority' | 'projectId' | 'areaId';
+type ChoiceField = 'status' | 'priority' | 'projectId' | 'areaId';
 
 function ChoiceCell<Field extends ChoiceField>({
   task,

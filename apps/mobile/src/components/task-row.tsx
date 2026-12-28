@@ -25,6 +25,7 @@ import {
   priorityOptions,
   statusOptions,
   type TaskFieldValues,
+  useAskForDueDate,
 } from '@/components/task-fields';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { updateWithUndo } from '@/lib/task-changes';
@@ -43,11 +44,12 @@ export function TaskRow({
 }) {
   const router = useRouter();
   // What was chosen is shown while it is being saved.
-  const { pending, change } = useFieldChanges<TaskFieldValues>(
+  const { pending, change: save } = useFieldChanges<TaskFieldValues>(
     (changes, property, earlier) =>
       updateWithUndo({ ...saved, ...earlier }, changes, property),
   );
   const task = { ...saved, ...pending };
+  const { change, dueDateSheet } = useAskForDueDate(task, save);
 
   // The API works this out from the status.
   const isDone = pending.status
@@ -153,6 +155,7 @@ export function TaskRow({
           )}
         </View>
       </Pressable>
+      {dueDateSheet}
     </View>
   );
 }

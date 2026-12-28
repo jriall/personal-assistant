@@ -1332,6 +1332,21 @@ describe('the task screen', () => {
     expect(await screen.findByLabelText('Priority: Low')).toBeOnTheScreen();
   });
 
+  it('asks for a due date before scheduling', async () => {
+    const saved = { ...task };
+    serveTasks(saved);
+    await openTask();
+    await press('Action: Next');
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'Scheduled' }),
+    );
+    await screen.findByText('A scheduled task needs a due date');
+    await press('Tomorrow');
+    await waitFor(() => expect(saved.action).toBe('scheduled'));
+    expect(await screen.findByLabelText('Action: Scheduled')).toBeOnTheScreen();
+    expect(saved.dueDate).not.toBeNull();
+  });
+
   it('saves text on leaving the field, exactly as typed', async () => {
     const saved = { ...task };
     serveTasks(saved);
@@ -2050,6 +2065,44 @@ describe('changing properties in a list', () => {
       await screen.findByLabelText('Buy milk, Next, In progress'),
     ).toBeOnTheScreen();
     expect(saved.action).toBe('next');
+  });
+
+  it('asks for a due date to schedule a task, and Undo returns both', async () => {
+    const saved = { ...task };
+    serveTasks(saved);
+    await openApp();
+    const changes = () =>
+      mockApi.mock.calls.filter(([{ method }]) => method === 'PATCH').length;
+    await choose('Action of Buy milk: Next', 'Scheduled');
+    expect(
+      await screen.findByText('A scheduled task needs a due date'),
+    ).toBeOnTheScreen();
+    await press('Cancel');
+    expect(screen.queryByText('A scheduled task needs a due date')).toBeNull();
+    expect(screen.getByLabelText('Action of Buy milk: Next')).toBeOnTheScreen();
+    expect(changes()).toBe(0);
+
+    await choose('Action of Buy milk: Next', 'Scheduled');
+    await press('Today');
+    expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
+    expect(saved).toMatchObject({ action: 'scheduled', dueDate: today() });
+    // Saving one before the other would be refused.
+    expect(changes()).toBe(1);
+
+    await press('Undo');
+    expect(
+      await screen.findByLabelText('Buy milk, Next, In progress'),
+    ).toBeOnTheScreen();
+    expect(saved).toMatchObject({ action: 'next', dueDate: null });
+  });
+
+  it('schedules a task that has a due date without asking', async () => {
+    const saved = { ...task, dueDate: '2999-07-03' };
+    serveTasks(saved);
+    await openApp();
+    await choose('Action of Buy milk: Next', 'Scheduled');
+    expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
+    expect(saved).toMatchObject({ action: 'scheduled', dueDate: '2999-07-03' });
   });
 
   it('returns a property if saving fails', async () => {

@@ -11,13 +11,20 @@ import {
 import { addDays } from 'date-fns';
 import { enGB } from 'date-fns/locale/en-GB';
 import { CalendarIcon } from 'lucide-react';
-import { useState, type ComponentProps, type KeyboardEvent } from 'react';
+import {
+  useState,
+  type ComponentProps,
+  type KeyboardEvent,
+  type ReactNode,
+  type RefObject,
+} from 'react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Calendar } from '@/components/ui/calendar';
 import { Input } from '@/components/ui/input';
 import {
   Popover,
   PopoverContent,
+  PopoverDescription,
   PopoverTrigger,
 } from '@/components/ui/popover';
 import { parseTypedDate } from '@/lib/dates';
@@ -30,7 +37,7 @@ import { cn } from '@/lib/utils';
 export function DatePicker({
   label,
   value,
-  shortcuts = upcomingShortcuts,
+  shortcuts,
   onChange,
   ...trigger
 }: {
@@ -43,21 +50,90 @@ export function DatePicker({
   onChange: (value: string | null) => void;
 } & Omit<ComponentProps<typeof PopoverTrigger>, 'value' | 'onChange'>) {
   const [open, setOpen] = useState(false);
+  return (
+    <DatePopover
+      label={label}
+      value={value}
+      shortcuts={shortcuts}
+      open={open}
+      onOpen={() => setOpen(true)}
+      onClose={() => setOpen(false)}
+      onChange={onChange}
+    >
+      <PopoverTrigger type="button" {...trigger} />
+    </DatePopover>
+  );
+}
+
+/**
+ * Asks for a date that another change needs. Closing it without a date is how
+ * to cancel that change.
+ */
+export const DatePrompt = ({
+  onChoose,
+  ...props
+}: {
+  /** Names the pop-up for screen readers. */
+  label: string;
+  /** Says why a date is needed. */
+  reason: string;
+  /** The field that was changed. The pop-up opens beside it. */
+  anchor: RefObject<HTMLElement | null>;
+  open: boolean;
+  onClose: () => void;
+  onChoose: (date: string) => void;
+}) => (
+  <DatePopover
+    {...props}
+    value={null}
+    onChange={(date) => date && onChoose(date)}
+  />
+);
+
+function DatePopover({
+  label,
+  reason,
+  value,
+  shortcuts = upcomingShortcuts,
+  anchor,
+  open,
+  onOpen,
+  onClose,
+  onChange,
+  children,
+}: {
+  label: string;
+  /** Why a date is needed, if it cannot be left empty. */
+  reason?: string;
+  value: string | null;
+  shortcuts?: DateShortcut[];
+  /** What to open beside, if not a trigger in `children`. */
+  anchor?: RefObject<HTMLElement | null>;
+  open: boolean;
+  onOpen?: () => void;
+  onClose: () => void;
+  onChange: (value: string | null) => void;
+  children?: ReactNode;
+}) {
+  const [wasOpen, setWasOpen] = useState(false);
   const [text, setText] = useState('');
   const [month, setMonth] = useState<Date>();
   const [isRejected, setIsRejected] = useState(false);
   const typed = parseTypedDate(text);
 
-  function start() {
-    setText(value ? formatDate(value) : '');
-    setMonth(value ? toDate(value) : new Date());
-    setIsRejected(false);
-    setOpen(true);
+  // Starts afresh each time it opens.
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    if (open) {
+      setText(value ? formatDate(value) : '');
+      setMonth(value ? toDate(value) : new Date());
+      setIsRejected(false);
+    }
   }
 
   function finish(date: string | null) {
     if (date !== value) onChange(date);
-    setOpen(false);
+    onClose();
   }
 
   function onType(next: string) {
@@ -71,7 +147,7 @@ export function DatePicker({
     if (event.key !== 'Enter') return;
     // Otherwise the same key press clicks the button that takes focus next.
     event.preventDefault();
-    if (typed === undefined) setIsRejected(true);
+    if (typed === undefined || (reason && !typed)) setIsRejected(true);
     else finish(typed);
   }
 
@@ -81,14 +157,21 @@ export function DatePicker({
       modal
       open={open}
       onOpenChange={(isOpening, { reason }) => {
-        if (isOpening) start();
+        if (isOpening) onOpen?.();
         // A half-typed date is not a request to remove the saved one.
-        else if (reason === 'escape-key' || typed === undefined) setOpen(false);
+        else if (reason === 'escape-key' || typed === undefined) onClose();
         else finish(typed);
       }}
     >
-      <PopoverTrigger type="button" {...trigger} />
-      <PopoverContent align="start" aria-label={label} className="w-68">
+      {children}
+      <PopoverContent
+        align="start"
+        aria-label={label}
+        className="w-68"
+        anchor={anchor}
+        finalFocus={anchor}
+      >
+        {reason && <PopoverDescription>{reason}</PopoverDescription>}
         <div className="flex gap-1.5">
           <Input
             aria-label="Date"
@@ -100,13 +183,19 @@ export function DatePicker({
             onChange={(event) => onType(event.target.value)}
             onKeyDown={onKeyDown}
           />
-          <Button
-            variant="ghost"
-            disabled={value === null}
-            onClick={() => finish(null)}
-          >
-            Clear
-          </Button>
+          {reason ? (
+            <Button variant="ghost" onClick={onClose}>
+              Cancel
+            </Button>
+          ) : (
+            <Button
+              variant="ghost"
+              disabled={value === null}
+              onClick={() => finish(null)}
+            >
+              Clear
+            </Button>
+          )}
         </div>
         {isRejected && (
           <p role="alert" className="text-destructive">
