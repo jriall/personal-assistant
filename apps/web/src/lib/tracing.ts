@@ -16,6 +16,7 @@ import {
   TracerProvider,
   type Sampler,
 } from '@opentelemetry/sdk-trace';
+import { googleTraces } from './google-traces';
 import { PrivateSpanExporter } from './private-span-exporter';
 
 /**
@@ -28,23 +29,45 @@ export function startTracing() {
     new AsyncLocalStorageContextManager().enable(),
   );
   propagation.setGlobalPropagator(new W3CTraceContextPropagator());
-  trace.setGlobalTracerProvider(
-    new TracerProvider({
-      resource: resourceFromAttributes({
-        'service.name': 'web',
-        // Cloud Run's name for the running version.
-        'service.version': process.env.K_REVISION,
-      }),
-      sampler: requestSampler,
-      spanProcessors: [
-        new BatchSpanProcessor({
-          exporter: new PrivateSpanExporter(new OTLPTraceExporter()),
-          // Next.js does not wait for these when it stops, so send them soon.
-          scheduledDelayMillis: 1000,
-        }),
-      ],
+  const { headers, attributes } = googleTraces();
+  const provider = new TracerProvider({
+    resource: resourceFromAttributes({
+      'service.name': 'web',
+      // Cloud Run's name for the running version.
+      'service.version': process.env.K_REVISION,
+      ...attributes,
     }),
-  );
+    sampler: requestSampler,
+    spanProcessors: [
+      new BatchSpanProcessor({
+        exporter: new PrivateSpanExporter(
+          // The time limit keeps a missing server from delaying shutdown.
+          new OTLPTraceExporter({ headers, timeoutMillis: 3000 }),
+        ),
+        scheduledDelayMillis: 1000,
+      }),
+    ],
+  });
+  trace.setGlobalTracerProvider(provider);
+  sendBeforeExit(provider);
+}
+
+/**
+ * Next.js finishes its requests when told to stop, then exits without waiting
+ * for anything else. It has no setting for this, so its exit is delayed until
+ * the last traces are sent. On Cloud Run they are often still waiting, because
+ * the app gets almost no processor time between requests.
+ */
+function sendBeforeExit(provider: TracerProvider) {
+  process.once('SIGTERM', () => {
+    const exit = process.exit.bind(process);
+    process.exit = ((code) => {
+      void provider
+        .shutdown()
+        .catch(() => undefined)
+        .finally(() => exit(code));
+    }) as typeof process.exit;
+  });
 }
 
 /** Next.js also traces its own start, as many separate traces. */

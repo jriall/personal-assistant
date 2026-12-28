@@ -15,6 +15,8 @@ await startTracing({
 });
 // Imported afterwards, as main.ts does, because it loads the traced libraries.
 const { useSignedInApp } = await import('./signed-in-app.js');
+const { Logger } = await import('@nestjs/common');
+const { CloudLogger } = await import('../src/logging/cloud-logger.js');
 
 /** Waits for a request's own span, which is the last of its trace to finish. */
 const traceOf = async (route: string) => {
@@ -74,6 +76,32 @@ describe('tracing', () => {
       .expect(200);
     const { root } = await traceOf('/tasks');
     expect(root.spanContext().traceId).toBe(traceId);
+  });
+
+  it('is linked to by what is logged for Google Cloud', async () => {
+    const lines: string[] = [];
+    vi.spyOn(process.stderr, 'write').mockImplementation((text) => {
+      lines.push(String(text));
+      return true;
+    });
+    Logger.overrideLogger(new CloudLogger('my-project'));
+    vi.spyOn(api.prisma.task, 'create').mockImplementationOnce(() => {
+      throw new Error('Mistake');
+    });
+    try {
+      await api.send('post', '/tasks', { title: 'Other' }).expect(500);
+    } finally {
+      vi.restoreAllMocks();
+      Logger.overrideLogger(false);
+    }
+    const { root, all } = await traceOf('/tasks');
+    const entry = JSON.parse(lines[0] ?? '') as Record<string, unknown>;
+    expect(entry['logging.googleapis.com/trace']).toBe(
+      `projects/my-project/traces/${root.spanContext().traceId}`,
+    );
+    expect(all.map((span) => span.spanContext().spanId)).toContain(
+      entry['logging.googleapis.com/spanId'],
+    );
   });
 
   it('leaves out what the user wrote', async () => {

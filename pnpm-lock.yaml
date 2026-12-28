@@ -243,9 +243,6 @@ importers:
       '@opentelemetry/exporter-trace-otlp-proto':
         specifier: ^0.303.0
         version: 0.303.0(@opentelemetry/api@1.10.0)
-      '@opentelemetry/instrumentation':
-        specifier: ^0.303.0
-        version: 0.303.0(@opentelemetry/api@1.10.0)(supports-color@10.2.2)
       '@opentelemetry/instrumentation-express':
         specifier: ^0.75.0
         version: 0.75.0(@opentelemetry/api@1.10.0)(supports-color@10.2.2)
@@ -291,6 +288,9 @@ importers:
       cookie-parser:
         specifier: ^1.4.7
         version: 1.4.7
+      import-in-the-middle:
+        specifier: ^3.7.2
+        version: 3.7.2
       jose:
         specifier: ^6.3.1
         version: 6.3.1

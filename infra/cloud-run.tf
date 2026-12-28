@@ -34,6 +34,11 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "GOOGLE_CLOUD_PROJECT"
         value = local.project
       }
+      # Google Cloud Trace. The API signs in as its own service account.
+      env {
+        name  = "OTEL_EXPORTER_OTLP_ENDPOINT"
+        value = "https://telemetry.googleapis.com"
+      }
       env {
         name  = "PUBLIC_API_URL"
         value = "${local.web_url}/api"
@@ -119,12 +124,29 @@ resource "google_cloud_run_v2_service" "web" {
         name  = "API_URL"
         value = local.api_url
       }
+      env {
+        name  = "GOOGLE_CLOUD_PROJECT"
+        value = local.project
+      }
+      # Google Cloud Trace. The web app signs in as its own service account.
+      env {
+        name  = "OTEL_EXPORTER_OTLP_ENDPOINT"
+        value = "https://telemetry.googleapis.com"
+      }
     }
   }
 
   lifecycle {
     ignore_changes = [client, client_version, template[0].containers[0].image]
   }
+}
+
+# Can only add traces, not read them.
+resource "google_project_iam_member" "send_traces" {
+  for_each = toset(["api", "web"])
+  project  = local.project
+  role     = "roles/telemetry.tracesWriter"
+  member   = google_service_account.runtime[each.key].member
 }
 
 # Both have public addresses. The API checks for a session itself, and the
