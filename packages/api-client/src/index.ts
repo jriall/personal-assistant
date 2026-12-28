@@ -41,6 +41,9 @@ export type NoteSort = components['schemas']['NoteSort'];
 export type ListNotes = NonNullable<
   paths['/notes']['get']['parameters']['query']
 >;
+export type Image = components['schemas']['Image'];
+export type ImageItemType = components['schemas']['ImageItemType'];
+export type ImageLinks = components['schemas']['ImageLinks'];
 export type SearchResult = components['schemas']['SearchResult'];
 export type SearchResults = components['schemas']['SearchResults'];
 export type SearchResultType = components['schemas']['SearchResultType'];

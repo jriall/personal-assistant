@@ -41,6 +41,19 @@ export class Env {
   @IsEmail()
   OWNER_EMAIL: string;
 
+  /** The Cloud Storage bucket that holds images. */
+  @Matches(/^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$/, {
+    message: 'IMAGES_BUCKET must be the name of a bucket',
+  })
+  IMAGES_BUCKET: string;
+
+  /** A stand-in for Cloud Storage, which is used without it. */
+  @ValidateIf((env: Env) => !!env.IMAGES_ENDPOINT)
+  @Matches(/^http:\/\/[\w.-]+:\d+$/, {
+    message: 'IMAGES_ENDPOINT must look like http://<host>:<port>',
+  })
+  IMAGES_ENDPOINT?: string;
+
   /** Where to report errors. Nothing is reported without it. */
   @ValidateIf((env: Env) => !!env.SENTRY_DSN)
   @Matches(/^https:\/\/\w+@[\w.-]+\/\d+$/, {

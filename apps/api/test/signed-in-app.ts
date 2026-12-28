@@ -12,7 +12,7 @@ import { fetchApp } from './claude.js';
 
 export const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
-type Method = 'get' | 'post' | 'patch' | 'delete';
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 export async function createApp() {
   const module = await Test.createTestingModule({ imports: [AppModule] })

@@ -502,6 +502,47 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/images/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add an image to an item
+         * @description The app chooses the ID, and can safely try again with the same one. Takes a still JPEG, PNG or WebP image of up to 8 MB and 50 megapixels. Only one image can be added at a time.
+         */
+        put: operations["ImagesController_add"];
+        post?: never;
+        /** Delete an image */
+        delete: operations["ImagesController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/images/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get links to all the images of an item
+         * @description Anyone who has a link can see the image until it expires, so do not store or log them.
+         */
+        get: operations["ImagesController_link"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/connections/{id}": {
         parameters: {
             query?: never;
@@ -622,11 +663,19 @@ export interface components {
             name: string;
             description?: string | null;
         };
+        Image: {
+            /** Format: uuid */
+            id: string;
+            width: number;
+            height: number;
+        };
         Area: {
             /** Format: uuid */
             id: string;
             name: string;
             description: string | null;
+            /** @description Oldest first. Links to them are a separate request */
+            images: components["schemas"]["Image"][];
             /**
              * Format: date-time
              * @description Null while the area is active
@@ -674,6 +723,8 @@ export interface components {
             dueDate: string | null;
             /** Format: uuid */
             areaId: string | null;
+            /** @description Oldest first. Links to them are a separate request */
+            images: components["schemas"]["Image"][];
             /**
              * Format: date-time
              * @description Null while the project is active
@@ -752,6 +803,8 @@ export interface components {
              * @description The project's area if the task is in a project, otherwise its own
              */
             areaId: string | null;
+            /** @description Oldest first. Links to them are a separate request */
+            images: components["schemas"]["Image"][];
             /**
              * Format: date-time
              * @description When the task became done or not doing. Null while it is unfinished
@@ -833,6 +886,8 @@ export interface components {
             finishDate: string | null;
             /** @description Sorted by the names of the areas */
             areaIds: string[];
+            /** @description Oldest first. Links to them are a separate request */
+            images: components["schemas"]["Image"][];
             /**
              * Format: date-time
              * @description Null while the book is active
@@ -894,6 +949,8 @@ export interface components {
              * @description The project's area if the note is in a project, otherwise its own
              */
             areaId: string | null;
+            /** @description Oldest first. Links to them are a separate request */
+            images: components["schemas"]["Image"][];
             /**
              * Format: date-time
              * @description Null while the note is active
@@ -971,6 +1028,25 @@ export interface components {
             items: components["schemas"]["SearchResult"][];
             /** @description True if nothing has every word, so the results are only similar */
             isFuzzy: boolean;
+        };
+        /** @enum {string} */
+        ImageItemType: "task" | "project" | "area" | "book" | "note";
+        ImageLink: {
+            /** Format: uuid */
+            id: string;
+            /** @description The whole image, at most 2560 pixels long */
+            url: string;
+            /** @description A smaller copy, at most 400 pixels long */
+            thumbnailUrl: string;
+        };
+        ImageLinks: {
+            /**
+             * Format: date-time
+             * @description When the links stop working
+             */
+            expiresAt: string;
+            /** @description Oldest first */
+            items: components["schemas"]["ImageLink"][];
         };
         /** @enum {string} */
         Permission: "tasks:read" | "tasks:create";
@@ -2804,6 +2880,192 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ImagesController_add: {
+        parameters: {
+            query: {
+                itemType: components["schemas"]["ImageItemType"];
+                itemId: string;
+            };
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Image"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The item has 20 images, or the ID is already used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Another image is being added */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ImagesController_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    ImagesController_link: {
+        parameters: {
+            query: {
+                itemType: components["schemas"]["ImageItemType"];
+                itemId: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageLinks"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

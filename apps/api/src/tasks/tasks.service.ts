@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ValidationException } from '../errors/validation.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
+import { imagesSql, itemImages } from '../images/image-rows.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
@@ -29,6 +30,7 @@ const select = {
   project: { select: { areaId: true } },
   areaId: true,
   completedAt: true,
+  images: itemImages,
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -125,6 +127,7 @@ export class TasksService {
         t.id, t.title, t.description, t.action, t.status, t.priority,
         t.due_date AS "dueDate", t.project_id AS "projectId",
         a.id AS "areaId", t.completed_at AS "completedAt",
+        ${imagesSql(Prisma.sql`i.task_id`, Prisma.sql`t.id`)},
         t.archived_at AS "archivedAt", t.created_at AS "createdAt",
         t.updated_at AS "updatedAt"
       ${matches}

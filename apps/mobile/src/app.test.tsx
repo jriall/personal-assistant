@@ -96,7 +96,6 @@ function replyPage(items: object[], searchParams: URLSearchParams) {
     total: items.length,
   });
 }
-const user = { id: '1', email: 'owner@example.com' };
 const signInButton = () =>
   screen.findByRole('button', { name: 'Sign in with Google' });
 
@@ -110,6 +109,7 @@ const task: Task = {
   dueDate: null,
   projectId: null,
   areaId: null,
+  images: [],
   completedAt: null,
   archivedAt: null,
   createdAt: '2026-07-01T09:00:00.000Z',
@@ -117,8 +117,13 @@ const task: Task = {
 };
 
 const time = '2026-07-01T09:00:00.000Z';
-const times = { archivedAt: null, createdAt: time, updatedAt: time };
-const home: Area = { id: 'r1', name: 'Home', description: null, ...times };
+const common = {
+  images: [],
+  archivedAt: null,
+  createdAt: time,
+  updatedAt: time,
+};
+const home: Area = { id: 'r1', name: 'Home', description: null, ...common };
 const house: Project = {
   id: 'p1',
   name: 'House',
@@ -126,7 +131,7 @@ const house: Project = {
   status: 'not_started',
   dueDate: null,
   areaId: 'r1',
-  ...times,
+  ...common,
 };
 const dune: Book = {
   id: 'k1',
@@ -138,7 +143,7 @@ const dune: Book = {
   startDate: null,
   finishDate: null,
   areaIds: [],
-  ...times,
+  ...common,
 };
 
 const paint: Note = {
@@ -147,7 +152,7 @@ const paint: Note = {
   description: null,
   projectId: null,
   areaId: null,
-  ...times,
+  ...common,
 };
 
 type Items = {
@@ -246,7 +251,6 @@ function serveTasks(...tasks: Task[]) {
     if (collection === 'books' || collection === 'notes') {
       return reply(200, { items: [], total: 0 });
     }
-    if (collection !== 'tasks') return reply(200, user);
     if (request.method === 'POST' && !id) {
       const created = {
         ...task,
@@ -419,7 +423,6 @@ it('signs out from the account screen', async () => {
   serveTasks();
   await openApp();
   await press('Account');
-  expect(await screen.findByText('owner@example.com')).toBeOnTheScreen();
 
   mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));

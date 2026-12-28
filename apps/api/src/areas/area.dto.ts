@@ -1,4 +1,5 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { Image, ImagesProperty } from '../images/image.dto.js';
 import {
   ItemView,
   OptionalEnum,
@@ -57,6 +58,9 @@ export class Area {
 
   @ApiProperty({ type: String, nullable: true })
   description: string | null;
+
+  @ImagesProperty()
+  images: Image[];
 
   @ApiProperty({
     type: String,

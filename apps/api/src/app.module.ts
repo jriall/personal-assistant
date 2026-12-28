@@ -13,6 +13,7 @@ import { validateEnv } from './config/env.js';
 import { ApiExceptionFilter } from './errors/api-exception.filter.js';
 import { createValidationPipe } from './errors/validation.js';
 import { HealthController } from './health/health.controller.js';
+import { ImagesModule } from './images/images.module.js';
 import { rememberTrace } from './logging/request-trace.js';
 import { McpModule } from './mcp/mcp.module.js';
 import { NotesModule } from './notes/notes.module.js';
@@ -33,6 +34,7 @@ import { TracingShutdown } from './tracing/tracing-shutdown.js';
     BooksModule,
     NotesModule,
     SearchModule,
+    ImagesModule,
     ConditionalModule.registerWhen(
       McpModule,
       ({ MCP_ENABLED }) => MCP_ENABLED === 'true',

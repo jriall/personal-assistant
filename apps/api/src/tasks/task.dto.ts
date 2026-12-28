@@ -5,6 +5,7 @@ import {
   TaskPriority,
   TaskStatus,
 } from '../generated/prisma/enums.js';
+import { Image, ImagesProperty } from '../images/image.dto.js';
 import { IsDateOnly } from '../validation/date.js';
 import {
   DescriptionField,
@@ -223,6 +224,9 @@ export class Task {
       "The project's area if the task is in a project, otherwise its own",
   })
   areaId: string | null;
+
+  @ImagesProperty()
+  images: Image[];
 
   @ApiProperty({
     type: String,

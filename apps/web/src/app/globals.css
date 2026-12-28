@@ -31,7 +31,6 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-top-bar: var(--top-bar);
-  --color-top-bar-foreground: var(--top-bar-foreground);
   --color-pill-blue-grey: var(--pill-blue-grey);
   --color-pill-ochre: var(--pill-ochre);
   --color-pill-ochre-tint: var(--pill-ochre-tint);
@@ -80,7 +79,6 @@
   --input: #928569;
   --ring: #8a6420;
   --top-bar: #1c1b1a;
-  --top-bar-foreground: #d6cfc0;
 
   /* The text of each pill. Its background is a tint of the same colour,
      except where that looks too much like another pill. */
