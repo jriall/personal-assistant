@@ -96,7 +96,12 @@ function TaskEditor({
         onChange={change}
       />
       <Times item={task} />
-      <DescriptionInput text={description} editable={canEditText} />
+      <DescriptionInput
+        kind="task"
+        item={task}
+        text={description}
+        editable={canEditText}
+      />
       <ArchiveButton kind="task" item={task} />
     </FormScreen>
   );

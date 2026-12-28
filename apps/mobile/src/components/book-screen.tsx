@@ -92,7 +92,12 @@ function BookEditor({
         onChange={change}
       />
       <Times item={book} />
-      <DescriptionInput text={description} editable={canEditText} />
+      <DescriptionInput
+        kind="book"
+        item={book}
+        text={description}
+        editable={canEditText}
+      />
       <ArchiveButton kind="book" item={book} />
     </FormScreen>
   );
