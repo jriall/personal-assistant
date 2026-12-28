@@ -2,6 +2,8 @@ import type { Area, Project, Task } from '@personal-assistant/api-client';
 import {
   actionColors,
   actionLabels,
+  DUE_DATE_NEEDED,
+  needsDueDate,
   NONE,
   priorityColors,
   priorityLabels,
@@ -9,8 +11,9 @@ import {
   statusLabels,
   toOptions,
 } from '@personal-assistant/shared';
+import { useState } from 'react';
 import { View } from 'react-native';
-import { DateField } from '@/components/date-field';
+import { DateField, DateSheet } from '@/components/date-field';
 import { OptionField } from '@/components/option-field';
 import { PlaceFields } from '@/components/place-fields';
 
@@ -26,6 +29,42 @@ export const priorityOptions = [
   ...toOptions(priorityLabels, priorityColors),
 ];
 
+type ChangeTask = (
+  changes: Partial<TaskFieldValues>,
+  /** Names what changed. */
+  property: string,
+) => void;
+
+/**
+ * Wraps `change` for a saved task. Scheduling one that has no due date opens
+ * `dueDateSheet` to ask for it, and changes both together.
+ */
+export function useAskForDueDate(task: TaskFieldValues, change: ChangeTask) {
+  const [isAsking, setIsAsking] = useState(false);
+  const changeOrAsk: ChangeTask = (changes, property) => {
+    if (changes.action && needsDueDate({ ...task, ...changes })) {
+      setIsAsking(true);
+    } else {
+      change(changes, property);
+    }
+  };
+  return {
+    change: changeOrAsk,
+    dueDateSheet: (
+      <DateSheet
+        title={DUE_DATE_NEEDED}
+        value={null}
+        isRequired
+        isOpen={isAsking}
+        onClose={() => setIsAsking(false)}
+        onChange={(dueDate) =>
+          change({ action: 'scheduled', dueDate }, 'action and due date')
+        }
+      />
+    ),
+  };
+}
+
 /** Every property of a task except its text, for a new task or a saved one. */
 export function TaskFields({
   values,
@@ -40,8 +79,7 @@ export function TaskFields({
   areas: Area[];
   isOverdue: boolean;
   dueDateError?: string;
-  /** `property` names what changed. */
-  onChange: (changes: Partial<TaskFieldValues>, property: string) => void;
+  onChange: ChangeTask;
 }) {
   return (
     <View>

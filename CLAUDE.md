@@ -67,6 +67,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - Store moments in time in UTC. Keep date-only values, such as a due date without a time, as dates rather than midnight timestamps.
 - A to-do is called a task in the code, API and database.
 - A task's action is the list it sits in, and its status is its progress. Not doing records a decision not to do it, while archiving only puts it away.
+- A scheduled task must have a due date. Changing a task without one to scheduled asks for the date and saves both in one request, and cancelling changes neither.
 - A project has its own status and due date, separate from those of its tasks. Neither is worked out from the other or limits it: a finished project can have open tasks and accept new ones, and can be due before them. The two kinds of status have the same values for now, but are separate types in the database and API so that either can change.
 - Tasks, books, notes, projects and areas have descriptions, which are Markdown and work in the same way. Every client must keep any format that another client can add, so support a new format in the installed Android app before adding it to the web app.
 - Descriptions may hold headings, bold, italic, strikethrough, inline code, links, nested bullet and numbered lists, checklists, quotes and code blocks. Every other format is turned off in the web editor, because Markdown or the Android editor could not keep it.

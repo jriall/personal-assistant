@@ -1,9 +1,11 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import {
   actionForNewTask,
+  DUE_DATE_NEEDED,
   TITLE_MAX,
   findView,
   ifActive,
+  needsDueDate,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
@@ -60,8 +62,7 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
     areaId: ifActive(areas, params.areaId ?? null),
   });
   const [showsMissing, setShowsMissing] = useState(false);
-  const isDueDateMissing =
-    fields.action === 'scheduled' && fields.dueDate === null;
+  const isDueDateMissing = needsDueDate(fields);
 
   useLeaveForm({
     item: 'task',
@@ -102,9 +103,7 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         areas={areas}
         isOverdue={false}
         dueDateError={
-          showsMissing && isDueDateMissing
-            ? 'A scheduled task needs a due date'
-            : undefined
+          showsMissing && isDueDateMissing ? DUE_DATE_NEEDED : undefined
         }
         onChange={(changes) => setFields({ ...fields, ...changes })}
       />

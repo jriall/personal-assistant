@@ -23,7 +23,7 @@ export function OptionSelect<Value extends string | number | null>({
   onChange: (value: Value) => void;
 } & Pick<
   ComponentProps<typeof SelectTrigger>,
-  'id' | 'className' | 'aria-label' | 'disabled'
+  'ref' | 'id' | 'className' | 'aria-label' | 'disabled'
 >) {
   const chosen = options.find((option) => option.value === value);
   return (

@@ -88,11 +88,12 @@ export function DateField({
   );
 }
 
-/** A sheet for choosing or clearing a date, which closes it. */
+/** A sheet for choosing a date, or clearing it, which closes the sheet. */
 export function DateSheet({
   title,
   value,
   shortcuts = upcomingShortcuts,
+  isRequired,
   isOpen,
   onClose,
   onChange,
@@ -101,6 +102,8 @@ export function DateSheet({
   /** A date without a time, as YYYY-MM-DD. */
   value: string | null;
   shortcuts?: DateShortcut[];
+  /** Offers to cancel instead of clearing the date. */
+  isRequired?: boolean;
   isOpen: boolean;
   onClose: () => void;
   onChange: (value: string | null) => void;
@@ -127,13 +130,19 @@ export function DateSheet({
         </View>
         {/* Starts afresh each time, on the month of the saved date. */}
         {isOpen && <Calendar value={value} onChange={finish} />}
-        <Button
-          variant="outline"
-          disabled={value === null}
-          onPress={() => finish(null)}
-        >
-          <Text>Clear</Text>
-        </Button>
+        {isRequired ? (
+          <Button variant="outline" onPress={onClose}>
+            <Text>Cancel</Text>
+          </Button>
+        ) : (
+          <Button
+            variant="outline"
+            disabled={value === null}
+            onPress={() => finish(null)}
+          >
+            <Text>Clear</Text>
+          </Button>
+        )}
       </View>
     </Sheet>
   );

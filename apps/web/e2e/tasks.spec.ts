@@ -198,18 +198,32 @@ test.describe('signed in', () => {
     await expect(row.getByRole('cell', { name: 'Home' })).toBeVisible();
     await expect(row.getByRole('combobox', { name: 'Area' })).toHaveCount(0);
 
-    // A scheduled task needs a due date, so the dropdown returns to Inbox.
-    await choose('Action', 'Scheduled');
-    await expect(
-      // It also appears in an alert for screen readers.
-      page.getByText("Couldn't update task action").first(),
-    ).toBeVisible();
-    await expect(row.getByRole('combobox', { name: 'Action' })).toContainText(
-      'Inbox',
-    );
-
+    // A scheduled task needs a due date, and cancelling it changes nothing.
     const dueDate = row.getByRole('button', { name: 'Due date' });
     const picker = page.getByRole('dialog', { name: 'Due date of' });
+    const action = row.getByRole('combobox', { name: 'Action' });
+    const date = picker.getByLabel('Date', { exact: true });
+    const cell = await row.getByRole('cell').first().boundingBox();
+    const clickAway = () =>
+      page.mouse.click((cell?.x ?? 0) + 2, (cell?.y ?? 0) + 2);
+    for (const cancel of [
+      () => picker.getByRole('button', { name: 'Cancel' }).click(),
+      () => page.keyboard.press('Escape'),
+      clickAway,
+    ]) {
+      await choose('Action', 'Scheduled');
+      await expect(
+        picker.getByText('A scheduled task needs a due date'),
+      ).toBeVisible();
+      await expect(date).toBeFocused();
+      await cancel();
+      await expect(picker).toBeHidden();
+      await expect(action).toBeFocused();
+      await expect(action).toContainText('Inbox');
+    }
+    await expect(page).toHaveURL('/tasks');
+    await expect(dueDate).toHaveText('—');
+
     await dueDate.click();
     await picker.getByRole('button', { name: 'Today', exact: true }).click();
     await expect(dueDate).toHaveText('2 Jul 2026Overdue');
@@ -220,17 +234,22 @@ test.describe('signed in', () => {
     // Clicking away closes the calendar, and does not also open the task.
     await dueDate.click();
     await picker.getByRole('button', { name: /next month/i }).click();
-    const cell = await row.getByRole('cell').first().boundingBox();
-    await page.mouse.click((cell?.x ?? 0) + 2, (cell?.y ?? 0) + 2);
+    await clickAway();
     await expect(picker).toBeHidden();
     await expect(page).toHaveURL('/tasks');
     await expect(dueDate).toHaveText('3 Jul 2026');
+    await dueDate.click();
+    await picker.getByRole('button', { name: 'Clear' }).click();
+    await expect(dueDate).toHaveText('—');
 
+    // Choosing a date saves it and the action together.
     await choose('Action', 'Scheduled');
+    await date.fill('3/7/2026');
+    await date.press('Enter');
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
     await page.getByRole('link', { name: 'Scheduled' }).click();
     await expect(page).toHaveURL('/tasks?view=scheduled');
-    await expect(row).toBeVisible();
+    await expect(dueDate).toHaveText('3 Jul 2026');
     await page.reload();
     await expect(row).toBeVisible();
     await page.goBack();
