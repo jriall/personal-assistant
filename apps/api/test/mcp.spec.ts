@@ -84,12 +84,24 @@ describe('mcp', () => {
   it('does not keep connections open', () =>
     app.send('get', '/mcp').set('accept', 'text/event-stream').expect(405));
 
-  it('only offers tools that read', async () => {
+  // Clients can use this to decide when to ask the user first.
+  it('says which tools only read', async () => {
     const { tools } = await client.listTools();
-    expect(tools.map(({ name }) => name)).toEqual(['list_tasks', 'get_task']);
-    for (const { annotations } of tools) {
-      expect(annotations?.readOnlyHint).toBe(true);
-    }
+    expect(
+      tools.map(({ name, annotations }) => [name, annotations?.readOnlyHint]),
+    ).toEqual([
+      ['list_tasks', true],
+      ['get_task', true],
+      ['create_task', false],
+    ]);
+  });
+
+  it('has Claude Code ask before every new task', async () => {
+    const { tools } = await client.listTools();
+    const always = tools.filter(
+      ({ _meta }) => _meta?.['anthropic/requiresUserInteraction'] === true,
+    );
+    expect(always.map(({ name }) => name)).toEqual(['create_task']);
   });
 
   it('works with clients that use the older protocol', async () => {
@@ -178,6 +190,52 @@ describe('mcp', () => {
       isError: true,
       content: [{ type: 'text', text: 'Task not found' }],
     });
+  });
+
+  it('creates a task in the inbox', async () => {
+    const { structuredContent } = await call('create_task', {
+      title: ' Call the bank ',
+      dueDate: '2026-01-02',
+    });
+    expect(structuredContent).toMatchObject({
+      title: 'Call the bank',
+      description: null,
+      action: 'inbox',
+      status: 'not_started',
+      priority: null,
+      dueDate: '2026-01-02',
+    });
+    expect((await listTasks()).tasks).toMatchObject([
+      { title: 'Call the bank' },
+    ]);
+  });
+
+  it('creates a task with every field', async () => {
+    const input = {
+      title: 'Call the bank',
+      description: '- [ ] Find the **number**',
+      action: 'scheduled',
+      priority: 'high',
+      dueDate: '2026-01-02',
+    };
+    const { structuredContent } = await call('create_task', input);
+    expect(structuredContent).toMatchObject(input);
+  });
+
+  it.each([
+    [{ title: ' ' }, 'title: title should not be empty'],
+    [{ title: 'a'.repeat(501) }, 'title: title must be shorter'],
+    [{ title: 'a', dueDate: '2026-02-30' }, 'dueDate: dueDate must be a date'],
+    [
+      { title: 'a', action: 'scheduled' },
+      'dueDate: A scheduled task must have a due date',
+    ],
+    [{ title: 'a', projectId: UNKNOWN_ID }, 'projectId'],
+  ])('explains why it cannot create a task', async (input, reason) => {
+    const { isError, content } = await call('create_task', input);
+    expect(isError).toBe(true);
+    expect(JSON.stringify(content)).toContain(reason);
+    expect((await listTasks()).total).toBe(0);
   });
 
   it('logs an unexpected error without telling Claude about it', async () => {
