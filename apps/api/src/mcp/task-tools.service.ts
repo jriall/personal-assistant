@@ -4,6 +4,7 @@ import { z } from 'zod';
 import type { CurrentSession } from '../auth/auth.guard.js';
 import { createValidationPipe } from '../errors/validation.js';
 import { TaskAction, TaskPriority } from '../generated/prisma/enums.js';
+import { Permission } from '../oauth/permissions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { CreateTask, type ListTasks, type Task } from '../tasks/task.dto.js';
 import { TasksService } from '../tasks/tasks.service.js';
@@ -40,8 +41,21 @@ export class TaskTools {
     private readonly prisma: PrismaService,
   ) {}
 
-  /** Adds the tools to a server that only answers this session's user. */
-  register(server: McpServer, { userId, user }: CurrentSession) {
+  /** Adds the allowed tools to a server that only answers this user. */
+  register(
+    server: McpServer,
+    session: CurrentSession,
+    permissions: Permission[],
+  ) {
+    if (permissions.includes(Permission.readTasks)) {
+      this.registerReading(server, session);
+    }
+    if (permissions.includes(Permission.createTasks)) {
+      this.registerCreating(server, session);
+    }
+  }
+
+  private registerReading(server: McpServer, { userId, user }: CurrentSession) {
     server.registerTool(
       'list_tasks',
       {
@@ -103,7 +117,9 @@ export class TaskTools {
           return toOpenedTask(task, await this.findNames(userId, [task]));
         }),
     );
+  }
 
+  private registerCreating(server: McpServer, { userId }: CurrentSession) {
     server.registerTool(
       'create_task',
       {

@@ -11,12 +11,23 @@ import { Test } from '@nestjs/testing';
 import * as Sentry from '@sentry/node';
 import request from 'supertest';
 import type { App } from 'supertest/types.js';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { Public } from '../src/auth/public.decorator.js';
 import { SignInRedirectFilter } from '../src/auth/sign-in-redirect.filter.js';
 import { startErrorReports } from '../src/errors/error-reports.js';
+import { OAuthAdapter } from '../src/oauth/oauth-adapter.js';
+import { APP_FETCH } from '../src/oauth/oauth-provider.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
+import { CLAUDE, fetchApp } from './claude.js';
 
 const SECRET = 'Private title';
 
@@ -74,7 +85,10 @@ describe('error reports', () => {
     const module = await Test.createTestingModule({
       imports: [AppModule],
       controllers: [ProbeController],
-    }).compile();
+    })
+      .overrideProvider(APP_FETCH)
+      .useValue(fetchApp)
+      .compile();
     app = module.createNestApplication({ logger: false });
     await app.init();
     startErrorReports(`http://key@127.0.0.1:${port}/42`, 'release-1');
@@ -112,6 +126,29 @@ describe('error reports', () => {
     const sent = decodeURI(reports.join('\n'));
     expect(sent).not.toContain(SECRET);
     expect(sent).not.toContain('session=');
+  });
+
+  it('include failures while Claude connects', async () => {
+    const find = vi
+      .spyOn(OAuthAdapter.prototype, 'find')
+      .mockRejectedValue(new TypeError(`x is not iterable: ${SECRET}`));
+    try {
+      await request(app.getHttpServer())
+        .post('/oauth/token')
+        .type('form')
+        .send({
+          grant_type: 'authorization_code',
+          client_id: CLAUDE.client_id,
+          code: 'code',
+          code_verifier: 'a'.repeat(43),
+        })
+        .expect(500);
+    } finally {
+      find.mockRestore();
+    }
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toContain('… is not iterable');
+    expect(reports[0]).not.toContain(SECRET);
   });
 
   it('include failures during sign-in, which only redirect the browser', async () => {

@@ -42,8 +42,29 @@ model Session {
   lastUsedAt DateTime @default(now()) @map("last_used_at") @db.Timestamptz(3)
   expiresAt  DateTime @map("expires_at") @db.Timestamptz(3)
 
+  oauthRecords OAuthRecord[]
+
   @@index([userId])
   @@map("sessions")
+}
+
+/// What the OAuth library keeps: attempts to connect, codes and tokens.
+model OAuthRecord {
+  /// SHA-256 of its kind and ID. The ID of a token is the token itself, which
+  /// is only ever held by the client.
+  key        String    @id
+  payload    Json
+  /// The session that stands for the connection, once it has been approved.
+  /// Ending that session deletes everything that belongs to the connection.
+  sessionId  String?   @map("session_id") @db.Uuid
+  session    Session?  @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+  /// Codes and refresh tokens only work once.
+  consumedAt DateTime? @map("consumed_at") @db.Timestamptz(3)
+  expiresAt  DateTime  @map("expires_at") @db.Timestamptz(3)
+
+  @@index([sessionId])
+  @@index([expiresAt])
+  @@map("oauth_records")
 }
 
 /// Google ID tokens that have been exchanged for a session. Each is kept until

@@ -4,6 +4,7 @@ import {
 } from '@modelcontextprotocol/client';
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { Attempt } from './claude.js';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 
 const LISTED_FIELDS = [
@@ -25,6 +26,7 @@ describe('mcp', () => {
   const app = useSignedInApp();
   let client: Client;
   let ownerId: string;
+  let token: string;
 
   async function connect(mode: 'legacy' | { pin: string }) {
     const connected = new Client(
@@ -34,7 +36,7 @@ describe('mcp', () => {
     const transport = new StreamableHTTPClientTransport(
       new URL(`${await app.listen()}/mcp`),
       {
-        requestInit: { headers: { authorization: `Bearer ${app.token}` } },
+        requestInit: { headers: { authorization: `Bearer ${token}` } },
       },
     );
     await connected.connect(transport);
@@ -42,6 +44,8 @@ describe('mcp', () => {
   }
 
   beforeEach(async () => {
+    const attempt = new Attempt(await app.listen(), { token: app.token });
+    ({ access_token: token } = await attempt.connect());
     client = await connect({ pin: '2026-07-28' });
     const owner = await app.prisma.user.findUniqueOrThrow({
       where: { email: 'owner@example.com' },
@@ -73,16 +77,23 @@ describe('mcp', () => {
     return body as { id: string };
   };
 
-  it('requires sign-in', () => app.sendSignedOut('post', '/mcp').expect(401));
+  const send = (method: 'get' | 'post') =>
+    app.sendSignedOut(method, '/mcp').auth(token, { type: 'bearer' });
+
+  it('tells apps that are not connected how to connect', () =>
+    app
+      .sendSignedOut('post', '/mcp')
+      .expect(401)
+      .expect(
+        'WWW-Authenticate',
+        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create"',
+      ));
 
   it('rejects requests from other sites', () =>
-    app
-      .send('post', '/mcp', {})
-      .set('origin', 'https://example.com')
-      .expect(403));
+    send('post').set('origin', 'https://example.com').expect(403));
 
   it('does not keep connections open', () =>
-    app.send('get', '/mcp').set('accept', 'text/event-stream').expect(405));
+    send('get').set('accept', 'text/event-stream').expect(405));
 
   // Clients can use this to decide when to ask the user first.
   it('says which tools only read', async () => {

@@ -5,12 +5,26 @@ import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { SessionService } from '../src/auth/session.service.js';
 import { setBodyLimit } from '../src/body-limit.js';
+import { APP_FETCH } from '../src/oauth/oauth-provider.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { clearDatabase } from './clear-database.js';
+import { fetchApp } from './claude.js';
 
 export const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
+
+export async function createApp() {
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(APP_FETCH)
+    .useValue(fetchApp)
+    .compile();
+  const app = module.createNestApplication<NestExpressApplication>({
+    logger: false,
+  });
+  setBodyLimit(app);
+  return app.init();
+}
 
 /**
  * Runs the API for a test file. Each test starts with a signed-in owner who
@@ -29,14 +43,7 @@ export function useSignedInApp() {
   };
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    }).compile();
-    app = module.createNestApplication<NestExpressApplication>({
-      logger: false,
-    });
-    setBodyLimit(app);
-    await app.init();
+    app = await createApp();
     prisma = app.get(PrismaService);
   });
 

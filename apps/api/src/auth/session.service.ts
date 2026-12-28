@@ -26,8 +26,22 @@ export class SessionService {
 
   /** Returns the token, which cannot be recovered later. */
   async create(userId: string, deviceName?: string): Promise<string> {
+    const { token } = await this.start(userId, deviceName);
+    return token;
+  }
+
+  /**
+   * Creates a session for an app that has its own tokens, and returns its ID.
+   * Nobody is given the session's token, so it cannot be used by itself.
+   */
+  async createForApp(userId: string, appName: string): Promise<string> {
+    const { id } = await this.start(userId, appName);
+    return id;
+  }
+
+  private async start(userId: string, deviceName?: string) {
     const token = randomBytes(32).toString('base64url');
-    await this.prisma.$transaction([
+    const [, { id }] = await this.prisma.$transaction([
       this.prisma.session.deleteMany({
         where: { expiresAt: { lte: new Date() } },
       }),
@@ -38,14 +52,24 @@ export class SessionService {
           tokenHash: hash(token),
           expiresAt: new Date(Date.now() + SESSION_LIFETIME_MS),
         },
+        select: { id: true },
       }),
     ]);
-    return token;
+    return { id, token };
   }
 
-  async find(token: string) {
+  find(token: string) {
+    return this.findWhere({ tokenHash: hash(token) });
+  }
+
+  /** Only for an app that has already proved that the session is its own. */
+  findForApp(id: string) {
+    return this.findWhere({ id });
+  }
+
+  private async findWhere(where: { tokenHash: string } | { id: string }) {
     const session = await this.prisma.session.findUnique({
-      where: { tokenHash: hash(token), expiresAt: { gt: new Date() } },
+      where: { ...where, expiresAt: { gt: new Date() } },
       include: { user: true },
     });
     // Changing OWNER_EMAIL must also lock out the previous owner's sessions.
