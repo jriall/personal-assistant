@@ -2388,12 +2388,12 @@ describe('images', () => {
       }),
     );
 
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     await press('Delete');
+    expect(await screen.findByText('Delete this image?')).toBeOnTheScreen();
+    await press('Cancel');
     expect(note.images).toHaveLength(1);
-    const [title, , buttons] = alert.mock.lastCall!;
-    expect(title).toBe('Delete this image?');
-    await act(() => buttons![1]!.onPress!());
+    await press('Delete');
+    await press('Delete image');
     await waitFor(() =>
       expect(screen.queryByLabelText('image 1 of 1')).toBeNull(),
     );

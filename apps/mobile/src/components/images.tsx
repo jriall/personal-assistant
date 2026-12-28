@@ -17,9 +17,10 @@ import {
   XIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Modal, Pressable, View } from 'react-native';
+import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import {
@@ -259,6 +260,7 @@ function Viewer({
 }) {
   const insets = useSafeAreaInsets();
   const deletion = useDeleteImage(kind);
+  const [isConfirming, setIsConfirming] = useState(false);
   const [shownUri, setShownUri] = useState<string>();
   const [failedUri, setFailedUri] = useState<string>();
   const source = link ? toImageSource(link, apiUrl) : undefined;
@@ -271,17 +273,6 @@ function Viewer({
       (isOffline
         ? 'Connect to see the whole image'
         : 'Could not load the whole image');
-
-  // Asks first, because the app cannot bring an image back.
-  const confirmDelete = () =>
-    Alert.alert('Delete this image?', 'This cannot be undone.', [
-      { text: 'Cancel', style: 'cancel' },
-      {
-        text: 'Delete image',
-        style: 'destructive',
-        onPress: () => deletion.mutate(id),
-      },
-    ]);
 
   return (
     <Modal
@@ -349,13 +340,24 @@ function Viewer({
           <Button
             variant="outline"
             disabled={isOffline || deletion.isPending}
-            onPress={confirmDelete}
+            onPress={() => setIsConfirming(true)}
           >
             <Trash2Icon size={18} color={colors.destructive} />
             <Text className="text-destructive">Delete</Text>
           </Button>
         </View>
       </View>
+      <ConfirmDialog
+        title="Delete this image?"
+        description="This cannot be undone."
+        confirmLabel="Delete image"
+        isOpen={isConfirming}
+        onClose={() => setIsConfirming(false)}
+        onConfirm={() => {
+          setIsConfirming(false);
+          deletion.mutate(id);
+        }}
+      />
     </Modal>
   );
 }
