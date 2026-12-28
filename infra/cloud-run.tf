@@ -51,6 +51,10 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "OWNER_EMAIL"
         value = var.owner_email
       }
+      env {
+        name  = "IMAGES_BUCKET"
+        value = google_storage_bucket.images.name
+      }
 
       dynamic "env" {
         for_each = var.sentry_dsn == "" ? [] : [var.sentry_dsn]
