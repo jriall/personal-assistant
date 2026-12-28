@@ -15,7 +15,7 @@
     }
   },
   "scripts": {
-    "dev": "pnpm -r --parallel --if-present run dev",
+    "dev": "docker compose up -d --wait && pnpm -r --parallel --if-present run dev",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",

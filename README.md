@@ -39,6 +39,8 @@ pnpm --filter @personal-assistant/api db:migrate
 pnpm dev
 ```
 
+After the first time, `pnpm dev` is enough, because it starts the Docker containers too. Run `db:migrate` again when there are new migrations.
+
 This starts the web app at <http://localhost:3000> and the API at <http://localhost:3001>. Always use the web app's address in the browser: it forwards `/api` to the API, and sign-in only works there. Set `API_URL` for the web app if the API runs somewhere else.
 
 The API has two health checks: `/health/live` shows that the process is up, and `/health/ready` that it can reach the database.
