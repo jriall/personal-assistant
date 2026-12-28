@@ -13,12 +13,13 @@ nvm install
 corepack enable
 pnpm install
 cp apps/api/.env.example apps/api/.env
+cp apps/web/.env.example apps/web/.env
 git config core.hooksPath .githooks
 ```
 
 `pnpm install` also downloads Node 24 for this repo, and every `pnpm` command uses it. You don't need to run `nvm use` in each new terminal.
 
-Then fill in the empty values in `apps/api/.env`, as described next. Never commit this file.
+Then fill in the empty values in `apps/api/.env`, as described next. Never commit either `.env` file.
 
 The last command turns on the Git hooks in `.githooks`, which reject pushes to `master`. It applies to every worktree of the clone.
 
@@ -46,9 +47,9 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 ### Traces
 
-Each request to the API is recorded as a trace: a timeline of the steps it took, including every database query. Open Jaeger at <http://localhost:16686>, choose the `api` service and select **Find Traces**. Jaeger forgets them when it stops.
+Each request is recorded as a trace: a timeline of the steps it took, from the web app through the API to every database query. Open Jaeger at <http://localhost:16686>, choose the `web` service and select **Find Traces**. Requests from the Android app are under `api`. Jaeger forgets them all when it stops.
 
-This is on when `OTEL_EXPORTER_OTLP_ENDPOINT` is set in `apps/api/.env`, as it is in `.env.example`. The API works as normal if Jaeger is not running. The live API does not send traces yet.
+This is on when `OTEL_EXPORTER_OTLP_ENDPOINT` is set in `apps/api/.env` and `apps/web/.env`, as it is in each `.env.example`. Both work as normal if Jaeger is not running. The live app does not send traces yet.
 
 ## Android app
 
