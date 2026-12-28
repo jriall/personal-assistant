@@ -1,0 +1,124 @@
+import { Injectable } from '@nestjs/common';
+import type { McpServer } from '@modelcontextprotocol/server';
+import { z } from 'zod';
+import type { CurrentSession } from '../auth/auth.guard.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import type { ListTasks, Task } from '../tasks/task.dto.js';
+import { TasksService } from '../tasks/tasks.service.js';
+import {
+  listedTaskSchema,
+  openedTaskSchema,
+  toListedTask,
+  toOpenedTask,
+  type Names,
+} from './mcp-task.js';
+import { answer } from './answer.js';
+
+const LIMIT_MAX = 50;
+
+/** Which tasks Claude can ask for, and how the API finds them. */
+const views = {
+  unfinished: { view: 'active', status: ['not_started', 'in_progress'] },
+  inbox: { view: 'inbox' },
+  next: { view: 'next' },
+  waiting: { view: 'waiting' },
+  scheduled: { view: 'scheduled' },
+  someday: { view: 'someday' },
+  completed: { view: 'completed' },
+  archived: { view: 'archived' },
+} satisfies Record<string, ListTasks>;
+
+/** The tools that let Claude read tasks. */
+@Injectable()
+export class TaskTools {
+  constructor(
+    private readonly tasks: TasksService,
+    private readonly prisma: PrismaService,
+  ) {}
+
+  /** Adds the tools to a server that only answers this session's user. */
+  register(server: McpServer, { userId, user }: CurrentSession) {
+    server.registerTool(
+      'list_tasks',
+      {
+        title: 'List tasks',
+        description:
+          "Lists the user's tasks, without their descriptions. Use get_task to read one in full. Returns one page at a time, with the total number that match.",
+        inputSchema: z.strictObject({
+          view: z
+            .enum(Object.keys(views) as (keyof typeof views)[])
+            .default('unfinished')
+            .describe(
+              'unfinished: every open task, newest first. inbox, next, waiting, scheduled and someday: the open tasks in that list. next also has scheduled tasks that are due, and puts high priority first. completed: done or not doing, latest first. archived: put away.',
+            ),
+          limit: z.int().min(1).max(LIMIT_MAX).default(LIMIT_MAX),
+          offset: z
+            .int()
+            .min(0)
+            .max(1_000_000)
+            .default(0)
+            .describe('How many tasks to skip, to get the next page'),
+        }),
+        outputSchema: z.strictObject({
+          tasks: z.array(listedTaskSchema),
+          total: z.int().describe('How many tasks match, on every page'),
+        }),
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      ({ view, limit, offset }) =>
+        answer(async () => {
+          const query = { ...views[view], limit, offset };
+          const { items, total } = await this.tasks.list(
+            userId,
+            user.timeZone,
+            query,
+          );
+          const names = await this.findNames(userId, items);
+          return {
+            tasks: items.map((task) => toListedTask(task, names)),
+            total,
+          };
+        }),
+    );
+
+    server.registerTool(
+      'get_task',
+      {
+        title: 'Get a task',
+        description:
+          "Gets one of the user's tasks in full, including its description.",
+        inputSchema: z.strictObject({
+          id: z.guid().describe('The ID from list_tasks'),
+        }),
+        outputSchema: openedTaskSchema,
+        annotations: { readOnlyHint: true, openWorldHint: false },
+      },
+      ({ id }) =>
+        answer(async () => {
+          const task = await this.tasks.get(userId, id);
+          return toOpenedTask(task, await this.findNames(userId, [task]));
+        }),
+    );
+  }
+
+  /** Finds the names of the projects and areas that the tasks are in. */
+  private async findNames(userId: string, tasks: Task[]): Promise<Names> {
+    const idsOf = (key: 'projectId' | 'areaId') => [
+      ...new Set(tasks.flatMap((task) => task[key] ?? [])),
+    ];
+    const select = { id: true, name: true };
+    const [projects, areas] = await Promise.all([
+      this.prisma.project.findMany({
+        where: { userId, id: { in: idsOf('projectId') } },
+        select,
+      }),
+      this.prisma.area.findMany({
+        where: { userId, id: { in: idsOf('areaId') } },
+        select,
+      }),
+    ]);
+    return new Map(
+      [...projects, ...areas].map(({ id, name }) => [id, name] as const),
+    );
+  }
+}

@@ -3,7 +3,7 @@ import {
   type MiddlewareConsumer,
   type NestModule,
 } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConditionalModule, ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import { AreasModule } from './areas/areas.module.js';
@@ -14,6 +14,7 @@ import { ApiExceptionFilter } from './errors/api-exception.filter.js';
 import { createValidationPipe } from './errors/validation.js';
 import { HealthController } from './health/health.controller.js';
 import { rememberTrace } from './logging/request-trace.js';
+import { McpModule } from './mcp/mcp.module.js';
 import { NotesModule } from './notes/notes.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
@@ -32,6 +33,11 @@ import { TracingShutdown } from './tracing/tracing-shutdown.js';
     BooksModule,
     NotesModule,
     SearchModule,
+    ConditionalModule.registerWhen(
+      McpModule,
+      ({ MCP_ENABLED }) => MCP_ENABLED === 'true',
+      { debug: false },
+    ),
   ],
   controllers: [HealthController],
   providers: [

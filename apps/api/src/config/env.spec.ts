@@ -83,6 +83,21 @@ describe('validateEnv', () => {
     ).toThrow(/GOOGLE_CLOUD_PROJECT/);
   });
 
+  it.each([undefined, '', 'true', 'false'])(
+    'accepts %s for MCP_ENABLED',
+    (MCP_ENABLED) => {
+      expect(validateEnv({ ...valid, MCP_ENABLED }).MCP_ENABLED).toBe(
+        MCP_ENABLED,
+      );
+    },
+  );
+
+  it('rejects anything else for MCP_ENABLED', () => {
+    expect(() => validateEnv({ ...valid, MCP_ENABLED: 'yes' })).toThrow(
+      /MCP_ENABLED/,
+    );
+  });
+
   it('does not reveal values in errors', () => {
     let message = '';
     try {

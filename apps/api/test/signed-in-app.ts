@@ -82,6 +82,15 @@ export function useSignedInApp() {
     /** Signs a user in on another device, and returns the token. */
     signIn: (userId: string, deviceName?: string) =>
       app.get(SessionService).create(userId, deviceName),
+    /** The signed-in owner's token. */
+    get token() {
+      return token;
+    },
+    /** Starts listening, for clients that need an address, and returns it. */
+    async listen() {
+      if (!app.getHttpServer().listening) await app.listen(0, '127.0.0.1');
+      return app.getUrl();
+    },
     /** IDs of the other user's items. */
     get others() {
       return others;

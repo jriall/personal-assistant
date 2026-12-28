@@ -122,6 +122,28 @@ describe('tracing', () => {
     expect(sent()).not.toContain(body.id);
   });
 
+  it('leaves out what Claude sends and is sent', async () => {
+    const { body } = await api
+      .send('post', '/tasks', { title: SECRET })
+      .expect(201);
+    const call = (name: string) =>
+      api
+        .send('post', '/mcp', {
+          jsonrpc: '2.0',
+          id: 1,
+          method: 'tools/call',
+          params: { name, arguments: { id: body.id } },
+        })
+        .set('accept', 'application/json, text/event-stream')
+        .expect(200);
+    expect((await call('get_task')).text).toContain(SECRET);
+    await call(SECRET); // not a tool
+    await traceOf('/mcp');
+    await vi.waitFor(() => expect(sent()).toContain('tools/call get_task'));
+    expect(sent()).not.toContain(SECRET);
+    expect(sent()).not.toContain(body.id);
+  });
+
   it('leaves out codes from Google and other queries', async () => {
     await api.sendSignedOut(
       'get',

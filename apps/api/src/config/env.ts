@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { plainToInstance, Type } from 'class-transformer';
 import {
   IsEmail,
+  IsIn,
   IsInt,
   IsNotEmpty,
   Matches,
@@ -61,6 +62,11 @@ export class Env {
     message: 'GOOGLE_CLOUD_PROJECT must be a project ID',
   })
   GOOGLE_CLOUD_PROJECT?: string;
+
+  /** Whether Claude can connect. It cannot unless this is `true`. */
+  @ValidateIf((env: Env) => !!env.MCP_ENABLED)
+  @IsIn(['true', 'false'], { message: 'MCP_ENABLED must be true or false' })
+  MCP_ENABLED?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {
