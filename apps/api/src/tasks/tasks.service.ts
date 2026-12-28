@@ -3,6 +3,7 @@ import { ValidationException } from '../errors/validation.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
+import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
@@ -145,8 +146,12 @@ export class TasksService {
   }
 
   /** Also returns archived tasks. */
-  async get(userId: string, id: string): Promise<Task> {
-    const task = await this.prisma.task.findUnique({
+  async get(
+    userId: string,
+    id: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Task> {
+    const task = await db.task.findUnique({
       where: { id, userId },
       select,
     });
@@ -156,12 +161,8 @@ export class TasksService {
 
   update(userId: string, id: string, input: UpdateTask): Promise<Task> {
     return this.prisma.$transaction(async (db) => {
-      // The rules depend on the saved fields, so make simultaneous changes to
-      // the same task take turns.
-      await db.$queryRaw`
-        SELECT 1 FROM tasks
-        WHERE id = ${id}::uuid AND user_id = ${userId}::uuid
-        FOR UPDATE`;
+      // The rules depend on the saved fields.
+      await lockItem(db, userId, 'task', id);
       const current = await db.task.findUnique({ where: { id, userId } });
       if (!current) throw notFound();
       const task = await db.task.update({
@@ -173,21 +174,27 @@ export class TasksService {
     });
   }
 
-  async archive(userId: string, id: string): Promise<Task> {
-    // Archiving twice, such as on a retry, keeps the original time.
-    await this.prisma.task.updateMany({
-      where: { id, userId, archivedAt: null },
-      data: { archivedAt: new Date() },
+  archive(userId: string, id: string): Promise<Task> {
+    return this.prisma.$transaction(async (db) => {
+      await lockItem(db, userId, 'task', id);
+      // Archiving twice, such as on a retry, keeps the original time.
+      await db.task.updateMany({
+        where: { id, userId, archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+      return this.get(userId, id, db);
     });
-    return this.get(userId, id);
   }
 
-  async restore(userId: string, id: string): Promise<Task> {
-    await this.prisma.task.updateMany({
-      where: { id, userId, archivedAt: { not: null } },
-      data: { archivedAt: null },
+  restore(userId: string, id: string): Promise<Task> {
+    return this.prisma.$transaction(async (db) => {
+      await lockItem(db, userId, 'task', id);
+      await db.task.updateMany({
+        where: { id, userId, archivedAt: { not: null } },
+        data: { archivedAt: null },
+      });
+      return this.get(userId, id, db);
     });
-    return this.get(userId, id);
   }
 
   /** Returns what to save, or throws if the result would break a rule. */

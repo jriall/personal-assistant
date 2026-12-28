@@ -9,16 +9,12 @@ import {
 } from '@nestjs/common';
 import { describeError } from '../errors/describe-error.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { itemExists, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { cleanImage } from './clean-image.js';
 import { imageSelect, itemColumns, itemImages } from './image-rows.js';
 import { ImageStorage, waitForAll } from './image-storage.js';
-import type {
-  Image,
-  ImageItem,
-  ImageItemType,
-  ImageLinks,
-} from './image.dto.js';
+import type { Image, ImageItem, ImageLinks } from './image.dto.js';
 
 const IMAGES_MAX = 20;
 /** How many deleted images to clean up in one request. */
@@ -30,14 +26,6 @@ const CLEANUP_MAX = 10;
 const CLEANUP_BEFORE = 15_000;
 /** Long enough to load the images of an item that has just been opened. */
 const LINK_LIFETIME = 10 * 60_000;
-
-const tables: Record<ImageItemType, Prisma.Sql> = {
-  task: Prisma.sql`tasks`,
-  project: Prisma.sql`projects`,
-  area: Prisma.sql`areas`,
-  book: Prisma.sql`books`,
-  note: Prisma.sql`notes`,
-};
 
 /** Every method is limited to one user's images. */
 @Injectable()
@@ -133,7 +121,7 @@ export class ImagesService {
       });
       const { image, isNew } = await this.prisma.$transaction(async (db) => {
         // Makes uploads to the same item take turns from here.
-        await this.checkItem(db, userId, item, Prisma.sql`FOR UPDATE`);
+        await this.checkItem(db, userId, item, lockItem);
         const existing = await this.findExisting(db, userId, id, item);
         if (existing) return { image: existing, isNew: false };
         await this.checkRoom(db, userId, item);
@@ -172,7 +160,7 @@ export class ImagesService {
       const saved = await this.prisma.$transaction(async (db) => {
         // Waits for the attempt if the database is still saving its row, which
         // could not be seen yet.
-        await this.checkItem(db, userId, item, Prisma.sql`FOR UPDATE`);
+        await this.checkItem(db, userId, item, lockItem);
         return db.image.findUnique({
           where: { fileKey, userId },
           select: imageSelect,
@@ -242,14 +230,12 @@ export class ImagesService {
     db: Prisma.TransactionClient,
     userId: string,
     { itemType, itemId }: ImageItem,
-    lock = Prisma.empty,
+    find = itemExists,
   ) {
-    const found = await db.$queryRaw<unknown[]>`
-      SELECT 1 FROM ${tables[itemType]}
-      WHERE id = ${itemId}::uuid AND user_id = ${userId}::uuid
-      ${lock}`;
     // Also used for another user's item, so as not to reveal that it exists.
-    if (found.length === 0) throw new NotFoundException('Item not found');
+    if (!(await find(db, userId, itemType, itemId))) {
+      throw new NotFoundException('Item not found');
+    }
   }
 
   private async checkRoom(
