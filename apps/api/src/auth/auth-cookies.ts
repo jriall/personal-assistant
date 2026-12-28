@@ -5,6 +5,16 @@ import type { Env } from '../config/env.js';
 import type { SignInAttempt } from './google.service.js';
 import { SESSION_LIFETIME_MS } from './session.service.js';
 
+/** A sign-in that may have interrupted connecting an app. */
+type SignIn = SignInAttempt & { connectionId?: string };
+
+/**
+ * Accepts only the ID of an attempt to connect, so that nobody can choose any
+ * other page for a link to open after signing in.
+ */
+export const toConnectionId = (value: unknown) =>
+  typeof value === 'string' && /^[\w-]{43}$/.test(value) ? value : undefined;
+
 const SIGN_IN_LIFETIME_MS = 10 * 60 * 1000;
 
 @Injectable()
@@ -40,18 +50,26 @@ export class AuthCookies {
     response.clearCookie(this.sessionName, this.options);
   }
 
-  getSignIn(request: Request): SignInAttempt | undefined {
+  getSignIn(request: Request): SignIn | undefined {
     const value: unknown = request.cookies[this.signInName];
     if (typeof value !== 'object' || value === null) return undefined;
-    const { state, nonce, codeVerifier } = value as Record<string, unknown>;
+    const { state, nonce, codeVerifier, connectionId } = value as Record<
+      string,
+      unknown
+    >;
     return typeof state === 'string' &&
       typeof nonce === 'string' &&
       typeof codeVerifier === 'string'
-      ? { state, nonce, codeVerifier }
+      ? {
+          state,
+          nonce,
+          codeVerifier,
+          connectionId: toConnectionId(connectionId),
+        }
       : undefined;
   }
 
-  setSignIn(response: Response, attempt: SignInAttempt) {
+  setSignIn(response: Response, attempt: SignIn) {
     response.cookie(this.signInName, attempt, {
       ...this.options,
       maxAge: SIGN_IN_LIFETIME_MS,

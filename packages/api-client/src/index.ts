@@ -49,6 +49,7 @@ export type SearchResults = components['schemas']['SearchResults'];
 export type SearchResultType = components['schemas']['SearchResultType'];
 export type Search = components['schemas']['Search'];
 export type ItemView = components['schemas']['ItemView'];
+export type ConnectionRequest = components['schemas']['ConnectionRequest'];
 export type Session = components['schemas']['Session'];
 export type ApiError = components['schemas']['ApiError'];
 

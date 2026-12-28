@@ -22,7 +22,8 @@ export default defineConfig({
   projects: [{ name: 'desktop', use: devices['Desktop Chrome'] }],
   webServer: [
     {
-      command: 'pnpm exec prisma migrate deploy && exec node dist/main.js',
+      command:
+        'pnpm exec prisma migrate deploy && exec node --import ../web/e2e/fake-claude.ts dist/main.js',
       cwd: '../api',
       url: overIPv6(`${apiUrl}/health/ready`),
       env: {
@@ -34,6 +35,7 @@ export default defineConfig({
         OWNER_EMAIL: 'owner@example.com',
         IMAGES_BUCKET: 'e2e',
         IMAGES_ENDPOINT: 'http://localhost:9', // not used yet
+        MCP_ENABLED: 'true',
         ...noTraces,
       },
     },

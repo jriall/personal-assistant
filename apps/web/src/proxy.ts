@@ -5,10 +5,28 @@ export const config = {
   matcher: '/((?!_next/static|_next/image).*)',
 };
 
+/**
+ * How to connect to the MCP server and to OAuth. Clients look for these at the
+ * start of the address, with the path at the end. Claude Code does not always
+ * use the address that the API gives it.
+ */
+const WELL_KNOWN = new Map([
+  [
+    '/.well-known/oauth-protected-resource/api/mcp',
+    '/.well-known/oauth-protected-resource/mcp',
+  ],
+  [
+    '/.well-known/oauth-authorization-server/api/oauth',
+    '/oauth/.well-known/oauth-authorization-server',
+  ],
+]);
+
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
+  const wellKnown = WELL_KNOWN.get(pathname);
+  if (wellKnown) return forwardToApi(request, wellKnown);
   return pathname === '/api' || pathname.startsWith('/api/')
-    ? forwardToApi(request)
+    ? forwardToApi(request, pathname.slice('/api'.length))
     : protectPage(request);
 }
 
@@ -16,11 +34,11 @@ export function proxy(request: NextRequest) {
  * Forwards /api to the API, so that the browser only talks to one origin and
  * the session cookie works without cross-origin setup.
  */
-function forwardToApi(request: NextRequest) {
+function forwardToApi(request: NextRequest, path: string) {
   // Read on each request, so one build works in every environment.
   const url = new URL(process.env.API_URL ?? 'http://localhost:3001');
   // Set the path separately: parsing "//host" as a URL would change the host.
-  url.pathname = request.nextUrl.pathname.slice('/api'.length);
+  url.pathname = path;
   url.search = request.nextUrl.search;
   return NextResponse.rewrite(url);
 }

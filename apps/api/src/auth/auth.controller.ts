@@ -5,6 +5,7 @@ import {
   Header,
   HttpCode,
   Post,
+  Query,
   Redirect,
   Req,
   Res,
@@ -28,7 +29,7 @@ import {
 import type { Request, Response } from 'express';
 import type { Env } from '../config/env.js';
 import { ApiError } from '../errors/api-error.js';
-import { AuthCookies } from './auth-cookies.js';
+import { AuthCookies, toConnectionId } from './auth-cookies.js';
 import type { CurrentSession as Session } from './auth.guard.js';
 import { AuthService } from './auth.service.js';
 import { CurrentSession } from './current-session.decorator.js';
@@ -91,9 +92,13 @@ export class AuthController {
   @Header('Cache-Control', 'no-store')
   @UseFilters(SignInRedirectFilter)
   @ApiExcludeEndpoint()
-  async start(@Res({ passthrough: true }) response: Response) {
+  async start(
+    @Query('connect') connect: unknown,
+    @Res({ passthrough: true }) response: Response,
+  ) {
     const { url, attempt } = await this.google.start();
-    this.cookies.setSignIn(response, attempt);
+    const connectionId = toConnectionId(connect);
+    this.cookies.setSignIn(response, { ...attempt, connectionId });
     return { url };
   }
 
@@ -118,7 +123,9 @@ export class AuthController {
     );
     // The web app is served from the same origin.
     const publicUrl = this.config.get('PUBLIC_API_URL', { infer: true });
-    return { url: new URL('/', publicUrl).href };
+    const { connectionId } = attempt;
+    const page = connectionId ? `/connect/${connectionId}` : '/';
+    return { url: new URL(page, publicUrl).href };
   }
 
   // Public because this is how the Android app signs in.

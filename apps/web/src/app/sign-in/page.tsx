@@ -11,8 +11,13 @@ const messages = new Map([
 ]);
 
 export default async function SignIn({ searchParams }: PageProps<'/sign-in'>) {
-  const { error } = await searchParams;
+  const { error, connect } = await searchParams;
   const message = typeof error === 'string' ? messages.get(error) : undefined;
+  // The API checks this, and returns to connecting the app after signing in.
+  const query =
+    typeof connect === 'string'
+      ? `?${new URLSearchParams({ connect }).toString()}`
+      : '';
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4">
       <div className="flex flex-col gap-1 text-center">
@@ -26,7 +31,10 @@ export default async function SignIn({ searchParams }: PageProps<'/sign-in'>) {
         </Alert>
       )}
       {/* A plain link, because the API redirects the browser to Google. */}
-      <a href="/api/auth/google" className={buttonVariants({ size: 'lg' })}>
+      <a
+        href={`/api/auth/google${query}`}
+        className={buttonVariants({ size: 'lg' })}
+      >
         Sign in with Google
       </a>
     </main>

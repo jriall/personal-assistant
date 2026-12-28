@@ -51,7 +51,13 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 Images are kept in a stand-in for Cloud Storage, which runs in Docker beside the database, so uploading locally never touches the real bucket. It checks no permissions, so never use it for anything real.
 
-The apps cannot add images yet, but the API can. Sign in, create a task, and put your session's token in `ASSISTANT_TOKEN` as in [Claude](#claude). Then find the ID of the newest task:
+The apps cannot add images yet, but the API can. Sign in at <http://localhost:3000> and create a task. In the browser's developer tools, copy the value of the `session` cookie. It gives full access to the local app, so treat it as a password. Put it between the quotes. The space at the start keeps it out of Bash's history on Ubuntu:
+
+```sh
+ export ASSISTANT_TOKEN='<token>'
+```
+
+Then find the ID of the newest task:
 
 ```sh
 curl -s -H "Authorization: Bearer $ASSISTANT_TOKEN" 'http://localhost:3001/tasks?limit=1'
@@ -183,9 +189,18 @@ Claude can read and create tasks through an [MCP](https://modelcontextprotocol.i
 
 Whatever a tool returns is sent to Anthropic, including from the local database.
 
-Claude connects with OAuth, which gives it its own tokens. They only work on the MCP server, at `<web address>/api/mcp`, and only for what was approved. Connecting needs a page in the web app where the owner approves it, which does not exist yet.
+Claude connects with OAuth, which gives it its own tokens. They only work on the MCP server, at `<web address>/api/mcp`, and only for what was approved. The owner approves each connection in the web app, on a page that opens when connecting starts.
 
-Each connection is listed with the owner's other devices, as "Claude" or "Claude Code". Signing it out there ends it straight away. It also ends after 30 days without being used.
+To try it, start the app and connect Claude Code:
+
+```sh
+claude mcp add --transport http assistant http://localhost:3000/api/mcp
+claude mcp login assistant
+```
+
+The browser opens the page to approve it, after signing in if needed. `claude mcp remove assistant` removes it from Claude Code.
+
+Each connection is listed with the owner's other devices, as "Claude" or "Claude Code". Signing it out there disconnects it straight away. It also ends after 30 days without being used.
 
 Claude Code asks before it creates each task, even in auto mode.
 
