@@ -14,6 +14,7 @@ import {
   type ListTasks,
   type Note,
   type Project,
+  type Search,
   type Session,
   type Task,
   type UpdateArea,
@@ -24,7 +25,9 @@ import {
 } from '@personal-assistant/api-client';
 import {
   ConnectionError,
+  toFoundItems,
   toRequestError,
+  type FoundItem,
   type Page,
   type Paging,
 } from '@personal-assistant/shared';
@@ -233,4 +236,9 @@ export async function restoreNote(id: string) {
   return unwrap(
     await client.POST('/notes/{id}/restore', { params: { path: { id } } }),
   );
+}
+
+/** Finds anything the user has, including what is finished or archived. */
+export async function search(body: Search & Paging): Promise<Page<FoundItem>> {
+  return toFoundItems(unwrap(await client.POST('/search', { body })));
 }
