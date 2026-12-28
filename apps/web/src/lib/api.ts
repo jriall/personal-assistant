@@ -2,6 +2,7 @@ import {
   createApiClient,
   type Area,
   type Book,
+  type ConnectionRequest,
   type CreateArea,
   type CreateBook,
   type CreateNote,
@@ -63,6 +64,25 @@ export async function endSession(id: string) {
     params: { path: { id } },
   });
   if (!response.ok) throw toRequestError(response.status, error);
+}
+
+/** An app that is waiting for the user to let it connect. */
+export async function getConnection(id: string): Promise<ConnectionRequest> {
+  return unwrap(
+    await client.GET('/connections/{id}', { params: { path: { id } } }),
+  );
+}
+
+/** Returns where to send the browser, which goes back to the app. */
+export async function approveConnection(id: string) {
+  const params = { path: { id } };
+  return unwrap(await client.POST('/connections/{id}/approve', { params })).url;
+}
+
+/** Returns where to send the browser, which goes back to the app. */
+export async function cancelConnection(id: string) {
+  const params = { path: { id } };
+  return unwrap(await client.POST('/connections/{id}/cancel', { params })).url;
 }
 
 /** Without a view, includes finished and archived tasks. */

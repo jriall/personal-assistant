@@ -102,6 +102,23 @@ describe('auth', () => {
       });
     });
 
+    it.each([
+      [
+        'returns to connecting an app',
+        'a'.repeat(43),
+        `/connect/${'a'.repeat(43)}`,
+      ],
+      ['does not return to another page', '//example.com', '/'],
+      ['does not return to several pages', ['a'.repeat(43), 'b'], '/'],
+    ])('%s', async (_, connect, page) => {
+      const browser = request.agent(app.getHttpServer());
+      const { headers } = await browser.get('/auth/google').query({ connect });
+      await browser
+        .get('/auth/google/callback')
+        .query(await google.approve(headers.location as string))
+        .expect('Location', `${ORIGIN}${page}`);
+    });
+
     it('asks Google for only the email, with PKCE', async () => {
       const { url } = await start();
       expect(Object.fromEntries(new URL(url).searchParams)).toMatchObject({
