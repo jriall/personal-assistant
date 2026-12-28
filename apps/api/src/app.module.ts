@@ -13,6 +13,7 @@ import { validateEnv } from './config/env.js';
 import { ApiExceptionFilter } from './errors/api-exception.filter.js';
 import { createValidationPipe } from './errors/validation.js';
 import { HealthController } from './health/health.controller.js';
+import { rememberTrace } from './logging/request-trace.js';
 import { NotesModule } from './notes/notes.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
@@ -41,6 +42,6 @@ import { TracingShutdown } from './tracing/tracing-shutdown.js';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(cookieParser()).forRoutes('{*path}');
+    consumer.apply(rememberTrace, cookieParser()).forRoutes('{*path}');
   }
 }

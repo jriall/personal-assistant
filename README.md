@@ -237,6 +237,16 @@ The live API can also send unexpected errors to Sentry. Without a DSN it only lo
 
 It needs no token, because the API reads its own source maps.
 
+### Logs
+
+The live API writes each log entry as JSON, with its level and the trace ID of its request. This is on when `GOOGLE_CLOUD_PROJECT` is set, which Terraform does. Elsewhere the logs are plain text.
+
+In Google Cloud's [Logs Explorer](https://console.cloud.google.com/logs/query?project=personal-assistant-518815), open a request to see what the API logged while handling it. The web app and the API share a trace ID, so searching for it finds a request in both. These searches are saved there, and defined in `infra/logs.tf`:
+
+- **Errors**: anything logged as an error, and requests that failed with a 5xx status
+- **Rejected sign-ins**: with the reason
+- **Slow requests**: those that took over a second, including ones that waited for a service to start
+
 ### Infrastructure
 
 [Terraform](https://developer.hashicorp.com/terraform/install) in `infra/` defines everything on Google Cloud except secret values, the Google OAuth client and the bucket holding Terraform's own state. It is run by hand, because it needs far more access than a release does.

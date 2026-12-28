@@ -68,6 +68,21 @@ describe('validateEnv', () => {
     },
   );
 
+  it.each([undefined, '', 'my-project-1'])(
+    'accepts Google Cloud project %s',
+    (GOOGLE_CLOUD_PROJECT) => {
+      expect(
+        validateEnv({ ...valid, GOOGLE_CLOUD_PROJECT }).GOOGLE_CLOUD_PROJECT,
+      ).toBe(GOOGLE_CLOUD_PROJECT);
+    },
+  );
+
+  it('rejects a Google Cloud project that is not an ID', () => {
+    expect(() =>
+      validateEnv({ ...valid, GOOGLE_CLOUD_PROJECT: 'projects/mine' }),
+    ).toThrow(/GOOGLE_CLOUD_PROJECT/);
+  });
+
   it('does not reveal values in errors', () => {
     let message = '';
     try {

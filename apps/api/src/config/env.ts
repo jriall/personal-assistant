@@ -54,6 +54,13 @@ export class Env {
       'OTEL_EXPORTER_OTLP_ENDPOINT must be an http:// or https:// address without a path',
   })
   OTEL_EXPORTER_OTLP_ENDPOINT?: string;
+
+  /** The project whose logs these are. Logs are plain text without it. */
+  @ValidateIf((env: Env) => !!env.GOOGLE_CLOUD_PROJECT)
+  @Matches(/^[a-z][a-z0-9-]+$/, {
+    message: 'GOOGLE_CLOUD_PROJECT must be a project ID',
+  })
+  GOOGLE_CLOUD_PROJECT?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {
