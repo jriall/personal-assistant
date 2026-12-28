@@ -31,7 +31,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - The app runs on Google Cloud Run. Kubernetes was ruled out because of its cost. Package services as ordinary containers, and keep provider-specific code at the edges.
 - PostgreSQL is hosted by Neon in London. Use only standard PostgreSQL features and a plain connection string, so that moving to another host is a dump and restore. Backups do not use Neon's own features, for the same reason.
 - Google Cloud resources are defined in `infra/` with Terraform and applied by hand. Do not change them in the console. GitHub Actions may only release: never give it permission to change infrastructure or read secrets. The one secret it holds is a Sentry token that can only upload source maps.
-- Services are stateless and may be stopped or scaled to zero at any time. Do not rely on local disk, in-memory state or in-process timers for anything that matters.
+- Services are stateless and may be stopped or scaled to zero at any time. Do not rely on local disk, in-memory state or in-process timers for anything that matters. A scheduled request usually keeps them awake, but only to avoid slow starts: nothing may depend on it.
 - Configuration comes from environment variables, validated at startup.
 - Keep running costs to about $30 a month. Raise anything that would exceed this before building it.
 

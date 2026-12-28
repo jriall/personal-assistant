@@ -249,6 +249,10 @@ In Google Cloud's [Logs Explorer](https://console.cloud.google.com/logs/query?pr
 - **Rejected sign-ins**: with the reason
 - **Slow requests**: those that took over a second, including ones that waited for a service to start
 
+### Staying awake
+
+Cloud Run stops a service that has had no requests for about 15 minutes, and the next visitor then waits for it to start. A Cloud Scheduler job, `personal-assistant-keep-awake`, sends a request through the web app to the API every 10 minutes to prevent this. Google can still stop them at any time, so an occasional slow start is normal. The job is defined in `infra/keep-awake.tf`.
+
 ### Infrastructure
 
 [Terraform](https://developer.hashicorp.com/terraform/install) in `infra/` defines everything on Google Cloud except secret values, the Google OAuth client and the bucket holding Terraform's own state. It is run by hand, because it needs far more access than a release does.
