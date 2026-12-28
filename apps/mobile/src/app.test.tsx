@@ -3,6 +3,7 @@ import type {
   Book,
   Note,
   Project,
+  SearchResult,
   Task,
 } from '@personal-assistant/api-client';
 import { today } from '@personal-assistant/shared';
@@ -29,6 +30,7 @@ import NewProject from '@/app/projects/new';
 import OpenProject from '@/app/projects/[id]';
 import NewTask from '@/app/tasks/new';
 import OpenTask from '@/app/tasks/[id]';
+import Search from '@/app/search';
 import SignIn from '@/app/sign-in';
 import { requestIdToken } from '@/lib/google-sign-in';
 import { endSession, startSession } from '@/lib/session';
@@ -294,6 +296,7 @@ const openApp = () =>
     '(tabs)/notes': Notes,
     '(tabs)/books': Books,
     account: Account,
+    search: Search,
     'tasks/new': NewTask,
     'tasks/[id]': OpenTask,
     'projects/new': NewProject,
@@ -1840,5 +1843,140 @@ describe('notes', () => {
         { timeout: 5000 },
       ),
     ).toBeOnTheScreen();
+  });
+});
+
+describe('search', () => {
+  const found: SearchResult = {
+    type: 'note',
+    id: 'n1',
+    title: 'Paint colours',
+    author: null,
+    project: 'House',
+    areas: ['Home'],
+    outcome: null,
+    archivedAt: null,
+    excerpt: 'Blue walls',
+  };
+  /** What each search asked for. */
+  const searches: object[] = [];
+
+  /** Answers searches with these results, and anything else like the API. */
+  function serveResults(items: object[], isFuzzy = false) {
+    serve({ areas: [home], projects: [house], notes: [{ ...paint }] });
+    const others = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) => {
+      if (new URL(request.url).pathname !== '/search') {
+        return others?.(request) ?? reply(500);
+      }
+      const body = (await request.json()) as { limit: number; offset: number };
+      searches.push(body);
+      const page = items.slice(body.offset, body.offset + body.limit);
+      return reply(200, { items: page, total: items.length, isFuzzy });
+    });
+  }
+
+  async function searchFor(text: string) {
+    const input = screen.getByLabelText('Search', { exact: true });
+    await fireEvent.changeText(input, text);
+    await fireEvent(input, 'submitEditing');
+  }
+
+  async function openSearch() {
+    await openApp();
+    await press('Search');
+    await screen.findByText(/^Find any task/);
+  }
+
+  beforeEach(() => {
+    searches.length = 0;
+    startSession('session');
+  });
+
+  it('describes results in words, opens one, and refreshes after a change', async () => {
+    serveResults([
+      found,
+      {
+        ...found,
+        type: 'task',
+        id: 'a1',
+        title: 'Buy paint',
+        areas: [],
+        outcome: 'done',
+        archivedAt: time,
+        excerpt: null,
+      },
+    ]);
+    await openSearch();
+    await searchFor('  ');
+    expect(searches).toEqual([]);
+    await searchFor(' paint ');
+    expect(await screen.findByText('2 results')).toBeOnTheScreen();
+    expect(searches).toEqual([{ text: 'paint', limit: 25, offset: 0 }]);
+    expect(
+      screen.getByLabelText('Task, Buy paint, Done, Archived, project House'),
+    ).toBeOnTheScreen();
+    await press('Note, Paint colours, project House, area Home, Blue walls');
+    const title = await screen.findByLabelText('Title');
+    await waitFor(() => expect(title.props.editable).toBe(true));
+    const before = searches.length;
+    await fireEvent.changeText(title, 'Wall colours');
+    await fireEvent(title, 'blur');
+    await waitFor(() => expect(searches.length).toBeGreaterThan(before));
+  });
+
+  it('loads more results, and says when they are only similar', async () => {
+    serveResults(
+      Array.from({ length: 30 }, (_, index) => ({
+        ...found,
+        id: `n${index}`,
+        title: `Paint ${index}`,
+      })),
+      true,
+    );
+    await openSearch();
+    await searchFor('piant');
+    expect(
+      await screen.findByText('No exact matches. Showing similar results.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('30 results')).toBeOnTheScreen();
+    await press('Load More');
+    await waitFor(() =>
+      expect(searches.at(-1)).toEqual({ text: 'piant', limit: 25, offset: 25 }),
+    );
+  });
+
+  it('says when nothing matches', async () => {
+    serveResults([]);
+    await openSearch();
+    await searchFor('xylophone');
+    expect(
+      await screen.findByText('Nothing matches “xylophone”.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('copes with a type and outcome added after the app was built', async () => {
+    serveResults([{ ...found, type: 'recipe', outcome: 'cooked' }]);
+    await openSearch();
+    await searchFor('paint');
+    expect(
+      await screen.findByLabelText(
+        'Paint colours, project House, area Home, Blue walls',
+      ),
+    ).toBeDisabled();
+  });
+
+  it('says when there is no connection, and can try again', async () => {
+    serveResults([found]);
+    await openSearch();
+    const answer = mockApi.getMockImplementation();
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+    await searchFor('paint');
+    expect(
+      await screen.findByText(/Can't reach the server/, {}, { timeout: 5000 }),
+    ).toBeOnTheScreen();
+    mockApi.mockImplementation(answer);
+    await press('Try again');
+    expect(await screen.findByText('1 result')).toBeOnTheScreen();
   });
 });
