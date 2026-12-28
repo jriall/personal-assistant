@@ -88,6 +88,11 @@ jest.mock('expo-file-system', () => ({
     };
   },
 }));
+// Jest has no second thread, which the gesture library would set up.
+jest.mock('react-native-worklets', () => ({
+  ...jest.requireActual<object>('react-native-worklets'),
+  getUIRuntimeHolder: () => ({}),
+}));
 jest.mock('expo-image', () => ({
   Image: Object.assign(
     jest.requireActual<typeof import('react-native')>('react-native').View,

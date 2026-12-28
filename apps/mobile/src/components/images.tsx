@@ -23,6 +23,7 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
+import { Zoomable } from '@/components/zoomable';
 import {
   useDeleteImage,
   useImageLinks,
@@ -34,6 +35,7 @@ import { pickImages, type ImageSource } from '@/lib/image-files';
 import { toImageSource } from '@/lib/image-source';
 import { colors } from '@/lib/theme';
 import { showFailure } from '@/lib/toast';
+import type { Size } from '@/lib/zoom';
 
 const tile =
   'size-24 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted';
@@ -164,6 +166,7 @@ export function Images({
           key={openImage.id}
           kind={kind}
           id={openImage.id}
+          size={openImage}
           name={nameOf(openIndex)}
           link={linksOf(openImage.id)?.url}
           isLoading={query.isFetching}
@@ -246,6 +249,7 @@ function Thumbnail({
 function Viewer({
   kind,
   id,
+  size,
   name,
   link,
   isLoading,
@@ -254,6 +258,7 @@ function Viewer({
   onClose,
 }: PictureProps & {
   kind: ImageItemType;
+  size: Size;
   name: string;
   isOffline: boolean;
   onClose: () => void;
@@ -304,29 +309,34 @@ function Viewer({
           accessibilityLabel={name}
           className="flex-1 items-center justify-center"
         >
-          {!isShown && (
-            <Thumbnail
-              id={id}
-              link={undefined}
-              isLoading={!hasFailed}
-              onFail={onFail}
-              fit="contain"
-            />
-          )}
-          {source && (
-            <Picture
-              source={source}
-              // Never saved on the phone.
-              cachePolicy="memory"
-              contentFit="contain"
-              style={fill}
-              onLoad={() => setShownUri(source.uri)}
-              onError={() => {
-                setFailedUri(source.uri);
-                onFail();
-              }}
-            />
-          )}
+          <Zoomable image={size}>
+            {!isShown && (
+              <Thumbnail
+                id={id}
+                link={undefined}
+                isLoading={!hasFailed}
+                onFail={onFail}
+                fit="contain"
+              />
+            )}
+            {source && (
+              <Picture
+                source={source}
+                // Never saved on the phone.
+                cachePolicy="memory"
+                // It would otherwise be shrunk to the screen, and blurred by
+                // zooming in.
+                allowDownscaling={false}
+                contentFit="contain"
+                style={fill}
+                onLoad={() => setShownUri(source.uri)}
+                onError={() => {
+                  setFailedUri(source.uri);
+                  onFail();
+                }}
+              />
+            )}
+          </Zoomable>
           {!isShown && !hasFailed && (
             <ActivityIndicator size="large" color={colors.ring} />
           )}
