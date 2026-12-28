@@ -5,14 +5,16 @@ import { startTracing, stopTracing } from '../src/tracing/tracing.js';
 const SECRET = 'Private title';
 
 const spans: ReadableSpan[] = [];
-process.env.OTEL_BSP_SCHEDULE_DELAY = '10';
-await startTracing({
-  export: (batch, done) => {
-    spans.push(...batch);
-    done({ code: 0 });
+await startTracing(
+  {
+    export: (batch, done) => {
+      spans.push(...batch);
+      done({ code: 0 });
+    },
+    shutdown: () => Promise.resolve(),
   },
-  shutdown: () => Promise.resolve(),
-});
+  10,
+);
 // Imported afterwards, as main.ts does, because it loads the traced libraries.
 const { useSignedInApp } = await import('./signed-in-app.js');
 const { Logger } = await import('@nestjs/common');

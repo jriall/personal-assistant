@@ -32,6 +32,19 @@ describe('googleTraces', () => {
     expect(googleTraces()).toEqual({});
   });
 
+  it('asks again after a failure', async () => {
+    setEndpoint('https://telemetry.googleapis.com');
+    let asked = 0;
+    answer(() =>
+      ++asked === 1
+        ? Promise.reject(new Error('timed out'))
+        : Promise.resolve(Response.json({ access_token: 'token' })),
+    );
+    expect(await googleTraces().headers?.()).toEqual({
+      Authorization: 'Bearer token',
+    });
+  });
+
   it.each([
     ['cannot be reached', () => Promise.reject(new Error('refused'))],
     ['answers with an error', () => Promise.resolve(new Response('Error'))],

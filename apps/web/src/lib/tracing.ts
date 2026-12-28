@@ -20,6 +20,14 @@ import { googleTraces } from './google-traces';
 import { PrivateSpanExporter } from './private-span-exporter';
 
 /**
+ * Longer than Cloud Run keeps an unused app, which gets almost no processor
+ * time, so that sending can finish whenever there is some.
+ */
+const SEND_TIMEOUT = 20 * 60_000;
+/** Cloud Run allows 10 seconds for stopping, which includes the requests. */
+const STOP_TIMEOUT = 3000;
+
+/**
  * Records requests to the web app, and sends them to the address in
  * OTEL_EXPORTER_OTLP_ENDPOINT. Next.js does the recording, and tells the API
  * which trace a forwarded request belongs to.
@@ -41,8 +49,7 @@ export function startTracing() {
     spanProcessors: [
       new BatchSpanProcessor({
         exporter: new PrivateSpanExporter(
-          // The time limit keeps a missing server from delaying shutdown.
-          new OTLPTraceExporter({ headers, timeoutMillis: 3000 }),
+          new OTLPTraceExporter({ headers, timeoutMillis: SEND_TIMEOUT }),
         ),
         scheduledDelayMillis: 1000,
       }),
@@ -62,10 +69,9 @@ function sendBeforeExit(provider: TracerProvider) {
   process.once('SIGTERM', () => {
     const exit = process.exit.bind(process);
     process.exit = ((code) => {
-      void provider
-        .shutdown()
-        .catch(() => undefined)
-        .finally(() => exit(code));
+      const stop = () => exit(code);
+      setTimeout(stop, STOP_TIMEOUT);
+      provider.shutdown().then(stop, stop);
     }) as typeof process.exit;
   });
 }
