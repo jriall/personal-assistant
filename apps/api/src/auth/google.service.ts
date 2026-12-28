@@ -99,7 +99,9 @@ export class GoogleService {
         throw new UnauthorizedException('Sign-in failed');
       }
       this.logger.error(`Google's keys are unavailable: ${messageOf(error)}`);
-      throw new ServiceUnavailableException('Google sign-in is unavailable');
+      throw new ServiceUnavailableException('Google sign-in is unavailable', {
+        cause: error,
+      });
     }
   }
 
@@ -110,7 +112,9 @@ export class GoogleService {
     } catch (error) {
       this.client = undefined; // Try again on the next request.
       this.logger.error(`Google is unavailable: ${messageOf(error)}`);
-      throw new ServiceUnavailableException('Google sign-in is unavailable');
+      throw new ServiceUnavailableException('Google sign-in is unavailable', {
+        cause: error,
+      });
     }
   }
 

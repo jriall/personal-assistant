@@ -15,6 +15,12 @@ variable "billing_account" {
   type        = string
 }
 
+variable "sentry_dsn" {
+  description = "Where the API reports errors, from Sentry. Reports none if empty."
+  type        = string
+  default     = ""
+}
+
 locals {
   project        = "personal-assistant-518815"
   project_number = "931112818529"

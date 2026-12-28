@@ -188,7 +188,7 @@ pnpm e2e
 The `Dockerfile` builds three images, chosen with `--target`:
 
 - `api`: the API. It needs the variables in `apps/api/.env.example`.
-- `web`: the web app. It needs `API_URL`, the API's address without `/api`.
+- `web`: the web app. It needs `API_URL`, the API's address without `/api`. Reporting errors needs settings when it is built, as in `.github/workflows/ci.yml`.
 - `migrate`: applies database migrations and exits. It needs `DATABASE_URL`, and runs before a new version of the API is released.
 
 ```sh
@@ -206,6 +206,29 @@ The app runs on Google Cloud Run in London (`europe-west2`), with its database o
 Merging to `master` releases the API and web app. The Android app is [released by hand](#releasing-the-everyday-app). Once the checks pass, the `deploy` job in `.github/workflows/ci.yml` builds the images, applies database migrations, updates the API and then the web app, and checks that the live app responds. If a step fails, the later ones do not run and whatever was already live stays live.
 
 GitHub signs in to Google Cloud with a short-lived token that is only issued for pushes to `master`, so no Google credentials are stored in GitHub.
+
+### Web error reports
+
+The live web app can send unexpected errors to [Sentry](https://sentry.io), in the same way as the [Android app](#error-reports). Without these settings it works as usual and sends nothing.
+
+1. In Sentry, create a second project, for **Browser JavaScript**. Skip its setup wizard.
+2. Create another organisation token, so that either can be replaced on its own.
+3. On GitHub, open the repository's **Settings**, then **Secrets and variables** and **Actions**. Under **Variables**, add:
+   - `SENTRY_WEB_DSN`: the project's DSN
+   - `SENTRY_ORG`: the organisation slug
+   - `SENTRY_WEB_PROJECT`: the project slug
+4. Under **Secrets** on the same page, add the token as `SENTRY_AUTH_TOKEN`.
+
+They are built into the web app, so they take effect at the next release. If the DSN is there without the others, the release stops before anything changes.
+
+### API error reports
+
+The live API can also send unexpected errors to Sentry. Without a DSN it only logs them.
+
+1. In Sentry, create a third project, for **Node.js**. Skip its setup wizard.
+2. Set `sentry_dsn` in `infra/terraform.tfvars` to its DSN, then plan and apply as described below.
+
+It needs no token, because the API reads its own source maps.
 
 ### Infrastructure
 

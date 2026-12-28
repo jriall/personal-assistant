@@ -156,9 +156,21 @@ jobs:
       # with access to Google Cloud.
       - name: Build images
         run: |
-          for target in api migrate web; do
+          for target in api migrate; do
             docker build --target "$target" -t "$IMAGES/$target:$TAG" .
           done
+          docker build --target web -t "$IMAGES/web:$TAG" \
+            --build-arg NEXT_PUBLIC_SENTRY_DSN \
+            --build-arg NEXT_PUBLIC_RELEASE="$TAG" \
+            --build-arg SENTRY_ORG \
+            --build-arg SENTRY_PROJECT \
+            --secret id=sentry-auth-token,env=SENTRY_AUTH_TOKEN .
+        # Empty until Sentry is set up. The token can only upload source maps.
+        env:
+          NEXT_PUBLIC_SENTRY_DSN: ${{ vars.SENTRY_WEB_DSN }}
+          SENTRY_ORG: ${{ vars.SENTRY_ORG }}
+          SENTRY_PROJECT: ${{ vars.SENTRY_WEB_PROJECT }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: projects/931112818529/locations/global/workloadIdentityPools/github/providers/github

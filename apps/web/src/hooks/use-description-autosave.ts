@@ -20,6 +20,7 @@ import {
   updateProject,
   updateTask,
 } from '@/lib/api';
+import { reportError } from '@/lib/error-reports';
 import { notifyFailure } from '@/lib/notify';
 
 type Item = Task | Book | Note | Project | Area;
@@ -99,6 +100,7 @@ function open(
       !(error instanceof RequestError) ||
       error.status >= 500 ||
       error.status === 401,
+    onFailure: reportError,
   });
   autosaves.set(id, autosave);
   autosave.subscribe(() => {

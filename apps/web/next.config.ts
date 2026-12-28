@@ -7,6 +7,8 @@ export default {
   agentRules: false,
   experimental: { agentUpgrade: false },
   poweredByHeader: false,
+  // Uploaded to Sentry and then deleted. See scripts/upload-source-maps.sh.
+  productionBrowserSourceMaps: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN),
   // The Content Security Policy is in proxy.ts, because it changes each time.
   headers: () => [
     {
