@@ -1,7 +1,6 @@
 import type { ListNotes, NoteSort } from '@personal-assistant/api-client';
 import {
   emptyNotes,
-  nameOf,
   NO_MATCHES,
   noteSorts,
   type Sort,
@@ -89,11 +88,7 @@ function NoteList({ view, query }: { view: ItemView; query: ListNotes }) {
       empty={query.projectId || query.areaId ? NO_MATCHES : emptyNotes(view)}
     >
       {(note) => (
-        <NoteRow
-          note={note}
-          project={nameOf(projects.data ?? [], note.projectId)}
-          area={nameOf(areas.data ?? [], note.areaId)}
-        />
+        <NoteRow note={note} projects={projects.data} areas={areas.data} />
       )}
     </ItemList>
   );

@@ -447,7 +447,9 @@ describe('task lists', () => {
     );
     await openApp();
     expect(
-      await screen.findByLabelText('Buy milk, Not started, High priority'),
+      await screen.findByLabelText(
+        'Buy milk, Next, Not started, High priority',
+      ),
     ).toBeOnTheScreen();
     expect(screen.getByText('1 task')).toBeOnTheScreen();
 
@@ -469,11 +471,11 @@ describe('task lists', () => {
     await openApp();
     expect(
       await screen.findByLabelText(
-        'Buy milk, In progress, due 3 Jul 2000, overdue',
+        'Buy milk, Next, In progress, due 3 Jul 2000, overdue',
       ),
     ).toBeOnTheScreen();
     expect(
-      screen.getByLabelText('Later, In progress, due 3 Jul 2999'),
+      screen.getByLabelText('Later, Next, In progress, due 3 Jul 2999'),
     ).toBeOnTheScreen();
   });
 
@@ -481,7 +483,7 @@ describe('task lists', () => {
     const newer = { status: 'blocked', priority: 'urgent' } as unknown as Task;
     serveTasks({ ...task, ...newer });
     await openApp();
-    expect(await screen.findByLabelText('Buy milk')).toBeOnTheScreen();
+    expect(await screen.findByLabelText('Buy milk, Next')).toBeOnTheScreen();
   });
 
   it('marks a task done, and Undo returns its old status', async () => {
@@ -520,14 +522,14 @@ describe('task lists', () => {
   it('moves a task between lists when it is archived and restored', async () => {
     serveTasks({ ...task });
     await openApp();
-    await press('Buy milk, In progress');
+    await press('Buy milk, Next, In progress');
     await press('Archive');
     await screen.findByRole('button', { name: 'Restore' });
     await act(() => router.back());
     expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
 
     await openView('Archived');
-    await press('Buy milk, In progress');
+    await press('Buy milk, Next, In progress');
     await press('Restore');
     await screen.findByRole('button', { name: 'Archive' });
     await act(() => router.back());
@@ -1099,7 +1101,7 @@ describe('adding a task', () => {
     ).toBeOnTheScreen();
     expect(
       await screen.findByLabelText(
-        /^Hear from Sam, Not started, High priority/,
+        /^Hear from Sam, Waiting, Not started, High priority/,
       ),
     ).toBeOnTheScreen();
     await fireEvent.press(screen.getByLabelText(/^Hear from Sam/));
@@ -1506,13 +1508,15 @@ describe('the project and area screens', () => {
     });
     await open('Areas', 'Home');
     expect(
-      await screen.findByLabelText('Buy milk, In progress, project House'),
+      await screen.findByLabelText(
+        'Buy milk, Next, In progress, project House',
+      ),
     ).toBeOnTheScreen();
     expect(screen.queryByText('Shed')).toBeNull();
     expect(screen.queryByText('Attic')).toBeNull();
     await press('House, Not started');
     expect(await screen.findByLabelText('Area: Home')).toBeOnTheScreen();
-    await press('Buy milk, In progress');
+    await press('Buy milk, Next, In progress');
     expect(await screen.findByLabelText('Title')).toBeOnTheScreen();
   });
 
@@ -1997,5 +2001,140 @@ describe('search', () => {
     mockApi.mockImplementation(answer);
     await press('Try again');
     expect(await screen.findByText('1 result')).toBeOnTheScreen();
+  });
+});
+
+describe('changing properties in a list', () => {
+  const garden: Area = { ...home, id: 'r2', name: 'Garden' };
+
+  beforeEach(() => startSession('session'));
+
+  const choose = async (property: string, option: string) => {
+    await press(property);
+    await fireEvent.press(await screen.findByRole('radio', { name: option }));
+  };
+
+  it('moves a task to another list, and Undo returns it', async () => {
+    const saved = { ...task };
+    serveTasks(saved);
+    await openApp();
+    await choose('Action of Buy milk: Next', 'Waiting');
+    expect(
+      await screen.findByText('Task action updated successfully'),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
+    expect(saved.action).toBe('waiting');
+
+    await press('Undo');
+    expect(
+      await screen.findByLabelText('Buy milk, Next, In progress'),
+    ).toBeOnTheScreen();
+    expect(saved.action).toBe('next');
+  });
+
+  it('returns a property if saving fails', async () => {
+    serveTasks({ ...task, priority: 'low' });
+    await openApp();
+    await press('Priority of Buy milk: Low');
+    const high = await screen.findByRole('radio', { name: 'High' });
+    mockApi.mockResolvedValueOnce(reply(500));
+    await fireEvent.press(high);
+    expect(
+      await screen.findByText("Couldn't update task priority"),
+    ).toBeOnTheScreen();
+    expect(
+      await screen.findByLabelText('Priority of Buy milk: Low'),
+    ).toBeOnTheScreen();
+  });
+
+  it('clears a due date, and Undo returns it', async () => {
+    const saved = { ...task, dueDate: '2999-07-03' };
+    serveTasks(saved);
+    await openApp();
+    await press('Due date of Buy milk: 3 Jul 2999');
+    await press('Clear');
+    expect(
+      await screen.findByText('Task due date updated successfully'),
+    ).toBeOnTheScreen();
+    expect(saved.dueDate).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByLabelText(/^Due date of/)).toBeNull(),
+    );
+
+    await press('Undo');
+    expect(
+      await screen.findByLabelText('Due date of Buy milk: 3 Jul 2999'),
+    ).toBeOnTheScreen();
+  });
+
+  it('changes the area of a project', async () => {
+    const saved = { ...house };
+    serve({ projects: [saved], areas: [home, garden] });
+    await openApp();
+    await openTab('Projects');
+    await choose('Area of House: Home', 'Garden');
+    expect(
+      await screen.findByLabelText('House, Not started, area Garden'),
+    ).toBeOnTheScreen();
+    await press('Undo');
+    expect(
+      await screen.findByLabelText('House, Not started, area Home'),
+    ).toBeOnTheScreen();
+    expect(saved.areaId).toBe('r1');
+  });
+
+  it('returns the dates of a book that the API changed with its status', async () => {
+    const saved: Book = {
+      ...dune,
+      status: 'read',
+      startDate: '2026-07-01',
+      finishDate: '2026-07-03',
+    };
+    serve({ books: [saved] });
+    await openApp();
+    await openTab('Books');
+    await openView('Read');
+    await choose('Status of Dune: Read', 'Reading');
+    expect(
+      await screen.findByText('Book status updated successfully'),
+    ).toBeOnTheScreen();
+    // As the API does for a book that has not been read.
+    saved.finishDate = null;
+
+    await press('Undo');
+    expect(
+      await screen.findByLabelText('Dune, Read, Finished 3 Jul 2026'),
+    ).toBeOnTheScreen();
+    expect(saved).toMatchObject({
+      status: 'read',
+      startDate: '2026-07-01',
+      finishDate: '2026-07-03',
+    });
+  });
+
+  it('changes the rating and shown date of a book', async () => {
+    const saved: Book = { ...dune, rating: 4, startDate: '2026-07-01' };
+    serve({ books: [saved] });
+    await openApp();
+    await openTab('Books');
+    await choose('Rating of Dune: 4 stars', '5 stars');
+    await waitFor(() => expect(saved.rating).toBe(5));
+    await press('Started of Dune: 1 Jul 2026');
+    await press('2 Jul 2026');
+    await waitFor(() => expect(saved.startDate).toBe('2026-07-02'));
+  });
+
+  it('moves a note, but not the area that its project decides', async () => {
+    const filed = { ...paint, projectId: 'p1', areaId: 'r1' };
+    const loose = { ...paint, id: 'n2', title: 'Seeds', areaId: 'r1' };
+    serve({ projects: [house], areas: [home, garden], notes: [filed, loose] });
+    await openApp();
+    await openTab('Notes');
+    await choose('Area of Seeds: Home', 'Garden');
+    await waitFor(() => expect(loose.areaId).toBe('r2'));
+    expect(screen.queryByLabelText(/^Area of Paint colours/)).toBeNull();
+
+    await choose('Project of Paint colours: House', 'None');
+    await waitFor(() => expect(filed.projectId).toBeNull());
   });
 });

@@ -4,7 +4,12 @@ import type { ItemChange } from '@/lib/item-changes';
 
 /** Saves each property of an item as soon as it is chosen. */
 export function useFieldChanges<Values extends object>(
-  toChange: (changes: Partial<Values>, property: string) => ItemChange,
+  /** `pending` is what was already being saved. */
+  toChange: (
+    changes: Partial<Values>,
+    property: string,
+    pending: Partial<Values>,
+  ) => ItemChange,
 ) {
   const { mutateAsync } = useItemChange();
   // What was chosen, until it is saved. A failure returns to the saved value.
@@ -13,7 +18,7 @@ export function useFieldChanges<Values extends object>(
   async function save(changes: Partial<Values>, property: string) {
     setPending((current) => ({ ...current, ...changes }));
     try {
-      await mutateAsync(toChange(changes, property));
+      await mutateAsync(toChange(changes, property, pending));
     } catch {
       // Already shown in a toast.
     }

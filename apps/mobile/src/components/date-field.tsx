@@ -31,7 +31,7 @@ export function DateField({
   label,
   value,
   isOverdue,
-  shortcuts = upcomingShortcuts,
+  shortcuts,
   defaultsToToday,
   error,
   onChange,
@@ -48,11 +48,6 @@ export function DateField({
 }) {
   const [isOpen, setIsOpen] = useState(false);
   const shown = value ? formatDate(value) : defaultsToToday ? 'Today' : EMPTY;
-
-  function finish(date: string | null) {
-    setIsOpen(false);
-    if (date !== value) onChange(date);
-  }
 
   return (
     <>
@@ -81,32 +76,66 @@ export function DateField({
           {error}
         </Text>
       )}
-      <Sheet title={label} isOpen={isOpen} onClose={() => setIsOpen(false)}>
-        <View className="gap-3 px-4 pb-2">
-          <View className="flex-row gap-2">
-            {shortcuts.map(({ label, days }) => (
-              <Button
-                key={label}
-                variant="outline"
-                className="flex-1 px-1"
-                onPress={() => finish(fromDate(addDays(new Date(), days)))}
-              >
-                <Text className="text-sm">{label}</Text>
-              </Button>
-            ))}
-          </View>
-          {/* Starts afresh each time, on the month of the saved date. */}
-          {isOpen && <Calendar value={value} onChange={finish} />}
-          <Button
-            variant="outline"
-            disabled={value === null}
-            onPress={() => finish(null)}
-          >
-            <Text>Clear</Text>
-          </Button>
-        </View>
-      </Sheet>
+      <DateSheet
+        title={label}
+        value={value}
+        shortcuts={shortcuts}
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+        onChange={onChange}
+      />
     </>
+  );
+}
+
+/** A sheet for choosing or clearing a date, which closes it. */
+export function DateSheet({
+  title,
+  value,
+  shortcuts = upcomingShortcuts,
+  isOpen,
+  onClose,
+  onChange,
+}: {
+  title: string;
+  /** A date without a time, as YYYY-MM-DD. */
+  value: string | null;
+  shortcuts?: DateShortcut[];
+  isOpen: boolean;
+  onClose: () => void;
+  onChange: (value: string | null) => void;
+}) {
+  function finish(date: string | null) {
+    onClose();
+    if (date !== value) onChange(date);
+  }
+
+  return (
+    <Sheet title={title} isOpen={isOpen} onClose={onClose}>
+      <View className="gap-3 px-4 pb-2">
+        <View className="flex-row gap-2">
+          {shortcuts.map(({ label, days }) => (
+            <Button
+              key={label}
+              variant="outline"
+              className="flex-1 px-1"
+              onPress={() => finish(fromDate(addDays(new Date(), days)))}
+            >
+              <Text className="text-sm">{label}</Text>
+            </Button>
+          ))}
+        </View>
+        {/* Starts afresh each time, on the month of the saved date. */}
+        {isOpen && <Calendar value={value} onChange={finish} />}
+        <Button
+          variant="outline"
+          disabled={value === null}
+          onPress={() => finish(null)}
+        >
+          <Text>Clear</Text>
+        </Button>
+      </View>
+    </Sheet>
   );
 }
 

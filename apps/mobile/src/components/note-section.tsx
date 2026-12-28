@@ -1,5 +1,5 @@
 import type { NoteSort, Project } from '@personal-assistant/api-client';
-import { nameOf, noteSorts, type Sort } from '@personal-assistant/shared';
+import { noteSorts, type Sort } from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { ItemSection } from '@/components/item-section';
@@ -63,9 +63,7 @@ export function NoteSection({
           : undefined
       }
     >
-      {(note) => (
-        <NoteRow note={note} project={nameOf(projects, note.projectId)} />
-      )}
+      {(note) => <NoteRow note={note} projects={projects} />}
     </ItemSection>
   );
 }

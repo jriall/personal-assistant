@@ -20,8 +20,7 @@ export function TaskList({
       {(task) => (
         <TaskRow
           task={task}
-          // Left out to keep the rows short. The task's own screen shows its place.
-          project={null}
+          // Its place is left out to keep the rows short.
           today={today}
         />
       )}

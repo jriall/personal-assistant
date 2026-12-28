@@ -21,8 +21,9 @@ import { useActiveTasks } from '@/hooks/use-active-tasks';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { useItemText } from '@/hooks/use-item-text';
 import { useToday } from '@/hooks/use-today';
-import { areasQuery, projectsQuery, updateProject } from '@/lib/api';
+import { areasQuery, projectsQuery } from '@/lib/api';
 import { projectText } from '@/lib/item-text';
+import { update } from '@/lib/project-changes';
 import { isFromThisRun } from '@/lib/saved-lists';
 
 export function ProjectScreen() {
@@ -68,10 +69,7 @@ function ProjectEditor({
     project.description ?? '',
   );
   const { pending, change } = useFieldChanges<ProjectFieldValues>(
-    (changes, property) => ({
-      change: { verb: 'update', item: 'project', property },
-      run: () => updateProject(project.id, changes),
-    }),
+    (changes, property) => update(project.id, changes, property),
   );
   const values = { ...project, ...pending };
   return (

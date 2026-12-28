@@ -1,10 +1,11 @@
-import type { Task } from '@personal-assistant/api-client';
+import type { Project, Task } from '@personal-assistant/api-client';
 import {
+  actionLabels,
+  available,
   formatDate,
   isOverdue,
-  priorityColors,
+  nameOf,
   priorityLabels,
-  statusColors,
   statusLabels,
 } from '@personal-assistant/shared';
 import {
@@ -14,36 +15,49 @@ import {
   FolderIcon,
 } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { DueDate } from '@/components/due-date';
-import { Pill } from '@/components/pill';
 import { Place } from '@/components/place';
+import { DateProperty, OptionProperty } from '@/components/row-property';
 import { descriptionLabel, RowTitle } from '@/components/row-title';
-import { useItemChange } from '@/hooks/use-item-change';
-import { toggleDone } from '@/lib/task-changes';
+import {
+  actionOptions,
+  priorityOptions,
+  statusOptions,
+  type TaskFieldValues,
+} from '@/components/task-fields';
+import { useFieldChanges } from '@/hooks/use-field-changes';
+import { updateWithUndo } from '@/lib/task-changes';
 import { colors } from '@/lib/theme';
 
+/** A task, which opens when tapped anywhere but on a property. */
 export function TaskRow({
-  task,
-  project,
+  task: saved,
+  projects = [],
   today,
 }: {
   task: Task;
-  /** The name of its project, or null to leave it out. */
-  project: string | null;
+  /** To show its project. Leave out where it is not needed. */
+  projects?: Project[];
   today: string;
 }) {
-  const { mutate, isPending } = useItemChange();
   const router = useRouter();
-  // What the circle shows while a tap on it is being saved.
-  const [pendingDone, setPendingDone] = useState<boolean | null>(null);
+  // What was chosen is shown while it is being saved.
+  const { pending, change } = useFieldChanges<TaskFieldValues>(
+    (changes, property, earlier) =>
+      updateWithUndo({ ...saved, ...earlier }, changes, property),
+  );
+  const task = { ...saved, ...pending };
 
-  const isFinished = task.completedAt !== null;
-  const isDone = pendingDone ?? isFinished;
+  // The API works this out from the status.
+  const isDone = pending.status
+    ? ['done', 'not_doing'].includes(pending.status)
+    : task.completedAt !== null;
+  const project = nameOf(projects, task.projectId);
   const overdue = isOverdue(task, today);
   const due = task.dueDate && formatDate(task.dueDate);
   // Undefined for a value added to the API after this app was built.
+  const action: string | undefined = actionLabels[task.action];
   const status: string | undefined = statusLabels[task.status];
   const priority: string | undefined =
     task.priority === null ? undefined : priorityLabels[task.priority];
@@ -60,14 +74,11 @@ export function TaskRow({
         role="checkbox"
         aria-checked={isDone}
         accessibilityLabel={`Done: ${task.title}`}
-        disabled={isPending}
+        disabled={pending.status !== undefined}
         className="min-h-12 w-14 items-center pt-2"
-        onPress={() => {
-          setPendingDone(!isFinished);
-          mutate(toggleDone(task), {
-            onSettled: () => setPendingDone(null),
-          });
-        }}
+        onPress={() =>
+          change({ status: isDone ? 'not_started' : 'done' }, 'status')
+        }
       >
         <Circle
           size={24}
@@ -78,6 +89,7 @@ export function TaskRow({
         role="button"
         accessibilityLabel={[
           task.title,
+          action,
           status,
           priority && `${priority} priority`,
           due && `due ${due}`,
@@ -93,16 +105,52 @@ export function TaskRow({
             params: { id: task.id },
           })
         }
-        className="flex-1 gap-1 py-2"
+        className="flex-1 pt-2"
       >
         <RowTitle title={task.title} description={task.description} />
-        <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
-          {status && <Pill color={statusColors[task.status]} label={status} />}
-          {task.priority && priority && (
-            <Pill color={priorityColors[task.priority]} label={priority} />
+        <View className="min-h-10 flex-row flex-wrap items-center gap-x-3">
+          <OptionProperty
+            label="Action"
+            itemName={task.title}
+            value={task.action}
+            options={actionOptions}
+            onChange={(action) => change({ action }, 'action')}
+          />
+          <OptionProperty
+            label="Status"
+            itemName={task.title}
+            value={task.status}
+            options={statusOptions}
+            onChange={(status) => change({ status }, 'status')}
+          />
+          <OptionProperty
+            label="Priority"
+            itemName={task.title}
+            value={task.priority}
+            options={priorityOptions}
+            onChange={(priority) => change({ priority }, 'priority')}
+          />
+          <DateProperty
+            label="Due date"
+            itemName={task.title}
+            value={task.dueDate}
+            onChange={(dueDate) => change({ dueDate }, 'due date')}
+          >
+            {task.dueDate && (
+              <DueDate date={task.dueDate} isOverdue={overdue} />
+            )}
+          </DateProperty>
+          {project && (
+            <OptionProperty
+              label="Project"
+              itemName={task.title}
+              value={task.projectId}
+              options={available(projects, task.projectId)}
+              onChange={(projectId) => change({ projectId }, 'project')}
+            >
+              <Place icon={FolderIcon} name={project} />
+            </OptionProperty>
           )}
-          {task.dueDate && <DueDate date={task.dueDate} isOverdue={overdue} />}
-          {project && <Place icon={FolderIcon} name={project} />}
         </View>
       </Pressable>
     </View>

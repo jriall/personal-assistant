@@ -19,6 +19,13 @@ export type TaskFieldValues = Pick<
   'action' | 'status' | 'priority' | 'dueDate' | 'projectId' | 'areaId'
 >;
 
+export const actionOptions = toOptions(actionLabels, actionColors);
+export const statusOptions = toOptions(statusLabels, statusColors);
+export const priorityOptions = [
+  NONE,
+  ...toOptions(priorityLabels, priorityColors),
+];
+
 /** Every property of a task except its text, for a new task or a saved one. */
 export function TaskFields({
   values,
@@ -41,19 +48,19 @@ export function TaskFields({
       <OptionField
         label="Action"
         value={values.action}
-        options={toOptions(actionLabels, actionColors)}
+        options={actionOptions}
         onChange={(action) => onChange({ action }, 'action')}
       />
       <OptionField
         label="Status"
         value={values.status}
-        options={toOptions(statusLabels, statusColors)}
+        options={statusOptions}
         onChange={(status) => onChange({ status }, 'status')}
       />
       <OptionField
         label="Priority"
         value={values.priority}
-        options={[NONE, ...toOptions(priorityLabels, priorityColors)]}
+        options={priorityOptions}
         onChange={(priority) => onChange({ priority }, 'priority')}
       />
       <DateField

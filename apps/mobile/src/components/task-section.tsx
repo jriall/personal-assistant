@@ -1,5 +1,5 @@
 import type { Project } from '@personal-assistant/api-client';
-import { nameOf, taskSorts } from '@personal-assistant/shared';
+import { taskSorts } from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
 import { ItemSection } from '@/components/item-section';
 import { SortControl } from '@/components/list-controls';
@@ -49,13 +49,7 @@ export function TaskSection({
           : undefined
       }
     >
-      {(task) => (
-        <TaskRow
-          task={task}
-          project={nameOf(projects, task.projectId)}
-          today={today}
-        />
-      )}
+      {(task) => <TaskRow task={task} projects={projects} today={today} />}
     </ItemSection>
   );
 }

@@ -5,7 +5,6 @@ import type {
   ProjectSort,
 } from '@personal-assistant/api-client';
 import {
-  nameOf,
   NO_MATCHES,
   projectDueFilters,
   projectSorts,
@@ -110,11 +109,7 @@ function ProjectList({ query }: { query: ListProjects }) {
       }
     >
       {(project) => (
-        <ProjectRow
-          project={project}
-          today={today}
-          area={nameOf(areas.data ?? [], project.areaId)}
-        />
+        <ProjectRow project={project} today={today} areas={areas.data} />
       )}
     </ItemList>
   );

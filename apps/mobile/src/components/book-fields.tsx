@@ -6,6 +6,7 @@ import {
   NONE,
   pastShortcuts,
   ratingOptions,
+  type Option,
   toOptions,
 } from '@personal-assistant/shared';
 import { View } from 'react-native';
@@ -17,6 +18,9 @@ export type BookFieldValues = Pick<
   Book,
   'status' | 'rating' | 'startDate' | 'finishDate' | 'areaIds'
 >;
+
+export const statusOptions = toOptions(bookStatusLabels, bookStatusColors);
+export const ratingChoices: Option<number | null>[] = [NONE, ...ratingOptions];
 
 /** Every property of a book except its text, for a new book or a saved one. */
 export const BookFields = ({
@@ -36,13 +40,13 @@ export const BookFields = ({
     <OptionField
       label="Status"
       value={values.status}
-      options={toOptions(bookStatusLabels, bookStatusColors)}
+      options={statusOptions}
       onChange={(status) => onChange({ status }, 'status')}
     />
-    <OptionField<number | null>
+    <OptionField
       label="Rating"
       value={values.rating}
-      options={[NONE, ...ratingOptions]}
+      options={ratingChoices}
       onChange={(rating) => onChange({ rating }, 'rating')}
     />
     <DateField

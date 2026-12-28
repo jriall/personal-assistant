@@ -3,8 +3,9 @@ import type {
   Task,
   UpdateTask,
 } from '@personal-assistant/api-client';
+import type { TaskFieldValues } from '@/components/task-fields';
 import { createTask, updateTask } from './api';
-import type { ItemChange } from './item-changes';
+import { valuesBeforeMove, type ItemChange } from './item-changes';
 
 export const create = (body: CreateTask): ItemChange => ({
   change: { verb: 'create', item: 'task' },
@@ -21,11 +22,16 @@ export const update = (
   run: () => updateTask(id, body),
 });
 
-const setStatus = (task: Task, status: Task['status']): ItemChange =>
-  update(task.id, { status }, 'status');
-
-/** Marks a task done, or a finished one not started. */
-export const toggleDone = (task: Task): ItemChange => ({
-  ...setStatus(task, task.completedAt === null ? 'done' : 'not_started'),
-  undo: setStatus(task, task.status),
+/** Changes a task from a list, where a tap in the wrong place is easy. */
+export const updateWithUndo = (
+  task: Task,
+  changes: Partial<TaskFieldValues>,
+  property: string,
+): ItemChange => ({
+  ...update(task.id, changes, property),
+  undo: update(
+    task.id,
+    valuesBeforeMove<TaskFieldValues>(task, changes),
+    property,
+  ),
 });
