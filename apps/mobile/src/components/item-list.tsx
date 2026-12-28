@@ -18,7 +18,7 @@ export function ItemList<Item extends { id: string }>({
   children,
 }: {
   /** What the list holds. */
-  item: 'task' | 'project' | 'area' | 'book' | 'note';
+  item: 'task' | 'project' | 'area' | 'book' | 'note' | 'result';
   list: PagedList<Item>;
   /** What else the rows need. The list waits for all of them. */
   queries?: UseQueryResult[];

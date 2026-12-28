@@ -1,9 +1,11 @@
 'use client';
 
 import { useMutation, useQuery } from '@tanstack/react-query';
+import { SearchIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ErrorAlert } from '@/components/error-alert';
+import { SEARCH_INPUT_ID } from '@/components/search-page';
 import { Button } from '@/components/ui/button';
 import { getCurrentUser, signOut } from '@/lib/api';
 
@@ -50,6 +52,22 @@ export function Header() {
           <span className="ml-auto truncate text-top-bar-foreground">
             {user.data?.email}
           </span>
+          <Link
+            href="/search"
+            aria-label="Search"
+            title="Search"
+            aria-current={pathname === '/search' ? 'page' : undefined}
+            className="rounded-md p-1.5 outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring aria-[current]:bg-primary/15"
+            onClick={(event) => {
+              if (pathname !== '/search') return;
+              // Already there, so start a new search instead.
+              event.preventDefault();
+              const input = document.getElementById(SEARCH_INPUT_ID);
+              if (input instanceof HTMLInputElement) input.select();
+            }}
+          >
+            <SearchIcon aria-hidden className="size-5" />
+          </Link>
           <Link
             href="/devices"
             aria-current={pathname === '/devices' ? 'page' : undefined}

@@ -89,4 +89,42 @@ test('write a note, file it in a project, and find it again', async ({
     .click();
   await row.getByRole('button', { name: 'Restore Paint colours' }).click();
   await expect(page.getByText('Nothing is archived.')).toBeVisible();
+
+  // Search finds it by a word in its text, and its project by a wrong spelling.
+  const addresses: string[] = [];
+  page.on('request', (request) => addresses.push(request.url()));
+  await page.request.patch(`/api/notes/${id}`, {
+    data: { description: 'Duck egg for the **walls**' },
+    headers,
+  });
+  await page.getByRole('link', { name: 'Search' }).click();
+  await expect(page).toHaveTitle('Search');
+  const input = page.getByRole('searchbox', { name: 'Search' });
+  await expect(input).toBeFocused();
+  await page.keyboard.type('walls paint');
+  await page.keyboard.press('Enter');
+  const results = page.getByRole('list', { name: 'Results' });
+  await expect(results.getByRole('link')).toHaveText([
+    /Note.*Paint colours.*Kitchen · Home.*Duck egg for the walls/,
+  ]);
+
+  await page.getByRole('link', { name: 'Search' }).click();
+  await page.keyboard.type('kitchn');
+  await page.keyboard.press('Enter');
+  await expect(page.getByText('No exact matches.')).toBeVisible();
+  await results.getByRole('link', { name: /Project.*Kitchen/ }).click();
+  await expect(page).toHaveTitle('Project - Kitchen');
+
+  // Going back returns to each search, and so does reloading.
+  await page.goBack();
+  await expect(input).toHaveValue('kitchn');
+  await expect(results.getByRole('link')).toHaveText([/Kitchen/]);
+  await page.goBack();
+  await expect(input).toHaveValue('walls paint');
+  await page.reload();
+  await expect(input).toHaveValue('walls paint');
+  await expect(results.getByRole('link')).toHaveText([/Paint colours/]);
+
+  // Servers log addresses, so none may have what was searched for.
+  expect(addresses.filter((url) => /walls|kitchn/.test(url))).toEqual([]);
 });
