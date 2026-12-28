@@ -23,6 +23,11 @@ import type {
 const IMAGES_MAX = 20;
 /** How many deleted images to clean up in one request. */
 const CLEANUP_MAX = 10;
+/**
+ * How long an upload can have taken and still remove old files before replying.
+ * Requests are stopped after 30 seconds, and removing can take several.
+ */
+const CLEANUP_BEFORE = 15_000;
 /** Long enough to load the images of an item that has just been opened. */
 const LINK_LIFETIME = 10 * 60_000;
 
@@ -54,10 +59,11 @@ export class ImagesService {
     /** Only called once the image is allowed, as it takes time and memory. */
     readUpload: () => Promise<Buffer>,
   ): Promise<Image> {
+    const startedAt = Date.now();
     const existing = await this.findExisting(this.prisma, userId, id, item);
     if (existing) return existing;
     await this.checkItem(this.prisma, userId, item);
-    await this.checkRoom(this.prisma, item);
+    await this.checkRoom(this.prisma, userId, item);
 
     if (this.isBusy) {
       throw new HttpException(
@@ -66,13 +72,17 @@ export class ImagesService {
       );
     }
     this.isBusy = true;
+    let image: Image;
     try {
-      const image = await this.save(userId, id, item, await readUpload());
-      await this.removeDeletedFiles(userId);
-      return image;
+      image = await this.save(userId, id, item, await readUpload());
     } finally {
       this.isBusy = false;
     }
+    // Otherwise it is left for next time, so that a slow upload still succeeds.
+    if (Date.now() - startedAt < CLEANUP_BEFORE) {
+      await this.removeDeletedFiles(userId);
+    }
+    return image;
   }
 
   /** Links to every image of an item, oldest first. */
@@ -126,7 +136,7 @@ export class ImagesService {
         await this.checkItem(db, userId, item, Prisma.sql`FOR UPDATE`);
         const existing = await this.findExisting(db, userId, id, item);
         if (existing) return { image: existing, isNew: false };
-        await this.checkRoom(db, item);
+        await this.checkRoom(db, userId, item);
         const data = {
           id,
           userId,
@@ -139,10 +149,10 @@ export class ImagesService {
         const image = await db.image.create({ data, select: imageSelect });
         return { image, isNew: true };
       });
-      if (!isNew) await this.discard(fileKey);
+      if (!isNew) await this.discard(userId, item, fileKey);
       return image;
     } catch (error) {
-      const saved = await this.discard(fileKey);
+      const saved = await this.discard(userId, item, fileKey);
       if (saved) return saved;
       throw isDuplicate(error) ? idInUse() : error;
     }
@@ -153,11 +163,20 @@ export class ImagesService {
    * connection failed at the last moment, the row may have been saved after
    * all: then this keeps the files and returns the image. Never fails.
    */
-  private async discard(fileKey: string): Promise<Image | null> {
+  private async discard(
+    userId: string,
+    item: ImageItem,
+    fileKey: string,
+  ): Promise<Image | null> {
     try {
-      const saved = await this.prisma.image.findUnique({
-        where: { fileKey },
-        select: imageSelect,
+      const saved = await this.prisma.$transaction(async (db) => {
+        // Waits for the attempt if the database is still saving its row, which
+        // could not be seen yet.
+        await this.checkItem(db, userId, item, Prisma.sql`FOR UPDATE`);
+        return db.image.findUnique({
+          where: { fileKey, userId },
+          select: imageSelect,
+        });
       });
       if (!saved) await this.storage.remove(fileKey);
       return saved;
@@ -183,7 +202,7 @@ export class ImagesService {
         select: { id: true, fileKey: true },
       });
       await waitForAll(
-        images.map(({ id, fileKey }) => this.removeFiles(id, fileKey)),
+        images.map(({ id, fileKey }) => this.removeFiles(userId, id, fileKey)),
       );
     } catch (error) {
       this.logger.error(
@@ -192,10 +211,10 @@ export class ImagesService {
     }
   }
 
-  private async removeFiles(id: string, fileKey: string) {
+  private async removeFiles(userId: string, id: string, fileKey: string) {
     await this.storage.remove(fileKey);
     await this.prisma.image.update({
-      where: { id },
+      where: { id, userId },
       data: { filesDeletedAt: new Date() },
     });
   }
@@ -207,7 +226,8 @@ export class ImagesService {
     id: string,
     item: ImageItem,
   ): Promise<Image | null> {
-    // The same message whoever it belongs to, so as not to reveal that.
+    // Looks at every user's, because IDs are shared. The message is the same
+    // whoever it belongs to, so as not to reveal that.
     const isUsed = await db.image.findUnique({ where: { id } });
     if (!isUsed) return null;
     const image = await db.image.findUnique({
@@ -232,9 +252,13 @@ export class ImagesService {
     if (found.length === 0) throw new NotFoundException('Item not found');
   }
 
-  private async checkRoom(db: Prisma.TransactionClient, item: ImageItem) {
+  private async checkRoom(
+    db: Prisma.TransactionClient,
+    userId: string,
+    item: ImageItem,
+  ) {
     const count = await db.image.count({
-      where: { ...itemColumns(item), deletedAt: null },
+      where: { ...itemColumns(item), userId, deletedAt: null },
     });
     if (count >= IMAGES_MAX) {
       throw new ConflictException(

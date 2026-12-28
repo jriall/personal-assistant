@@ -1,5 +1,6 @@
-import { BadRequestException } from '@nestjs/common';
+import { BadRequestException, Logger } from '@nestjs/common';
 import sharp, { type Metadata, type SharpOptions } from 'sharp';
+import { describeError } from '../errors/describe-error.js';
 
 const IMAGE_SIDE = 2560;
 const THUMBNAIL_SIDE = 400;
@@ -10,8 +11,13 @@ const PIXELS_MAX = 50_000_000;
  * whole. The API has 512 MB in all, and stops if it runs out.
  */
 const WHOLE_IMAGE_BYTES_MAX = 128 * 1024 * 1024;
-/** Seconds. Requests are stopped after 30. */
-const TIMEOUT = 12;
+/**
+ * Seconds, for each of the two files. Requests are stopped after 30, which also
+ * has to cover receiving and saving. The largest images take about 2 in all.
+ */
+const TIMEOUT = 8;
+
+const logger = new Logger('CleanImage');
 
 /** Keeps small text in screenshots readable. */
 const WEBP = { quality: 85, smartSubsample: true };
@@ -48,10 +54,19 @@ export async function cleanImage(upload: Buffer): Promise<CleanImage> {
     const { data: image, info } = await resize(upload, IMAGE_SIDE);
     const { data: thumbnail } = await resize(image, THUMBNAIL_SIDE);
     return { image, thumbnail, width: info.width, height: info.height };
-  } catch {
-    throw new BadRequestException('This image could not be read');
+  } catch (error) {
+    logRefusal(error);
+    throw new BadRequestException(
+      error instanceof Error && error.message.startsWith('timeout')
+        ? 'This image took too long to open. Try a smaller copy'
+        : 'This image could not be read',
+    );
   }
 }
+
+/** Usually the file is at fault, but this shows it when we are. */
+const logRefusal = (error: unknown) =>
+  logger.warn(`Image refused: ${describeError(error)}`);
 
 /** Reads only the start of the file, before anything is decoded. */
 async function checkHeader(upload: Buffer) {
@@ -75,7 +90,8 @@ async function readHeader(upload: Buffer) {
   try {
     // The caller checks the size instead, to give a clearer message.
     return await sharp(upload, { limitInputPixels: false }).metadata();
-  } catch {
+  } catch (error) {
+    logRefusal(error);
     throw new BadRequestException(
       'Only JPEG, PNG and WebP images can be added',
     );
@@ -83,7 +99,19 @@ async function readHeader(upload: Buffer) {
 }
 
 /** How much memory the image itself needs, if it cannot be read in parts. */
-function wholeImageBytes(header: Metadata): number {
+export function wholeImageBytes(
+  header: Pick<
+    Metadata,
+    | 'width'
+    | 'height'
+    | 'channels'
+    | 'format'
+    | 'depth'
+    | 'orientation'
+    | 'isProgressive'
+    | 'chromaSubsampling'
+  >,
+): number {
   const { width, height, channels, format, isProgressive } = header;
   const isJpeg = format === 'jpeg';
   // Only JPEGs can be made smaller before they are turned the right way up.

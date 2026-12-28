@@ -13,7 +13,10 @@ type Action = 'save' | 'remove' | 'read';
 /** A local Cloud Storage, so tests exercise the real protocol. */
 export async function startFakeStorage() {
   const files = new Map<string, StoredFile>();
-  /** Runs before each request is handled. Returning false refuses it. */
+  /**
+   * Runs before each request is handled. Returning false fails it, and
+   * 'lose reply' handles it but closes the connection without an answer.
+   */
   let before: (action: Action, name: string) => unknown = () => true;
 
   const server = createServer(async (request, response) => {
@@ -23,9 +26,12 @@ export async function startFakeStorage() {
       response
         .writeHead(status, { 'content-type': 'application/json' })
         .end(JSON.stringify(content));
+    let isReplyLost = false;
     const isAllowed = async (action: Action, name: string) => {
-      if ((await before(action, name)) !== false) return true;
-      send(403, { error: { code: 403, message: 'Refused' } });
+      const result = await before(action, name);
+      isReplyLost = result === 'lose reply';
+      if (result !== false) return true;
+      send(503, { error: { code: 503, message: 'Unavailable' } });
       return false;
     };
 
@@ -36,6 +42,7 @@ export async function startFakeStorage() {
       const isNew = url.searchParams.get('ifGenerationMatch') === '0';
       if (!isNew || files.has(name)) return send(412, {});
       files.set(name, upload);
+      if (isReplyLost) return request.socket.destroy();
       // The library checks that what arrived is what it sent.
       const checksum = new CRC32C();
       checksum.update(upload.content);

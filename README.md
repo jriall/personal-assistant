@@ -41,11 +41,29 @@ pnpm dev
 
 This starts the web app at <http://localhost:3000> and the API at <http://localhost:3001>. Always use the web app's address in the browser: it forwards `/api` to the API, and sign-in only works there. Set `API_URL` for the web app if the API runs somewhere else.
 
-Images are kept in a stand-in for Cloud Storage, which also runs in Docker. It checks no permissions, so never use it for anything real.
-
 The API has two health checks: `/health/live` shows that the process is up, and `/health/ready` that it can reach the database.
 
 `docker compose down` stops the database and the image storage, and keeps their data.
+
+### Images
+
+Images are kept in a stand-in for Cloud Storage, which runs in Docker beside the database, so uploading locally never touches the real bucket. It checks no permissions, so never use it for anything real.
+
+The apps cannot add images yet, but the API can. Sign in, create a task, and put your session's token in `ASSISTANT_TOKEN` as in [Claude](#claude). Then find the ID of the newest task:
+
+```sh
+curl -s -H "Authorization: Bearer $ASSISTANT_TOKEN" 'http://localhost:3001/tasks?limit=1'
+```
+
+Add an image to it, and get links to it:
+
+```sh
+ITEM='itemType=task&itemId=<task ID>'
+curl -X PUT -H "Authorization: Bearer $ASSISTANT_TOKEN" -F file=@photo.jpg "http://localhost:3001/images/$(uuidgen)?$ITEM"
+curl -H "Authorization: Bearer $ASSISTANT_TOKEN" "http://localhost:3001/images/links?$ITEM"
+```
+
+Open `url` or `thumbnailUrl` in a browser to see it. The stand-in ignores when links expire. To delete the image, send `DELETE` to `http://localhost:3001/images/<image ID>`.
 
 ### Traces
 

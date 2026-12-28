@@ -447,8 +447,11 @@ it('lets others be added after the connection is lost part-way', async () => {
     unfinished as unknown as ReadStream,
     'photo.jpg',
   );
+  // Once it has looked for the item, it is ahead of any upload that starts now.
+  const lookUp = vi.spyOn(app.prisma, '$queryRaw');
   lost.end(() => undefined);
-  await vi.waitFor(() => upload().expect(429));
+  await vi.waitFor(() => expect(lookUp).toHaveBeenCalled());
+  await upload().expect(429);
   lost.abort();
   await vi.waitFor(() => add());
 });
@@ -471,6 +474,40 @@ describe('when something fails', () => {
     );
     await upload().expect(500);
     await expectNothingAdded();
+  });
+
+  it('keeps a file that was saved although its reply was lost', async () => {
+    let isLost = false;
+    storage.before((action, name) => {
+      if (isLost || action !== 'save' || name.includes('thumbnail')) return;
+      isLost = true;
+      return 'lose reply';
+    });
+    const image = await add();
+    expect(isLost).toBe(true);
+    expect(await imagesOf()).toEqual([image]);
+    expect(storage.files.size).toBe(2);
+  });
+
+  it('keeps the files if the row is still being saved', async () => {
+    const transaction = app.prisma.$transaction.bind(app.prisma) as (
+      run: (db: unknown) => Promise<unknown>,
+    ) => Promise<unknown>;
+    let finished: Promise<unknown> | undefined;
+    vi.spyOn(app.prisma, '$transaction').mockImplementationOnce(
+      ((run: (db: unknown) => Promise<unknown>) =>
+        new Promise((_, reject) => {
+          finished = transaction(async (db) => {
+            await run(db);
+            reject(new Error('Connection lost'));
+            await new Promise((resolve) => setTimeout(resolve, 300));
+          });
+        })) as never,
+    );
+    const image = await add();
+    await finished;
+    expect(await imagesOf()).toEqual([image]);
+    expect(storage.files.size).toBe(2);
   });
 
   it('keeps the files if the row was saved after all', async () => {
@@ -545,6 +582,40 @@ describe('deleting', () => {
     await next();
     expect(await find(id)).toMatchObject({ filesDeletedAt: expect.any(Date) });
     for (const name of names) expect(storage.files.has(name)).toBe(false);
+  });
+
+  it('does not hold up other uploads', async () => {
+    await insert({ deletedAt: new Date() });
+    let release = () => {};
+    const held = new Promise<void>((resolve) => (release = resolve));
+    const removing = new Promise<void>((resolve) =>
+      storage.before((action) => {
+        if (action !== 'remove') return;
+        resolve();
+        return held;
+      }),
+    );
+    const first = add();
+    await removing;
+    const second = add();
+    await vi.waitFor(async () => expect(await imagesOf()).toHaveLength(2));
+    release();
+    await Promise.all([first, second]);
+  });
+
+  it('leaves files for next time after a slow upload', async () => {
+    const { id } = await insert({ deletedAt: new Date() });
+    const now = Date.now.bind(Date);
+    let delay = 0;
+    vi.spyOn(Date, 'now').mockImplementation(() => now() + delay);
+    storage.before(() => {
+      delay = 20_000;
+    });
+    await add();
+    expect(await find(id)).toMatchObject({ filesDeletedAt: null });
+    storage.before(() => true);
+    await add();
+    expect(await find(id)).toMatchObject({ filesDeletedAt: expect.any(Date) });
   });
 
   it('finishes if one of the files has already gone', async () => {
