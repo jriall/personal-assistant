@@ -1071,7 +1071,10 @@ export interface operations {
     HealthController_live: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1090,7 +1093,10 @@ export interface operations {
     HealthController_ready: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1117,7 +1123,10 @@ export interface operations {
     AuthController_signInWithIdToken: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1173,7 +1182,10 @@ export interface operations {
     AuthController_me: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1200,7 +1212,10 @@ export interface operations {
     AuthController_signOut: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1238,7 +1253,10 @@ export interface operations {
                 /** @description How many items to skip */
                 offset?: number;
             };
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1273,7 +1291,10 @@ export interface operations {
     SessionsController_end: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -1335,7 +1356,10 @@ export interface operations {
                 /** @description Ascending unless given. Empty values come last in both directions */
                 direction?: components["schemas"]["SortDirection"];
             };
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1370,7 +1394,10 @@ export interface operations {
     AreasController_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1417,7 +1444,10 @@ export interface operations {
     AreasController_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -1462,7 +1492,10 @@ export interface operations {
     AreasController_update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -1519,7 +1552,10 @@ export interface operations {
     AreasController_archive: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -1572,7 +1608,10 @@ export interface operations {
     AreasController_restore: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -1640,7 +1679,10 @@ export interface operations {
                 /** @description Ascending unless given. Empty values come last in both directions */
                 direction?: components["schemas"]["SortDirection"];
             };
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1675,7 +1717,10 @@ export interface operations {
     ProjectsController_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1722,7 +1767,10 @@ export interface operations {
     ProjectsController_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -1767,7 +1815,10 @@ export interface operations {
     ProjectsController_update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -1824,7 +1875,10 @@ export interface operations {
     ProjectsController_archive: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -1877,7 +1931,10 @@ export interface operations {
     ProjectsController_restore: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -1948,7 +2005,10 @@ export interface operations {
                 /** @description Ascending unless given. Empty values come last in both directions */
                 direction?: components["schemas"]["SortDirection"];
             };
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -1983,7 +2043,10 @@ export interface operations {
     TasksController_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2030,7 +2093,10 @@ export interface operations {
     TasksController_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2075,7 +2141,10 @@ export interface operations {
     TasksController_update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2132,7 +2201,10 @@ export interface operations {
     TasksController_archive: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2185,7 +2257,10 @@ export interface operations {
     TasksController_restore: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2250,7 +2325,10 @@ export interface operations {
                 /** @description Ascending unless given. Empty values come last in both directions */
                 direction?: components["schemas"]["SortDirection"];
             };
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2285,7 +2363,10 @@ export interface operations {
     BooksController_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2332,7 +2413,10 @@ export interface operations {
     BooksController_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2377,7 +2461,10 @@ export interface operations {
     BooksController_update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2434,7 +2521,10 @@ export interface operations {
     BooksController_archive: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2487,7 +2577,10 @@ export interface operations {
     BooksController_restore: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2555,7 +2648,10 @@ export interface operations {
                 /** @description Ascending unless given. Empty values come last in both directions */
                 direction?: components["schemas"]["SortDirection"];
             };
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2590,7 +2686,10 @@ export interface operations {
     NotesController_create: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2637,7 +2736,10 @@ export interface operations {
     NotesController_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2682,7 +2784,10 @@ export interface operations {
     NotesController_update: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2739,7 +2844,10 @@ export interface operations {
     NotesController_archive: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2792,7 +2900,10 @@ export interface operations {
     NotesController_restore: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2845,7 +2956,10 @@ export interface operations {
     SearchController_search: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -2895,7 +3009,10 @@ export interface operations {
                 itemType: components["schemas"]["ImageItemType"];
                 itemId: string;
             };
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -2981,7 +3098,10 @@ export interface operations {
     ImagesController_delete: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -3035,7 +3155,10 @@ export interface operations {
                 itemType: components["schemas"]["ImageItemType"];
                 itemId: string;
             };
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path?: never;
             cookie?: never;
         };
@@ -3078,7 +3201,10 @@ export interface operations {
     ConnectionsController_get: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -3115,7 +3241,10 @@ export interface operations {
     ConnectionsController_approve: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };
@@ -3160,7 +3289,10 @@ export interface operations {
     ConnectionsController_cancel: {
         parameters: {
             query?: never;
-            header?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
             path: {
                 id: string;
             };

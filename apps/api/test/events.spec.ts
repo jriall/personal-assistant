@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import sharp from 'sharp';
+import { EventsService } from '../src/events/events.service.js';
 import { ImageStorage } from '../src/images/image-storage.js';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 
@@ -140,6 +141,12 @@ it('notices new text of the same length', async () => {
   });
 });
 
+it('does not count an empty description as a change from none', async () => {
+  const { id } = await create('/tasks', { title: 'A' });
+  await change(`/tasks/${id}`, { description: '' });
+  expect(await findEvents(id)).toHaveLength(1);
+});
+
 it.each(['task', 'note'])(
   "leaves the area of a %s in a project to the project's own events",
   async (type) => {
@@ -266,13 +273,17 @@ describe('where a change came from', () => {
 
 it('does not save a change whose event cannot be saved', async () => {
   const task = await create('/tasks', { title: 'Before' });
-  await app.prisma.$executeRaw`
-    ALTER TABLE events ADD CONSTRAINT refuse CHECK (false) NOT VALID`;
+  // Private, but failing here is the closest to the database refusing it.
+  const service = EventsService.prototype as unknown as {
+    save: () => Promise<void>;
+  };
+  const save = vi.spyOn(service, 'save').mockRejectedValue(new Error('Full'));
   try {
     await send('patch', `/tasks/${task.id}`, { title: 'After' }).expect(500);
     await send('post', '/tasks', { title: 'New' }).expect(500);
+    expect(save).toHaveBeenCalledTimes(2);
   } finally {
-    await app.prisma.$executeRaw`ALTER TABLE events DROP CONSTRAINT refuse`;
+    save.mockRestore();
   }
   const { body } = await send('get', '/tasks').expect(200);
   expect(body).toMatchObject({ items: [task], total: 1 });
