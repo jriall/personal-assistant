@@ -40,7 +40,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
-    "@sentry/cli": "^3.8.0",
+    "@sentry/cli": "^4.9.0",
     "@tailwindcss/postcss": "^4.3.5",
     "@types/jsdom": "^30.0.0",
     "@types/node": "^24.19.5",
