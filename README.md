@@ -61,7 +61,13 @@ Only this computer can reach the stand-in, because it has no password. To see im
 STORAGE_ADDRESS=0.0.0.0 docker compose up -d storage
 ```
 
-On Windows with WSL, also allow port 4443 through the firewall, [as for the app's other ports](#using-it). Run `docker compose up -d storage` to close it again.
+With Docker Desktop on Windows, requests arrive through Windows' own firewall, unlike [the app's other ports](#using-it). Allow this one once, in PowerShell as an administrator:
+
+```powershell
+New-NetFirewallRule -DisplayName "Personal Assistant images" -Direction Inbound -Protocol TCP -LocalPort 4443 -RemoteAddress LocalSubnet -Profile Private -Action Allow
+```
+
+Run `docker compose up -d storage` to close it again.
 
 ### Traces
 
