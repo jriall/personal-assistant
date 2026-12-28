@@ -26,6 +26,7 @@ import {
 } from '@/components/ui/table';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
 import { usePagedList } from '@/hooks/use-paged-list';
+import { useSlideRows } from '@/hooks/use-slide-rows';
 import { defaultSortParams, useSort, type SortParams } from '@/hooks/use-sort';
 import { cn } from '@/lib/utils';
 
@@ -73,6 +74,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   // A change can move the item being edited to another tab, and Load More goes
   // away at the end.
   const container = useKeepFocus(query.data);
+  const body = useSlideRows(query.data, paged.shownKey);
 
   if (!query.data) {
     return query.error ? (
@@ -90,7 +92,11 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
           <p>{empty}</p>
         </div>
       ) : (
-        <Table className="min-w-5xl table-fixed">
+        <Table
+          // The lines belong to the cells, because the table would otherwise
+          // draw them itself and leave them behind when a row slides.
+          className="min-w-5xl table-fixed border-separate border-spacing-0 [&_tbody_tr:last-child_td]:border-b-0 [&_td]:border-b [&_th]:border-b"
+        >
           <TableHeader>
             <TableRow>
               {columns.map(({ label, sortKey, width }) => {
@@ -130,7 +136,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody>{items.map(children)}</TableBody>
+          <TableBody ref={body}>{items.map(children)}</TableBody>
           <TableCaption className="px-2 text-left">
             {countLabel(total, name.slice(0, -1))}
           </TableCaption>

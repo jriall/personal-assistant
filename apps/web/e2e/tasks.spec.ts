@@ -531,12 +531,25 @@ test.describe('signed in', () => {
     await expect(titles).toHaveCount(55);
     await expect(total).toBeVisible();
     await expect(loadMore).toBeHidden();
+    // Rows slide when a change moves them, but not when the order is new.
+    const slides = await page.evaluateHandle(() => {
+      const rows: Element[] = [];
+      const animate = Element.prototype.animate;
+      Element.prototype.animate = function (...options) {
+        if (this instanceof HTMLTableRowElement) rows.push(this);
+        return animate.apply(this, options);
+      };
+      return rows;
+    });
+    const slideCount = () => slides.evaluate((rows) => rows.length);
     // A change keeps everything that was loaded.
     await page
       .getByRole('button', { name: 'Archive Task 7', exact: true })
       .click();
     await expect(page.getByText('54 tasks', { exact: true })).toBeVisible();
     await expect(titles).toHaveCount(54);
+    const slid = await slideCount();
+    expect(slid).toBeGreaterThan(0);
     // Another order starts from the top again.
     await page
       .getByRole('columnheader', { name: 'Title' })
@@ -544,6 +557,7 @@ test.describe('signed in', () => {
       .click();
     await expect(titles).toHaveCount(25);
     await expect(titles.first()).toHaveText('Arrange');
+    expect(await slideCount()).toBe(slid);
   });
 
   test('works with only a keyboard', async ({ page }) => {
