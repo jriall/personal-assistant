@@ -110,6 +110,7 @@ const task: Task = {
   dueDate: null,
   projectId: null,
   areaId: null,
+  images: [],
   completedAt: null,
   archivedAt: null,
   createdAt: '2026-07-01T09:00:00.000Z',
@@ -117,8 +118,13 @@ const task: Task = {
 };
 
 const time = '2026-07-01T09:00:00.000Z';
-const times = { archivedAt: null, createdAt: time, updatedAt: time };
-const home: Area = { id: 'r1', name: 'Home', description: null, ...times };
+const common = {
+  images: [],
+  archivedAt: null,
+  createdAt: time,
+  updatedAt: time,
+};
+const home: Area = { id: 'r1', name: 'Home', description: null, ...common };
 const house: Project = {
   id: 'p1',
   name: 'House',
@@ -126,7 +132,7 @@ const house: Project = {
   status: 'not_started',
   dueDate: null,
   areaId: 'r1',
-  ...times,
+  ...common,
 };
 const dune: Book = {
   id: 'k1',
@@ -138,7 +144,7 @@ const dune: Book = {
   startDate: null,
   finishDate: null,
   areaIds: [],
-  ...times,
+  ...common,
 };
 
 const paint: Note = {
@@ -147,7 +153,7 @@ const paint: Note = {
   description: null,
   projectId: null,
   areaId: null,
-  ...times,
+  ...common,
 };
 
 type Items = {

@@ -66,6 +66,7 @@ it('creates a note', async () => {
     description: '# Blue',
     projectId: null,
     areaId: null,
+    images: [],
     archivedAt: null,
     createdAt: expect.any(String),
     updatedAt: expect.any(String),

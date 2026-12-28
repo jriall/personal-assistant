@@ -32,6 +32,8 @@ export default defineConfig({
         GOOGLE_CLIENT_ID: 'e2e',
         GOOGLE_CLIENT_SECRET: 'e2e',
         OWNER_EMAIL: 'owner@example.com',
+        IMAGES_BUCKET: 'e2e',
+        IMAGES_ENDPOINT: 'http://localhost:9', // not used yet
         ...noTraces,
       },
     },

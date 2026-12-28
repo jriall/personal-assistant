@@ -2669,6 +2669,277 @@
           "search"
         ]
       }
+    },
+    "/images/{id}": {
+      "put": {
+        "description": "The app chooses the ID, and can safely try again with the same one. Takes a still JPEG, PNG or WebP image of up to 8 MB and 50 megapixels. Only one image can be added at a time.",
+        "operationId": "ImagesController_add",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemType",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ImageItemType"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Image"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The item has 20 images, or the ID is already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Another image is being added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add an image to an item",
+        "tags": [
+          "images"
+        ]
+      },
+      "delete": {
+        "operationId": "ImagesController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete an image",
+        "tags": [
+          "images"
+        ]
+      }
+    },
+    "/images/links": {
+      "get": {
+        "description": "Anyone who has a link can see the image until it expires, so do not store or log them.",
+        "operationId": "ImagesController_link",
+        "parameters": [
+          {
+            "name": "itemType",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/ImageItemType"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageLinks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get links to all the images of an item",
+        "tags": [
+          "images"
+        ]
+      }
     }
   },
   "info": {
@@ -2870,6 +3141,26 @@
           "name"
         ]
       },
+      "Image": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "width",
+          "height"
+        ]
+      },
       "Area": {
         "type": "object",
         "properties": {
@@ -2883,6 +3174,13 @@
           "description": {
             "type": "string",
             "nullable": true
+          },
+          "images": {
+            "description": "Oldest first. Links to them are a separate request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Image"
+            }
           },
           "archivedAt": {
             "type": "string",
@@ -2903,6 +3201,7 @@
           "id",
           "name",
           "description",
+          "images",
           "archivedAt",
           "createdAt",
           "updatedAt"
@@ -3038,6 +3337,13 @@
             "format": "uuid",
             "nullable": true
           },
+          "images": {
+            "description": "Oldest first. Links to them are a separate request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Image"
+            }
+          },
           "archivedAt": {
             "type": "string",
             "format": "date-time",
@@ -3060,6 +3366,7 @@
           "status",
           "dueDate",
           "areaId",
+          "images",
           "archivedAt",
           "createdAt",
           "updatedAt"
@@ -3273,6 +3580,13 @@
             "nullable": true,
             "description": "The project's area if the task is in a project, otherwise its own"
           },
+          "images": {
+            "description": "Oldest first. Links to them are a separate request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Image"
+            }
+          },
           "completedAt": {
             "type": "string",
             "format": "date-time",
@@ -3304,6 +3618,7 @@
           "dueDate",
           "projectId",
           "areaId",
+          "images",
           "completedAt",
           "archivedAt",
           "createdAt",
@@ -3524,6 +3839,13 @@
               "format": "uuid"
             }
           },
+          "images": {
+            "description": "Oldest first. Links to them are a separate request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Image"
+            }
+          },
           "archivedAt": {
             "type": "string",
             "format": "date-time",
@@ -3549,6 +3871,7 @@
           "startDate",
           "finishDate",
           "areaIds",
+          "images",
           "archivedAt",
           "createdAt",
           "updatedAt"
@@ -3703,6 +4026,13 @@
             "nullable": true,
             "description": "The project's area if the note is in a project, otherwise its own"
           },
+          "images": {
+            "description": "Oldest first. Links to them are a separate request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Image"
+            }
+          },
           "archivedAt": {
             "type": "string",
             "format": "date-time",
@@ -3724,6 +4054,7 @@
           "description",
           "projectId",
           "areaId",
+          "images",
           "archivedAt",
           "createdAt",
           "updatedAt"
@@ -3920,6 +4251,59 @@
           "total",
           "items",
           "isFuzzy"
+        ]
+      },
+      "ImageItemType": {
+        "type": "string",
+        "enum": [
+          "task",
+          "project",
+          "area",
+          "book",
+          "note"
+        ]
+      },
+      "ImageLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "url": {
+            "type": "string",
+            "description": "The whole image, at most 2560 pixels long"
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "description": "A smaller copy, at most 400 pixels long"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "thumbnailUrl"
+        ]
+      },
+      "ImageLinks": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the links stop working"
+          },
+          "items": {
+            "description": "Oldest first",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ImageLink"
+            }
+          }
+        },
+        "required": [
+          "expiresAt",
+          "items"
         ]
       }
     }

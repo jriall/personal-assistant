@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
+import { imagesSql, itemImages } from '../images/image-rows.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
@@ -21,6 +22,7 @@ const select = {
   projectId: true,
   project: { select: { areaId: true } },
   areaId: true,
+  images: itemImages,
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -101,7 +103,9 @@ export class NotesService {
     const notes = this.prisma.$queryRaw<Note[]>`
       SELECT
         n.id, n.title, n.description, n.project_id AS "projectId",
-        a.id AS "areaId", n.archived_at AS "archivedAt",
+        a.id AS "areaId",
+        ${imagesSql(Prisma.sql`i.note_id`, Prisma.sql`n.id`)},
+        n.archived_at AS "archivedAt",
         n.created_at AS "createdAt", n.updated_at AS "updatedAt"
       ${matches}
       ORDER BY ${Prisma.join(order)}

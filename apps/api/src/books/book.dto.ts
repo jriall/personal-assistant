@@ -11,6 +11,7 @@ import {
   Min,
 } from 'class-validator';
 import { BookStatus } from '../generated/prisma/enums.js';
+import { Image, ImagesProperty } from '../images/image.dto.js';
 import { IsDateOnly } from '../validation/date.js';
 import {
   OptionalEnum,
@@ -214,6 +215,9 @@ export class Book {
     description: 'Sorted by the names of the areas',
   })
   areaIds: string[];
+
+  @ImagesProperty()
+  images: Image[];
 
   @ApiProperty({
     type: String,

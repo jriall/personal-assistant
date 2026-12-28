@@ -30,6 +30,7 @@ describe('tasks', () => {
       projectId: null,
       areaId: null,
       completedAt: null,
+      images: [],
       archivedAt: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),

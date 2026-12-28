@@ -1,6 +1,7 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { ProjectStatus } from '../generated/prisma/enums.js';
+import { Image, ImagesProperty } from '../images/image.dto.js';
 import { IsDateOnly } from '../validation/date.js';
 import {
   ItemView,
@@ -140,6 +141,9 @@ export class Project {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   areaId: string | null;
+
+  @ImagesProperty()
+  images: Image[];
 
   @ApiProperty({
     type: String,

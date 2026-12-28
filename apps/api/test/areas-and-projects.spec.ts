@@ -52,6 +52,7 @@ describe.each([
       name: 'Home',
       description: null,
       ...extra,
+      images: [],
       archivedAt: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),

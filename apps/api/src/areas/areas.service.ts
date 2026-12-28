@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ValidationException } from '../errors/validation.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { imagesSql, itemImages } from '../images/image-rows.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
@@ -16,6 +17,7 @@ const select = {
   id: true,
   name: true,
   description: true,
+  images: itemImages,
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -49,7 +51,9 @@ export class AreasService {
       AND ${itemViewSql(Prisma.sql`archived_at`, view)}`;
     const areas = this.prisma.$queryRaw<Area[]>`
       SELECT
-        id, name, description, archived_at AS "archivedAt", created_at AS "createdAt",
+        id, name, description,
+        ${imagesSql(Prisma.sql`i.area_id`, Prisma.sql`areas.id`)},
+        archived_at AS "archivedAt", created_at AS "createdAt",
         updated_at AS "updatedAt"
       FROM areas
       WHERE ${where}

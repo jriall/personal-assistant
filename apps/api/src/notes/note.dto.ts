@@ -1,6 +1,7 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsOptional, IsUUID, ValidateIf } from 'class-validator';
+import { Image, ImagesProperty } from '../images/image.dto.js';
 import {
   ItemView,
   OptionalEnum,
@@ -140,6 +141,9 @@ export class Note {
       "The project's area if the note is in a project, otherwise its own",
   })
   areaId: string | null;
+
+  @ImagesProperty()
+  images: Image[];
 
   @ApiProperty({
     type: String,

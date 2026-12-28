@@ -18,6 +18,7 @@ UNION ALL SELECT 'projects', count(*) FROM projects
 UNION ALL SELECT 'tasks', count(*) FROM tasks
 UNION ALL SELECT 'books', count(*) FROM books
 UNION ALL SELECT 'notes', count(*) FROM notes
+UNION ALL SELECT 'images', count(*) FROM images
 ORDER BY 1;
 SQL
 
@@ -30,7 +31,8 @@ cmp "$work/dump" "$BACKUP_DIR/$name.dump"
 cp "$work/counts" "$BACKUP_DIR/$name.counts"
 echo "Saved $name.dump"
 
-# These records are archived, never deleted, so a fall means lost data. The
+# These records are archived, never deleted, so a fall means lost data. Deleted
+# images keep their rows too, but their files are not in this backup. The
 # backup is kept either way, and the next one is compared with this one.
 if [ -n "$previous" ]; then
   awk '
