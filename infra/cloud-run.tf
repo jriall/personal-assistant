@@ -55,6 +55,12 @@ resource "google_cloud_run_v2_service" "api" {
         name  = "IMAGES_BUCKET"
         value = google_storage_bucket.images.name
       }
+      # Lets Claude connect, once the owner approves it. Without this, the API has
+      # neither the MCP server nor its OAuth.
+      env {
+        name  = "MCP_ENABLED"
+        value = "true"
+      }
 
       dynamic "env" {
         for_each = var.sentry_dsn == "" ? [] : [var.sentry_dsn]
