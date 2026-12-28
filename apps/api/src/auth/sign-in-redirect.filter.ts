@@ -12,6 +12,7 @@ import { ConfigService } from '@nestjs/config';
 import type { Response } from 'express';
 import type { Env } from '../config/env.js';
 import { describeError } from '../errors/describe-error.js';
+import { reportError } from '../errors/error-reports.js';
 
 /**
  * The browser visits the Google endpoints directly, so failures go back to the
@@ -24,7 +25,8 @@ export class SignInRedirectFilter implements ExceptionFilter {
 
   constructor(private readonly config: ConfigService<Env, true>) {}
 
-  catch(exception: unknown, host: ArgumentsHost) {
+  async catch(exception: unknown, host: ArgumentsHost) {
+    await reportError(exception);
     const publicUrl = this.config.get('PUBLIC_API_URL', { infer: true });
     const url = new URL('/sign-in', publicUrl);
     url.searchParams.set('error', this.toCode(exception));

@@ -8,12 +8,14 @@ function setUp({ canRetry = true } = {}) {
     succeed: () => Promise<void>;
     fail: () => Promise<void>;
   }[] = [];
+  const onFailure = vi.fn<(error: Error) => void>();
   const settle = async () => {
     await vi.advanceTimersByTimeAsync(0);
   };
   const autosave = new Autosave({
     saved: 'old',
     canRetry: () => canRetry,
+    onFailure,
     save: (value) =>
       new Promise<void>((resolve, reject) => {
         saves.push({
@@ -30,7 +32,7 @@ function setUp({ canRetry = true } = {}) {
     if (!found) throw new Error(`There was no save ${index}`);
     return found;
   };
-  return { autosave, type, values, save };
+  return { autosave, type, values, save, onFailure };
 }
 
 describe('Autosave', () => {
@@ -51,6 +53,20 @@ describe('Autosave', () => {
     await save(0).succeed();
     expect(autosave.status.state).toBe('saved');
     expect(autosave.hasUnsaved).toBe(false);
+  });
+
+  it('reports a failure once, until the text changes', async () => {
+    const { type, save, onFailure } = setUp();
+    type('a');
+    await vi.advanceTimersByTimeAsync(1000);
+    await save(0).fail();
+    await vi.advanceTimersByTimeAsync(2000);
+    await save(1).fail();
+    expect(onFailure).toHaveBeenCalledOnce();
+    type('ab');
+    await vi.advanceTimersByTimeAsync(1000);
+    await save(2).fail();
+    expect(onFailure).toHaveBeenCalledTimes(2);
   });
 
   it('does not save text that is unchanged', async () => {

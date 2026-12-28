@@ -213,14 +213,11 @@ The live web app can send unexpected errors to [Sentry](https://sentry.io), in t
 
 1. In Sentry, create a second project, for **Browser JavaScript**. Skip its setup wizard.
 2. Create another organisation token, so that either can be replaced on its own.
-3. Give GitHub the settings. The last command asks for the token:
-
-   ```sh
-   gh variable set SENTRY_WEB_DSN --body <DSN>
-   gh variable set SENTRY_ORG --body <organisation slug>
-   gh variable set SENTRY_WEB_PROJECT --body <project slug>
-   gh secret set SENTRY_AUTH_TOKEN
-   ```
+3. On GitHub, open the repository's **Settings**, then **Secrets and variables** and **Actions**. Under **Variables**, add:
+   - `SENTRY_WEB_DSN`: the project's DSN
+   - `SENTRY_ORG`: the organisation slug
+   - `SENTRY_WEB_PROJECT`: the project slug
+4. Under **Secrets** on the same page, add the token as `SENTRY_AUTH_TOKEN`.
 
 They are built into the web app, so they take effect at the next release. If the DSN is there without the others, the release stops before anything changes.
 

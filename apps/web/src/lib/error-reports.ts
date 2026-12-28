@@ -1,4 +1,4 @@
-import { toPrivateReport } from '@personal-assistant/shared';
+import { isUnexpected, toPrivateReport } from '@personal-assistant/shared';
 import * as Sentry from '@sentry/browser';
 
 /** These collect what the user does, or addresses that can hold filters. */
@@ -34,6 +34,7 @@ export function startErrorReports(dsn = process.env.NEXT_PUBLIC_SENTRY_DSN) {
   });
 }
 
+/** Leaves out problems that the user is told about, such as no connection. */
 export const reportError = (error: Error) => {
-  Sentry.captureException(error);
+  if (isUnexpected(error)) Sentry.captureException(error);
 };

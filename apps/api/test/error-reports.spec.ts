@@ -1,6 +1,12 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { Controller, Get, type INestApplication } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  ServiceUnavailableException,
+  UseFilters,
+  type INestApplication,
+} from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import * as Sentry from '@sentry/node';
 import request from 'supertest';
@@ -8,6 +14,7 @@ import type { App } from 'supertest/types.js';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppModule } from '../src/app.module.js';
 import { Public } from '../src/auth/public.decorator.js';
+import { SignInRedirectFilter } from '../src/auth/sign-in-redirect.filter.js';
 import { startErrorReports } from '../src/errors/error-reports.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 
@@ -22,6 +29,19 @@ class ProbeController {
   mistake() {
     console.log(SECRET);
     throw new TypeError('x is not iterable', { cause: new Error(SECRET) });
+  }
+
+  @Get('sign-in')
+  @UseFilters(SignInRedirectFilter)
+  signIn() {
+    throw new TypeError(`Cannot create property 'x' on string '${SECRET}'`);
+  }
+
+  @Get('unavailable')
+  unavailable() {
+    throw new ServiceUnavailableException(SECRET, {
+      cause: new RangeError('Invalid time value'),
+    });
   }
 
   @Get('faulty-query')
@@ -77,7 +97,7 @@ describe('error reports', () => {
       .set('Cookie', 'session=token')
       .expect(500, { statusCode: 500, message: 'Internal server error' });
     expect(reports).toHaveLength(1);
-    expect(reports[0]).toContain('x is not iterable');
+    expect(reports[0]).toContain('… is not iterable');
     expect(reports[0]).toContain('ProbeController.mistake');
     expect(reports[0]).toContain('release-1');
   });
@@ -92,6 +112,20 @@ describe('error reports', () => {
     const sent = decodeURI(reports.join('\n'));
     expect(sent).not.toContain(SECRET);
     expect(sent).not.toContain('session=');
+  });
+
+  it('include failures during sign-in, which only redirect the browser', async () => {
+    await get('/probe/sign-in').expect(302);
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toContain('ProbeController.signIn');
+    expect(reports[0]).not.toContain(SECRET);
+  });
+
+  it('include the cause when something the API needs is unavailable', async () => {
+    await get('/probe/unavailable').expect(503);
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toContain('Invalid time value');
+    expect(reports[0]).not.toContain(SECRET);
   });
 
   it('are not sent for requests that were refused', async () => {

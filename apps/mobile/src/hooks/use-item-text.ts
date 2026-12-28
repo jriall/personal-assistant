@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-query';
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { AppState } from 'react-native';
+import { reportError } from '@/lib/error-reports';
 import { affectedLists } from '@/lib/item-changes';
 import type { ItemText } from '@/lib/item-text';
 import { showFailure } from '@/lib/toast';
@@ -60,6 +61,7 @@ function open<Item>(
     saved,
     save: (text) => save(queryClient, source, text),
     canRetry: (error) => !isRefusal(error),
+    onFailure: reportError,
   });
   autosaves.set(key, autosave);
   let isReported = false;

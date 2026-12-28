@@ -45,7 +45,9 @@ export class HealthController {
       await this.prisma.$queryRaw`SELECT 1`;
     } catch (error) {
       this.logger.error('Database check failed', error);
-      throw new ServiceUnavailableException('Database unavailable');
+      throw new ServiceUnavailableException('Database unavailable', {
+        cause: error,
+      });
     }
     return { status: 'ok' };
   }

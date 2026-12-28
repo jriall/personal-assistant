@@ -6,6 +6,7 @@ import type {
   Task,
 } from '@personal-assistant/api-client';
 import { today } from '@personal-assistant/shared';
+import { captureException } from '@sentry/react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
@@ -30,16 +31,12 @@ import OpenProject from '@/app/projects/[id]';
 import NewTask from '@/app/tasks/new';
 import OpenTask from '@/app/tasks/[id]';
 import SignIn from '@/app/sign-in';
-import { reportError } from '@/lib/error-reports';
 import { requestIdToken } from '@/lib/google-sign-in';
 import { endSession, startSession } from '@/lib/session';
 
 // The whole app, with only Google, Sentry, the network and secure storage
 // replaced.
-jest.mock('@/lib/error-reports', () => ({
-  startErrorReports: jest.fn(),
-  reportError: jest.fn(),
-}));
+jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
 jest.mock('@/lib/google-sign-in', () => ({ requestIdToken: jest.fn() }));
 jest.mock('react-native-enriched-markdown', () =>
   jest.requireActual('react-native-enriched-markdown/jest'),
@@ -324,7 +321,7 @@ afterEach(async () => {
   mockApi.mockReset();
   mockSaved = null;
   createdBodies.length = 0;
-  jest.mocked(reportError).mockClear();
+  jest.mocked(captureException).mockClear();
   jest.mocked(SecureStore.setItem).mockClear();
   jest.mocked(SecureStore.deleteItemAsync).mockClear();
 });
@@ -387,13 +384,13 @@ it('reports mistakes in the app, but not problems the user is told about', async
   mockApi.mockRejectedValue(new Error('offline'));
   await openApp();
   await screen.findByText(/Can't reach the server/, {}, { timeout: 5000 });
-  expect(reportError).not.toHaveBeenCalled();
+  expect(captureException).not.toHaveBeenCalled();
 
   // Not a reply that the app can read.
   mockApi.mockImplementation(async () => new Response('{', { status: 200 }));
   await press('Try again');
   await waitFor(() =>
-    expect(reportError).toHaveBeenCalledWith(expect.any(SyntaxError)),
+    expect(captureException).toHaveBeenCalledWith(expect.any(SyntaxError)),
   );
 });
 

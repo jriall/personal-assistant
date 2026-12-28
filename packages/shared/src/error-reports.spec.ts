@@ -50,7 +50,7 @@ describe('toPrivateReport', () => {
         values: [
           {
             type: 'TypeError',
-            value: 'undefined is not a function',
+            value: '… is not a function',
             mechanism: { type: 'onerror', handled: false },
             stacktrace: { frames: [{ filename: 'app.js', lineno: 1 }] },
           },
@@ -60,12 +60,31 @@ describe('toPrivateReport', () => {
     expect(toPrivateReport(event)).toEqual(event);
   });
 
-  it('keeps a message only if JavaScript wrote it about the code', () => {
-    expect(reportOf('RangeError', 'Invalid time value')).toBe(
-      'Invalid time value',
-    );
-    expect(reportOf('SyntaxError', `"${SECRET}" is not valid JSON`)).toBe(
-      'Message left out',
-    );
+  it.each([
+    ["Cannot read properties of undefined (reading 'x')", '… of undefined'],
+    [`${SECRET} is not a function`, '… is not a function'],
+    [`Cannot create property 'x' on string '${SECRET}'`, 'Message left out'],
+    [`"${SECRET}" is not valid JSON`, 'Message left out'],
+  ])('keeps only the fixed part of "%s"', (value, expected) => {
+    expect(reportOf('TypeError', value)).toBe(expected);
+  });
+
+  it('leaves out what follows the path of an address', () => {
+    const address = `https://app.test/tasks?search=${SECRET}\n#${SECRET}`;
+    const report = toPrivateReport({
+      exception: {
+        values: [
+          {
+            stacktrace: { frames: [{ filename: address, abs_path: address }] },
+          },
+        ],
+      },
+    });
+    expect(report.exception.values[0]?.stacktrace.frames).toEqual([
+      {
+        filename: 'https://app.test/tasks',
+        abs_path: 'https://app.test/tasks',
+      },
+    ]);
   });
 });

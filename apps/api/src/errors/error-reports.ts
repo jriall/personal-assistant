@@ -1,13 +1,24 @@
+import { HttpException, HttpStatus } from '@nestjs/common';
 import * as Sentry from '@sentry/node';
 
 const FLUSH_TIMEOUT = 2000;
 
 /**
- * JavaScript writes these messages itself, about the code. Others can repeat
- * what the user wrote, as Prisma's do. The apps follow the same rule, in
+ * The parts of JavaScript's own messages that are always the same. The rest can
+ * repeat what the user wrote. The apps follow the same rules, in
  * `toPrivateReport`, which cannot be used here because it is not compiled.
  */
-const TYPES_WITH_SAFE_MESSAGES = ['TypeError', 'ReferenceError', 'RangeError'];
+const SAFE_PHRASES = [
+  'of undefined',
+  'of null',
+  'is not a function',
+  'is not a constructor',
+  'is not iterable',
+  'is not defined',
+  'Maximum call stack size exceeded',
+  'Invalid time value',
+  'Invalid array length',
+];
 
 /**
  * Sends unexpected errors to Sentry, without what the user wrote. Without a DSN
@@ -31,13 +42,22 @@ export function startErrorReports(dsn: string | undefined, release?: string) {
 }
 
 /**
- * Waits until it has been sent, because Cloud Run may pause the API as soon as
- * it has replied. Never fails.
+ * Reports a failure, unless it is only a request that the API refused. Waits
+ * until it has been sent, because Cloud Run may pause the API as soon as it has
+ * replied. Never fails.
  */
 export async function reportError(error: unknown) {
-  if (!Sentry.isEnabled()) return;
+  const isRefusal =
+    error instanceof HttpException &&
+    error.getStatus() < Number(HttpStatus.INTERNAL_SERVER_ERROR);
+  if (isRefusal || !Sentry.isEnabled()) return;
   Sentry.captureException(error);
   await Sentry.flush(FLUSH_TIMEOUT);
+}
+
+function toPrivateMessage(message = '') {
+  const phrase = SAFE_PHRASES.find((safe) => message.includes(safe));
+  return phrase ? `… ${phrase}` : 'Message left out';
 }
 
 /** Copies only what is known to hold nothing personal. */
@@ -55,9 +75,7 @@ function toPrivateReport(event: Sentry.ErrorEvent): Sentry.ErrorEvent {
       values: event.exception?.values?.map(
         ({ type, value, mechanism, stacktrace }) => ({
           type,
-          value: TYPES_WITH_SAFE_MESSAGES.includes(type ?? '')
-            ? value
-            : 'Message left out',
+          value: toPrivateMessage(value),
           mechanism: mechanism && {
             type: mechanism.type,
             handled: mechanism.handled,

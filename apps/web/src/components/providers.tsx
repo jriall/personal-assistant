@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  isRefusal,
-  isUnexpected,
-  RequestError,
-} from '@personal-assistant/shared';
+import { isRefusal, RequestError } from '@personal-assistant/shared';
 import {
   MutationCache,
   QueryCache,
@@ -22,7 +18,7 @@ function createQueryClient() {
       window.location.assign('/sign-in');
     }
     // These errors are shown to the user, so nothing else would report them.
-    if (isUnexpected(error)) reportError(error);
+    reportError(error);
   };
   return new QueryClient({
     queryCache: new QueryCache({ onError }),

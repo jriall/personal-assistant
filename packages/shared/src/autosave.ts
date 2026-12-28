@@ -8,6 +8,8 @@ type Options = {
   save: (value: string) => Promise<unknown>;
   /** Whether trying again without a change could work. */
   canRetry: (error: Error) => boolean;
+  /** Not called again when only trying again fails. */
+  onFailure: (error: Error) => void;
 };
 
 const DELAY = 1000;
@@ -105,6 +107,7 @@ export class Autosave {
     const isNewer = this.read !== null;
     this.read ??= () => value;
     this.setStatus({ state: 'failed', error });
+    if (this.failures === 0) this.options.onFailure(error);
     if (isNewer) this.schedule(DELAY);
     else if (this.options.canRetry(error)) {
       const delay = RETRY_DELAYS[this.failures] ?? RETRY_DELAYS.at(-1);

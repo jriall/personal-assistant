@@ -1,5 +1,5 @@
 import '@/global.css';
-import { isRefusal, isUnexpected } from '@personal-assistant/shared';
+import { isRefusal } from '@personal-assistant/shared';
 import { PortalHost } from '@rn-primitives/portal';
 import {
   focusManager,
@@ -22,15 +22,11 @@ import { hideToast } from '@/lib/toast';
 
 startErrorReports();
 
-/** These errors are shown to the user, so nothing else would report them. */
-const onError = (error: Error) => {
-  if (isUnexpected(error)) reportError(error);
-};
-
 const createQueryClient = () =>
   new QueryClient({
-    queryCache: new QueryCache({ onError }),
-    mutationCache: new MutationCache({ onError }),
+    // These errors are shown to the user, so nothing else would report them.
+    queryCache: new QueryCache({ onError: reportError }),
+    mutationCache: new MutationCache({ onError: reportError }),
     defaultOptions: {
       queries: {
         // What leaves memory also leaves the copy saved on the phone.

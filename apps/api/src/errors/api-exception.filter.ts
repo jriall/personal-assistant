@@ -18,7 +18,7 @@ export class ApiExceptionFilter implements ExceptionFilter {
   async catch(exception: unknown, host: ArgumentsHost) {
     const response = host.switchToHttp().getResponse<Response>();
     const body = this.toBody(exception);
-    if (!(exception instanceof HttpException)) await reportError(exception);
+    await reportError(exception);
     if (response.headersSent) {
       response.end();
       return;
