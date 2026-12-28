@@ -6,12 +6,8 @@ import {
 import { useSyncExternalStore } from 'react';
 import type { ItemChange } from './item-changes';
 
-export type Toast = {
-  title: string;
-  /** Why something failed. Makes the toast an error. */
-  reason?: string;
-  undo?: ItemChange;
-};
+/** Why something failed, or a way to undo what was done. */
+export type Toast = { title: string; reason: string } | { undo: ItemChange };
 
 // Only the latest is shown.
 let toast: Toast | null = null;
