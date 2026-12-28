@@ -16,6 +16,7 @@ import { HealthController } from './health/health.controller.js';
 import { NotesModule } from './notes/notes.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
+import { SearchModule } from './search/search.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 
 @Module({
@@ -28,6 +29,7 @@ import { TasksModule } from './tasks/tasks.module.js';
     TasksModule,
     BooksModule,
     NotesModule,
+    SearchModule,
   ],
   controllers: [HealthController],
   providers: [

@@ -482,6 +482,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Search tasks, projects, areas, books and notes
+         * @description Finds items with every word in the title, author or description, including finished and archived ones. If there are none, finds titles and authors with similar words. The best matches come first.
+         */
+        post: operations["SearchController_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -853,6 +873,53 @@ export interface components {
              * @description The note's own area. Not allowed for a note in a project, which takes the project's area
              */
             areaId?: string | null;
+        };
+        Search: {
+            /** @description The most items to return. Without it, all are returned */
+            limit?: number;
+            /**
+             * @description How many items to skip
+             * @default 0
+             */
+            offset?: number;
+            /** @description Words to find, in any order */
+            text: string;
+        };
+        /** @enum {string} */
+        SearchResultType: "task" | "project" | "area" | "book" | "note";
+        /**
+         * @description Null unless it is a task or project that has ended
+         * @enum {string}
+         */
+        SearchResultOutcome: "done" | "not_doing";
+        SearchResult: {
+            type: components["schemas"]["SearchResultType"];
+            /** Format: uuid */
+            id: string;
+            /** @description The name, for a project or area */
+            title: string;
+            /** @description Only for a book */
+            author: string | null;
+            /** @description The name of the project it is in */
+            project: string | null;
+            /** @description The names of the areas it is in, which include its project's area */
+            areas: string[];
+            /** @description Null unless it is a task or project that has ended */
+            outcome: components["schemas"]["SearchResultOutcome"] | null;
+            /**
+             * Format: date-time
+             * @description Null while it is active
+             */
+            archivedAt: string | null;
+            /** @description Part of the description, as plain text. Null if the title and author have every word */
+            excerpt: string | null;
+        };
+        SearchResults: {
+            /** @description How many items match, including any that were not returned */
+            total: number;
+            items: components["schemas"]["SearchResult"][];
+            /** @description True if nothing has every word, so the results are only similar */
+            isFuzzy: boolean;
         };
     };
     responses: never;
@@ -2628,6 +2695,53 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    SearchController_search: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Search"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SearchResults"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
