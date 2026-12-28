@@ -45,10 +45,6 @@ function unwrap<T>({ data, error, response }: Result<T>): T {
   return data;
 }
 
-export async function getCurrentUser() {
-  return unwrap(await client.GET('/auth/me'));
-}
-
 export async function signOut() {
   const { response, error } = await client.POST('/auth/sign-out');
   if (!response.ok) throw toRequestError(response.status, error);

@@ -1,13 +1,13 @@
 'use client';
 
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation } from '@tanstack/react-query';
 import { SearchIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ErrorAlert } from '@/components/error-alert';
 import { SEARCH_INPUT_ID } from '@/components/search-page';
 import { Button } from '@/components/ui/button';
-import { getCurrentUser, signOut } from '@/lib/api';
+import { signOut } from '@/lib/api';
 
 const pages = [
   { path: '/tasks', href: '/tasks?view=next', label: 'Tasks' },
@@ -19,7 +19,6 @@ const pages = [
 
 export function Header() {
   const pathname = usePathname();
-  const user = useQuery({ queryKey: ['me'], queryFn: getCurrentUser });
   const leave = useMutation({
     mutationFn: signOut,
     onSuccess: () => window.location.assign('/sign-in'),
@@ -49,15 +48,12 @@ export function Header() {
               </Link>
             ))}
           </nav>
-          <span className="ml-auto truncate text-top-bar-foreground">
-            {user.data?.email}
-          </span>
           <Link
             href="/search"
             aria-label="Search"
             title="Search"
             aria-current={pathname === '/search' ? 'page' : undefined}
-            className="rounded-md p-1.5 outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring aria-[current]:bg-primary/15"
+            className="ml-auto rounded-md p-1.5 outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring aria-[current]:bg-primary/15"
             onClick={(event) => {
               if (pathname !== '/search') return;
               // Already there, so start a new search instead.
