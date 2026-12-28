@@ -1,6 +1,6 @@
 # personal-assistant
 
-> Yes, this is a simple personal assistant with its own cloud infrastructure. It is intentionally overengineered: built for my own personal use, and as an excuse to learn things.
+> Yes, this is a massively over-engineered personal assistant. That is intentional: I built it for my own use, and as a vehicle to learn things.
 
 A personal assistant for a single user. It keeps tasks, projects, areas, books and notes, on the web and in an Android app, and Claude can read and create tasks.
 
