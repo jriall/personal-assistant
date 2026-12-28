@@ -349,6 +349,14 @@ The backup goes into a new database, so the original is not touched until you ar
 9. Bring the app back by planning and applying in `infra/`, then sign in and check it. Back up now, which may report fewer records than before the restore.
 10. Delete `backup.dump`, and run `unset RESTORE_URL`. Keep the original database for a week or so. To go back to it, add its connection string as a new version of the secret and release again.
 
+### Images
+
+A private bucket, `personal-assistant-518815-images`, is ready for images added to tasks, projects, areas, books and notes. The app does not use it yet. It is defined in `infra/images.tf`, and the API gets its name from `IMAGES_BUCKET`.
+
+Deleted files can be recovered for 90 days, which is how long database backups are kept. There is no second copy, so after that they are gone.
+
+In December 2026, storage in London cost $0.023 per GB a month, including deleted files that can still be recovered, and viewing cost $0.12 per GB. Saving 1,000 files cost $0.005. Ten images a week should cost a few pence a month.
+
 ### Unexpected traffic or costs
 
 Normal use should cost under £2 a month, mostly for the alerts. Emails warn the owner when:
