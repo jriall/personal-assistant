@@ -494,15 +494,13 @@ describe('task lists', () => {
     serveTasks(saved);
     await openApp();
     await fireEvent.press(await circle('Buy milk'));
-    expect(
-      await screen.findByText('Task status updated successfully'),
-    ).toBeOnTheScreen();
     expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
     expect(saved.status).toBe('done');
 
     await press('Undo');
     expect(await circle('Buy milk')).not.toBeChecked();
     expect(saved.status).toBe('in_progress');
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
   });
 
   it('reopens a task from Completed', async () => {
@@ -537,9 +535,6 @@ describe('task lists', () => {
     await screen.findByRole('button', { name: 'Archive' });
     await act(() => router.back());
     expect(await screen.findByText('Nothing is archived.')).toBeOnTheScreen();
-
-    await press('Undo');
-    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
   });
 
   it('explains a failed change, and leaves the task as it was', async () => {
@@ -1031,7 +1026,7 @@ describe('project and area lists', () => {
     expect(await screen.findByText('No areas yet.')).toBeOnTheScreen();
   });
 
-  it('moves a project between lists when it is archived, and Undo returns it', async () => {
+  it('moves a project between lists when it is archived', async () => {
     serve({ projects: [{ ...house }], areas: [home] });
     await openApp();
     await openTab('Projects');
@@ -1041,7 +1036,7 @@ describe('project and area lists', () => {
     await act(() => router.back());
     expect(await screen.findByText('No projects yet.')).toBeOnTheScreen();
 
-    await press('Undo');
+    await openView('Archived');
     expect(await screen.findByText('House')).toBeOnTheScreen();
   });
 
@@ -1053,7 +1048,7 @@ describe('project and area lists', () => {
     await press('Home');
     await press('Restore');
     expect(
-      await screen.findByText('Area restored successfully'),
+      await screen.findByRole('button', { name: 'Archive' }),
     ).toBeOnTheScreen();
     await act(() => router.back());
     await openView('Active');
@@ -1100,9 +1095,6 @@ describe('adding a task', () => {
     await press('Create');
 
     expect(
-      await screen.findByText('Task created successfully'),
-    ).toBeOnTheScreen();
-    expect(
       await screen.findByLabelText(
         /^Hear from Sam, Waiting, Not started, High priority/,
       ),
@@ -1129,9 +1121,7 @@ describe('adding a task', () => {
     await press('Today');
     expect(screen.queryByText('A scheduled task needs a due date')).toBeNull();
     await press('Create');
-    expect(
-      await screen.findByText('Task created successfully'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('Dentist')).toBeOnTheScreen();
   });
 
   it('keeps what was typed when creating fails', async () => {
@@ -1149,6 +1139,8 @@ describe('adding a task', () => {
 
     await press('Create');
     expect(await screen.findByText('Dentist')).toBeOnTheScreen();
+    // It was only true of the first try.
+    expect(screen.queryByText("Couldn't create task")).toBeNull();
   });
 
   it('asks before discarding what was typed', async () => {
@@ -1190,9 +1182,6 @@ describe('adding projects and areas', () => {
     );
     await press('Create');
     expect(
-      await screen.findByText('Area created successfully'),
-    ).toBeOnTheScreen();
-    expect(
       await screen.findByRole('button', { name: 'Work, has a description' }),
     ).toBeOnTheScreen();
     expect(areas[0]).toMatchObject({ description: '- [ ] Desk' });
@@ -1214,9 +1203,6 @@ describe('adding projects and areas', () => {
     await press('Area: none');
     await fireEvent.press(await screen.findByRole('radio', { name: 'Garden' }));
     await press('Create');
-    expect(
-      await screen.findByText('Project created successfully'),
-    ).toBeOnTheScreen();
     expect(
       await screen.findByRole('button', {
         name: /^Shed, In progress, due .*, overdue, area Garden$/,
@@ -1277,10 +1263,9 @@ describe('the task screen', () => {
     await openTask();
     await press('Priority: none');
     await fireEvent.press(await screen.findByRole('radio', { name: 'Low' }));
-    expect(
-      await screen.findByText('Task priority updated successfully'),
-    ).toBeOnTheScreen();
-    expect(saved.priority).toBe('low');
+    await waitFor(() => expect(saved.priority).toBe('low'));
+    // The new value on screen is enough.
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
 
     await press('Priority: Low');
     const high = await screen.findByRole('radio', { name: 'High' });
@@ -1338,11 +1323,12 @@ describe('the task screen', () => {
     await openTask();
     await press('Archive');
     expect(
-      await screen.findByText('Task archived successfully'),
+      await screen.findByRole('button', { name: 'Restore' }),
     ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     await press('Restore');
     expect(
-      await screen.findByText('Task restored successfully'),
+      await screen.findByRole('button', { name: 'Archive' }),
     ).toBeOnTheScreen();
   });
 });
@@ -1385,10 +1371,7 @@ describe('the project and area screens', () => {
     await open('Projects', 'House, Not started, area Home');
     await press('Area: Home');
     await fireEvent.press(await screen.findByRole('radio', { name: 'Garden' }));
-    expect(
-      await screen.findByText('Project area updated successfully'),
-    ).toBeOnTheScreen();
-    expect(saved.areaId).toBe('r2');
+    await waitFor(() => expect(saved.areaId).toBe('r2'));
 
     await press('Area: Garden');
     const none = await screen.findByRole('radio', { name: 'None' });
@@ -1406,17 +1389,11 @@ describe('the project and area screens', () => {
     await open('Projects', /^House/);
     await press('Due date: 3 Jul 2000, overdue');
     await press('Clear');
-    expect(
-      await screen.findByText('Project due date updated successfully'),
-    ).toBeOnTheScreen();
-    expect(saved.dueDate).toBeNull();
+    await waitFor(() => expect(saved.dueDate).toBeNull());
 
     await press('Status: Not started');
     await fireEvent.press(await screen.findByRole('radio', { name: 'Done' }));
-    expect(
-      await screen.findByText('Project status updated successfully'),
-    ).toBeOnTheScreen();
-    expect(saved.status).toBe('done');
+    await waitFor(() => expect(saved.status).toBe('done'));
   });
 
   it.each([
@@ -1530,9 +1507,6 @@ describe('the project and area screens', () => {
       await screen.findByText('No tasks in this project.'),
     ).toBeOnTheScreen();
     await press('Archive');
-    expect(
-      await screen.findByText('Project archived successfully'),
-    ).toBeOnTheScreen();
     await screen.findByRole('button', { name: 'Restore' });
     expect(screen.queryByRole('button', { name: 'New task' })).toBeNull();
     await press('Restore');
@@ -1610,9 +1584,6 @@ describe('books', () => {
     ).toBeOnTheScreen();
     await press('Create');
 
-    expect(
-      await screen.findByText('Book created successfully'),
-    ).toBeOnTheScreen();
     const sent = createdBodies[0];
     expect(await screen.findByLabelText(/^Emma, by Jane/)).toBeOnTheScreen();
     // Null would mean that no date is wanted.
@@ -1637,10 +1608,7 @@ describe('books', () => {
     );
     expect(saved.areaIds).toEqual(['r1']);
     await press('Done');
-    expect(
-      await screen.findByText('Book areas updated successfully'),
-    ).toBeOnTheScreen();
-    expect(saved.areaIds).toEqual(['r1', 'r2']);
+    await waitFor(() => expect(saved.areaIds).toEqual(['r1', 'r2']));
 
     await press('Areas: Garden, Home');
     await fireEvent.press(
@@ -1782,15 +1750,12 @@ describe('notes', () => {
     expect(screen.getByLabelText('Project: House')).toBeOnTheScreen();
     expect(screen.getByLabelText('Area: Home')).toBeDisabled();
     await press('Create');
-    expect(
-      await screen.findByText('Note created successfully'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByLabelText(/^Paint, Updated/)).toBeOnTheScreen();
     expect(notes[0]).toMatchObject({
       title: 'Paint',
       projectId: 'p1',
       areaId: null,
     });
-    expect(await screen.findByLabelText(/^Paint, Updated/)).toBeOnTheScreen();
   });
 
   it('saves text without loading every note again', async () => {
@@ -2022,9 +1987,6 @@ describe('changing properties in a list', () => {
     serveTasks(saved);
     await openApp();
     await choose('Action of Buy milk: Next', 'Waiting');
-    expect(
-      await screen.findByText('Task action updated successfully'),
-    ).toBeOnTheScreen();
     expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
     expect(saved.action).toBe('waiting');
 
@@ -2056,10 +2018,7 @@ describe('changing properties in a list', () => {
     await openApp();
     await press('Due date of Buy milk: 3 Jul 2999');
     await press('Clear');
-    expect(
-      await screen.findByText('Task due date updated successfully'),
-    ).toBeOnTheScreen();
-    expect(saved.dueDate).toBeNull();
+    await waitFor(() => expect(saved.dueDate).toBeNull());
     await waitFor(() =>
       expect(screen.queryByLabelText(/^Due date of/)).toBeNull(),
     );
@@ -2098,9 +2057,7 @@ describe('changing properties in a list', () => {
     await openTab('Books');
     await openView('Read');
     await choose('Status of Dune: Read', 'Reading');
-    expect(
-      await screen.findByText('Book status updated successfully'),
-    ).toBeOnTheScreen();
+    await waitFor(() => expect(saved.status).toBe('reading'));
     // As the API does for a book that has not been read.
     saved.finishDate = null;
 

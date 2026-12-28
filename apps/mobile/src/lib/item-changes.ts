@@ -22,7 +22,7 @@ import {
 
 /** Something to do to an item, such as a task, and how to undo it. */
 export type ItemChange = {
-  /** Words the message shown afterwards, and says which lists to refresh. */
+  /** Words the message shown if it fails, and says which lists to refresh. */
   change: Change;
   run: () => Promise<Task | Project | Area | Book | Note>;
   undo?: ItemChange;
@@ -54,18 +54,19 @@ const requests = {
   note: { archive: archiveNote, restore: restoreNote },
 };
 
-/** Archives an active item, or restores an archived one. */
+/**
+ * Archives an active item, or restores an archived one. It needs no Undo,
+ * because the button that does one then does the other.
+ */
 export function archiveOrRestore(
   item: keyof typeof requests,
   { id, archivedAt }: { id: string; archivedAt: string | null },
 ): ItemChange {
-  const step = (verb: 'archive' | 'restore'): ItemChange => ({
+  const verb = archivedAt === null ? 'archive' : 'restore';
+  return {
     change: { verb, item },
     run: () => requests[item][verb](id),
-  });
-  return archivedAt === null
-    ? { ...step('archive'), undo: step('restore') }
-    : { ...step('restore'), undo: step('archive') };
+  };
 }
 
 /** The values that some properties of an item had before they are changed. */

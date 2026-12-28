@@ -1,9 +1,11 @@
-import { successMessage } from '@personal-assistant/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { affectedLists, type ItemChange } from '@/lib/item-changes';
-import { showFailure, showToast } from '@/lib/toast';
+import { hideToast, showFailure, showToast } from '@/lib/toast';
 
-/** Changes an item, reports the result in a toast, and refreshes the lists. */
+/**
+ * Changes an item and refreshes the lists. Success has no message, because the
+ * screen already shows it: there is only Undo, for changes that offer it.
+ */
 export function useItemChange() {
   const queryClient = useQueryClient();
   return useMutation({
@@ -13,7 +15,9 @@ export function useItemChange() {
       if (['task', 'book', 'note'].includes(change.item)) {
         queryClient.setQueryData([`${change.item}s`, item.id], item);
       }
-      showToast({ title: successMessage(change), undo });
+      if (undo) showToast({ undo });
+      // An earlier error or Undo is out of date.
+      else hideToast();
       // Stays pending until the lists are up to date, so that a row does not
       // return to its old state before it moves.
       return Promise.all(
