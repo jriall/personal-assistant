@@ -2,7 +2,7 @@
 
 A Cloud Run job, `personal-assistant-backup`, saves the database to a private bucket at 03:00, 09:00, 15:00 and 21:00 UTC. Backups are kept for 90 days, and can be recovered for 30 days after being deleted. `infra/backup.sh` does the work.
 
-Emails warn the owner when a backup fails, when there has been none for 7 hours, and when there are fewer users, areas, projects, tasks, books, notes or images than in the last backup. Their records are never deleted, even for a deleted image, so fewer means that data has been lost. That backup is still saved, and the email is sent only once. They do not notice data that was changed by mistake.
+Emails warn the owner when a backup fails, when there has been none for 7 hours, and when there are fewer users, areas, projects, tasks, books, notes, images or events than in the last backup. Their records are never deleted, even for a deleted image, so fewer means that data has been lost. That backup is still saved, and the email is sent only once. They do not notice data that was changed by mistake.
 
 To back up now, for example before something risky:
 

@@ -206,6 +206,8 @@ export class ImagesService {
 
   private async removeFiles(userId: string, id: string, fileKey: string) {
     await this.storage.remove(fileKey);
+    // Not through `EventsService`, because this is only about cleaning up, and
+    // events leave out this column.
     await this.prisma.image.update({
       where: { id, userId },
       data: { filesDeletedAt: new Date() },

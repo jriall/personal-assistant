@@ -3,7 +3,9 @@ import { toTimeZone } from './request-context.js';
 
 it.each([
   ['Asia/Hong_Kong', 'Asia/Hong_Kong'],
-  ['europe/london', 'Europe/London'],
+  // Node calls these Asia/Calcutta and Europe/Kiev.
+  ['Asia/Kolkata', 'Asia/Kolkata'],
+  ['Europe/Kyiv', 'Europe/Kyiv'],
   ['UTC', 'UTC'],
   ['+08:00', null],
   ['Private/Text', null],

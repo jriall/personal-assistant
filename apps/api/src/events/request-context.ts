@@ -39,14 +39,16 @@ export function requestContext(): Required<RequestContext> {
   return { ...context, source: context.source };
 }
 
-/** Only ever returns the name of a real time zone, whatever was sent. */
+/**
+ * Only ever returns the name of a real time zone, whatever was sent. Keeps the
+ * name as it is, because the one that Node prefers can change between versions.
+ */
 export function toTimeZone(value: string | undefined): string | null {
   // JavaScript also accepts offsets such as +08:00, which are not places.
   if (!value || !/^[a-z]/i.test(value)) return null;
   try {
-    return new Intl.DateTimeFormat('en', {
-      timeZone: value,
-    }).resolvedOptions().timeZone;
+    new Intl.DateTimeFormat('en', { timeZone: value });
+    return value;
   } catch {
     return null;
   }

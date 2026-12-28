@@ -140,10 +140,11 @@ export const toState = (itemType: ItemType, item: Values) =>
 /** The old and new value of each field that differs. */
 export function toChanges(itemType: ItemType, before: Values, after: Values) {
   const [from, to] = [toState(itemType, before), toState(itemType, after)];
-  // Compares the items themselves, because new text can have the same length.
-  const changed = keptFields(itemType).filter(
-    ({ field }) =>
-      JSON.stringify(before[field]) !== JSON.stringify(after[field]),
+  const changed = keptFields(itemType).filter(({ field, treatment, name }) =>
+    treatment === 'keep length'
+      ? // New text can have the same length. No text can be null or empty.
+        (before[field] ?? '') !== (after[field] ?? '')
+      : JSON.stringify(from[name]) !== JSON.stringify(to[name]),
   );
   return Object.fromEntries(
     changed.map(({ name }) => [name, { from: from[name], to: to[name] }]),
