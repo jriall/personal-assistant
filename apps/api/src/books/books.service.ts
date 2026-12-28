@@ -120,7 +120,7 @@ export class BooksService {
     id: string,
     input: UpdateBook,
   ): Promise<Book> {
-    return this.events.changeItem(userId, 'book', id, 'updated', async (db) => {
+    return this.events.changeItem(userId, 'book.updated', id, async (db) => {
       // The rules depend on the saved fields.
       const current = await this.get(userId, id, db);
       const { title, author, description, rating } = input;
@@ -151,36 +151,24 @@ export class BooksService {
   }
 
   archive(userId: string, id: string): Promise<Book> {
-    return this.events.changeItem(
-      userId,
-      'book',
-      id,
-      'archived',
-      async (db) => {
-        // Archiving twice, such as on a retry, keeps the original time.
-        await db.book.updateMany({
-          where: { id, userId, archivedAt: null },
-          data: { archivedAt: new Date() },
-        });
-        return this.get(userId, id, db);
-      },
-    );
+    return this.events.changeItem(userId, 'book.archived', id, async (db) => {
+      // Archiving twice, such as on a retry, keeps the original time.
+      await db.book.updateMany({
+        where: { id, userId, archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+      return this.get(userId, id, db);
+    });
   }
 
   restore(userId: string, id: string): Promise<Book> {
-    return this.events.changeItem(
-      userId,
-      'book',
-      id,
-      'restored',
-      async (db) => {
-        await db.book.updateMany({
-          where: { id, userId, archivedAt: { not: null } },
-          data: { archivedAt: null },
-        });
-        return this.get(userId, id, db);
-      },
-    );
+    return this.events.changeItem(userId, 'book.restored', id, async (db) => {
+      await db.book.updateMany({
+        where: { id, userId, archivedAt: { not: null } },
+        data: { archivedAt: null },
+      });
+      return this.get(userId, id, db);
+    });
   }
 
   private async find(

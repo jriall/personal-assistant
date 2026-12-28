@@ -94,7 +94,7 @@ export class ImagesService {
   }
 
   async delete(userId: string, id: string): Promise<void> {
-    await this.events.changeItem(userId, 'image', id, 'deleted', async (db) => {
+    await this.events.changeItem(userId, 'image.deleted', id, async (db) => {
       // Deleting twice, such as on a retry, keeps the original time.
       await db.image.updateMany({
         where: { id, userId, deletedAt: null },

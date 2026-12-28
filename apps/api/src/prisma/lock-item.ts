@@ -1,4 +1,4 @@
-import type { ItemType } from '../events/item-fields.js';
+import type { ItemType } from '../events/item-events.js';
 import { Prisma } from '../generated/prisma/client.js';
 
 const tables: Record<ItemType, Prisma.Sql> = {

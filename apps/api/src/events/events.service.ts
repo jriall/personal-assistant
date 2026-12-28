@@ -2,12 +2,14 @@ import { Injectable } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import type { ItemType } from './item-fields.js';
-import { findItem, toChanges, toState } from './item-state.js';
+import {
+  findItem,
+  toChanges,
+  toState,
+  type ItemEvent,
+  type ItemType,
+} from './item-events.js';
 import { requestContext } from './request-context.js';
-
-/** How an item was changed. What changed, such as its status, is in the data. */
-type Change = 'updated' | 'archived' | 'restored' | 'deleted';
 
 /**
  * Keeps a history of what happens, to look back on. Events are only ever added.
@@ -26,11 +28,11 @@ export class EventsService {
    */
   changeItem<T>(
     userId: string,
-    itemType: ItemType,
+    name: ItemEvent,
     id: string,
-    kind: Change,
     change: (db: Prisma.TransactionClient) => Promise<T>,
   ): Promise<T> {
+    const itemType = itemTypeOf(name);
     return this.prisma.$transaction(async (db) => {
       await lockItem(db, userId, itemType, id);
       const before = await findItem(db, itemType, { id, userId });
@@ -40,7 +42,7 @@ export class EventsService {
       const changes = toChanges(itemType, before, after);
       if (Object.keys(changes).length > 0) {
         const state = toState(itemType, after);
-        await this.save(db, userId, itemType, id, kind, { changes, state });
+        await this.save(db, userId, name, id, { changes, state });
       }
       return result;
     });
@@ -56,20 +58,21 @@ export class EventsService {
     const item = await findItem(db, itemType, { id, userId });
     if (!item) throw new Error(`The new ${itemType} was not found`);
     const state = toState(itemType, item);
-    await this.save(db, userId, itemType, id, 'created', { state });
+    await this.save(db, userId, `${itemType}.created`, id, { state });
   }
 
   private async save(
     db: Prisma.TransactionClient,
     userId: string,
-    itemType: ItemType,
+    name: ItemEvent,
     itemId: string,
-    kind: Change | 'created',
     data: Prisma.InputJsonObject,
   ) {
-    const name = `${itemType}.${kind}`;
+    const itemType = itemTypeOf(name);
     await db.event.create({
       data: { userId, ...requestContext(), name, itemType, itemId, data },
     });
   }
 }
+
+const itemTypeOf = (name: ItemEvent) => name.split('.')[0] as ItemType;

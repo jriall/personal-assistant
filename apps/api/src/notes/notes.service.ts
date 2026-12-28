@@ -137,7 +137,7 @@ export class NotesService {
   }
 
   update(userId: string, id: string, input: UpdateNote): Promise<Note> {
-    return this.events.changeItem(userId, 'note', id, 'updated', async (db) => {
+    return this.events.changeItem(userId, 'note.updated', id, async (db) => {
       // The rules depend on the saved fields.
       const current = await db.note.findUnique({ where: { id, userId } });
       if (!current) throw notFound();
@@ -159,36 +159,24 @@ export class NotesService {
   }
 
   archive(userId: string, id: string): Promise<Note> {
-    return this.events.changeItem(
-      userId,
-      'note',
-      id,
-      'archived',
-      async (db) => {
-        // Archiving twice, such as on a retry, keeps the original time.
-        await db.note.updateMany({
-          where: { id, userId, archivedAt: null },
-          data: { archivedAt: new Date() },
-        });
-        return this.get(userId, id, db);
-      },
-    );
+    return this.events.changeItem(userId, 'note.archived', id, async (db) => {
+      // Archiving twice, such as on a retry, keeps the original time.
+      await db.note.updateMany({
+        where: { id, userId, archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+      return this.get(userId, id, db);
+    });
   }
 
   restore(userId: string, id: string): Promise<Note> {
-    return this.events.changeItem(
-      userId,
-      'note',
-      id,
-      'restored',
-      async (db) => {
-        await db.note.updateMany({
-          where: { id, userId, archivedAt: { not: null } },
-          data: { archivedAt: null },
-        });
-        return this.get(userId, id, db);
-      },
-    );
+    return this.events.changeItem(userId, 'note.restored', id, async (db) => {
+      await db.note.updateMany({
+        where: { id, userId, archivedAt: { not: null } },
+        data: { archivedAt: null },
+      });
+      return this.get(userId, id, db);
+    });
   }
 }
 

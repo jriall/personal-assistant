@@ -164,7 +164,7 @@ export class TasksService {
   }
 
   update(userId: string, id: string, input: UpdateTask): Promise<Task> {
-    return this.events.changeItem(userId, 'task', id, 'updated', async (db) => {
+    return this.events.changeItem(userId, 'task.updated', id, async (db) => {
       // The rules depend on the saved fields.
       const current = await db.task.findUnique({ where: { id, userId } });
       if (!current) throw notFound();
@@ -178,36 +178,24 @@ export class TasksService {
   }
 
   archive(userId: string, id: string): Promise<Task> {
-    return this.events.changeItem(
-      userId,
-      'task',
-      id,
-      'archived',
-      async (db) => {
-        // Archiving twice, such as on a retry, keeps the original time.
-        await db.task.updateMany({
-          where: { id, userId, archivedAt: null },
-          data: { archivedAt: new Date() },
-        });
-        return this.get(userId, id, db);
-      },
-    );
+    return this.events.changeItem(userId, 'task.archived', id, async (db) => {
+      // Archiving twice, such as on a retry, keeps the original time.
+      await db.task.updateMany({
+        where: { id, userId, archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+      return this.get(userId, id, db);
+    });
   }
 
   restore(userId: string, id: string): Promise<Task> {
-    return this.events.changeItem(
-      userId,
-      'task',
-      id,
-      'restored',
-      async (db) => {
-        await db.task.updateMany({
-          where: { id, userId, archivedAt: { not: null } },
-          data: { archivedAt: null },
-        });
-        return this.get(userId, id, db);
-      },
-    );
+    return this.events.changeItem(userId, 'task.restored', id, async (db) => {
+      await db.task.updateMany({
+        where: { id, userId, archivedAt: { not: null } },
+        data: { archivedAt: null },
+      });
+      return this.get(userId, id, db);
+    });
   }
 
   /** Returns what to save, or throws if the result would break a rule. */
