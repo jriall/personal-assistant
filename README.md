@@ -6,7 +6,7 @@ A personal assistant for a single user. It keeps tasks, projects, areas, books a
 
 ## Why
 
-It has two purposes: to be useful every day, and to be a place to learn infrastructure. The aim is to keep things simple, except where the infrastructure is itself what I want to learn.
+It has two purposes: to be useful every day, and to be a way for me to learn new things. The aim is to keep things simple, except where the complicated part is itself what I want to learn.
 
 ## How it fits together
 
