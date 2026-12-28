@@ -25,7 +25,9 @@ import {
 } from '@personal-assistant/api-client';
 import {
   ConnectionError,
+  toFoundItems,
   toRequestError,
+  type FoundItem,
   type Page,
   type Paging,
 } from '@personal-assistant/shared';
@@ -341,3 +343,12 @@ export const restoreNote = async (id: string) =>
   unwrap(
     await client.POST('/notes/{id}/restore', { params: { path: { id } } }),
   );
+
+/** Everything that matches, including what is finished or archived. */
+export const searchPages = (text: string): Pages<FoundItem> => ({
+  queryKey: ['search', text],
+  list: async (paging) =>
+    toFoundItems(
+      unwrap(await client.POST('/search', { body: { text, ...paging } })),
+    ),
+});

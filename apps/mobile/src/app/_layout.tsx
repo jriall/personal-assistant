@@ -68,6 +68,10 @@ export default function RootLayout() {
               }}
             />
             <Stack.Screen
+              name="search"
+              options={{ ...headerOptions, headerShown: true, title: 'Search' }}
+            />
+            <Stack.Screen
               name="tasks/new"
               options={{
                 ...headerOptions,

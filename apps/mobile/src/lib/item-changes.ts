@@ -28,7 +28,13 @@ export type ItemChange = {
 };
 
 /** The first part of the key of every query that a change makes out of date. */
-export function affectedLists({ verb, item, property }: Change): string[] {
+export const affectedLists = (change: Change): string[] => [
+  ...changedLists(change),
+  // Search results stay open under the item, and can show any part of it.
+  'search',
+];
+
+function changedLists({ verb, item, property }: Change): string[] {
   const own = `${item}s`;
   // Other lists do not show the description, which saves often while typing.
   if (verb !== 'update' || property === 'description') return [own];

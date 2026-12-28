@@ -5,9 +5,10 @@ import {
   FolderIcon,
   LayersIcon,
   ListTodoIcon,
+  SearchIcon,
   StickyNoteIcon,
 } from 'lucide-react-native';
-import { Pressable } from 'react-native';
+import { Pressable, View } from 'react-native';
 import { useLoadAhead } from '@/hooks/use-load-ahead';
 import { colors, headerOptions } from '@/lib/theme';
 
@@ -18,15 +19,26 @@ export default function TabsLayout() {
       screenOptions={{
         ...headerOptions,
         headerRight: () => (
-          <Link href="/account" asChild>
-            <Pressable
-              role="button"
-              accessibilityLabel="Account"
-              className="size-12 items-center justify-center"
-            >
-              <CircleUserRoundIcon color={colors.primary} />
-            </Pressable>
-          </Link>
+          <View className="flex-row">
+            <Link href="/search" asChild>
+              <Pressable
+                role="button"
+                accessibilityLabel="Search"
+                className="size-12 items-center justify-center"
+              >
+                <SearchIcon color={colors.primary} />
+              </Pressable>
+            </Link>
+            <Link href="/account" asChild>
+              <Pressable
+                role="button"
+                accessibilityLabel="Account"
+                className="size-12 items-center justify-center"
+              >
+                <CircleUserRoundIcon color={colors.primary} />
+              </Pressable>
+            </Link>
+          </View>
         ),
         sceneStyle: { backgroundColor: colors.background },
         tabBarStyle: {
