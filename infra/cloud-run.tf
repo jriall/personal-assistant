@@ -29,6 +29,11 @@ resource "google_cloud_run_v2_service" "api" {
         cpu_idle          = true # Pay for CPU only while handling requests.
       }
 
+      # Makes the API log in Google Cloud's format.
+      env {
+        name  = "GOOGLE_CLOUD_PROJECT"
+        value = local.project
+      }
       env {
         name  = "PUBLIC_API_URL"
         value = "${local.web_url}/api"
