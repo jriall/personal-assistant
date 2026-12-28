@@ -12,11 +12,16 @@ allowBuilds:
   protobufjs: false # only checks its own version number
   react-native-enriched-markdown: false # downloads features we turn off
 
-# Prisma 7 pins versions of these with known vulnerabilities. Remove each once
-# Prisma depends on a fixed version.
 overrides:
+  # Prisma 7 pins versions of these with known vulnerabilities. Remove each once
+  # Prisma depends on a fixed version.
   '@prisma/config>effect': ^3.22.1
   prisma>mysql2: ^3.25.0
+  # The newest react-native-svg and jest-environment-jsdom still need versions
+  # with known vulnerabilities. Remove each once they depend on a fixed version.
+  # css-select 5 breaks with the fixed domutils, so css-select itself is replaced.
+  react-native-svg>css-select: ^7.0.0
+  parse5@7: ^8.1.1
 
 # This package includes instructions for AI agents, which we do not want.
 permissions:
