@@ -69,6 +69,23 @@ function SelectContent({
     SelectPrimitive.Positioner.Props,
     'align' | 'alignOffset' | 'side' | 'sideOffset' | 'alignItemWithTrigger'
   >) {
+  const popup = React.useRef<HTMLDivElement>(null);
+  const hasMovedOn = React.useRef(false);
+
+  /**
+   * Whether to return focus to the button that opened this. Someone who has
+   * already moved to another field while this fades out should stay there.
+   */
+  function shouldReturnFocus() {
+    const focused = document.activeElement;
+    // Base UI only checks that nothing has focus, which is also true for a
+    // moment while React replaces the field that has it.
+    return (
+      !hasMovedOn.current &&
+      (focused === document.body || !!popup.current?.contains(focused))
+    );
+  }
+
   return (
     <SelectPrimitive.Portal>
       <SelectPrimitive.Positioner
@@ -80,6 +97,15 @@ function SelectContent({
         className="isolate z-50"
       >
         <SelectPrimitive.Popup
+          ref={popup}
+          finalFocus={shouldReturnFocus}
+          onFocus={() => {
+            hasMovedOn.current = false;
+          }}
+          onBlur={({ currentTarget, relatedTarget }) => {
+            hasMovedOn.current =
+              relatedTarget !== null && !currentTarget.contains(relatedTarget);
+          }}
           data-slot="select-content"
           data-align-trigger={alignItemWithTrigger}
           className={cn(
