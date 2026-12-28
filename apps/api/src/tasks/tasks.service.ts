@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ValidationException } from '../errors/validation.js';
+import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
-import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
@@ -67,16 +67,20 @@ const NEW_TASK: Current = {
 export class TasksService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly events: EventsService,
     private readonly places: PlaceService,
   ) {}
 
-  async create(userId: string, input: CreateTask): Promise<Task> {
-    const changes = await this.applyRules(this.prisma, userId, NEW_TASK, input);
-    const task = await this.prisma.task.create({
-      data: { ...changes, userId, title: input.title },
-      select,
+  create(userId: string, input: CreateTask): Promise<Task> {
+    return this.prisma.$transaction(async (db) => {
+      const changes = await this.applyRules(db, userId, NEW_TASK, input);
+      const task = await db.task.create({
+        data: { ...changes, userId, title: input.title },
+        select,
+      });
+      await this.events.itemCreated(db, userId, 'task', task.id);
+      return toTask(task);
     });
-    return toTask(task);
   }
 
   /** Without a view, returns every task, including archived ones. */
@@ -160,9 +164,8 @@ export class TasksService {
   }
 
   update(userId: string, id: string, input: UpdateTask): Promise<Task> {
-    return this.prisma.$transaction(async (db) => {
+    return this.events.changeItem(userId, 'task', id, 'updated', async (db) => {
       // The rules depend on the saved fields.
-      await lockItem(db, userId, 'task', id);
       const current = await db.task.findUnique({ where: { id, userId } });
       if (!current) throw notFound();
       const task = await db.task.update({
@@ -175,26 +178,36 @@ export class TasksService {
   }
 
   archive(userId: string, id: string): Promise<Task> {
-    return this.prisma.$transaction(async (db) => {
-      await lockItem(db, userId, 'task', id);
-      // Archiving twice, such as on a retry, keeps the original time.
-      await db.task.updateMany({
-        where: { id, userId, archivedAt: null },
-        data: { archivedAt: new Date() },
-      });
-      return this.get(userId, id, db);
-    });
+    return this.events.changeItem(
+      userId,
+      'task',
+      id,
+      'archived',
+      async (db) => {
+        // Archiving twice, such as on a retry, keeps the original time.
+        await db.task.updateMany({
+          where: { id, userId, archivedAt: null },
+          data: { archivedAt: new Date() },
+        });
+        return this.get(userId, id, db);
+      },
+    );
   }
 
   restore(userId: string, id: string): Promise<Task> {
-    return this.prisma.$transaction(async (db) => {
-      await lockItem(db, userId, 'task', id);
-      await db.task.updateMany({
-        where: { id, userId, archivedAt: { not: null } },
-        data: { archivedAt: null },
-      });
-      return this.get(userId, id, db);
-    });
+    return this.events.changeItem(
+      userId,
+      'task',
+      id,
+      'restored',
+      async (db) => {
+        await db.task.updateMany({
+          where: { id, userId, archivedAt: { not: null } },
+          data: { archivedAt: null },
+        });
+        return this.get(userId, id, db);
+      },
+    );
   }
 
   /** Returns what to save, or throws if the result would break a rule. */

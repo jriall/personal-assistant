@@ -219,6 +219,9 @@ describe('mcp', () => {
     expect((await listTasks()).tasks).toMatchObject([
       { title: 'Call the bank' },
     ]);
+    expect(await app.prisma.event.findMany()).toMatchObject([
+      { name: 'task.created', source: 'claude', timeZone: null },
+    ]);
   });
 
   it('creates a task with every field', async () => {

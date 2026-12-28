@@ -407,6 +407,9 @@ it('signs in with Google and sends the token with later requests', async () => {
     deviceName: expect.any(String) as string,
   });
   expect(list?.headers.get('Authorization')).toBe('Bearer session');
+  expect(list?.headers.get('Time-Zone')).toBe(
+    new Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
   expect(SecureStore.setItem).toHaveBeenCalledWith('session-token', 'session');
 });
 

@@ -73,3 +73,20 @@ export async function addInboxTasks(count: number) {
     await client.end();
   }
 }
+
+/** Where each event with this name came from, oldest first. */
+export async function findEventOrigins(name: string) {
+  const client = new Client(databaseUrl);
+  await client.connect();
+  try {
+    const { rows } = await client.query<{
+      source: string;
+      time_zone: string | null;
+    }>('SELECT source, time_zone FROM events WHERE name = $1 ORDER BY id', [
+      name,
+    ]);
+    return rows;
+  } finally {
+    await client.end();
+  }
+}

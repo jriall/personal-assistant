@@ -1,9 +1,9 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AreasService } from '../areas/areas.service.js';
 import { ValidationException } from '../errors/validation.js';
+import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
-import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
@@ -74,26 +74,30 @@ function dueSql(due: ProjectDue, currentDate: string): Prisma.Sql {
 export class ProjectsService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly events: EventsService,
     private readonly areas: AreasService,
   ) {}
 
-  async create(
+  create(
     userId: string,
     { name, description, status, dueDate, areaId }: CreateProject,
   ): Promise<Project> {
-    if (areaId) await this.areas.checkCanAddTo(userId, areaId);
-    const project = await this.prisma.project.create({
-      data: {
-        userId,
-        name,
-        description,
-        status,
-        dueDate: toDueDate(dueDate),
-        areaId,
-      },
-      select,
+    return this.prisma.$transaction(async (db) => {
+      if (areaId) await this.areas.checkCanAddTo(userId, areaId, db);
+      const project = await db.project.create({
+        data: {
+          userId,
+          name,
+          description,
+          status,
+          dueDate: toDueDate(dueDate),
+          areaId,
+        },
+        select,
+      });
+      await this.events.itemCreated(db, userId, 'project', project.id);
+      return toProject(project);
     });
-    return toProject(project);
   }
 
   /** Newest first unless sorted, and including archived projects by default. */
@@ -156,50 +160,65 @@ export class ProjectsService {
     id: string,
     { name, description, status, dueDate, areaId }: UpdateProject,
   ): Promise<Project> {
-    return this.prisma.$transaction(async (db) => {
-      // Whether the area is allowed depends on the one that is saved.
-      await lockItem(db, userId, 'project', id);
-      const project = await this.get(userId, id, db);
-      // A project already in an archived area may stay there.
-      if (areaId && areaId !== project.areaId) {
-        await this.areas.checkCanAddTo(userId, areaId, db);
-      }
-      const updated = await db.project.update({
-        where: { id, userId },
-        data: {
-          name,
-          description,
-          status,
-          dueDate: toDueDate(dueDate),
-          areaId,
-        },
-        select,
-      });
-      return toProject(updated);
-    });
+    return this.events.changeItem(
+      userId,
+      'project',
+      id,
+      'updated',
+      async (db) => {
+        // Whether the area is allowed depends on the one that is saved.
+        const project = await this.get(userId, id, db);
+        // A project already in an archived area may stay there.
+        if (areaId && areaId !== project.areaId) {
+          await this.areas.checkCanAddTo(userId, areaId, db);
+        }
+        const updated = await db.project.update({
+          where: { id, userId },
+          data: {
+            name,
+            description,
+            status,
+            dueDate: toDueDate(dueDate),
+            areaId,
+          },
+          select,
+        });
+        return toProject(updated);
+      },
+    );
   }
 
   archive(userId: string, id: string): Promise<Project> {
-    return this.prisma.$transaction(async (db) => {
-      await lockItem(db, userId, 'project', id);
-      // Archiving twice, such as on a retry, keeps the original time.
-      await db.project.updateMany({
-        where: { id, userId, archivedAt: null },
-        data: { archivedAt: new Date() },
-      });
-      return this.get(userId, id, db);
-    });
+    return this.events.changeItem(
+      userId,
+      'project',
+      id,
+      'archived',
+      async (db) => {
+        // Archiving twice, such as on a retry, keeps the original time.
+        await db.project.updateMany({
+          where: { id, userId, archivedAt: null },
+          data: { archivedAt: new Date() },
+        });
+        return this.get(userId, id, db);
+      },
+    );
   }
 
   restore(userId: string, id: string): Promise<Project> {
-    return this.prisma.$transaction(async (db) => {
-      await lockItem(db, userId, 'project', id);
-      await db.project.updateMany({
-        where: { id, userId, archivedAt: { not: null } },
-        data: { archivedAt: null },
-      });
-      return this.get(userId, id, db);
-    });
+    return this.events.changeItem(
+      userId,
+      'project',
+      id,
+      'restored',
+      async (db) => {
+        await db.project.updateMany({
+          where: { id, userId, archivedAt: { not: null } },
+          data: { archivedAt: null },
+        });
+        return this.get(userId, id, db);
+      },
+    );
   }
 
   /** Rejects a request that would put something in this project if it cannot. */
