@@ -7,6 +7,7 @@ allowBuilds:
   '@parcel/watcher': false # a ready-built version is installed instead
   '@prisma/engines': true # downloads the engine used for migrations
   '@scarf/scarf': false # install telemetry
+  '@sentry/cli': false # a ready-built version is installed instead
   prisma: false # only checks the Node version
   react-native-enriched-markdown: false # downloads features we turn off
 

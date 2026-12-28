@@ -27,6 +27,9 @@ const UNKNOWN = 'Something went wrong. Please try again.';
 export const errorMessage = (error: unknown) =>
   error instanceof UserError ? error.message : UNKNOWN;
 
+/** A mistake in the app itself, rather than a problem to tell the user about. */
+export const isUnexpected = (error: unknown) => !(error instanceof UserError);
+
 /** Describes a failed reply from the API, given its status and body. */
 export function toRequestError(status: number, body: unknown) {
   const { message, fields } = (body ?? {}) as Partial<ApiError>;

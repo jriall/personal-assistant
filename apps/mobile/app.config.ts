@@ -13,6 +13,27 @@ if (
   throw new Error('EXPO_PUBLIC_GOOGLE_CLIENT_ID is not set in EAS');
 }
 
+// Reporting errors is optional, but needs all of these. Without the last three,
+// reports would not show where in the code an error happened.
+const sentrySettings = [
+  'EXPO_PUBLIC_SENTRY_DSN',
+  'SENTRY_ORG',
+  'SENTRY_PROJECT',
+  'SENTRY_AUTH_TOKEN',
+];
+const missing = sentrySettings.filter((name) => !process.env[name]);
+const usesSentry = isEveryday && missing.length === 0;
+if (
+  isEveryday &&
+  process.env.EAS_BUILD === 'true' &&
+  missing.length > 0 &&
+  missing.length < sentrySettings.length
+) {
+  throw new Error(
+    `Not set in EAS, but needed by Sentry: ${missing.join(', ')}`,
+  );
+}
+
 const variant = isEveryday
   ? {
       name: 'Personal Assistant',
@@ -59,6 +80,18 @@ export default {
         imageWidth: 200,
       },
     ],
+    // Sends each build's source maps to Sentry, which fails without a token.
+    ...(usesSentry
+      ? [
+          [
+            '@sentry/react-native/expo',
+            {
+              organization: process.env.SENTRY_ORG,
+              project: process.env.SENTRY_PROJECT,
+            },
+          ] satisfies [string, object],
+        ]
+      : []),
   ],
   experiments: { reactCompiler: true },
   extra: {

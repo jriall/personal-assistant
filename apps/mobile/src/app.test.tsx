@@ -32,10 +32,16 @@ import NewTask from '@/app/tasks/new';
 import OpenTask from '@/app/tasks/[id]';
 import Search from '@/app/search';
 import SignIn from '@/app/sign-in';
+import { reportError } from '@/lib/error-reports';
 import { requestIdToken } from '@/lib/google-sign-in';
 import { endSession, startSession } from '@/lib/session';
 
-// The whole app, with only Google, the network and secure storage replaced.
+// The whole app, with only Google, Sentry, the network and secure storage
+// replaced.
+jest.mock('@/lib/error-reports', () => ({
+  startErrorReports: jest.fn(),
+  reportError: jest.fn(),
+}));
 jest.mock('@/lib/google-sign-in', () => ({ requestIdToken: jest.fn() }));
 jest.mock('react-native-enriched-markdown', () =>
   jest.requireActual('react-native-enriched-markdown/jest'),
@@ -321,6 +327,7 @@ afterEach(async () => {
   mockApi.mockReset();
   mockSaved = null;
   createdBodies.length = 0;
+  jest.mocked(reportError).mockClear();
   jest.mocked(SecureStore.setItem).mockClear();
   jest.mocked(SecureStore.deleteItemAsync).mockClear();
 });
@@ -376,6 +383,21 @@ it('says when there is no connection, and can try again', async () => {
   serveTasks(task);
   await press('Try again');
   expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+});
+
+it('reports mistakes in the app, but not problems the user is told about', async () => {
+  startSession('session');
+  mockApi.mockRejectedValue(new Error('offline'));
+  await openApp();
+  await screen.findByText(/Can't reach the server/, {}, { timeout: 5000 });
+  expect(reportError).not.toHaveBeenCalled();
+
+  // Not a reply that the app can read.
+  mockApi.mockImplementation(async () => new Response('{', { status: 200 }));
+  await press('Try again');
+  await waitFor(() =>
+    expect(reportError).toHaveBeenCalledWith(expect.any(SyntaxError)),
+  );
 });
 
 it('ignores a late reply about an earlier session', async () => {
