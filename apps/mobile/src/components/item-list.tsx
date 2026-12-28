@@ -1,8 +1,10 @@
 import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
-import { FlatList, RefreshControl, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { Ship } from '@/components/ship';
 import { ListFooter } from '@/components/list-footer';
+import { ListRow, slide } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
 import { RefreshError } from '@/components/refresh-error';
 import { Text } from '@/components/ui/text';
@@ -40,61 +42,65 @@ export function ItemList<Item extends { id: string }>({
   }
 
   return (
-    <FlatList
-      testID={`${item}-list`}
-      data={loaded ?? []}
-      keyExtractor={({ id }) => id}
-      renderItem={(row) => children(row.item)}
-      // Leaves room to scroll the last item clear of a + button.
-      contentContainerClassName="grow pb-24"
-      refreshControl={
-        <RefreshControl
-          refreshing={isRefreshing}
-          colors={[colors.ring]}
-          onRefresh={() => void refresh()}
-        />
-      }
-      ListHeaderComponent={
-        loaded && error ? (
-          <RefreshError
-            name={`your ${item}s`}
-            queries={queries}
-            className="px-4 py-3"
+    // A different filter, sort or view replaces the rows at once.
+    <LayoutAnimationConfig key={list.shownKey} skipExiting>
+      <Animated.FlatList
+        itemLayoutAnimation={slide}
+        testID={`${item}-list`}
+        data={loaded ?? []}
+        keyExtractor={({ id }) => id}
+        renderItem={(row) => <ListRow>{children(row.item)}</ListRow>}
+        // Leaves room to scroll the last item clear of a + button.
+        contentContainerClassName="grow pb-24"
+        refreshControl={
+          <RefreshControl
+            refreshing={isRefreshing}
+            colors={[colors.ring]}
+            onRefresh={() => void refresh()}
           />
-        ) : undefined
-      }
-      ListEmptyComponent={
-        loaded ? (
-          <View className="grow items-center justify-center gap-4 p-6">
-            <Ship />
-            <Text className="text-center text-lg text-muted-foreground">
-              {empty}
-            </Text>
-          </View>
-        ) : error ? (
-          <LoadError
-            title={`Could not load your ${item}s`}
-            error={error}
-            isRetrying={isRefreshing}
-            onRetry={() => void refresh()}
-          />
-        ) : (
-          <View
-            accessible
-            accessibilityLabel={`Loading ${item}s`}
-            className="gap-3 p-4"
-          >
-            <View className="h-16 rounded-md bg-muted" />
-            <View className="h-16 rounded-md bg-muted" />
-            <View className="h-16 rounded-md bg-muted" />
-          </View>
-        )
-      }
-      ListFooterComponent={
-        loaded ? (
-          <ListFooter item={item} list={list} className="px-4 py-3" />
-        ) : undefined
-      }
-    />
+        }
+        ListHeaderComponent={
+          loaded && error ? (
+            <RefreshError
+              name={`your ${item}s`}
+              queries={queries}
+              className="px-4 py-3"
+            />
+          ) : undefined
+        }
+        ListEmptyComponent={
+          loaded ? (
+            <View className="grow items-center justify-center gap-4 p-6">
+              <Ship />
+              <Text className="text-center text-lg text-muted-foreground">
+                {empty}
+              </Text>
+            </View>
+          ) : error ? (
+            <LoadError
+              title={`Could not load your ${item}s`}
+              error={error}
+              isRetrying={isRefreshing}
+              onRetry={() => void refresh()}
+            />
+          ) : (
+            <View
+              accessible
+              accessibilityLabel={`Loading ${item}s`}
+              className="gap-3 p-4"
+            >
+              <View className="h-16 rounded-md bg-muted" />
+              <View className="h-16 rounded-md bg-muted" />
+              <View className="h-16 rounded-md bg-muted" />
+            </View>
+          )
+        }
+        ListFooterComponent={
+          loaded ? (
+            <ListFooter item={item} list={list} className="px-4 py-3" />
+          ) : undefined
+        }
+      />
+    </LayoutAnimationConfig>
   );
 }

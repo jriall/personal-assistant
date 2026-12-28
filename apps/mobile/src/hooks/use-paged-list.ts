@@ -70,6 +70,12 @@ export function usePagedList<Item extends { id: string }>(
       }
     : paged.data;
 
+  // Which filter and sort the items on screen are for. It changes when the new
+  // items arrive, not when they are asked for.
+  const [shownKey, setShownKey] = useState(key);
+  if (shownKey !== key && (isCopy || !paged.isPlaceholderData))
+    setShownKey(key);
+
   async function loadMore() {
     if (isLoadingMore) return;
     const wanted = (shown?.items.length ?? 0) + PAGE_SIZE;
@@ -95,6 +101,8 @@ export function usePagedList<Item extends { id: string }>(
   return {
     /** Undefined until something can be shown. */
     data: shown,
+    /** Give this to the rows as a `key`, so that only changes are animated. */
+    shownKey,
     isPartial: isCopy && copy.isPartial === true,
     dataUpdatedAt: isCopy ? copy.updatedAt : paged.dataUpdatedAt,
     /** Why the list could not be loaded or refreshed. */
