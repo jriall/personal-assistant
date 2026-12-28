@@ -1,8 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ValidationException } from '../errors/validation.js';
+import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
-import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
@@ -27,12 +27,19 @@ const select = {
 /** Every method is limited to one user's areas. */
 @Injectable()
 export class AreasService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsService,
+  ) {}
 
   create(userId: string, { name, description }: CreateArea): Promise<Area> {
-    return this.prisma.area.create({
-      data: { userId, name, description },
-      select,
+    return this.prisma.$transaction(async (db) => {
+      const area = await db.area.create({
+        data: { userId, name, description },
+        select,
+      });
+      await this.events.itemCreated(db, userId, 'area', area.id);
+      return area;
     });
   }
 
@@ -88,8 +95,7 @@ export class AreasService {
     id: string,
     { name, description }: UpdateArea,
   ): Promise<Area> {
-    return this.prisma.$transaction(async (db) => {
-      await lockItem(db, userId, 'area', id);
+    return this.events.changeItem(userId, 'area', id, 'updated', async (db) => {
       await db.area.updateMany({
         where: { id, userId },
         data: { name, description },
@@ -99,26 +105,36 @@ export class AreasService {
   }
 
   archive(userId: string, id: string): Promise<Area> {
-    return this.prisma.$transaction(async (db) => {
-      await lockItem(db, userId, 'area', id);
-      // Archiving twice, such as on a retry, keeps the original time.
-      await db.area.updateMany({
-        where: { id, userId, archivedAt: null },
-        data: { archivedAt: new Date() },
-      });
-      return this.get(userId, id, db);
-    });
+    return this.events.changeItem(
+      userId,
+      'area',
+      id,
+      'archived',
+      async (db) => {
+        // Archiving twice, such as on a retry, keeps the original time.
+        await db.area.updateMany({
+          where: { id, userId, archivedAt: null },
+          data: { archivedAt: new Date() },
+        });
+        return this.get(userId, id, db);
+      },
+    );
   }
 
   restore(userId: string, id: string): Promise<Area> {
-    return this.prisma.$transaction(async (db) => {
-      await lockItem(db, userId, 'area', id);
-      await db.area.updateMany({
-        where: { id, userId, archivedAt: { not: null } },
-        data: { archivedAt: null },
-      });
-      return this.get(userId, id, db);
-    });
+    return this.events.changeItem(
+      userId,
+      'area',
+      id,
+      'restored',
+      async (db) => {
+        await db.area.updateMany({
+          where: { id, userId, archivedAt: { not: null } },
+          data: { archivedAt: null },
+        });
+        return this.get(userId, id, db);
+      },
+    );
   }
 
   /** Rejects a request that would put something in this area if it cannot. */

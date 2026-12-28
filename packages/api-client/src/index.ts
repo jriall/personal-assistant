@@ -55,7 +55,17 @@ export type ApiError = components['schemas']['ApiError'];
 
 /**
  * Creates a client for the API. Browsers send their session cookie
- * automatically; other clients pass an `Authorization` header.
+ * automatically; other clients pass an `Authorization` header. Each request
+ * says which time zone the device is in, for the history of events.
  */
-export const createApiClient = (options: ClientOptions) =>
-  createClient<paths>(options);
+export function createApiClient(options: ClientOptions) {
+  const client = createClient<paths>(options);
+  client.use({
+    onRequest({ request }) {
+      // Read each time, because the device can move while the app is open.
+      const { timeZone } = new Intl.DateTimeFormat().resolvedOptions();
+      if (timeZone) request.headers.set('Time-Zone', timeZone);
+    },
+  });
+  return client;
+}

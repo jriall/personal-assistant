@@ -1,7 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
+import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
-import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
@@ -56,24 +56,28 @@ const placeSql = (column: Prisma.Sql, id: string) =>
 export class NotesService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly events: EventsService,
     private readonly places: PlaceService,
   ) {}
 
-  async create(userId: string, input: CreateNote): Promise<Note> {
-    const nowhere = { projectId: null, areaId: null };
-    const place = await this.places.change(
-      this.prisma,
-      userId,
-      'note',
-      nowhere,
-      input,
-    );
-    const { title, description } = input;
-    const note = await this.prisma.note.create({
-      data: { userId, title, description, ...place },
-      select,
+  create(userId: string, input: CreateNote): Promise<Note> {
+    return this.prisma.$transaction(async (db) => {
+      const nowhere = { projectId: null, areaId: null };
+      const place = await this.places.change(
+        db,
+        userId,
+        'note',
+        nowhere,
+        input,
+      );
+      const { title, description } = input;
+      const note = await db.note.create({
+        data: { userId, title, description, ...place },
+        select,
+      });
+      await this.events.itemCreated(db, userId, 'note', note.id);
+      return toNote(note);
     });
-    return toNote(note);
   }
 
   /** Without a view, returns every note, including archived ones. */
@@ -133,9 +137,8 @@ export class NotesService {
   }
 
   update(userId: string, id: string, input: UpdateNote): Promise<Note> {
-    return this.prisma.$transaction(async (db) => {
+    return this.events.changeItem(userId, 'note', id, 'updated', async (db) => {
       // The rules depend on the saved fields.
-      await lockItem(db, userId, 'note', id);
       const current = await db.note.findUnique({ where: { id, userId } });
       if (!current) throw notFound();
       const { title, description } = input;
@@ -156,26 +159,36 @@ export class NotesService {
   }
 
   archive(userId: string, id: string): Promise<Note> {
-    return this.prisma.$transaction(async (db) => {
-      await lockItem(db, userId, 'note', id);
-      // Archiving twice, such as on a retry, keeps the original time.
-      await db.note.updateMany({
-        where: { id, userId, archivedAt: null },
-        data: { archivedAt: new Date() },
-      });
-      return this.get(userId, id, db);
-    });
+    return this.events.changeItem(
+      userId,
+      'note',
+      id,
+      'archived',
+      async (db) => {
+        // Archiving twice, such as on a retry, keeps the original time.
+        await db.note.updateMany({
+          where: { id, userId, archivedAt: null },
+          data: { archivedAt: new Date() },
+        });
+        return this.get(userId, id, db);
+      },
+    );
   }
 
   restore(userId: string, id: string): Promise<Note> {
-    return this.prisma.$transaction(async (db) => {
-      await lockItem(db, userId, 'note', id);
-      await db.note.updateMany({
-        where: { id, userId, archivedAt: { not: null } },
-        data: { archivedAt: null },
-      });
-      return this.get(userId, id, db);
-    });
+    return this.events.changeItem(
+      userId,
+      'note',
+      id,
+      'restored',
+      async (db) => {
+        await db.note.updateMany({
+          where: { id, userId, archivedAt: { not: null } },
+          data: { archivedAt: null },
+        });
+        return this.get(userId, id, db);
+      },
+    );
   }
 }
 

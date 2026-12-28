@@ -8,6 +8,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import { describeError } from '../errors/describe-error.js';
+import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { itemExists, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -37,6 +38,7 @@ export class ImagesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: ImageStorage,
+    private readonly events: EventsService,
   ) {}
 
   /** Adds an image, or returns it if an earlier attempt did. */
@@ -92,14 +94,16 @@ export class ImagesService {
   }
 
   async delete(userId: string, id: string): Promise<void> {
-    // Deleting twice, such as on a retry, keeps the original time.
-    await this.prisma.image.updateMany({
-      where: { id, userId, deletedAt: null },
-      data: { deletedAt: new Date() },
+    await this.events.changeItem(userId, 'image', id, 'deleted', async (db) => {
+      // Deleting twice, such as on a retry, keeps the original time.
+      await db.image.updateMany({
+        where: { id, userId, deletedAt: null },
+        data: { deletedAt: new Date() },
+      });
+      const image = await db.image.findUnique({ where: { id, userId } });
+      // Also used for another user's image, so as not to reveal that it exists.
+      if (!image) throw new NotFoundException('Image not found');
     });
-    const image = await this.prisma.image.findUnique({ where: { id, userId } });
-    // Also used for another user's image, so as not to reveal that it exists.
-    if (!image) throw new NotFoundException('Image not found');
     await this.removeDeletedFiles(userId);
   }
 
@@ -135,6 +139,7 @@ export class ImagesService {
           sizeBytes: files.image.length,
         };
         const image = await db.image.create({ data, select: imageSelect });
+        await this.events.itemCreated(db, userId, 'image', id);
         return { image, isNew: true };
       });
       if (!isNew) await this.discard(userId, item, fileKey);
