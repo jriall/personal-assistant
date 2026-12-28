@@ -41,6 +41,10 @@ export type NoteSort = components['schemas']['NoteSort'];
 export type ListNotes = NonNullable<
   paths['/notes']['get']['parameters']['query']
 >;
+export type SearchResult = components['schemas']['SearchResult'];
+export type SearchResults = components['schemas']['SearchResults'];
+export type SearchResultType = components['schemas']['SearchResultType'];
+export type Search = components['schemas']['Search'];
 export type ItemView = components['schemas']['ItemView'];
 export type Session = components['schemas']['Session'];
 export type ApiError = components['schemas']['ApiError'];

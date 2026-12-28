@@ -2606,6 +2606,69 @@
           "notes"
         ]
       }
+    },
+    "/search": {
+      "post": {
+        "description": "Finds items with every word in the title, author or description, including finished and archived ones. If there are none, finds titles and authors with similar words. The best matches come first.",
+        "operationId": "SearchController_search",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Search"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Search tasks, projects, areas, books and notes",
+        "tags": [
+          "search"
+        ]
+      }
     }
   },
   "info": {
@@ -3721,6 +3784,143 @@
             "description": "The note's own area. Not allowed for a note in a project, which takes the project's area"
           }
         }
+      },
+      "Search": {
+        "type": "object",
+        "properties": {
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "description": "The most items to return. Without it, all are returned"
+          },
+          "offset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1000000,
+            "default": 0,
+            "description": "How many items to skip"
+          },
+          "text": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200,
+            "description": "Words to find, in any order"
+          }
+        },
+        "required": [
+          "text"
+        ]
+      },
+      "SearchResultType": {
+        "type": "string",
+        "enum": [
+          "task",
+          "project",
+          "area",
+          "book",
+          "note"
+        ]
+      },
+      "SearchResultOutcome": {
+        "type": "string",
+        "enum": [
+          "done",
+          "not_doing"
+        ],
+        "description": "Null unless it is a task or project that has ended"
+      },
+      "SearchResult": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchResultType"
+              }
+            ]
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "description": "The name, for a project or area"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true,
+            "description": "Only for a book"
+          },
+          "project": {
+            "type": "string",
+            "nullable": true,
+            "description": "The name of the project it is in"
+          },
+          "areas": {
+            "description": "The names of the areas it is in, which include its project's area",
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "outcome": {
+            "nullable": true,
+            "description": "Null unless it is a task or project that has ended",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/SearchResultOutcome"
+              }
+            ]
+          },
+          "archivedAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null while it is active"
+          },
+          "excerpt": {
+            "type": "string",
+            "nullable": true,
+            "description": "Part of the description, as plain text. Null if the title and author have every word"
+          }
+        },
+        "required": [
+          "type",
+          "id",
+          "title",
+          "author",
+          "project",
+          "areas",
+          "outcome",
+          "archivedAt",
+          "excerpt"
+        ]
+      },
+      "SearchResults": {
+        "type": "object",
+        "properties": {
+          "total": {
+            "type": "integer",
+            "description": "How many items match, including any that were not returned"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SearchResult"
+            }
+          },
+          "isFuzzy": {
+            "type": "boolean",
+            "description": "True if nothing has every word, so the results are only similar"
+          }
+        },
+        "required": [
+          "total",
+          "items",
+          "isFuzzy"
+        ]
       }
     }
   },
