@@ -226,6 +226,9 @@ function Thumbnail({
   }
   return (
     <Picture
+      // Android reports failures late, so without this, not finding a saved copy
+      // could be blamed on the link that has replaced it.
+      key={source.uri}
       source={{ ...source, cacheKey: `thumbnail-${id}` }}
       cachePolicy="disk"
       contentFit={fit}

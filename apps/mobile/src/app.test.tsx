@@ -2400,6 +2400,33 @@ describe('images', () => {
     expect(note.images).toEqual([]);
   });
 
+  it('shows a thumbnail even if finding a saved copy fails late', async () => {
+    note.images = [saved('i1')];
+    const answer = mockApi.getMockImplementation();
+    let sendLinks = () => {};
+    const wait = new Promise<void>((resolve) => (sendLinks = resolve));
+    mockApi.mockImplementation(async (request) => {
+      if (request.url.includes('/images/links')) await wait;
+      return answer!(request);
+    });
+    await openNote();
+    const picture = () =>
+      screen
+        .getByLabelText('Open image 1 of 1')
+        .queryAll((element) => 'cachePolicy' in element.props)[0]!;
+    const looking = picture();
+    expect(looking.props.source).toMatchObject({
+      uri: 'https://saved.invalid/i1',
+    });
+    await act(async () => sendLinks());
+    const link = { uri: 'https://storage.test/i1/thumbnail' };
+    await waitFor(() => expect(picture().props.source).toMatchObject(link));
+
+    // Android reports a failure a moment later, to whatever is then there.
+    await fireEvent(looking, 'error');
+    expect(picture().props.source).toMatchObject(link);
+  });
+
   it('shows saved thumbnails without a connection, but changes nothing', async () => {
     note.images = [saved('i1')];
     const answer = mockApi.getMockImplementation();
