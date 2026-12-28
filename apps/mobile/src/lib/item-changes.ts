@@ -6,6 +6,7 @@ import type {
   Task,
 } from '@personal-assistant/api-client';
 import type { Change } from '@personal-assistant/shared';
+import type { Place } from '@/components/place-fields';
 import {
   archiveArea,
   archiveBook,
@@ -66,3 +67,23 @@ export function archiveOrRestore(
     ? { ...step('archive'), undo: step('restore') }
     : { ...step('restore'), undo: step('archive') };
 }
+
+/** The values that some properties of an item had before they are changed. */
+export const valuesBefore = <Values extends object>(
+  item: Values,
+  changes: Partial<Values>,
+) =>
+  Object.fromEntries(
+    Object.keys(changes).map((key) => [key, item[key as keyof Values]]),
+  ) as Partial<Values>;
+
+/** The same, for a task or note, which loses its own area in a project. */
+export const valuesBeforeMove = <Values extends Place>(
+  item: Values,
+  changes: Partial<Values>,
+): Partial<Values> => ({
+  ...valuesBefore(item, changes),
+  // The API refuses an area for something in a project.
+  ...(changes.projectId !== undefined &&
+    item.projectId === null && { areaId: item.areaId }),
+});

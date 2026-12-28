@@ -1,25 +1,39 @@
 import type { Book } from '@personal-assistant/api-client';
 import {
-  bookStatusColors,
   bookStatusLabels,
   formatDate,
+  pastShortcuts,
   ratingOptions,
 } from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
-import { Pill } from '@/components/pill';
+import {
+  ratingChoices,
+  statusOptions,
+  type BookFieldValues,
+} from '@/components/book-fields';
+import { DateProperty, OptionProperty } from '@/components/row-property';
 import { descriptionLabel, RowTitle } from '@/components/row-title';
 import { Text } from '@/components/ui/text';
+import { useFieldChanges } from '@/hooks/use-field-changes';
+import { updateWithUndo } from '@/lib/book-changes';
 
-/** A book, which opens when tapped. */
-export function BookRow({ book }: { book: Book }) {
+/** A book, which opens when tapped anywhere but on a property. */
+export function BookRow({ book: saved }: { book: Book }) {
   const router = useRouter();
+  // What was chosen is shown while it is being saved.
+  const { pending, change } = useFieldChanges<BookFieldValues>(
+    (changes, property, earlier) =>
+      updateWithUndo({ ...saved, ...earlier }, changes, property),
+  );
+  const book = { ...saved, ...pending };
   // Undefined for a value added to the API after this app was built.
   const status: string | undefined = bookStatusLabels[book.status];
   const rating = ratingOptions.find(({ value }) => value === book.rating);
-  const date = book.finishDate
-    ? `Finished ${formatDate(book.finishDate)}`
-    : book.startDate && `Started ${formatDate(book.startDate)}`;
+  // Only the latest of its dates is shown.
+  const finished = book.finishDate && `Finished ${formatDate(book.finishDate)}`;
+  const started =
+    !finished && book.startDate && `Started ${formatDate(book.startDate)}`;
   return (
     <Pressable
       role="button"
@@ -28,7 +42,7 @@ export function BookRow({ book }: { book: Book }) {
         book.author && `by ${book.author}`,
         status,
         rating?.spokenLabel,
-        date,
+        finished || started,
         descriptionLabel(book.description),
       ]
         .filter(Boolean)
@@ -36,18 +50,51 @@ export function BookRow({ book }: { book: Book }) {
       onPress={() =>
         router.navigate({ pathname: '/books/[id]', params: { id: book.id } })
       }
-      className="min-h-12 justify-center gap-1 border-b border-border bg-background px-4 py-2"
+      className="border-b border-border bg-background px-4 pt-2"
     >
       <RowTitle title={book.title} description={book.description} />
       {book.author && (
         <Text className="text-sm text-muted-foreground">{book.author}</Text>
       )}
-      <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
-        {status && (
-          <Pill color={bookStatusColors[book.status]} label={status} />
+      <View className="min-h-10 flex-row flex-wrap items-center gap-x-3">
+        <OptionProperty
+          label="Status"
+          itemName={book.title}
+          value={book.status}
+          options={statusOptions}
+          onChange={(status) => change({ status }, 'status')}
+        />
+        <OptionProperty
+          label="Rating"
+          itemName={book.title}
+          value={book.rating}
+          options={ratingChoices}
+          onChange={(value) => change({ rating: value }, 'rating')}
+        >
+          <Text className="text-sm">{rating?.label}</Text>
+        </OptionProperty>
+        {finished && (
+          <DateProperty
+            label="Finished"
+            itemName={book.title}
+            value={book.finishDate}
+            shortcuts={pastShortcuts}
+            onChange={(finishDate) => change({ finishDate }, 'finish date')}
+          >
+            <Text className="text-sm text-muted-foreground">{finished}</Text>
+          </DateProperty>
         )}
-        {rating && <Text className="text-sm">{rating.label}</Text>}
-        {date && <Text className="text-sm text-muted-foreground">{date}</Text>}
+        {started && (
+          <DateProperty
+            label="Started"
+            itemName={book.title}
+            value={book.startDate}
+            shortcuts={pastShortcuts}
+            onChange={(startDate) => change({ startDate }, 'start date')}
+          >
+            <Text className="text-sm text-muted-foreground">{started}</Text>
+          </DateProperty>
+        )}
       </View>
     </Pressable>
   );
