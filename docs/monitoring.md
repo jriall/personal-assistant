@@ -1,0 +1,67 @@
+# Monitoring
+
+## Traces
+
+Each request is recorded as a trace: a timeline of the steps it took, from the web app through the API to every database query. Open Jaeger at <http://localhost:16686>, choose the `web` service and select **Find Traces**. Requests from the Android app are under `api`. Jaeger forgets them all when it stops.
+
+This is on when `OTEL_EXPORTER_OTLP_ENDPOINT` is set in `apps/api/.env` and `apps/web/.env`, as it is in each `.env.example`. Both work as normal if Jaeger is not running.
+
+The live app sends its traces to Google Cloud instead, which keeps them for 30 days. Open them in [Trace Explorer](https://console.cloud.google.com/traces/explorer?project=personal-assistant-518815), or from a request in the Logs Explorer. The last few requests before a pause may take up to 15 minutes to appear, because the app gets almost no processor time while nobody is using it. The first 2.5 million steps each month are free, then $0.20 per million.
+
+## Logs
+
+The live API writes each log entry as JSON, with its level and the trace ID of its request. This is on when `GOOGLE_CLOUD_PROJECT` is set, which Terraform does. Elsewhere the logs are plain text.
+
+In Google Cloud's [Logs Explorer](https://console.cloud.google.com/logs/query?project=personal-assistant-518815), open a request to see what the API logged while handling it. The web app and the API share a trace ID, so searching for it finds a request in both. These searches are saved there, and defined in `infra/logs.tf`:
+
+- **Errors**: anything logged as an error, and requests that failed with a 5xx status
+- **Rejected sign-ins**: with the reason
+- **Slow requests**: those that took over a second, including ones that waited for a service to start
+
+## Error reports
+
+The [Android app](android.md#error-reports), the web app and the API can each send unexpected errors to Sentry.
+
+### Web error reports
+
+The live web app can send unexpected errors to [Sentry](https://sentry.io), in the same way as the [Android app](android.md#error-reports). Without these settings it works as usual and sends nothing.
+
+1. In Sentry, create a second project, for **Browser JavaScript**. Skip its setup wizard.
+2. Create another organisation token, so that either can be replaced on its own.
+3. On GitHub, open the repository's **Settings**, then **Secrets and variables** and **Actions**. Under **Variables**, add:
+   - `SENTRY_WEB_DSN`: the project's DSN
+   - `SENTRY_ORG`: the organisation slug
+   - `SENTRY_WEB_PROJECT`: the project slug
+4. Under **Secrets** on the same page, add the token as `SENTRY_AUTH_TOKEN`.
+
+They are built into the web app, so they take effect at the next release. If the DSN is there without the others, the release stops before anything changes.
+
+### API error reports
+
+The live API can also send unexpected errors to Sentry. Without a DSN it only logs them.
+
+1. In Sentry, create a third project, for **Node.js**. Skip its setup wizard.
+2. Set `sentry_dsn` in `infra/terraform.tfvars` to its DSN, then [plan and apply](deployment.md#infrastructure).
+
+It needs no token, because the API reads its own source maps.
+
+## Unexpected traffic or costs
+
+Normal use should cost under £2 a month, mostly for the alerts. Emails warn the owner when:
+
+- the month's spending reaches 10%, 50%, 90% or 100% of the £23 budget. Billing data can be hours late.
+- the app gets more than 2,000 requests, or sends more than 500 MB, within an hour. These arrive within minutes.
+
+None of them stops the traffic. If it is not yours, take the app offline by removing public access from both services:
+
+```sh
+for service in web api; do
+  gcloud run services remove-iam-policy-binding "personal-assistant-$service" \
+    --project personal-assistant-518815 --region europe-west2 \
+    --member allUsers --role roles/run.invoker
+done
+```
+
+Within a few minutes, Google refuses every request with a 403 error before it reaches the app. Nobody can use the app, including you, but its data is not affected.
+
+This is the one change to make outside Terraform. To bring the app back, plan and apply in `infra/`, which restores public access. Until then, do not apply anything else, and expect releases to fail at their last step.

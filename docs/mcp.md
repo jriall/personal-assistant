@@ -1,0 +1,35 @@
+# Claude
+
+Claude can read and create tasks through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is on in production, where Terraform sets `MCP_ENABLED`. Locally, it is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has three tools:
+
+- `list_tasks`: lists tasks, without their descriptions
+- `get_task`: gets one task in full
+- `create_task`: creates a task, in the inbox unless told otherwise. It cannot choose a project or area
+
+Whatever a tool returns is sent to Anthropic, including from the local database.
+
+Claude connects with OAuth, which gives it its own tokens. They only work on the MCP server, at `<web address>/api/mcp`, and only for what was approved. The owner approves each connection in the web app, on a page that opens when connecting starts.
+
+To connect Claude on the web, desktop and phone:
+
+1. On [Claude's connectors page](https://claude.ai/customize/connectors), add a custom connector with the address `https://personal-assistant-web-931112818529.europe-west2.run.app/api/mcp`.
+2. For the sign-in method, choose **OAuth** with **Claude's OAuth client (CIMD)**, which needs no client ID or secret.
+3. Select **Connect**, then **Allow** on the page that opens.
+4. On the connector's own page, under **Tool permissions**, set `create_task` to **Always ask**, or **Needs approval** if that is not offered.
+
+Claude's Research mode can use tools without asking, whatever they are set to. Turn the connector off in a conversation before using it there.
+
+To connect Claude Code to the local app instead, start the app and run:
+
+```sh
+claude mcp add --transport http assistant http://localhost:3000/api/mcp
+claude mcp login assistant
+```
+
+The browser opens the page to approve it, after signing in if needed. `claude mcp remove assistant` removes it from Claude Code.
+
+Each connection is listed with the owner's other devices, as "Claude" or "Claude Code". Signing it out there disconnects it straight away. It also ends after 30 days without being used.
+
+To turn it off completely, remove `MCP_ENABLED` from `infra/cloud-run.tf`, then plan and apply. Existing connections stop working, but work again if it is turned back on, unless they have been signed out or have expired.
+
+Claude Code asks before it creates each task, even in auto mode.
