@@ -49,7 +49,9 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 Each request is recorded as a trace: a timeline of the steps it took, from the web app through the API to every database query. Open Jaeger at <http://localhost:16686>, choose the `web` service and select **Find Traces**. Requests from the Android app are under `api`. Jaeger forgets them all when it stops.
 
-This is on when `OTEL_EXPORTER_OTLP_ENDPOINT` is set in `apps/api/.env` and `apps/web/.env`, as it is in each `.env.example`. Both work as normal if Jaeger is not running. The live app does not send traces yet.
+This is on when `OTEL_EXPORTER_OTLP_ENDPOINT` is set in `apps/api/.env` and `apps/web/.env`, as it is in each `.env.example`. Both work as normal if Jaeger is not running.
+
+The live app sends its traces to Google Cloud instead, which keeps them for 30 days. Open them in [Trace Explorer](https://console.cloud.google.com/traces/explorer?project=personal-assistant-518815), or from a request in the Logs Explorer. The last few requests before a pause may take up to 15 minutes to appear, because the app gets almost no processor time while nobody is using it. The first 2.5 million steps each month are free, then $0.20 per million.
 
 ## Android app
 

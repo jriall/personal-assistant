@@ -1,4 +1,5 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
+import { trace } from '@opentelemetry/api';
 import type { NextFunction, Request, Response } from 'express';
 
 const current = new AsyncLocalStorage<string | undefined>();
@@ -17,5 +18,6 @@ export function rememberTrace(
   current.run(/^[0-9a-f]{32}(?![^/;])/.exec(header ?? '')?.[0], next);
 }
 
-/** The trace ID of the request being handled, if there is one. */
-export const currentTraceId = () => current.getStore();
+/** Where in which trace this is, as far as is known. */
+export const currentTrace = (): { traceId?: string; spanId?: string } =>
+  trace.getActiveSpan()?.spanContext() ?? { traceId: current.getStore() };

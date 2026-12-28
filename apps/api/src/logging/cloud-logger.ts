@@ -1,6 +1,6 @@
 import { ConsoleLogger, type LogLevel } from '@nestjs/common';
 import { describeError } from '../errors/describe-error.js';
-import { currentTraceId } from './request-trace.js';
+import { currentTrace } from './request-trace.js';
 
 /** Google Cloud's names for NestJS's levels. */
 const SEVERITIES: Record<LogLevel, string> = {
@@ -27,7 +27,7 @@ export class CloudLogger extends ConsoleLogger {
     ...[message, options]: Parameters<ConsoleLogger['printAsJson']>
   ) {
     const { context, logLevel, errorStack, params, error } = options;
-    const traceId = currentTraceId();
+    const { traceId, spanId } = currentTrace();
     const entry = this.stringifyJsonLogObject({
       severity: SEVERITIES[logLevel],
       // When only an error was logged, this is its message.
@@ -39,6 +39,8 @@ export class CloudLogger extends ConsoleLogger {
       // Google Cloud shows the entry under its request because of this.
       'logging.googleapis.com/trace':
         traceId && `projects/${this.project}/traces/${traceId}`,
+      // The step of the trace that logged it, if the request is being traced.
+      'logging.googleapis.com/spanId': spanId,
     });
     process[options.writeStreamType ?? 'stdout'].write(`${entry}\n`);
   }
