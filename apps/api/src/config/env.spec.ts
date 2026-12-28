@@ -49,6 +49,25 @@ describe('validateEnv', () => {
     ).toThrow(/SENTRY_DSN/);
   });
 
+  it.each([undefined, '', 'http://localhost:4318'])(
+    'accepts trace address %s',
+    (OTEL_EXPORTER_OTLP_ENDPOINT) => {
+      expect(
+        validateEnv({ ...valid, OTEL_EXPORTER_OTLP_ENDPOINT })
+          .OTEL_EXPORTER_OTLP_ENDPOINT,
+      ).toBe(OTEL_EXPORTER_OTLP_ENDPOINT);
+    },
+  );
+
+  it.each(['localhost:4318', 'http://localhost:4318/v1/traces'])(
+    'rejects trace address %s',
+    (OTEL_EXPORTER_OTLP_ENDPOINT) => {
+      expect(() =>
+        validateEnv({ ...valid, OTEL_EXPORTER_OTLP_ENDPOINT }),
+      ).toThrow(/OTEL_EXPORTER_OTLP_ENDPOINT/);
+    },
+  );
+
   it('does not reveal values in errors', () => {
     let message = '';
     try {

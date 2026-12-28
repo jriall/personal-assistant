@@ -46,6 +46,14 @@ export class Env {
     message: 'SENTRY_DSN must look like https://<key>@<host>/<project>',
   })
   SENTRY_DSN?: string;
+
+  /** Where to send traces. Requests are not traced without it. */
+  @ValidateIf((env: Env) => !!env.OTEL_EXPORTER_OTLP_ENDPOINT)
+  @Matches(/^https?:\/\/[^/?#@]+$/, {
+    message:
+      'OTEL_EXPORTER_OTLP_ENDPOINT must be an http:// or https:// address without a path',
+  })
+  OTEL_EXPORTER_OTLP_ENDPOINT?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {

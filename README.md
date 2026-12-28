@@ -44,6 +44,12 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 `docker compose down` stops the database and keeps its data.
 
+### Traces
+
+Each request to the API is recorded as a trace: a timeline of the steps it took, including every database query. Open Jaeger at <http://localhost:16686>, choose the `api` service and select **Find Traces**. Jaeger forgets them when it stops.
+
+This is on when `OTEL_EXPORTER_OTLP_ENDPOINT` is set in `apps/api/.env`, as it is in `.env.example`. The API works as normal if Jaeger is not running. The live API does not send traces yet.
+
 ## Android app
 
 `apps/mobile` is built with [Expo](https://docs.expo.dev). There are two versions, which can be installed side by side:
