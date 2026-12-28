@@ -6,7 +6,9 @@ import {
   actionLabels,
   available,
   DESCRIPTION_MAX,
+  DUE_DATE_NEEDED,
   ifActive,
+  needsDueDate,
   NONE,
   priorityColors,
   priorityLabels,
@@ -65,7 +67,7 @@ function TaskForm({
   const create = useCreateTask();
   const project = projects.find(({ id }) => id === projectId);
 
-  const isDueDateMissing = action === 'scheduled' && dueDate === null;
+  const isDueDateMissing = needsDueDate({ action, dueDate });
   const showDueDateError = showsMissing && isDueDateMissing;
 
   function submit() {
@@ -158,7 +160,7 @@ function TaskForm({
               role="alert"
               className="text-sm text-destructive"
             >
-              A scheduled task needs a due date
+              {DUE_DATE_NEEDED}
             </p>
           )}
         </FormField>

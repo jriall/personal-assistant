@@ -103,3 +103,12 @@ export const isOverdue = (
   task.dueDate <= currentDate &&
   task.completedAt === null &&
   task.archivedAt === null;
+
+export const DUE_DATE_NEEDED = 'A scheduled task needs a due date';
+
+/** The API refuses a scheduled task without a due date, so ask for one first. */
+export const needsDueDate = ({
+  action,
+  dueDate,
+}: Pick<Task, 'action' | 'dueDate'>) =>
+  action === 'scheduled' && dueDate === null;

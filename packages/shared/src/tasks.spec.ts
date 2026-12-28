@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { actionForNewTask, findView, isOverdue } from './tasks';
+import { actionForNewTask, findView, isOverdue, needsDueDate } from './tasks';
 
 describe('isOverdue', () => {
   const task = { dueDate: '2026-07-03', completedAt: null, archivedAt: null };
@@ -26,4 +26,12 @@ it('opens Inbox when a view is missing or unknown', () => {
 it('starts a new task in the current view, if it is an action', () => {
   expect(actionForNewTask('next')).toBe('next');
   expect(actionForNewTask('completed')).toBe('inbox');
+});
+
+it('needs a due date only for a scheduled task without one', () => {
+  expect(needsDueDate({ action: 'scheduled', dueDate: null })).toBe(true);
+  expect(needsDueDate({ action: 'scheduled', dueDate: '2026-07-03' })).toBe(
+    false,
+  );
+  expect(needsDueDate({ action: 'next', dueDate: null })).toBe(false);
 });
