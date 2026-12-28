@@ -1,7 +1,9 @@
 import { PlusIcon } from 'lucide-react-native';
-import { Fragment, type ReactElement, type ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { ListFooter } from '@/components/list-footer';
+import { ListRow, slide } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
 import { Text } from '@/components/ui/text';
 import type { PagedList } from '@/hooks/use-paged-list';
@@ -43,54 +45,62 @@ export function ItemSection<Item extends { id: string }>({
       ? undefined
       : list.data?.items;
   return (
-    <View role="region" aria-label={title} className="gap-2">
-      <View className="flex-row items-center gap-2">
-        <Text role="heading" className="flex-1 text-lg font-semibold">
-          {title}
-        </Text>
-        {sortControl}
-        {onAdd && (
-          <Pressable
-            role="button"
-            accessibilityLabel={`New ${item}`}
-            className="size-12 items-center justify-center rounded-full bg-primary active:bg-primary/90"
-            onPress={onAdd}
-          >
-            <PlusIcon size={24} color={colors.foreground} />
-          </Pressable>
+    // Slides up when a section above it gets shorter.
+    <Animated.View layout={slide}>
+      <View role="region" aria-label={title} className="gap-2">
+        <View className="flex-row items-center gap-2">
+          <Text role="heading" className="flex-1 text-lg font-semibold">
+            {title}
+          </Text>
+          {sortControl}
+          {onAdd && (
+            <Pressable
+              role="button"
+              accessibilityLabel={`New ${item}`}
+              className="size-12 items-center justify-center rounded-full bg-primary active:bg-primary/90"
+              onPress={onAdd}
+            >
+              <PlusIcon size={24} color={colors.foreground} />
+            </Pressable>
+          )}
+        </View>
+        {items ? (
+          <>
+            {items.length === 0 ? (
+              <Text className="text-muted-foreground">{empty}</Text>
+            ) : (
+              // Rows reach the edges of the screen, as they do in the main lists.
+              // A different sort replaces them at once.
+              <LayoutAnimationConfig key={list.shownKey} skipExiting>
+                <View className="-mx-4 border-t border-border">
+                  {items.map((row) => (
+                    <ListRow key={row.id} canSlide>
+                      {children(row)}
+                    </ListRow>
+                  ))}
+                </View>
+              </LayoutAnimationConfig>
+            )}
+            <ListFooter item={item} list={list} />
+            {note && (
+              <Text className="text-sm text-muted-foreground">{note}</Text>
+            )}
+          </>
+        ) : error ? (
+          <LoadError
+            title={`Could not load the ${item}s`}
+            error={error}
+            isRetrying={list.isFetching}
+            onRetry={() => void list.refetch()}
+          />
+        ) : (
+          <View
+            accessible
+            accessibilityLabel={`Loading ${item}s`}
+            className="h-16 rounded-md bg-muted"
+          />
         )}
       </View>
-      {items ? (
-        <>
-          {items.length === 0 ? (
-            <Text className="text-muted-foreground">{empty}</Text>
-          ) : (
-            // Rows reach the edges of the screen, as they do in the main lists.
-            <View className="-mx-4 border-t border-border">
-              {items.map((row) => (
-                <Fragment key={row.id}>{children(row)}</Fragment>
-              ))}
-            </View>
-          )}
-          <ListFooter item={item} list={list} />
-          {note && (
-            <Text className="text-sm text-muted-foreground">{note}</Text>
-          )}
-        </>
-      ) : error ? (
-        <LoadError
-          title={`Could not load the ${item}s`}
-          error={error}
-          isRetrying={list.isFetching}
-          onRetry={() => void list.refetch()}
-        />
-      ) : (
-        <View
-          accessible
-          accessibilityLabel={`Loading ${item}s`}
-          className="h-16 rounded-md bg-muted"
-        />
-      )}
-    </View>
+    </Animated.View>
   );
 }
