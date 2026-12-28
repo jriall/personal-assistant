@@ -3,12 +3,14 @@ const pastTense = {
   update: 'updated',
   archive: 'archived',
   restore: 'restored',
+  add: 'added',
+  delete: 'deleted',
   'sign out': 'signed out',
 };
 
 export type Change = {
   verb: keyof typeof pastTense;
-  item: 'task' | 'project' | 'area' | 'book' | 'note' | 'device';
+  item: 'task' | 'project' | 'area' | 'book' | 'note' | 'image' | 'device';
   /** Names what changed, never its value. */
   property?: string;
 };

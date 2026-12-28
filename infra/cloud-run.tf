@@ -128,6 +128,11 @@ resource "google_cloud_run_v2_service" "web" {
         name  = "API_URL"
         value = local.api_url
       }
+      # The only other place that pages may load images from.
+      env {
+        name  = "IMAGES_URL"
+        value = "https://storage.googleapis.com/${google_storage_bucket.images.name}/"
+      }
       env {
         name  = "GOOGLE_CLOUD_PROJECT"
         value = local.project

@@ -4,6 +4,7 @@ import { databaseUrl } from './e2e/database';
 // Different ports from development, so both can run at once.
 const webUrl = 'http://localhost:3100';
 const apiUrl = 'http://localhost:3101';
+const storageUrl = 'http://localhost:3102';
 
 // Playwright first checks that nothing is using these addresses. On WSL with
 // mirrored networking, that hangs for two minutes on 127.0.0.1, but not on ::1.
@@ -22,6 +23,12 @@ export default defineConfig({
   projects: [{ name: 'desktop', use: devices['Desktop Chrome'] }],
   webServer: [
     {
+      // Node runs TypeScript itself.
+      command: `exec node -e "import('./test/fake-storage.ts').then((fake) => fake.startFakeStorage({ port: 3102, host: '::' }))"`,
+      cwd: '../api',
+      url: overIPv6(storageUrl),
+    },
+    {
       command: 'pnpm exec prisma migrate deploy && exec node dist/main.js',
       cwd: '../api',
       url: overIPv6(`${apiUrl}/health/ready`),
@@ -33,7 +40,7 @@ export default defineConfig({
         GOOGLE_CLIENT_SECRET: 'e2e',
         OWNER_EMAIL: 'owner@example.com',
         IMAGES_BUCKET: 'e2e',
-        IMAGES_ENDPOINT: 'http://localhost:9', // not used yet
+        IMAGES_ENDPOINT: storageUrl,
         ...noTraces,
       },
     },
@@ -43,7 +50,13 @@ export default defineConfig({
       command:
         'cp -r .next/static .next/standalone/apps/web/.next/ && exec node .next/standalone/apps/web/server.js',
       url: overIPv6(`${webUrl}/sign-in`),
-      env: { API_URL: apiUrl, PORT: '3100', HOSTNAME: '::1', ...noTraces },
+      env: {
+        API_URL: apiUrl,
+        IMAGES_URL: `${storageUrl}/e2e/`,
+        PORT: '3100',
+        HOSTNAME: '::1',
+        ...noTraces,
+      },
     },
   ],
 });

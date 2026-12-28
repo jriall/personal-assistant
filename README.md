@@ -51,21 +51,9 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 Images are kept in a stand-in for Cloud Storage, which runs in Docker beside the database, so uploading locally never touches the real bucket. It checks no permissions, so never use it for anything real.
 
-The apps cannot add images yet, but the API can. Sign in, create a task, and put your session's token in `ASSISTANT_TOKEN` as in [Claude](#claude). Then find the ID of the newest task:
+Add images above the description on the page of a task, project, area, book or note. The Android app does not offer this yet.
 
-```sh
-curl -s -H "Authorization: Bearer $ASSISTANT_TOKEN" 'http://localhost:3001/tasks?limit=1'
-```
-
-Add an image to it, and get links to it:
-
-```sh
-ITEM='itemType=task&itemId=<task ID>'
-curl -X PUT -H "Authorization: Bearer $ASSISTANT_TOKEN" -F file=@photo.jpg "http://localhost:3001/images/$(uuidgen)?$ITEM"
-curl -H "Authorization: Bearer $ASSISTANT_TOKEN" "http://localhost:3001/images/links?$ITEM"
-```
-
-Open `url` or `thumbnailUrl` in a browser to see it. The stand-in ignores when links expire. To delete the image, send `DELETE` to `http://localhost:3001/images/<image ID>`.
+The API needs `IMAGES_BUCKET` and `IMAGES_ENDPOINT` in `apps/api/.env`, as in its `.env.example`. The stand-in ignores when links expire.
 
 ### Traces
 
@@ -390,7 +378,7 @@ The backup goes into a new database, so the original is not touched until you ar
 
 ### Images
 
-The API keeps the images added to tasks, projects, areas, books and notes in a private bucket, `personal-assistant-518815-images`, which is defined in `infra/images.tf`. The apps do not offer this yet. Each image has two files, `image.webp` and `thumbnail.webp`, in a folder named after its `file_key` in the database.
+The API keeps the images added to tasks, projects, areas, books and notes in a private bucket, `personal-assistant-518815-images`, which is defined in `infra/images.tf`. The web app may only load images from there because of `IMAGES_URL`, which is also set by Terraform. Each image has two files, `image.webp` and `thumbnail.webp`, in a folder named after its `file_key` in the database.
 
 Deleted files can be recovered for 90 days, which is how long database backups are kept. There is no second copy, so after that they are gone.
 

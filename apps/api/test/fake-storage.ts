@@ -10,8 +10,11 @@ type StoredFile = {
 };
 type Action = 'save' | 'remove' | 'read';
 
-/** A local Cloud Storage, so tests exercise the real protocol. */
-export async function startFakeStorage() {
+/**
+ * A local Cloud Storage, so tests exercise the real protocol. The web app's
+ * browser tests run it too, so it must not use anything else from the API.
+ */
+export async function startFakeStorage({ port = 0, host = '127.0.0.1' } = {}) {
   const files = new Map<string, StoredFile>();
   /**
    * Runs before each request is handled. Returning false fails it, and
@@ -54,8 +57,9 @@ export async function startFakeStorage() {
       const existed = files.delete(name);
       return existed ? response.writeHead(204).end() : send(404, {});
     }
+    if (url.pathname === '/') return send(200, {}); // shows that it is ready
     // A signed link.
-    const name = url.pathname.replace('/images/', '');
+    const name = url.pathname.split('/').slice(2).join('/');
     if (!(await isAllowed('read', name))) return;
     const file = files.get(name);
     if (!file || !url.searchParams.get('X-Goog-Signature')) {
@@ -66,7 +70,7 @@ export async function startFakeStorage() {
       .end(file.content);
   });
   await new Promise<void>((resolve) =>
-    server.listen(0, '127.0.0.1', () => resolve()),
+    server.listen(port, host, () => resolve()),
   );
 
   return {

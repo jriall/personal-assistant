@@ -26,14 +26,18 @@ function forwardToApi(request: NextRequest) {
 }
 
 /**
- * Lets a page run only our own scripts and load from only our own origin. This
- * is a second defence, in case someone else's HTML ever gets into a page.
+ * Lets a page run only our own scripts and load from only our own origin, apart
+ * from the user's images. This is a second defence, in case someone else's HTML
+ * ever gets into a page.
  */
 function protectPage(request: NextRequest) {
   const nonce = crypto.randomUUID();
   // React needs eval for its error messages, only in development.
   const development =
     process.env.NODE_ENV === 'development' ? " 'unsafe-eval'" : '';
+  // Read on each request, like API_URL. Ends in a slash, to allow only what is
+  // in the bucket.
+  const imagesUrl = process.env.IMAGES_URL ?? 'http://localhost:4443/images/';
   const policy = [
     "default-src 'self'",
     // Next.js writes scripts into the page, which need the nonce. The others are
@@ -41,7 +45,7 @@ function protectPage(request: NextRequest) {
     `script-src 'self' 'nonce-${nonce}'${development}`,
     // Components set their own styles, which cannot be given a nonce.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    `img-src 'self' data: blob: ${imagesUrl}`,
     "font-src 'self' data:",
     "object-src 'none'",
     "base-uri 'none'",
