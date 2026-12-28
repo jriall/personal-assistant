@@ -15,6 +15,7 @@ import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Toaster } from '@/components/toaster';
 import { reportError, startErrorReports } from '@/lib/error-reports';
+import { deleteTemporaryImages, forgetImages } from '@/lib/image-files';
 import { deleteSavedLists, createPersistOptions } from '@/lib/saved-lists';
 import { useIsSignedIn } from '@/lib/session';
 import { headerOptions } from '@/lib/theme';
@@ -52,11 +53,15 @@ export default function RootLayout() {
     return () => subscription.remove();
   }, []);
 
+  // Nothing is being added yet, so any that are left were abandoned.
+  useEffect(deleteTemporaryImages, []);
+
   useEffect(() => {
     hideToast();
     if (!isSignedIn) {
       queryClient.clear();
       deleteSavedLists();
+      forgetImages();
     }
   }, [isSignedIn, queryClient]);
 

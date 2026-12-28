@@ -51,9 +51,23 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 Images are kept in a stand-in for Cloud Storage, which runs in Docker beside the database, so uploading locally never touches the real bucket. It checks no permissions, so never use it for anything real.
 
-Add images above the description on the page of a task, project, area, book or note. The Android app does not offer this yet.
+Add images above the description on the page of a task, project, area, book or note.
 
 The API needs `IMAGES_BUCKET` and `IMAGES_ENDPOINT` in `apps/api/.env`, as in its `.env.example`. The stand-in ignores when links expire.
+
+Only this computer can reach the stand-in, because it has no password. To see images in the development Android app, open it to the network while you need it:
+
+```sh
+STORAGE_ADDRESS=0.0.0.0 docker compose up -d storage
+```
+
+With Docker Desktop on Windows, requests arrive through Windows' own firewall, unlike [the app's other ports](#using-it). Allow this one once, in PowerShell as an administrator:
+
+```powershell
+New-NetFirewallRule -DisplayName "Personal Assistant images" -Direction Inbound -Protocol TCP -LocalPort 4443 -RemoteAddress LocalSubnet -Profile Private -Action Allow
+```
+
+Run `docker compose up -d storage` to close it again.
 
 ### Traces
 

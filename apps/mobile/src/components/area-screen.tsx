@@ -145,7 +145,13 @@ function AreaEditor({
         empty="No notes in this area."
       />
       <BookSection books={books} areaId={area.id} canAdd={canAdd} />
-      <DescriptionInput hasHeading text={description} editable={canEditText} />
+      <DescriptionInput
+        kind="area"
+        item={area}
+        hasHeading
+        text={description}
+        editable={canEditText}
+      />
       <ArchiveButton kind="area" item={area} />
     </FormScreen>
   );

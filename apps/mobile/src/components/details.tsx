@@ -1,3 +1,4 @@
+import type { Image } from '@personal-assistant/api-client';
 import {
   errorMessage,
   formatTime,
@@ -8,6 +9,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 import { DescriptionEditor } from '@/components/description-editor';
+import { Images } from '@/components/images';
 import { LoadError } from '@/components/load-error';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -76,12 +78,16 @@ export const LineInput = ({
   </View>
 );
 
-/** Rich text, edited in place. */
+/** Rich text, edited in place, below the images of the item. */
 export const DescriptionInput = ({
+  kind,
+  item,
   text,
   editable,
   hasHeading = false,
 }: Omit<TextProps, 'maxLength'> & {
+  kind: Kind;
+  item: { id: string; images: Image[] };
   /** For when it follows lists that have one. Otherwise a line is above it. */
   hasHeading?: boolean;
 }) => (
@@ -91,6 +97,7 @@ export const DescriptionInput = ({
         Description
       </Text>
     )}
+    <Images kind={kind} item={item} />
     <DescriptionEditor
       // The editor keeps its own text, so a change elsewhere starts a new one.
       key={text.version}

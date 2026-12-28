@@ -108,7 +108,13 @@ function ProjectEditor({
         canAdd={project.archivedAt === null}
         empty="No notes in this project."
       />
-      <DescriptionInput hasHeading text={description} editable={canEditText} />
+      <DescriptionInput
+        kind="project"
+        item={project}
+        hasHeading
+        text={description}
+        editable={canEditText}
+      />
       <ArchiveButton kind="project" item={project} />
     </FormScreen>
   );

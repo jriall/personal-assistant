@@ -7,7 +7,10 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-it('gives up when there is no reply', async () => {
+it.each([
+  { timeout: undefined, wait: 20_000 },
+  { timeout: 30_000, wait: 30_000 },
+])('gives up after $wait ms without a reply', async ({ timeout, wait }) => {
   jest.useFakeTimers();
   jest
     .spyOn(globalThis, 'fetch')
@@ -19,8 +22,12 @@ it('gives up when there is no reply', async () => {
           ),
         ),
     );
-  const reply = expect(fetchWithTimeout(request)).rejects.toThrow('Aborted');
-  await jest.advanceTimersByTimeAsync(20_000);
+  const reply = expect(fetchWithTimeout(request, timeout)).rejects.toThrow(
+    'Aborted',
+  );
+  await jest.advanceTimersByTimeAsync(wait - 1);
+  expect(jest.getTimerCount()).toBe(1);
+  await jest.advanceTimersByTimeAsync(1);
   await reply;
 });
 

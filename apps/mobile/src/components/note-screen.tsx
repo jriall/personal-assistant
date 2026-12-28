@@ -95,7 +95,12 @@ function NoteEditor({
         />
       </View>
       <Times item={note} />
-      <DescriptionInput text={description} editable={canEditText} />
+      <DescriptionInput
+        kind="note"
+        item={note}
+        text={description}
+        editable={canEditText}
+      />
       <ArchiveButton kind="note" item={note} />
     </FormScreen>
   );

@@ -11,6 +11,13 @@ import { captureException } from '@sentry/react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
+import { Image as Picture } from 'expo-image';
+import { ImageManipulator } from 'expo-image-manipulator';
+import {
+  launchCameraAsync,
+  launchImageLibraryAsync,
+  requestCameraPermissionsAsync,
+} from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
 import { AccessibilityInfo, Alert } from 'react-native';
 import Account from '@/app/account';
@@ -36,8 +43,8 @@ import SignIn from '@/app/sign-in';
 import { requestIdToken } from '@/lib/google-sign-in';
 import { endSession, startSession } from '@/lib/session';
 
-// The whole app, with only Google, Sentry, the network and secure storage
-// replaced.
+// The whole app, with only Google, Sentry, the network, storage and what is
+// built into Android replaced.
 jest.mock('@sentry/react-native', () => ({ captureException: jest.fn() }));
 jest.mock('@/lib/google-sign-in', () => ({ requestIdToken: jest.fn() }));
 jest.mock('react-native-enriched-markdown', () =>
@@ -51,16 +58,61 @@ jest.mock('expo-secure-store', () => ({
   deleteItemAsync: jest.fn(() => Promise.resolve()),
 }));
 let mockSaved: string | null = null;
+/** Files other than the saved lists that have been deleted. */
+const mockDeleted: string[] = [];
 jest.mock('expo-file-system', () => ({
   Paths: { cache: 'cache' },
+  Directory: class {
+    exists = true;
+    path: string[];
+    constructor(...path: string[]) {
+      this.path = path;
+    }
+    delete = () => mockDeleted.push(this.path.join('/'));
+  },
   File: class {
+    path: string[];
+    constructor(...path: string[]) {
+      this.path = path;
+    }
+    /** The saved lists are in a folder, and images have a single address. */
+    isLists = () => this.path.length > 1;
     get exists() {
-      return mockSaved !== null;
+      return !this.isLists() || mockSaved !== null;
     }
     textSync = () => mockSaved;
     write = (text: string) => (mockSaved = text);
-    delete = () => (mockSaved = null);
+    delete = () => {
+      if (this.isLists()) mockSaved = null;
+      else mockDeleted.push(this.path.join('/'));
+    };
   },
+}));
+jest.mock('expo-image', () => ({
+  Image: Object.assign(
+    jest.requireActual<typeof import('react-native')>('react-native').View,
+    {
+      clearDiskCache: jest.fn(() => Promise.resolve(true)),
+      clearMemoryCache: jest.fn(() => Promise.resolve(true)),
+    },
+  ),
+}));
+jest.mock('expo-image-picker', () => ({
+  requestCameraPermissionsAsync: jest.fn(),
+  launchCameraAsync: jest.fn(),
+  launchImageLibraryAsync: jest.fn(),
+}));
+jest.mock('expo-image-manipulator', () => ({
+  SaveFormat: { JPEG: 'jpeg', WEBP: 'webp' },
+  ImageManipulator: { manipulate: jest.fn() },
+}));
+let mockImageCount = 0;
+jest.mock('expo-crypto', () => ({
+  randomUUID: () => `image-${++mockImageCount}`,
+}));
+let mockIsConnected = true;
+jest.mock('expo-network', () => ({
+  useNetworkState: () => ({ isConnected: mockIsConnected }),
 }));
 // The API client keeps the `fetch` that exists when it loads.
 jest.mock('@personal-assistant/api-client', () => {
@@ -328,6 +380,9 @@ afterEach(async () => {
   mockApi.mockReset();
   mockSaved = null;
   createdBodies.length = 0;
+  mockDeleted.length = 0;
+  mockImageCount = 0;
+  mockIsConnected = true;
   jest.mocked(captureException).mockClear();
   jest.mocked(SecureStore.setItem).mockClear();
   jest.mocked(SecureStore.deleteItemAsync).mockClear();
@@ -2149,5 +2204,276 @@ describe('changing properties in a list', () => {
 
     await choose('Project of Paint colours: House', 'None');
     await waitFor(() => expect(filed.projectId).toBeNull());
+  });
+});
+
+describe('images', () => {
+  const saved = (id: string) => ({ id, width: 40, height: 30 });
+  const choose = (...uris: string[]) =>
+    jest.mocked(launchImageLibraryAsync).mockResolvedValueOnce({
+      canceled: false,
+      assets: uris.map((uri) => ({
+        uri,
+        mimeType: 'image/heic',
+        width: 40,
+        height: 30,
+      })),
+    });
+  /** Every source that was given to a picture on the screen. */
+  const shown = (label: string) =>
+    screen
+      .getByLabelText(label)
+      .queryAll((element) => 'cachePolicy' in element.props)
+      .map(({ props }) => props as Record<string, unknown>);
+
+  let note: Note;
+  /** Answers to uploads, before they start to work. */
+  let uploadErrors: Response[];
+  let uploaded: string[];
+  beforeEach(() => {
+    startSession('token');
+    note = { ...paint, images: [] };
+    uploadErrors = [];
+    uploaded = [];
+    serve({ notes: [note] });
+    const answer = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) => {
+      const { pathname } = new URL(request.url);
+      if (!pathname.startsWith('/images')) return answer!(request);
+      const id = pathname.split('/')[2]!;
+      if (request.method === 'PUT') {
+        uploaded.push(id);
+        const error = uploadErrors.shift();
+        if (error) return error;
+        note.images = [...note.images, saved(id)];
+        return reply(200, saved(id));
+      }
+      if (request.method === 'DELETE') {
+        note.images = note.images.filter((image) => image.id !== id);
+        return new Response(null, { status: 204 });
+      }
+      return reply(200, {
+        items: note.images.map((image) => ({
+          id: image.id,
+          url: `https://storage.test/${image.id}/image`,
+          thumbnailUrl: `https://storage.test/${image.id}/thumbnail`,
+        })),
+      });
+    });
+    // Uploads have their own time limit, so they do not use the client's.
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((request) => mockApi(request as Request));
+    jest.mocked(ImageManipulator.manipulate).mockImplementation(
+      (uri) =>
+        ({
+          renderAsync: async () => ({
+            saveAsync: async () => ({ uri: `${String(uri)}.small` }),
+            release: jest.fn(),
+          }),
+          release: jest.fn(),
+        }) as never,
+    );
+  });
+
+  const openNote = async () => {
+    await openApp();
+    await openTab('Notes');
+    await fireEvent.press(await screen.findByLabelText(/^Paint colours/));
+    await screen.findByDisplayValue('Paint colours');
+  };
+  const addPhotos = async () => {
+    await press('Add images');
+    await press('Choose photos');
+  };
+
+  it('adds photos in order, smaller, and removes the copies', async () => {
+    await openNote();
+    choose('a.heic', 'b.heic');
+    await addPhotos();
+    expect(
+      await screen.findByRole('button', { name: 'Open image 2 of 2' }),
+    ).toBeOnTheScreen();
+    expect(uploaded).toEqual(['image-1', 'image-2']);
+    expect(ImageManipulator.manipulate).toHaveBeenCalledWith('a.heic', {
+      maxWidth: 2560,
+      maxHeight: 2560,
+    });
+    await waitFor(() =>
+      expect(mockDeleted).toEqual(
+        expect.arrayContaining([
+          'a.heic',
+          'a.heic.small',
+          'b.heic',
+          'b.heic.small',
+        ]),
+      ),
+    );
+  });
+
+  it('tries again with the same ID, and keeps the photo until then', async () => {
+    await openNote();
+    uploadErrors = [reply(500)];
+    choose('a.heic');
+    await addPhotos();
+    expect(await screen.findByText(/^Couldn't add image/)).toBeOnTheScreen();
+    expect(mockDeleted).not.toContain('a.heic');
+    await press('Retry adding image');
+    expect(
+      await screen.findByRole('button', { name: 'Open image 1 of 1' }),
+    ).toBeOnTheScreen();
+    expect(uploaded).toEqual(['image-1', 'image-1']);
+    await waitFor(() => expect(mockDeleted).toContain('a.heic'));
+  });
+
+  it('deletes a photo that could not be added when leaving', async () => {
+    await openNote();
+    uploadErrors = [reply(500)];
+    choose('a.heic');
+    await addPhotos();
+    await screen.findByText(/^Couldn't add image/);
+    await act(() => router.back());
+    await waitFor(() => expect(mockDeleted).toContain('a.heic'));
+  });
+
+  it('does not offer to retry a file that is not an image', async () => {
+    await openNote();
+    jest.mocked(ImageManipulator.manipulate).mockImplementation(() => {
+      throw new Error('Could not load /secret/name.heic');
+    });
+    choose('a.heic');
+    await addPhotos();
+    expect(
+      await screen.findByText(/This image could not be opened/),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Retry')).toBeNull();
+    expect(uploaded).toEqual([]);
+    expect(captureException).not.toHaveBeenCalled();
+    await press('Dismiss failed image');
+    expect(mockDeleted).toContain('a.heic');
+  });
+
+  it('explains how to allow the camera', async () => {
+    await openNote();
+    jest
+      .mocked(requestCameraPermissionsAsync)
+      .mockResolvedValueOnce({ granted: false } as never);
+    await press('Add images');
+    await press('Take a photo');
+    expect(
+      await screen.findByText(/^Allow this app to use the camera/),
+    ).toBeOnTheScreen();
+    expect(launchCameraAsync).not.toHaveBeenCalled();
+  });
+
+  it('saves only thumbnails on the phone, and deletes after asking', async () => {
+    note.images = [saved('i1')];
+    await openNote();
+    await waitFor(() =>
+      expect(shown('Open image 1 of 1')).toEqual([
+        expect.objectContaining({
+          cachePolicy: 'disk',
+          source: {
+            uri: 'https://storage.test/i1/thumbnail',
+            cacheKey: 'thumbnail-i1',
+          },
+        }),
+      ]),
+    );
+    await press('Open image 1 of 1');
+    expect(shown('image 1 of 1')).toContainEqual(
+      expect.objectContaining({
+        cachePolicy: 'memory',
+        source: { uri: 'https://storage.test/i1/image' },
+      }),
+    );
+
+    await press('Delete');
+    expect(await screen.findByText('Delete this image?')).toBeOnTheScreen();
+    await press('Cancel');
+    expect(note.images).toHaveLength(1);
+    await press('Delete');
+    await press('Delete image');
+    await waitFor(() =>
+      expect(screen.queryByLabelText('image 1 of 1')).toBeNull(),
+    );
+    expect(note.images).toEqual([]);
+  });
+
+  it('shows a thumbnail even if finding a saved copy fails late', async () => {
+    note.images = [saved('i1')];
+    const answer = mockApi.getMockImplementation();
+    let sendLinks = () => {};
+    const wait = new Promise<void>((resolve) => (sendLinks = resolve));
+    mockApi.mockImplementation(async (request) => {
+      if (request.url.includes('/images/links')) await wait;
+      return answer!(request);
+    });
+    await openNote();
+    const picture = () =>
+      screen
+        .getByLabelText('Open image 1 of 1')
+        .queryAll((element) => 'cachePolicy' in element.props)[0]!;
+    const looking = picture();
+    expect(looking.props.source).toMatchObject({
+      uri: 'https://saved.invalid/i1',
+    });
+    await act(async () => sendLinks());
+    const link = { uri: 'https://storage.test/i1/thumbnail' };
+    await waitFor(() => expect(picture().props.source).toMatchObject(link));
+
+    // Android reports a failure a moment later, to whatever is then there.
+    await fireEvent(looking, 'error');
+    expect(picture().props.source).toMatchObject(link);
+  });
+
+  it('shows saved thumbnails without a connection, but changes nothing', async () => {
+    note.images = [saved('i1')];
+    const answer = mockApi.getMockImplementation();
+    mockApi.mockImplementation((request) =>
+      request.url.includes('/images')
+        ? Promise.reject(new TypeError('Network request failed'))
+        : answer!(request),
+    );
+    mockIsConnected = false;
+    await openNote();
+    const [thumbnail] = shown('Open image 1 of 1');
+    expect(thumbnail!.source).toEqual({
+      uri: 'https://saved.invalid/i1',
+      cacheKey: 'thumbnail-i1',
+    });
+    expect(
+      screen.getByRole('button', { name: 'Connect to add images' }),
+    ).toBeDisabled();
+    await press('Open image 1 of 1');
+    expect(
+      await screen.findByText(
+        'Connect to see the whole image',
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Delete' })).toBeDisabled();
+  });
+
+  it('clears saved images when the session ends', async () => {
+    await openNote();
+    jest.mocked(Picture.clearDiskCache).mockClear();
+    mockDeleted.length = 0;
+    await act(() => endSession());
+    expect(Picture.clearDiskCache).toHaveBeenCalled();
+    expect(Picture.clearMemoryCache).toHaveBeenCalled();
+    expect(mockDeleted).toEqual([
+      'cache/ImagePicker',
+      'cache/ImageManipulator',
+    ]);
+  });
+
+  it('adds no more than 20', async () => {
+    note.images = Array.from({ length: 20 }, (_, index) => saved(`i${index}`));
+    await openNote();
+    expect(
+      await screen.findByRole('button', { name: '20 images is the most' }),
+    ).toBeDisabled();
   });
 });
