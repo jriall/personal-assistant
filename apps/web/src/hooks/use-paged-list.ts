@@ -5,7 +5,11 @@ import {
   type Page,
   type Paging,
 } from '@personal-assistant/shared';
-import { keepPreviousData, useInfiniteQuery } from '@tanstack/react-query';
+import {
+  hashKey,
+  keepPreviousData,
+  useInfiniteQuery,
+} from '@tanstack/react-query';
 import { useState } from 'react';
 
 /** A list that loads a page at a time. */
@@ -24,6 +28,12 @@ export function usePagedList<Item extends { id: string }>(
     placeholderData: keepPreviousData,
   });
 
+  // Which filter and sort the items on screen are for. It changes when the new
+  // items arrive, not when they are asked for.
+  const key = hashKey(queryKey);
+  const [shownKey, setShownKey] = useState(key);
+  if (shownKey !== key && !query.isPlaceholderData) setShownKey(key);
+
   async function loadMore() {
     if (isLoadingMore) return;
     setIsLoadingMore(true);
@@ -34,5 +44,5 @@ export function usePagedList<Item extends { id: string }>(
     setIsLoadingMore(false);
   }
 
-  return { query, isLoadingMore, loadMore };
+  return { query, shownKey, isLoadingMore, loadMore };
 }
