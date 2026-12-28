@@ -8,6 +8,7 @@ import {
   type CreateNote,
   type CreateProject,
   type CreateTask,
+  type ImageItemType,
   type ListAreas,
   type ListBooks,
   type ListNotes,
@@ -252,6 +253,47 @@ export async function restoreNote(id: string) {
   return unwrap(
     await client.POST('/notes/{id}/restore', { params: { path: { id } } }),
   );
+}
+
+/** Requests to the API are stopped after 30 seconds. */
+const UPLOAD_TIMEOUT = 30_000;
+
+/** Trying again with the same ID cannot add the image twice. */
+export async function addImage(
+  itemType: ImageItemType,
+  itemId: string,
+  id: string,
+  file: File,
+) {
+  return unwrap(
+    await client.PUT('/images/{id}', {
+      params: { path: { id }, query: { itemType, itemId } },
+      // The spec can only describe a file as text.
+      body: { file: '' },
+      bodySerializer: () => {
+        const form = new FormData();
+        form.set('file', file);
+        return form;
+      },
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT),
+    }),
+  );
+}
+
+/** Links that let anyone see the images for 10 minutes. Never store or log. */
+export async function getImageLinks(itemType: ImageItemType, itemId: string) {
+  return unwrap(
+    await client.GET('/images/links', {
+      params: { query: { itemType, itemId } },
+    }),
+  );
+}
+
+export async function deleteImage(id: string) {
+  const { response, error } = await client.DELETE('/images/{id}', {
+    params: { path: { id } },
+  });
+  if (!response.ok) throw toRequestError(response.status, error);
 }
 
 /** Finds anything the user has, including what is finished or archived. */

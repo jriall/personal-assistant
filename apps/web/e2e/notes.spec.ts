@@ -1,4 +1,5 @@
-import { expect, test } from '@playwright/test';
+import { randomUUID } from 'node:crypto';
+import { expect, test, type Locator } from '@playwright/test';
 import { signIn } from './database';
 
 test('write a note, file it in a project, and find it again', async ({
@@ -59,6 +60,34 @@ test('write a note, file it in a project, and find it again', async ({
   await page.keyboard.type(' and ceiling');
   await expect(page.getByText('Saved', { exact: true })).toBeVisible();
 
+  // It can have images, which open in a pop-up and can be deleted.
+  const png = await page.screenshot();
+  const addFile = async (name: string, mimeType: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Add images' }).click();
+    await (await chooser).setFiles({ name, mimeType, buffer: png });
+  };
+  // Whether the browser was allowed to load it, and could show it.
+  const widthOf = (image: Locator) =>
+    image.evaluate((element: HTMLImageElement) => element.naturalWidth);
+  await addFile('colours.png', 'image/png');
+  const thumbnail = page.getByRole('button', { name: 'Open image 1 of 1' });
+  await expect.poll(() => widthOf(thumbnail.locator('img'))).toBe(400);
+  await addFile('photo.heic', 'image/heic');
+  const refusal = page.getByText(/^photo.heic: HEIC photos can only/);
+  await expect(refusal).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss photo.heic' }).click();
+  await expect(refusal).toBeHidden();
+  await thumbnail.click();
+  const viewer = page.getByRole('dialog', { name: 'Image 1 of 1' });
+  await expect.poll(() => widthOf(viewer.getByRole('img'))).toBe(1280);
+  await viewer.getByRole('button', { name: 'Delete' }).click();
+  await page.getByRole('button', { name: 'Delete image' }).click();
+  await expect(page.getByText('Image deleted successfully')).toBeVisible();
+  await expect(viewer).toBeHidden();
+  await expect(thumbnail).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Add images' })).toBeFocused();
+
   // The longest note is larger than servers accept by default.
   const longest = '😀'.repeat(100_000);
   const id = page.url().split('/').at(-1);
@@ -67,6 +96,22 @@ test('write a note, file it in a project, and find it again', async ({
     headers,
   });
   expect(response.status()).toBe(200);
+  // So is the largest image. What follows the picture is ignored.
+  const largest = Buffer.concat([png, Buffer.alloc(8 * 1024 * 1024)]);
+  const upload = await page.request.put(
+    `/api/images/${randomUUID()}?itemType=note&itemId=${id}`,
+    {
+      multipart: {
+        file: {
+          name: 'largest.png',
+          mimeType: 'image/png',
+          buffer: largest.subarray(0, 8 * 1024 * 1024),
+        },
+      },
+      headers,
+    },
+  );
+  expect(upload.status()).toBe(200);
 
   // It is on the pages of its project and that project's area.
   for (const [list, name] of [
