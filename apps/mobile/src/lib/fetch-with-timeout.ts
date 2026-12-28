@@ -2,9 +2,9 @@
 const TIMEOUT = 20_000;
 
 /** Gives up when there is no reply, which Android may otherwise never do. */
-export async function fetchWithTimeout(request: Request) {
+export async function fetchWithTimeout(request: Request, timeout = TIMEOUT) {
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), TIMEOUT);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     return await fetch(request, { signal: controller.signal });
   } finally {

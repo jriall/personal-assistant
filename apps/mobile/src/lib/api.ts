@@ -8,6 +8,7 @@ import {
   type CreateNote,
   type CreateProject,
   type CreateTask,
+  type ImageItemType,
   type ListAreas,
   type ListBooks,
   type ListNotes,
@@ -33,17 +34,21 @@ import {
 } from '@personal-assistant/shared';
 import { queryOptions } from '@tanstack/react-query';
 import Constants from 'expo-constants';
+import { File } from 'expo-file-system';
 import { getApiUrl } from './api-url';
 import { fetchWithTimeout } from './fetch-with-timeout';
 import { requestIdToken } from './google-sign-in';
 import { endSession, getSessionToken, startSession } from './session';
 
+export const apiUrl = getApiUrl(
+  process.env.EXPO_PUBLIC_API_URL,
+  Constants.expoConfig?.hostUri,
+);
+
 const client = createApiClient({
-  baseUrl: getApiUrl(
-    process.env.EXPO_PUBLIC_API_URL,
-    Constants.expoConfig?.hostUri,
-  ),
-  fetch: fetchWithTimeout,
+  baseUrl: apiUrl,
+  // Only the request, because anything after it would set the time limit.
+  fetch: (request) => fetchWithTimeout(request),
 });
 
 client.use({
@@ -337,6 +342,46 @@ export const restoreNote = async (id: string) =>
   unwrap(
     await client.POST('/notes/{id}/restore', { params: { path: { id } } }),
   );
+
+/** Uploads can be slow, but the API stops any request after 30 seconds. */
+const UPLOAD_TIMEOUT = 30_000;
+
+/** Adds the image in a file. The same ID can safely be sent again. */
+export async function addImage(
+  itemType: ImageItemType,
+  itemId: string,
+  id: string,
+  uri: string,
+) {
+  return unwrap(
+    await client.PUT('/images/{id}', {
+      params: { path: { id }, query: { itemType, itemId } },
+      // The spec can only describe a file as text.
+      body: { file: '' },
+      bodySerializer: () => {
+        const form = new FormData();
+        form.append('file', new File(uri));
+        return form;
+      },
+      fetch: (request) => fetchWithTimeout(request, UPLOAD_TIMEOUT),
+    }),
+  );
+}
+
+/** Anyone who has a link can see the image, so never save or log them. */
+export const getImageLinks = async (itemType: ImageItemType, itemId: string) =>
+  unwrap(
+    await client.GET('/images/links', {
+      params: { query: { itemType, itemId } },
+    }),
+  );
+
+export async function deleteImage(id: string) {
+  const { response, error } = await client.DELETE('/images/{id}', {
+    params: { path: { id } },
+  });
+  if (!response.ok) throw toRequestError(response.status, error);
+}
 
 /** Everything that matches, including what is finished or archived. */
 export const searchPages = (text: string): Pages<FoundItem> => ({
