@@ -1,7 +1,12 @@
 import '@/global.css';
-import { isRefusal } from '@personal-assistant/shared';
+import { isRefusal, isUnexpected } from '@personal-assistant/shared';
 import { PortalHost } from '@rn-primitives/portal';
-import { focusManager, QueryClient } from '@tanstack/react-query';
+import {
+  focusManager,
+  MutationCache,
+  QueryCache,
+  QueryClient,
+} from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
@@ -9,13 +14,23 @@ import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { Toaster } from '@/components/toaster';
+import { reportError, startErrorReports } from '@/lib/error-reports';
 import { deleteSavedLists, createPersistOptions } from '@/lib/saved-lists';
 import { useIsSignedIn } from '@/lib/session';
 import { headerOptions } from '@/lib/theme';
 import { hideToast } from '@/lib/toast';
 
+startErrorReports();
+
+/** These errors are shown to the user, so nothing else would report them. */
+const onError = (error: Error) => {
+  if (isUnexpected(error)) reportError(error);
+};
+
 const createQueryClient = () =>
   new QueryClient({
+    queryCache: new QueryCache({ onError }),
+    mutationCache: new MutationCache({ onError }),
     defaultOptions: {
       queries: {
         // What leaves memory also leaves the copy saved on the phone.

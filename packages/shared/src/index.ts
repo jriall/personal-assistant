@@ -2,6 +2,7 @@ export * from './autosave';
 export * from './books';
 export * from './changes';
 export * from './dates';
+export * from './error-reports';
 export * from './errors';
 export * from './markdown';
 export * from './notes';
