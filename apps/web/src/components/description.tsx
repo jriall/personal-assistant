@@ -1,7 +1,9 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import type { Image } from '@personal-assistant/api-client';
 import { ErrorAlert } from '@/components/error-alert';
+import { Images } from '@/components/images';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import type {
@@ -37,8 +39,13 @@ const DescriptionEditor = dynamic(
   { ssr: false, loading: Loading },
 );
 
-/** The description of an item, which can be edited and saves itself. */
+/** An item's images, then its description, which can be edited and saves itself. */
 export const Description = (props: {
   kind: DescribedKind;
-  item: DescribedItem;
-}) => <DescriptionEditor key={props.item.id} {...props} />;
+  item: DescribedItem & { images: Image[] };
+}) => (
+  <div className="flex flex-col gap-6">
+    <Images key={props.item.id} {...props} />
+    <DescriptionEditor key={`${props.item.id} text`} {...props} />
+  </div>
+);

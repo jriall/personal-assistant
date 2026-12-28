@@ -4,6 +4,7 @@ export * from './changes';
 export * from './dates';
 export * from './error-reports';
 export * from './errors';
+export * from './images';
 export * from './markdown';
 export * from './notes';
 export * from './options';
