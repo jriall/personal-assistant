@@ -151,6 +151,39 @@ pnpm --filter @personal-assistant/web update react react-dom
 
 Expo does not manage `react-native-enriched-markdown`, `react-native-nitro-google-signin` and `react-native-nitro-modules`. Check that they support the new React Native version and update them by hand.
 
+## Claude
+
+Claude can read tasks through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is being built in steps: it is only for local use so far, and is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has two tools:
+
+- `list_tasks`: lists tasks, without their descriptions
+- `get_task`: gets one task in full
+
+Whatever a tool returns is sent to Anthropic, including from the local database.
+
+To try it, start the app and sign in at <http://localhost:3000>. In the browser's developer tools, copy the value of the `session` cookie. It gives full access to the local app, so treat it as a password. Put it between the quotes. The space at the start keeps it out of Bash's history on Ubuntu:
+
+```sh
+ export ASSISTANT_TOKEN='<token>'
+```
+
+In the same terminal, use the MCP Inspector to call a tool without Claude:
+
+```sh
+npx @modelcontextprotocol/inspector --cli http://localhost:3001/mcp --transport http \
+  --header "Authorization: Bearer $ASSISTANT_TOKEN" \
+  --method tools/call --tool-name list_tasks
+```
+
+Or connect Claude Code, which reads the token from the terminal each time it starts, because of the single quotes:
+
+```sh
+claude mcp add --transport http assistant http://localhost:3001/mcp \
+  --header 'Authorization: Bearer ${ASSISTANT_TOKEN}'
+claude
+```
+
+`claude mcp remove assistant` disconnects it, and signing out makes the token useless.
+
 ## Changing the API
 
 - After editing `apps/api/prisma/schema.prisma`, run `pnpm --filter @personal-assistant/api db:migrate` to create a migration, apply it and regenerate the Prisma client.

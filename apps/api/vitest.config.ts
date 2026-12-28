@@ -13,6 +13,7 @@ export default defineConfig({
       GOOGLE_CLIENT_ID: 'test-client',
       GOOGLE_CLIENT_SECRET: 'test-client-secret',
       OWNER_EMAIL: 'owner@example.com',
+      MCP_ENABLED: 'true',
     },
   },
 });
