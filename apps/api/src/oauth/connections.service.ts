@@ -4,6 +4,8 @@ import { errors, Provider, type InteractionResults } from 'oidc-provider';
 import { ConfigService } from '@nestjs/config';
 import { SessionService } from '../auth/session.service.js';
 import type { Env } from '../config/env.js';
+import { PrismaService } from '../prisma/prisma.service.js';
+import { OAuthAdapter } from './oauth-adapter.js';
 import { APPS, toAddresses } from './oauth-provider.js';
 import { toPermissions } from './permissions.js';
 
@@ -14,12 +16,15 @@ export type Attempt = { id: string; request: Request; response: Response };
 @Injectable()
 export class ConnectionsService {
   private readonly mcp: string;
+  private readonly attempts: OAuthAdapter;
 
   constructor(
     private readonly provider: Provider,
     private readonly sessions: SessionService,
+    prisma: PrismaService,
     config: ConfigService<Env, true>,
   ) {
+    this.attempts = new OAuthAdapter(prisma, 'Interaction');
     this.mcp = toAddresses(config).mcp;
   }
 
@@ -30,7 +35,7 @@ export class ConnectionsService {
 
   /** Returns where to send the browser next. */
   async approve(attempt: Attempt, userId: string): Promise<string> {
-    const { clientId, app, permissions } = await this.find(attempt);
+    const { clientId, app, permissions } = await this.claim(attempt);
     // Shown with the owner's other devices, and signing it out ends the
     // connection, because everything the app is given belongs to this session.
     const sessionId = await this.sessions.createForApp(userId, app);
@@ -47,7 +52,7 @@ export class ConnectionsService {
 
   /** Returns where to send the browser next. */
   async cancel(attempt: Attempt): Promise<string> {
-    await this.find(attempt);
+    await this.claim(attempt);
     return this.finish(attempt, { error: 'access_denied' });
   }
 
@@ -64,6 +69,13 @@ export class ConnectionsService {
     // The browser may since have started another, or already answered.
     if (uid !== id || result || !app) throw notFound();
     return { clientId, app, permissions: toPermissions(params.scope) };
+  }
+
+  /** Only succeeds once, so that answering twice cannot connect twice. */
+  private async claim(attempt: Attempt) {
+    const found = await this.find(attempt);
+    if (!(await this.attempts.claim(attempt.id))) throw notFound();
+    return found;
   }
 
   private finish(

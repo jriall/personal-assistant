@@ -14,6 +14,18 @@ export const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 type Method = 'get' | 'post' | 'patch' | 'delete';
 
+export async function createApp() {
+  const module = await Test.createTestingModule({ imports: [AppModule] })
+    .overrideProvider(APP_FETCH)
+    .useValue(fetchApp)
+    .compile();
+  const app = module.createNestApplication<NestExpressApplication>({
+    logger: false,
+  });
+  setBodyLimit(app);
+  return app.init();
+}
+
 /**
  * Runs the API for a test file. Each test starts with a signed-in owner who
  * has no data, and another user who has one of everything.
@@ -31,17 +43,7 @@ export function useSignedInApp() {
   };
 
   beforeAll(async () => {
-    const module = await Test.createTestingModule({
-      imports: [AppModule],
-    })
-      .overrideProvider(APP_FETCH)
-      .useValue(fetchApp)
-      .compile();
-    app = module.createNestApplication<NestExpressApplication>({
-      logger: false,
-    });
-    setBodyLimit(app);
-    await app.init();
+    app = await createApp();
     prisma = app.get(PrismaService);
   });
 

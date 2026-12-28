@@ -67,13 +67,17 @@ export class OAuthAdapter implements Adapter {
     };
   }
 
-  async consume(id: string) {
+  /** Returns whether this was the first use, even of several at once. */
+  async claim(id: string): Promise<boolean> {
     const { count } = await this.prisma.oAuthRecord.updateMany({
       where: { key: this.key(id), consumedAt: null },
       data: { consumedAt: new Date() },
     });
-    // Two requests used it at the same moment, and the other was first.
-    if (count === 0) throw new errors.InvalidGrant('already used');
+    return count > 0;
+  }
+
+  async consume(id: string) {
+    if (!(await this.claim(id))) throw new errors.InvalidGrant('already used');
   }
 
   async destroy(id: string) {
@@ -85,11 +89,24 @@ export class OAuthAdapter implements Adapter {
     await this.prisma.session.deleteMany({ where: { id: grantId } });
   }
 
-  // Only for features that are turned off.
-  findByUid(): Promise<undefined> {
-    throw new Error('Not supported');
+  /**
+   * Finds the library's own session, which it keeps for a few minutes after
+   * each approval. The result has no ID, because only its hash is saved.
+   */
+  async findByUid(uid: string): Promise<AdapterPayload | undefined> {
+    const record = await this.prisma.oAuthRecord.findFirst({
+      where: {
+        AND: [
+          { payload: { path: ['kind'], equals: this.kind } },
+          { payload: { path: ['uid'], equals: uid } },
+        ],
+        expiresAt: { gt: new Date() },
+      },
+    });
+    return record ? (record.payload as AdapterPayload) : undefined;
   }
 
+  // Only for a feature that is turned off.
   findByUserCode(): Promise<undefined> {
     throw new Error('Not supported');
   }

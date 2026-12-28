@@ -54,7 +54,7 @@ export class Browser {
 
   /** Without a token, nobody is signed in. */
   constructor(
-    private readonly address: string,
+    public address: string,
     private readonly token?: string,
   ) {}
 
@@ -86,7 +86,7 @@ export class Attempt {
   private readonly browser: Browser;
 
   constructor(
-    private readonly address: string,
+    private address: string,
     options: {
       token?: string;
       app?: { client_id: string };
@@ -96,6 +96,12 @@ export class Attempt {
     this.browser = new Browser(address, options.token);
     this.clientId = (options.app ?? CLAUDE).client_id;
     this.redirectUri = options.redirectUri ?? CLAUDE.redirect_uris[0] ?? '';
+  }
+
+  /** Continues with another instance of the API. */
+  moveTo(address: string) {
+    this.address = address;
+    this.browser.address = address;
   }
 
   /** Opens the address that Claude sends the browser to. */

@@ -1,14 +1,19 @@
-import { generateKeyPairSync, randomBytes } from 'node:crypto';
+import { generateKeyPairSync, hkdfSync } from 'node:crypto';
 import { Logger, type FactoryProvider } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { errors, Provider } from 'oidc-provider';
+import {
+  errors,
+  interactionPolicy,
+  Provider,
+  type KoaContextWithOIDC,
+} from 'oidc-provider';
 import { SESSION_LIFETIME_MS } from '../auth/session.service.js';
 import type { Env } from '../config/env.js';
 import { describeError } from '../errors/describe-error.js';
 import { reportError } from '../errors/error-reports.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { OAuthAdapter } from './oauth-adapter.js';
-import { PERMISSIONS } from './permissions.js';
+import { PERMISSIONS, toPermissions } from './permissions.js';
 
 /**
  * The only apps that can connect. Each ID is the address of a document that
@@ -39,6 +44,47 @@ export const toAddresses = (config: ConfigService<Env, true>) => {
 };
 
 /**
+ * Signs the cookies of an attempt to connect. It must stay the same when the
+ * API restarts, so it is made from a secret that the API already has.
+ */
+const toCookieKey = (config: ConfigService<Env, true>) =>
+  Buffer.from(
+    hkdfSync(
+      'sha256',
+      config.get('GOOGLE_CLIENT_SECRET', { infer: true }),
+      '',
+      'oauth-cookies',
+      32,
+    ),
+  ).toString('base64url');
+
+/** Refuses what could never connect, before anything is saved or shown. */
+function checkRequest({ oidc }: KoaContextWithOIDC) {
+  const params = Object.values(oidc.params ?? {});
+  // PostgreSQL cannot save this character.
+  if (params.some((value) => String(value).includes('\0'))) {
+    throw new errors.InvalidRequest('a parameter has an invalid character');
+  }
+  if (oidc.requestParamScopes.has('openid')) {
+    throw new errors.InvalidScope('openid is not supported', 'openid');
+  }
+  if (toPermissions(oidc.params?.scope).length === 0) {
+    throw new errors.InvalidScope('no permissions were requested', '');
+  }
+  return interactionPolicy.Check.NO_NEED_TO_PROMPT;
+}
+
+function createPolicy() {
+  const policy = interactionPolicy.base();
+  policy
+    .get('login')
+    ?.checks.add(
+      new interactionPolicy.Check('request', 'can connect', checkRequest),
+    );
+  return policy;
+}
+
+/**
  * Lets Claude connect with OAuth, so that it has its own limited tokens. The
  * owner signs in and approves on the web app: see `ConnectionsService`.
  */
@@ -53,10 +99,8 @@ function createProvider(
     adapter: (kind) => new OAuthAdapter(prisma, kind),
     fetch: fetchApp,
 
-    // These need not outlive the process. The key signs nothing, because apps
-    // cannot ask who the user is, but the library requires one. The other
-    // protects cookies while the owner approves, who can start again. With more
-    // than one instance of the API, they would need to share it.
+    // Signs nothing, because apps cannot ask who the user is, but the library
+    // requires one.
     jwks: {
       keys: [
         {
@@ -70,7 +114,7 @@ function createProvider(
     },
     clientDefaults: { id_token_signed_response_alg: 'ES256' },
     cookies: {
-      keys: [randomBytes(32).toString('base64url')],
+      keys: [toCookieKey(config)],
       // Both the page and the API need the one for the current attempt.
       short: { path: '/', httpOnly: true, sameSite: 'lax' },
     },
@@ -119,7 +163,10 @@ function createProvider(
       Grant: 3650 * DAY,
     },
 
-    interactions: { url: (_, { uid }) => `/connect/${uid}` },
+    interactions: {
+      policy: createPolicy(),
+      url: (_, { uid }) => `/connect/${uid}`,
+    },
     // Otherwise approving once would approve the same app's later requests.
     loadExistingGrant: ({ oidc }) => {
       const grantId = oidc.result?.consent?.grantId;
@@ -137,9 +184,25 @@ function createProvider(
   // The headers are set by `OAuthController`, not by whoever sent the request.
   provider.proxy = true;
 
-  provider.on('server_error', (_, error) => {
+  // Cloud Run may pause the API once it has replied, so wait for each report.
+  const reports = new WeakMap<object, Promise<void>>();
+  provider.use(async (ctx, next) => {
+    await next();
+    await reports.get(ctx);
+  });
+  provider.use(async (ctx, next) => {
+    await next();
+    // The library offers openid, which is refused, and not the permissions.
+    if (ctx.oidc?.route === 'discovery') {
+      ctx.body = {
+        ...(ctx.body as object),
+        scopes_supported: [...PERMISSIONS, 'offline_access'],
+      };
+    }
+  });
+  provider.on('server_error', (ctx, error) => {
     logger.error(describeError(error));
-    void reportError(error);
+    reports.set(ctx, reportError(error));
   });
   // Not the message, which can repeat what was sent.
   const onRefused = (_: unknown, { name }: Error) =>

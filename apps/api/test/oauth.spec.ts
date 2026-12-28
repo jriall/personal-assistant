@@ -15,7 +15,7 @@ import {
   PUBLIC_API,
   type Tokens,
 } from './claude.js';
-import { useSignedInApp } from './signed-in-app.js';
+import { createApp, useSignedInApp } from './signed-in-app.js';
 
 type Session = { id: string; deviceName: string };
 
@@ -204,7 +204,32 @@ describe('oauth', () => {
 
   it('asks every time, even straight after approving', async () => {
     await attempt.connect();
-    expect(await attempt.reachApproval()).toEqual(expect.any(String));
+    const tokens = await attempt.connect();
+    expect((await useToken(tokens.access_token)).status).toBe(200);
+    expect(await listConnections()).toHaveLength(2);
+  });
+
+  it('only connects once if it is approved twice at the same time', async () => {
+    const id = await attempt.reachApproval();
+    const responses = await Promise.all([
+      attempt.request(id, 'approve'),
+      attempt.request(id, 'approve'),
+    ]);
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 404]);
+    expect(await listConnections()).toHaveLength(1);
+  });
+
+  it('can continue after the API restarts', async () => {
+    const id = await attempt.reachApproval();
+    const restarted = await createApp();
+    try {
+      await restarted.listen(0, '127.0.0.1');
+      attempt.moveTo(await restarted.getUrl());
+      const answer = await attempt.answer(id, 'approve');
+      expect((await attempt.redeem(answer.get('code') ?? '')).status).toBe(200);
+    } finally {
+      await restarted.close();
+    }
   });
 
   it('can only be approved by someone who is signed in', async () => {
@@ -243,9 +268,15 @@ describe('oauth', () => {
   it.each([
     ['no proof of who asked', { code_challenge: undefined }],
     ['another server', { resource: 'https://example.com/mcp' }],
+    ['no permissions', { scope: undefined }],
+    ['no permissions that exist', { scope: 'offline_access tasks:delete' }],
+    ['a question about who the user is', { scope: 'openid tasks:read' }],
+    ['text that cannot be saved', { state: 'a\0b' }],
   ])('refuses a request with %s', async (_, changes) => {
     const location = (await attempt.start(changes)).headers.get('location');
     expect(location).toMatch(`${CLAUDE.redirect_uris[0]}?error=`);
+    expect(location).not.toContain('error=server_error');
+    expect(await app.prisma.oAuthRecord.count()).toBe(0);
   });
 
   it("keeps Claude's tokens and the owner's sessions apart", async () => {
@@ -299,6 +330,7 @@ describe('oauth', () => {
       // Claude needs both of these to use its own document.
       client_id_metadata_document_supported: true,
       token_endpoint_auth_methods_supported: ['none'],
+      scopes_supported: ['tasks:read', 'tasks:create', 'offline_access'],
     });
   });
 });
