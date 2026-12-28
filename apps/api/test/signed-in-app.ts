@@ -10,7 +10,7 @@ import { clearDatabase } from './clear-database.js';
 
 export const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
-type Method = 'get' | 'post' | 'patch' | 'delete';
+type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 /**
  * Runs the API for a test file. Each test starts with a signed-in owner who

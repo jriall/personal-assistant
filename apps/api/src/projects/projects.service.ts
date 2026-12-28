@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { AreasService } from '../areas/areas.service.js';
 import { ValidationException } from '../errors/validation.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { imagesSql, itemImages } from '../images/image-rows.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
@@ -24,6 +25,7 @@ const select = {
   status: true,
   dueDate: true,
   areaId: true,
+  images: itemImages,
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -115,7 +117,9 @@ export class ProjectsService {
     const projects = this.prisma.$queryRaw<ProjectRow[]>`
       SELECT
         p.id, p.name, p.description, p.status, p.due_date AS "dueDate",
-        p.area_id AS "areaId", p.archived_at AS "archivedAt", p.created_at AS "createdAt",
+        p.area_id AS "areaId",
+        ${imagesSql(Prisma.sql`i.project_id`, Prisma.sql`p.id`)},
+        p.archived_at AS "archivedAt", p.created_at AS "createdAt",
         p.updated_at AS "updatedAt"
       FROM projects p
       LEFT JOIN areas a ON a.id = p.area_id

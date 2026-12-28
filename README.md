@@ -41,9 +41,11 @@ pnpm dev
 
 This starts the web app at <http://localhost:3000> and the API at <http://localhost:3001>. Always use the web app's address in the browser: it forwards `/api` to the API, and sign-in only works there. Set `API_URL` for the web app if the API runs somewhere else.
 
+Images are kept in a stand-in for Cloud Storage, which also runs in Docker. It checks no permissions, so never use it for anything real.
+
 The API has two health checks: `/health/live` shows that the process is up, and `/health/ready` that it can reach the database.
 
-`docker compose down` stops the database and keeps its data.
+`docker compose down` stops the database and the image storage, and keeps their data.
 
 ### Traces
 
@@ -331,7 +333,7 @@ gcloud run services update-traffic personal-assistant-api --to-latest
 
 A Cloud Run job, `personal-assistant-backup`, saves the database to a private bucket at 03:00, 09:00, 15:00 and 21:00 UTC. Backups are kept for 90 days, and can be recovered for 30 days after being deleted. `infra/backup.sh` does the work.
 
-Emails warn the owner when a backup fails, when there has been none for 7 hours, and when there are fewer users, areas, projects, tasks, books or notes than in the last backup. These are never deleted, so fewer means that data has been lost. That backup is still saved, and the email is sent only once. They do not notice data that was changed by mistake.
+Emails warn the owner when a backup fails, when there has been none for 7 hours, and when there are fewer users, areas, projects, tasks, books, notes or images than in the last backup. Their records are never deleted, even for a deleted image, so fewer means that data has been lost. That backup is still saved, and the email is sent only once. They do not notice data that was changed by mistake.
 
 To back up now, for example before something risky:
 
@@ -383,15 +385,63 @@ The backup goes into a new database, so the original is not touched until you ar
 
 8. Release again by re-running the latest `deploy` job on `master` in GitHub Actions. This also applies any migrations newer than the backup. Its last step fails, because the app is still offline.
 9. Bring the app back by planning and applying in `infra/`, then sign in and check it. Back up now, which may report fewer records than before the restore.
-10. Delete `backup.dump`, and run `unset RESTORE_URL`. Keep the original database for a week or so. To go back to it, add its connection string as a new version of the secret and release again.
+10. Check that images added or deleted since the backup are right, as described in [Recovering images](#recovering-images).
+11. Delete `backup.dump`, and run `unset RESTORE_URL`. Keep the original database for a week or so. To go back to it, add its connection string as a new version of the secret and release again.
 
 ### Images
 
-A private bucket, `personal-assistant-518815-images`, is ready for images added to tasks, projects, areas, books and notes. The app does not use it yet. It is defined in `infra/images.tf`, and the API gets its name from `IMAGES_BUCKET`.
+The API keeps the images added to tasks, projects, areas, books and notes in a private bucket, `personal-assistant-518815-images`, which is defined in `infra/images.tf`. The apps do not offer this yet. Each image has two files, `image.webp` and `thumbnail.webp`, in a folder named after its `file_key` in the database.
 
 Deleted files can be recovered for 90 days, which is how long database backups are kept. There is no second copy, so after that they are gone.
 
 In December 2026, storage in London cost $0.023 per GB a month, including deleted files that can still be recovered, and viewing cost $0.12 per GB. Saving 1,000 files cost $0.005. Ten images a week should cost a few pence a month.
+
+### Recovering images
+
+Run the SQL below in Neon's SQL editor. Restore the files first, so that the app never shows an image without them.
+
+**An image deleted by mistake.** Find it by the item it was on, using `project_id`, `area_id`, `book_id` or `note_id` instead for other items:
+
+```sql
+SELECT id, file_key, deleted_at FROM images
+WHERE task_id = '<item ID>' AND deleted_at IS NOT NULL ORDER BY deleted_at DESC;
+```
+
+Restore its files, then the image:
+
+```sh
+gcloud storage restore "gs://personal-assistant-518815-images/<file_key>/*"
+```
+
+```sql
+UPDATE images SET deleted_at = NULL, files_deleted_at = NULL WHERE id = '<image ID>';
+```
+
+**After [restoring a backup](#restoring-a-backup)**, compare the bucket with the database. These list the files that are there and those that can be recovered:
+
+```sh
+gcloud storage ls "gs://personal-assistant-518815-images/**"
+gcloud storage ls --soft-deleted "gs://personal-assistant-518815-images/**"
+```
+
+```sql
+SELECT file_key FROM images WHERE deleted_at IS NULL;
+```
+
+- If an image in the database has no files, it was deleted after the backup. Restore its files as above, or delete it again in the app.
+- If a file has no image in the database, it was added after the backup. Its labels, under `metadata`, say what it was:
+
+  ```sh
+  gcloud storage ls --json "gs://personal-assistant-518815-images/<file_key>/image.webp"
+  ```
+
+  Add its row again, if its item still exists. Use the column that matches `itemType`:
+
+  ```sql
+  INSERT INTO images (id, user_id, task_id, file_key, width, height, size_bytes, created_at)
+  SELECT '<imageId>', user_id, id, '<file_key>', <width>, <height>, <size>, '<timeCreated>'
+  FROM tasks WHERE id = '<itemId>';
+  ```
 
 ### Unexpected traffic or costs
 

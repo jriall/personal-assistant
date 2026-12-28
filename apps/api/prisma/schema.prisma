@@ -24,6 +24,7 @@ model User {
   tasks    Task[]
   books    Book[]
   notes    Note[]
+  images   Image[]
 
   @@map("users")
 }
@@ -69,6 +70,7 @@ model Area {
   tasks    Task[]
   books    BookArea[]
   notes    Note[]
+  images   Image[]
 
   @@index([userId, createdAt])
   @@map("areas")
@@ -98,8 +100,9 @@ model Project {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tasks Task[]
-  notes Note[]
+  tasks  Task[]
+  notes  Note[]
+  images Image[]
 
   @@index([userId, createdAt])
   @@map("projects")
@@ -150,6 +153,8 @@ model Task {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  images Image[]
+
   @@index([userId, createdAt])
   @@map("tasks")
 }
@@ -179,7 +184,8 @@ model Book {
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  areas BookArea[]
+  areas  BookArea[]
+  images Image[]
 
   @@index([userId, createdAt])
   @@map("books")
@@ -215,6 +221,48 @@ model Note {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  images Image[]
+
   @@index([userId, updatedAt])
   @@map("notes")
+}
+
+/// An image added to a task, project, area, book or note. Its two files are in
+/// Cloud Storage. The migration also adds checks that Prisma cannot express:
+/// see `create_images`.
+model Image {
+  /// Chosen by the app, so that trying an upload again cannot add it twice.
+  id             String    @id @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// Exactly one of these five is set.
+  taskId         String?   @map("task_id") @db.Uuid
+  task           Task?     @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  projectId      String?   @map("project_id") @db.Uuid
+  project        Project?  @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  areaId         String?   @map("area_id") @db.Uuid
+  area           Area?     @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  bookId         String?   @map("book_id") @db.Uuid
+  book           Book?     @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  noteId         String?   @map("note_id") @db.Uuid
+  note           Note?     @relation(fields: [noteId], references: [id], onDelete: Restrict)
+  /// Where its files are. New for each attempt to upload it, so that cleaning
+  /// up after one attempt cannot remove the files of another.
+  fileKey        String    @unique @map("file_key") @db.Uuid
+  width          Int
+  height         Int
+  sizeBytes      Int       @map("size_bytes")
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// The row is kept, so that a fall in the number of rows means lost data.
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+  /// Empty for a deleted image whose files still need to be removed.
+  filesDeletedAt DateTime? @map("files_deleted_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([taskId])
+  @@index([projectId])
+  @@index([areaId])
+  @@index([bookId])
+  @@index([noteId])
+  @@map("images")
 }

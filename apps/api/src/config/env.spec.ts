@@ -7,6 +7,7 @@ const valid = {
   GOOGLE_CLIENT_ID: 'id',
   GOOGLE_CLIENT_SECRET: 'secret',
   OWNER_EMAIL: 'owner@example.com',
+  IMAGES_BUCKET: 'my-images',
 };
 
 describe('validateEnv', () => {
@@ -35,6 +36,33 @@ describe('validateEnv', () => {
   it.each(['abc', '0', '70000'])('rejects port %s', (PORT) => {
     expect(() => validateEnv({ ...valid, PORT })).toThrow(/PORT/);
   });
+
+  it.each(['', 'gs://my-images', 'My-images'])(
+    'rejects bucket %j',
+    (IMAGES_BUCKET) => {
+      expect(() => validateEnv({ ...valid, IMAGES_BUCKET })).toThrow(
+        /IMAGES_BUCKET/,
+      );
+    },
+  );
+
+  it.each([undefined, '', 'http://localhost:4443', 'http://192.168.1.2:4443'])(
+    'accepts image storage address %s',
+    (IMAGES_ENDPOINT) => {
+      expect(validateEnv({ ...valid, IMAGES_ENDPOINT }).IMAGES_ENDPOINT).toBe(
+        IMAGES_ENDPOINT,
+      );
+    },
+  );
+
+  it.each(['localhost:4443', 'http://localhost:4443/images'])(
+    'rejects image storage address %s',
+    (IMAGES_ENDPOINT) => {
+      expect(() => validateEnv({ ...valid, IMAGES_ENDPOINT })).toThrow(
+        /IMAGES_ENDPOINT/,
+      );
+    },
+  );
 
   it.each([undefined, '', 'https://abc123@o1.ingest.de.sentry.io/42'])(
     'accepts Sentry DSN %s',

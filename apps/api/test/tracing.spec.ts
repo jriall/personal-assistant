@@ -145,6 +145,35 @@ describe('tracing', () => {
     expect(sent()).not.toContain(body.id);
   });
 
+  it('leaves out links to images', async () => {
+    const { body: task } = await api
+      .send('post', '/tasks', { title: 'Other' })
+      .expect(201);
+    const { userId } = await api.prisma.task.findUniqueOrThrow({
+      where: { id: task.id },
+    });
+    const fileKey = crypto.randomUUID();
+    await api.prisma.image.create({
+      data: {
+        id: crypto.randomUUID(),
+        userId,
+        taskId: task.id,
+        fileKey,
+        width: 1,
+        height: 1,
+        sizeBytes: 1,
+      },
+    });
+    const { text } = await api
+      .send('get', `/images/links?itemType=task&itemId=${task.id}`)
+      .expect(200);
+    expect(text).toContain(fileKey);
+    await traceOf('/images/links');
+    expect(sent()).not.toContain(fileKey);
+    expect(sent()).not.toContain('X-Goog');
+    expect(sent()).not.toContain(task.id);
+  });
+
   it('leaves out codes from Google and other queries', async () => {
     await api.sendSignedOut(
       'get',

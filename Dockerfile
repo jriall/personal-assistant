@@ -51,6 +51,9 @@ CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 
 FROM base AS api
 ENV NODE_ENV=production
+# Gives memory back to the system as soon as an image has been processed.
+# Otherwise a few large ones in a row would use all that Cloud Run allows.
+ENV MALLOC_ARENA_MAX=2 MALLOC_MMAP_THRESHOLD_=131072 MALLOC_TRIM_THRESHOLD_=131072
 WORKDIR /app
 COPY --from=build-api /out ./
 USER node

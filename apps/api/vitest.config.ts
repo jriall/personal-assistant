@@ -14,6 +14,9 @@ export default defineConfig({
       GOOGLE_CLIENT_SECRET: 'test-client-secret',
       OWNER_EMAIL: 'owner@example.com',
       MCP_ENABLED: 'true',
+      IMAGES_BUCKET: 'images',
+      // Nothing is there. Tests that need it start their own.
+      IMAGES_ENDPOINT: 'http://localhost:9',
     },
   },
 });

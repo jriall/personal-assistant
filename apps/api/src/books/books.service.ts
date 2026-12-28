@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AreasService } from '../areas/areas.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { imagesSql } from '../images/image-rows.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { sortSql } from '../validation/list.js';
@@ -186,6 +187,7 @@ export class BooksService {
           WHERE ba.book_id = b.id
           ORDER BY lower(a.name), a.id
         ) AS "areaIds",
+        ${imagesSql(Prisma.sql`i.book_id`, Prisma.sql`b.id`)},
         b.archived_at AS "archivedAt", b.created_at AS "createdAt",
         b.updated_at AS "updatedAt"
       FROM books b
