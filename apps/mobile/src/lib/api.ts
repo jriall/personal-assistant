@@ -91,12 +91,6 @@ export async function signOut() {
   endSession();
 }
 
-export const currentUserQuery = queryOptions({
-  queryKey: ['current-user'],
-  queryFn: async () => unwrap(await client.GET('/auth/me')),
-  retry: false,
-});
-
 /** A list that is loaded a page at a time, for `usePagedList`. */
 export type Pages<Item> = {
   /** Differs from that of the same list loaded all at once. */

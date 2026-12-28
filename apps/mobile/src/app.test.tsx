@@ -96,7 +96,6 @@ function replyPage(items: object[], searchParams: URLSearchParams) {
     total: items.length,
   });
 }
-const user = { id: '1', email: 'owner@example.com' };
 const signInButton = () =>
   screen.findByRole('button', { name: 'Sign in with Google' });
 
@@ -252,7 +251,6 @@ function serveTasks(...tasks: Task[]) {
     if (collection === 'books' || collection === 'notes') {
       return reply(200, { items: [], total: 0 });
     }
-    if (collection !== 'tasks') return reply(200, user);
     if (request.method === 'POST' && !id) {
       const created = {
         ...task,
@@ -425,7 +423,6 @@ it('signs out from the account screen', async () => {
   serveTasks();
   await openApp();
   await press('Account');
-  expect(await screen.findByText('owner@example.com')).toBeOnTheScreen();
 
   mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
