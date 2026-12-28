@@ -7,7 +7,8 @@ export type EventSource = 'web' | 'android' | 'claude';
 
 type RequestContext = {
   requestId: string;
-  timeZone: string | null;
+  /** As it was sent, so it could be anything. */
+  sentTimeZone?: string;
   /** Unknown until a guard has checked who sent the request. */
   source?: EventSource;
 };
@@ -20,8 +21,8 @@ export function rememberRequest(
   _response: Response,
   next: NextFunction,
 ) {
-  const timeZone = toTimeZone(request.get('Time-Zone'));
-  current.run({ requestId: randomUUID(), timeZone }, next);
+  const sentTimeZone = request.get('Time-Zone');
+  current.run({ requestId: randomUUID(), sentTimeZone }, next);
 }
 
 export function rememberSource(source: EventSource) {
@@ -33,10 +34,12 @@ export function rememberSource(source: EventSource) {
  * Throws if any of it is missing, so that a mistake is found by the tests and
  * does not leave gaps in the events.
  */
-export function requestContext(): Required<RequestContext> {
+export function requestContext() {
   const context = current.getStore();
   if (!context?.source) throw new Error('Events need to know their source');
-  return { ...context, source: context.source };
+  const { requestId, sentTimeZone, source } = context;
+  // Only checked here, because most requests do not record anything.
+  return { requestId, source, timeZone: toTimeZone(sentTimeZone) };
 }
 
 /**
