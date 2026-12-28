@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 
 type Item = {
@@ -274,6 +274,33 @@ describe("a project's area", () => {
     }).expect(400);
     expect(updated.body).toMatchObject(rejected);
     expect(await list('/projects')).toEqual([project]);
+  });
+
+  it('is checked against a change that is still being saved', async () => {
+    const old = await create('/areas');
+    const { id } = await create('/projects', { name: 'Shed', areaId: old.id });
+    await archive('/areas', old.id);
+    const path = `/projects/${id}`;
+
+    const response = await app.prisma.$transaction(async (db) => {
+      await db.project.update({ where: { id }, data: { areaId: null } });
+      const moveBack = send('patch', path, { areaId: old.id }).then(
+        (response) => response,
+      );
+      await vi.waitFor(async () => {
+        const waiting = await app.prisma.$queryRaw<unknown[]>`
+          SELECT 1 FROM pg_stat_activity
+          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+        expect(waiting).toHaveLength(1);
+      });
+      // Wrapped, because returning a promise here would wait for it.
+      return { moveBack };
+    });
+
+    // It could have stayed in the archived area, but it had already left.
+    expect((await response.moveBack).status).toBe(400);
+    const { body } = await send('get', path).expect(200);
+    expect(body).toMatchObject({ areaId: null });
   });
 
   it('is unaffected by archiving the area', async () => {

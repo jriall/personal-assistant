@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { AreasService } from '../areas/areas.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql } from '../images/image-rows.js';
+import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { sortSql } from '../validation/list.js';
@@ -118,12 +119,8 @@ export class BooksService {
     input: UpdateBook,
   ): Promise<Book> {
     return this.prisma.$transaction(async (db) => {
-      // The rules depend on the saved fields, so make simultaneous changes to
-      // the same book take turns.
-      await db.$queryRaw`
-        SELECT 1 FROM books
-        WHERE id = ${id}::uuid AND user_id = ${userId}::uuid
-        FOR UPDATE`;
+      // The rules depend on the saved fields.
+      await lockItem(db, userId, 'book', id);
       const current = await this.get(userId, id, db);
       const { title, author, description, rating } = input;
       const areaIds = await this.checkAreas(
@@ -152,21 +149,27 @@ export class BooksService {
     });
   }
 
-  async archive(userId: string, id: string): Promise<Book> {
-    // Archiving twice, such as on a retry, keeps the original time.
-    await this.prisma.book.updateMany({
-      where: { id, userId, archivedAt: null },
-      data: { archivedAt: new Date() },
+  archive(userId: string, id: string): Promise<Book> {
+    return this.prisma.$transaction(async (db) => {
+      await lockItem(db, userId, 'book', id);
+      // Archiving twice, such as on a retry, keeps the original time.
+      await db.book.updateMany({
+        where: { id, userId, archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+      return this.get(userId, id, db);
     });
-    return this.get(userId, id);
   }
 
-  async restore(userId: string, id: string): Promise<Book> {
-    await this.prisma.book.updateMany({
-      where: { id, userId, archivedAt: { not: null } },
-      data: { archivedAt: null },
+  restore(userId: string, id: string): Promise<Book> {
+    return this.prisma.$transaction(async (db) => {
+      await lockItem(db, userId, 'book', id);
+      await db.book.updateMany({
+        where: { id, userId, archivedAt: { not: null } },
+        data: { archivedAt: null },
+      });
+      return this.get(userId, id, db);
     });
-    return this.get(userId, id);
   }
 
   private async find(

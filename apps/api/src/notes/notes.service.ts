@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
+import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
@@ -118,8 +119,12 @@ export class NotesService {
   }
 
   /** Also returns archived notes. */
-  async get(userId: string, id: string): Promise<Note> {
-    const note = await this.prisma.note.findUnique({
+  async get(
+    userId: string,
+    id: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Note> {
+    const note = await db.note.findUnique({
       where: { id, userId },
       select,
     });
@@ -129,12 +134,8 @@ export class NotesService {
 
   update(userId: string, id: string, input: UpdateNote): Promise<Note> {
     return this.prisma.$transaction(async (db) => {
-      // The rules depend on the saved fields, so make simultaneous changes to
-      // the same note take turns.
-      await db.$queryRaw`
-        SELECT 1 FROM notes
-        WHERE id = ${id}::uuid AND user_id = ${userId}::uuid
-        FOR UPDATE`;
+      // The rules depend on the saved fields.
+      await lockItem(db, userId, 'note', id);
       const current = await db.note.findUnique({ where: { id, userId } });
       if (!current) throw notFound();
       const { title, description } = input;
@@ -154,21 +155,27 @@ export class NotesService {
     });
   }
 
-  async archive(userId: string, id: string): Promise<Note> {
-    // Archiving twice, such as on a retry, keeps the original time.
-    await this.prisma.note.updateMany({
-      where: { id, userId, archivedAt: null },
-      data: { archivedAt: new Date() },
+  archive(userId: string, id: string): Promise<Note> {
+    return this.prisma.$transaction(async (db) => {
+      await lockItem(db, userId, 'note', id);
+      // Archiving twice, such as on a retry, keeps the original time.
+      await db.note.updateMany({
+        where: { id, userId, archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+      return this.get(userId, id, db);
     });
-    return this.get(userId, id);
   }
 
-  async restore(userId: string, id: string): Promise<Note> {
-    await this.prisma.note.updateMany({
-      where: { id, userId, archivedAt: { not: null } },
-      data: { archivedAt: null },
+  restore(userId: string, id: string): Promise<Note> {
+    return this.prisma.$transaction(async (db) => {
+      await lockItem(db, userId, 'note', id);
+      await db.note.updateMany({
+        where: { id, userId, archivedAt: { not: null } },
+        data: { archivedAt: null },
+      });
+      return this.get(userId, id, db);
     });
-    return this.get(userId, id);
   }
 }
 

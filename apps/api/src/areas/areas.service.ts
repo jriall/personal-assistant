@@ -2,6 +2,7 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { ValidationException } from '../errors/validation.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
+import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
@@ -68,8 +69,12 @@ export class AreasService {
   }
 
   /** Also returns archived areas. */
-  async get(userId: string, id: string): Promise<Area> {
-    const area = await this.prisma.area.findUnique({
+  async get(
+    userId: string,
+    id: string,
+    db: Prisma.TransactionClient = this.prisma,
+  ): Promise<Area> {
+    const area = await db.area.findUnique({
       where: { id, userId },
       select,
     });
@@ -78,33 +83,42 @@ export class AreasService {
     return area;
   }
 
-  async update(
+  update(
     userId: string,
     id: string,
     { name, description }: UpdateArea,
   ): Promise<Area> {
-    await this.prisma.area.updateMany({
-      where: { id, userId },
-      data: { name, description },
+    return this.prisma.$transaction(async (db) => {
+      await lockItem(db, userId, 'area', id);
+      await db.area.updateMany({
+        where: { id, userId },
+        data: { name, description },
+      });
+      return this.get(userId, id, db);
     });
-    return this.get(userId, id);
   }
 
-  async archive(userId: string, id: string): Promise<Area> {
-    // Archiving twice, such as on a retry, keeps the original time.
-    await this.prisma.area.updateMany({
-      where: { id, userId, archivedAt: null },
-      data: { archivedAt: new Date() },
+  archive(userId: string, id: string): Promise<Area> {
+    return this.prisma.$transaction(async (db) => {
+      await lockItem(db, userId, 'area', id);
+      // Archiving twice, such as on a retry, keeps the original time.
+      await db.area.updateMany({
+        where: { id, userId, archivedAt: null },
+        data: { archivedAt: new Date() },
+      });
+      return this.get(userId, id, db);
     });
-    return this.get(userId, id);
   }
 
-  async restore(userId: string, id: string): Promise<Area> {
-    await this.prisma.area.updateMany({
-      where: { id, userId, archivedAt: { not: null } },
-      data: { archivedAt: null },
+  restore(userId: string, id: string): Promise<Area> {
+    return this.prisma.$transaction(async (db) => {
+      await lockItem(db, userId, 'area', id);
+      await db.area.updateMany({
+        where: { id, userId, archivedAt: { not: null } },
+        data: { archivedAt: null },
+      });
+      return this.get(userId, id, db);
     });
-    return this.get(userId, id);
   }
 
   /** Rejects a request that would put something in this area if it cannot. */
