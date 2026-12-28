@@ -2,7 +2,7 @@
 
 A personal assistant for a single user, starting with to-dos and books, and growing to cover notes, reminders, integrations and summaries. It has two purposes: to be useful every day, and to be a place to learn infrastructure. Prefer simple solutions, except where the infrastructure is itself what we want to learn.
 
-This file holds long-term decisions and conventions. Setup and commands are in [README.md](README.md). The owner tracks what is left to do outside this repository.
+This file holds long-term decisions and conventions. [README.md](README.md) is a short overview, and setup, commands and guides are in [docs](docs/README.md). The owner tracks what is left to do outside this repository.
 
 ## Architecture
 
@@ -109,7 +109,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 
 - Work in small pull requests that the owner reviews. Do not commit directly to `master` or merge pull requests.
 - Write descriptive pull request descriptions: what the change does and how it works, the main decisions and why, what was left out, how it was tested, and where to focus the review.
-- Before pushing, run all the checks listed in the README. Do not weaken or skip a check to make it pass.
+- Before pushing, run all the checks listed in [docs/development.md](docs/development.md#checks). Do not weaken or skip a check to make it pass.
 - Check current library documentation and versions before installing or configuring anything. Do not rely on memory.
-- Update documentation in the same pull request as the change it describes. Lasting decisions belong here.
+- Update documentation in the same pull request as the change it describes. Lasting decisions belong here, and everything else in `docs/`. Keep the README a short overview.
 - Ask before making a decision that would be hard to reverse.

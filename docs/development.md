@@ -1,0 +1,70 @@
+# Development
+
+## Setup
+
+Follow [Get started](../README.md#get-started) first. Never commit either `.env` file.
+
+`pnpm install` also downloads Node 24 for this repo, and every `pnpm` command uses it. You don't need to run `nvm use` in each new terminal.
+
+`git config core.hooksPath .githooks` turns on the Git hooks in `.githooks`, which reject pushes to `master`. It applies to every worktree of the clone.
+
+## Google sign-in
+
+1. Open the [Google Cloud console](https://console.cloud.google.com/) and create a project, or choose an existing one.
+2. Go to **Google Auth Platform** and complete the initial setup, choosing **External** as the audience.
+3. Under **Audience**, leave the app in testing and add your Google account as a test user.
+4. Under **Clients**, create a client of type **Web application** with the authorized redirect URI `http://localhost:3000/api/auth/google/callback`.
+5. Copy the client ID and secret into `apps/api/.env`, and set `OWNER_EMAIL` to the same Google account.
+
+## Running the app
+
+`pnpm dev` starts the Docker containers too. When there are new migrations, run `pnpm --filter @personal-assistant/api db:migrate` again.
+
+It starts the web app at <http://localhost:3000> and the API at <http://localhost:3001>. Always use the web app's address in the browser: it forwards `/api` to the API, and sign-in only works there. Set `API_URL` for the web app if the API runs somewhere else.
+
+The API has two health checks: `/health/live` shows that the process is up, and `/health/ready` that it can reach the database.
+
+`docker compose down` stops the database and the image storage, and keeps their data.
+
+To see what each request did, open its [trace](monitoring.md#traces).
+
+## Changing the API
+
+- After editing `apps/api/prisma/schema.prisma`, run `pnpm --filter @personal-assistant/api db:migrate` to create a migration, apply it and regenerate the Prisma client.
+- After changing endpoints, run `pnpm --filter @personal-assistant/api openapi` to update `apps/api/openapi.json`, then `pnpm --filter @personal-assistant/api-client generate` to update the typed client. The tests fail if either is out of date.
+
+## Ships
+
+Empty lists show a different ship on each day of the week, chosen in `packages/shared/src/ships.ts`. The scripts in `illustrations/` draw them, using only Python's standard library, and list their historical sources. After changing one, draw it again, then update the still image that the Android app shows:
+
+```sh
+cd illustrations
+python3 draw-hms-beagle.py ../apps/web/src/components/ships/hms-beagle
+cd ../apps/web
+node scripts/draw-still-ships.ts hms-beagle
+```
+
+## Checks
+
+CI runs each of these on every pull request, and also checks the Terraform files and tests the backup script:
+
+```sh
+pnpm format:check
+pnpm lint
+pnpm typecheck
+pnpm test
+pnpm build
+```
+
+GitHub blocks merging to `master` until they pass. The "Protect master" ruleset in the repository's settings lists the required checks by name, so update it when adding, renaming or removing a CI job. A required check that no longer runs blocks every pull request.
+
+The tests need the database running. They use a separate `personal_assistant_test` database, which is created automatically.
+
+The browser tests build the apps and run them on their own ports and database, so they can run alongside `pnpm dev`. Install the browser once, which asks for your password to add system libraries:
+
+```sh
+pnpm --filter @personal-assistant/web exec playwright install --with-deps chromium
+pnpm e2e
+```
+
+`pnpm format` fixes formatting.
