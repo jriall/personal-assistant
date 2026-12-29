@@ -68,13 +68,17 @@ const ResumeButton = ({ recurring }: Props) => (
   />
 );
 
-const RestoreButton = ({ recurring }: Props) => (
+export const RestoreButton = ({
+  recurring,
+  isIcon,
+}: Props & { isIcon?: boolean }) => (
   <StartAgainButton
     label="Restore"
     icon={<ArchiveRestoreIcon />}
     // It is still paused once restored, so it asks when it is resumed instead.
     suggestedDate={recurring.pausedAt ? null : recurring.resumesOn}
     change={useRestoreRecurringTask(recurring)}
+    iconFor={isIcon ? recurring.title : undefined}
   />
 );
 
@@ -84,11 +88,14 @@ function StartAgainButton({
   icon,
   suggestedDate,
   change,
+  iconFor,
 }: {
   label: string;
   icon: React.ReactNode;
   suggestedDate: string | null;
   change: UseMutationResult<unknown, Error, string | undefined>;
+  /** Shows only the icon, and names this for screen readers. */
+  iconFor?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [dueDate, setDueDate] = useState(suggestedDate);
@@ -104,12 +111,16 @@ function StartAgainButton({
   return (
     <>
       <Button
-        variant="outline"
+        variant={iconFor ? 'ghost' : 'outline'}
+        size={iconFor ? 'icon' : 'default'}
+        className={iconFor && 'text-muted-foreground'}
+        aria-label={iconFor && `${label} ${iconFor}`}
+        title={iconFor && label}
         aria-disabled={change.isPending}
         onClick={start}
       >
         {icon}
-        {label}
+        {!iconFor && label}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent>

@@ -6,7 +6,6 @@ import {
   findView,
   NO_MATCHES,
   views,
-  type Option,
 } from '@personal-assistant/shared';
 import {
   ArchiveIcon,
@@ -15,20 +14,15 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { CreateTask } from '@/components/create-task';
-import { FilterSelect, PlaceFilterSelect } from '@/components/filter-select';
+import { PlaceFilterSelect } from '@/components/filter-select';
 import { ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
-import { RecurringTaskTable } from '@/components/recurring-task-table';
+import { RecurringTaskLists } from '@/components/recurring-task-table';
 import { TaskTable } from '@/components/task-table';
 import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas, useProjects } from '@/hooks/use-lists';
 
 const RECURRING = 'recurring';
-
-const recurringStates: Option<'stopped' | null>[] = [
-  { value: null, label: 'Active' },
-  { value: 'stopped', label: 'Stopped' },
-];
 
 const icons: Partial<Record<TaskView, LucideIcon>> = {
   completed: CircleCheckIcon,
@@ -40,7 +34,6 @@ export function TaskListPage() {
   const { view, empty } = findView(address.get('view'));
   // Not one of the shared views, because the Android app does not have it yet.
   const isRecurring = address.get('view') === RECURRING;
-  const isStopped = address.get('status') === 'stopped';
   const projects = useProjects();
   const areas = useAreas();
 
@@ -77,14 +70,7 @@ export function TaskListPage() {
         )
       }
       filters={
-        isRecurring ? (
-          <FilterSelect
-            name="state"
-            options={recurringStates}
-            value={isStopped ? 'stopped' : null}
-            onChange={(state) => address.set('status', state)}
-          />
-        ) : projects.data && areas.data ? (
+        !isRecurring && projects.data && areas.data ? (
           <>
             <PlaceFilterSelect
               name="project"
@@ -113,15 +99,7 @@ export function TaskListPage() {
       ]}
     >
       {isRecurring ? (
-        <RecurringTaskTable
-          key={isStopped ? 'stopped' : 'active'}
-          query={{ view: isStopped ? 'archived' : 'active' }}
-          empty={
-            isStopped
-              ? 'No recurring tasks have stopped.'
-              : 'Nothing repeats yet. Choose Repeat when you add a task.'
-          }
-        />
+        <RecurringTaskLists />
       ) : projects.data && areas.data ? (
         <TaskTable
           key={view}
