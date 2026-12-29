@@ -1,4 +1,4 @@
-# Backs up the database to Cloud Storage every 6 hours. Uses only standard
+# Backs up the database to Cloud Storage every hour. Uses only standard
 # PostgreSQL tools, so it does not depend on where the database is hosted.
 
 # Kept apart from the runtime accounts, because the deployer can act as those,
@@ -123,8 +123,8 @@ resource "google_cloud_run_v2_job_iam_member" "backup_scheduler" {
 resource "google_cloud_scheduler_job" "backup" {
   name      = "personal-assistant-backup"
   region    = local.region
-  schedule  = "0 3,9,15,21 * * *"
-  time_zone = "Etc/UTC" # Keeps the runs 6 hours apart when the clocks change.
+  schedule  = "0 * * * *"
+  time_zone = "Etc/UTC"
 
   http_target {
     http_method = "POST"
