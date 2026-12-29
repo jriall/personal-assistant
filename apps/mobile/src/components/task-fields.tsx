@@ -74,6 +74,7 @@ export function TaskFields({
   due,
   dueDateError,
   isRepeating = false,
+  canOpenPlaces,
   onChange,
 }: {
   values: TaskFieldValues;
@@ -84,6 +85,8 @@ export function TaskFields({
   dueDateError?: string;
   /** For a new recurring task, which always starts as a scheduled one. */
   isRepeating?: boolean;
+  /** For a saved task. */
+  canOpenPlaces?: boolean;
   onChange: ChangeTask;
 }) {
   return (
@@ -123,6 +126,7 @@ export function TaskFields({
         values={values}
         projects={projects}
         areas={areas}
+        canOpen={canOpenPlaces}
         onChange={onChange}
       />
     </View>

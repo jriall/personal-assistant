@@ -2154,6 +2154,25 @@ describe('notes', () => {
     });
   });
 
+  it('opens the project of a note, and the area of that project', async () => {
+    serve({
+      areas: [home],
+      projects: [house],
+      notes: [{ ...paint, projectId: 'p1', areaId: 'r1' }],
+    });
+    await openApp();
+    await openPage('Notes');
+    await fireEvent.press(await screen.findByLabelText(/^Paint colours, /));
+    await press('Open House');
+    expect(
+      await screen.findByText('No unfinished tasks in this project.'),
+    ).toBeOnTheScreen();
+    await press('Open Home');
+    expect(
+      await screen.findByText('No unfinished tasks in this area.'),
+    ).toBeOnTheScreen();
+  });
+
   it('saves text without loading every note again', async () => {
     const saved = { ...paint };
     serve({ notes: [{ ...paint, id: 'n2', title: 'Idea' }, saved] });

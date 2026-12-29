@@ -1,24 +1,31 @@
 import type { Book, UpdateBook } from '@personal-assistant/api-client';
-import { useChange } from '@/hooks/use-change';
+import { useArchiveOrRestore, useChange } from '@/hooks/use-change';
 import { archiveBook, createBook, restoreBook, updateBook } from '@/lib/api';
 
 export const useCreateBook = () =>
   useChange({ verb: 'create', item: 'book' }, ['books'], createBook);
 
 /** `property` names what is being changed, for the toast. */
-export const useUpdateBook = (book: Book, property: string) =>
-  useChange(
-    { verb: 'update', item: 'book', property },
-    ['books'],
-    (body: UpdateBook) => updateBook(book.id, body),
-  );
-
-/** Archives an active book, or restores an archived one. */
-export function useArchiveOrRestoreBook(book: Book) {
-  const isActive = book.archivedAt === null;
+export function useUpdateBook(book: Book, property: string) {
+  const change = { verb: 'update', item: 'book', property } as const;
+  const { id, status, startDate, finishDate } = book;
   return useChange(
-    { verb: isActive ? 'archive' : 'restore', item: 'book' },
+    change,
     ['books'],
-    () => (isActive ? archiveBook : restoreBook)(book.id),
+    (body: UpdateBook) => updateBook(id, body),
+    {
+      undo: (body) =>
+        body.status && {
+          change,
+          // The API fills in or removes the dates when the status changes.
+          run: () => updateBook(id, { status, startDate, finishDate }),
+        },
+    },
   );
 }
+
+export const useArchiveOrRestoreBook = (book: Book) =>
+  useArchiveOrRestore('book', book, ['books'], {
+    archive: archiveBook,
+    restore: restoreBook,
+  });

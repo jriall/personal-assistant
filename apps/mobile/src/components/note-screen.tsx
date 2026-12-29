@@ -91,6 +91,7 @@ function NoteEditor({
           values={{ ...note, ...pending }}
           projects={projects}
           areas={areas}
+          canOpen
           onChange={change}
         />
       </View>

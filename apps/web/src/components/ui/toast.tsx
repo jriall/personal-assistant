@@ -14,7 +14,10 @@ import {
   Loader2Icon,
 } from 'lucide-react';
 
-const toast = ToastPrimitive.createToastManager();
+// Apart from the toast's own action, because one can need both.
+type ToastData = { undo?: () => void };
+
+const toast = ToastPrimitive.createToastManager<ToastData>();
 
 function ToastProvider({ ...props }: ToastPrimitive.Provider.Props) {
   return <ToastPrimitive.Provider {...props} />;
@@ -176,7 +179,7 @@ function ToastIcon({ type }: { type: string | undefined }) {
 }
 
 function ToastList() {
-  const { toasts } = ToastPrimitive.useToastManager();
+  const { toasts } = ToastPrimitive.useToastManager<ToastData>();
 
   return toasts.map((toastItem) => (
     <Toast key={toastItem.id} toast={toastItem}>
@@ -186,7 +189,21 @@ function ToastList() {
           <ToastTitle />
           <ToastDescription />
         </div>
-        <ToastAction />
+        <div className="flex shrink-0 flex-col items-stretch gap-2">
+          <ToastAction />
+          {toastItem.data?.undo && (
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => {
+                toast.close(toastItem.id);
+                toastItem.data?.undo?.();
+              }}
+            >
+              Undo
+            </Button>
+          )}
+        </div>
         <ToastClose />
       </ToastContent>
     </Toast>

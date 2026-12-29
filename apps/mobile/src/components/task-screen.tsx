@@ -169,6 +169,7 @@ function TaskEditor({
           projects={projects}
           areas={areas}
           due={taskDue(values, today)}
+          canOpenPlaces
           onChange={change}
         />
         {task.finishedOn && (

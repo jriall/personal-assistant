@@ -1,5 +1,5 @@
 import type { Birthday, UpdateBirthday } from '@personal-assistant/api-client';
-import { useChange } from '@/hooks/use-change';
+import { useArchiveOrRestore, useChange } from '@/hooks/use-change';
 import {
   archiveBirthday,
   createBirthday,
@@ -21,12 +21,8 @@ export const useUpdateBirthday = (birthday: Birthday) =>
     (body: UpdateBirthday) => updateBirthday(birthday.id, body),
   );
 
-/** Archives an active birthday, or restores an archived one. */
-export function useArchiveOrRestoreBirthday(birthday: Birthday) {
-  const isActive = birthday.archivedAt === null;
-  return useChange(
-    { verb: isActive ? 'archive' : 'restore', item: 'birthday' },
-    ['birthdays'],
-    () => (isActive ? archiveBirthday : restoreBirthday)(birthday.id),
-  );
-}
+export const useArchiveOrRestoreBirthday = (birthday: Birthday) =>
+  useArchiveOrRestore('birthday', birthday, ['birthdays'], {
+    archive: archiveBirthday,
+    restore: restoreBirthday,
+  });

@@ -19,6 +19,7 @@ import {
   NoteProjectCell,
   NoteTitleCell,
 } from '@/components/note-cells';
+import { PlaceLink } from '@/components/place-link';
 import { useAreas, useProjects } from '@/hooks/use-lists';
 import { getNote } from '@/lib/api';
 
@@ -73,9 +74,11 @@ function Details({
         <>
           <Property name="Project">
             <NoteProjectCell note={note} projects={projects} />
+            <PlaceLink kind="projects" id={note.projectId} items={projects} />
           </Property>
           <Property name="Area">
             <NoteAreaCell note={note} areas={areas} />
+            <PlaceLink kind="areas" id={note.areaId} items={areas} />
           </Property>
           <Times item={note} />
         </>

@@ -59,7 +59,8 @@ for (const { name, ...viewport } of screens) {
       await row.tap({ position: { x: box.width - 10, y: box.height - 20 } });
       await expect(page.getByRole('heading', { name: title })).toBeVisible();
       await expectToFit();
-      await page.getByRole('link', { name: 'Devices' }).tap();
+      await page.getByRole('button', { name: 'Account' }).tap();
+      await page.getByRole('menuitem', { name: 'Devices' }).tap();
       await expect(page.getByText('This device')).toBeVisible();
       await expectToFit();
     });
