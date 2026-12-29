@@ -12,11 +12,14 @@ export type Toast =
 
 // Only the latest is shown.
 let toast: Toast | null = null;
+let version = 0;
 const listeners = new Set<() => void>();
 
 function setToast(value: Toast | null) {
   toast = value;
+  version += 1;
   listeners.forEach((listener) => listener());
+  return version;
 }
 
 function subscribe(listener: () => void) {
@@ -32,9 +35,13 @@ export const showToast = (value: Toast) => setToast(value);
 export const showFailure = (change: Change, error: Error) =>
   showToast({ title: failureMessage(change), reason: errorMessage(error) });
 
-/** Adds to what a change showed, unless something else has happened since. */
-export function addNotice(shown: Toast | null, notice: Notice) {
-  if (toast === shown) setToast({ ...shown, notice });
+/**
+ * Adds to what a change showed, unless something else has happened since.
+ * `shownAs` is what showing or hiding that returned.
+ */
+export function addNotice(shownAs: number, notice: Notice) {
+  if (version !== shownAs) return;
+  setToast(toast && 'undo' in toast ? { ...toast, notice } : { notice });
 }
 
 export const hideToast = () => setToast(null);

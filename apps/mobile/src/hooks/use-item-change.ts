@@ -16,13 +16,11 @@ export function useItemChange() {
       if (['task', 'recurring task', 'book', 'note'].includes(change.item)) {
         queryClient.setQueryData([listName(change.item), item.id], item);
       }
-      const shown = undo ? { undo } : null;
-      if (shown) showToast(shown);
-      // An earlier error or Undo is out of date.
-      else hideToast();
+      // Without Undo, this hides an earlier message, which is out of date.
+      const shownAs = undo ? showToast({ undo }) : hideToast();
       // Failing here only leaves the extra detail out. The change was made.
       void followUp?.(item).then(
-        (notice) => notice && addNotice(shown, notice),
+        (notice) => notice && addNotice(shownAs, notice),
         () => undefined,
       );
       // Stays pending until the lists are up to date, so that a row does not
