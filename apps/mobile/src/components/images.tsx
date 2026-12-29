@@ -242,6 +242,7 @@ function Thumbnail({
       source={{ ...source, cacheKey: `thumbnail-${id}` }}
       cachePolicy="disk"
       contentFit={fit}
+      transition={150}
       style={fill}
       onError={() => {
         setFailedUri(source.uri);
@@ -334,6 +335,7 @@ function Viewer({
                 // zooming in.
                 allowDownscaling={false}
                 contentFit="contain"
+                transition={150}
                 style={fill}
                 onLoad={() => setShownUri(source.uri)}
                 onError={() => {

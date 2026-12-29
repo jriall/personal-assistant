@@ -7,14 +7,10 @@ import {
   statusLabels,
   taskDue,
 } from '@personal-assistant/shared';
-import {
-  CircleCheckIcon,
-  CircleIcon,
-  CircleXIcon,
-  FolderIcon,
-} from 'lucide-react-native';
+import { FolderIcon } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
+import { DoneCircle } from '@/components/done-circle';
 import { DueDate } from '@/components/due-date';
 import { Place } from '@/components/place';
 import { DateProperty, OptionProperty } from '@/components/row-property';
@@ -26,9 +22,9 @@ import {
   type TaskFieldValues,
   useAskForDueDate,
 } from '@/components/task-fields';
+import { RowPressable } from '@/components/ui/row-pressable';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { updateWithUndo } from '@/lib/task-changes';
-import { colors } from '@/lib/theme';
 
 /** A task, which opens when tapped anywhere but on a property. */
 export function TaskRow({
@@ -65,31 +61,19 @@ export function TaskRow({
   const priority: string | undefined =
     task.priority === null ? undefined : priorityLabels[task.priority];
 
-  const Circle = !isDone
-    ? CircleIcon
-    : task.status === 'not_doing'
-      ? CircleXIcon
-      : CircleCheckIcon;
-
   return (
-    <View className="flex-row border-b border-border bg-background pr-4">
-      <Pressable
-        role="checkbox"
-        aria-checked={isDone}
-        accessibilityLabel={`Done: ${task.title}`}
+    <View className="flex-row border-b border-border bg-background">
+      <DoneCircle
+        title={task.title}
+        state={
+          !isDone ? 'open' : task.status === 'not_doing' ? 'not_doing' : 'done'
+        }
         disabled={pending.status !== undefined}
-        className="min-h-12 w-14 items-center pt-2"
         onPress={() =>
           change({ status: isDone ? 'not_started' : 'done' }, 'status')
         }
-      >
-        <Circle
-          size={24}
-          color={isDone ? colors.green : colors.mutedForeground}
-        />
-      </Pressable>
-      <Pressable
-        role="button"
+      />
+      <RowPressable
         accessibilityLabel={[
           task.title,
           action,
@@ -108,7 +92,7 @@ export function TaskRow({
             params: { id: task.id },
           })
         }
-        className="flex-1 pt-2"
+        className="flex-1 pt-2 pr-4"
       >
         <RowTitle
           title={task.title}
@@ -160,7 +144,7 @@ export function TaskRow({
             </OptionProperty>
           )}
         </View>
-      </Pressable>
+      </RowPressable>
       {dueDateSheet}
     </View>
   );

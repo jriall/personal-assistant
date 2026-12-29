@@ -1,6 +1,7 @@
 import { cva, type VariantProps } from 'class-variance-authority';
 import type { ComponentProps } from 'react';
-import { Pressable } from 'react-native';
+import type { Pressable } from 'react-native';
+import { ShrinkingPressable } from '@/components/ui/shrinking-pressable';
 import { TextClassContext } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
@@ -47,10 +48,11 @@ export function Button({
   variant = 'default',
   size = variant === 'default' ? 'default' : 'sm',
   ...props
-}: ComponentProps<typeof Pressable> & VariantProps<typeof buttonVariants>) {
+}: Omit<ComponentProps<typeof Pressable>, 'style'> &
+  VariantProps<typeof buttonVariants>) {
   return (
     <TextClassContext.Provider value={buttonTextVariants({ variant, size })}>
-      <Pressable
+      <ShrinkingPressable
         role="button"
         hitSlop={size === 'sm' ? SMALL_HIT_SLOP : undefined}
         className={cn(

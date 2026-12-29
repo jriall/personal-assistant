@@ -8,12 +8,13 @@ import {
 } from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
 import { LayersIcon } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { DueDate } from '@/components/due-date';
 import { Place } from '@/components/place';
 import type { ProjectFieldValues } from '@/components/project-fields';
 import { DateProperty, OptionProperty } from '@/components/row-property';
 import { descriptionLabel, RowTitle } from '@/components/row-title';
+import { RowPressable } from '@/components/ui/row-pressable';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { updateWithUndo } from '@/lib/project-changes';
 
@@ -40,8 +41,7 @@ export function ProjectRow({
   const status: string | undefined = projectStatusLabels[project.status];
   const due = projectDue(project, today);
   return (
-    <Pressable
-      role="button"
+    <RowPressable
       accessibilityLabel={[
         project.name,
         status,
@@ -89,6 +89,6 @@ export function ProjectRow({
           </OptionProperty>
         )}
       </View>
-    </Pressable>
+    </RowPressable>
   );
 }

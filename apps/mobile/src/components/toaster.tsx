@@ -2,12 +2,13 @@ import { OctagonXIcon, Undo2Icon, XIcon } from 'lucide-react-native';
 import { useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
-import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
 import type { ItemChange, Notice } from '@/lib/item-changes';
+import { fadeIn, fadeOut } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 import { hideToast, useToast } from '@/lib/toast';
 
@@ -56,8 +57,8 @@ function UndoButton({ undo }: { undo: ItemChange }) {
   const hasTabBar = useSegments()[0] === '(tabs)';
   return (
     <Animated.View
-      entering={FadeIn.duration(150)}
-      exiting={FadeOut.duration(150)}
+      entering={fadeIn}
+      exiting={fadeOut}
       accessibilityLiveRegion="polite"
       style={{
         position: 'absolute',
@@ -96,8 +97,8 @@ function NoticeMessage({
   };
   return (
     <Animated.View
-      entering={FadeIn.duration(150)}
-      exiting={FadeOut.duration(150)}
+      entering={fadeIn}
+      exiting={fadeOut}
       accessibilityLiveRegion="polite"
       className="absolute inset-x-4 gap-2 rounded-xl border border-border bg-card py-2 pr-2 pl-4 shadow-lg"
       style={{ bottom: insets.bottom + ERROR_BOTTOM }}
@@ -135,7 +136,9 @@ function NoticeMessage({
 function ErrorMessage({ title, reason }: { title: string; reason: string }) {
   const insets = useSafeAreaInsets();
   return (
-    <View
+    <Animated.View
+      entering={fadeIn}
+      exiting={fadeOut}
       role="alert"
       accessibilityLiveRegion="assertive"
       className="absolute inset-x-4 flex-row items-center gap-3 rounded-xl border border-border bg-card py-2 pr-2 pl-4 shadow-lg"
@@ -154,6 +157,6 @@ function ErrorMessage({ title, reason }: { title: string; reason: string }) {
       >
         <XIcon size={18} color={colors.mutedForeground} />
       </Pressable>
-    </View>
+    </Animated.View>
   );
 }

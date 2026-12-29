@@ -13,10 +13,11 @@ import {
   ListTodoIcon,
   StickyNoteIcon,
 } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Pill } from '@/components/pill';
 import { Place } from '@/components/place';
 import { Text } from '@/components/ui/text';
+import { RowPressable } from '@/components/ui/row-pressable';
 
 const types = {
   task: { icon: ListTodoIcon, pathname: '/tasks/[id]' },
@@ -39,8 +40,7 @@ export function SearchResultRow({ result }: { result: SearchResult }) {
   const date = result.birthday && formatBirthday(result.birthday);
   const states = resultStates(result);
   return (
-    <Pressable
-      role="button"
+    <RowPressable
       disabled={!type}
       accessibilityLabel={[
         label,
@@ -79,6 +79,6 @@ export function SearchResultRow({ result }: { result: SearchResult }) {
           {excerpt}
         </Text>
       )}
-    </Pressable>
+    </RowPressable>
   );
 }

@@ -1356,7 +1356,9 @@ describe('the menu', () => {
       await screen.findByRole('heading', { name: 'Menu' }),
     ).toBeOnTheScreen();
     await press('Close');
-    expect(screen.queryByRole('heading', { name: 'Menu' })).toBeNull();
+    await waitFor(() =>
+      expect(screen.queryByRole('heading', { name: 'Menu' })).toBeNull(),
+    );
     expect(screen).toHavePathname('/');
   });
 });
@@ -3259,7 +3261,11 @@ describe('changing properties in a list', () => {
       await screen.findByText('A scheduled task needs a due date'),
     ).toBeOnTheScreen();
     await press('Cancel');
-    expect(screen.queryByText('A scheduled task needs a due date')).toBeNull();
+    await waitFor(() =>
+      expect(
+        screen.queryByText('A scheduled task needs a due date'),
+      ).toBeNull(),
+    );
     expect(screen.getByLabelText('Action of Buy milk: Next')).toBeOnTheScreen();
     expect(changes()).toBe(0);
 

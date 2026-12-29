@@ -1,21 +1,24 @@
 import type { ReactNode } from 'react';
-import Animated, { FadeOut, LinearTransition } from 'react-native-reanimated';
+import Animated from 'react-native-reanimated';
+import { fadeIn, fadeOut, slide } from '@/lib/motion';
 
-// Both follow the phone's reduced motion setting by themselves.
-/** Slides what is left into place after an item leaves a list. */
-export const slide = LinearTransition.duration(200);
-const fade = FadeOut.duration(150);
-
-/** Fades an item out when it leaves a list. */
+/** Fades an item out when it leaves a list, and in when it joins one. */
 export const ListRow = ({
+  isNew,
   canSlide = false,
   children,
 }: {
+  /** From `useNewIds`. Rows also appear when scrolled to, which is not new. */
+  isNew: boolean;
   /** Leave out in a `FlatList`, which moves its own rows. */
   canSlide?: boolean;
   children: ReactNode;
 }) => (
-  <Animated.View exiting={fade} layout={canSlide ? slide : undefined}>
+  <Animated.View
+    entering={isNew ? fadeIn : undefined}
+    exiting={fadeOut}
+    layout={canSlide ? slide : undefined}
+  >
     {children}
   </Animated.View>
 );
