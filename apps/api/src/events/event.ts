@@ -20,18 +20,24 @@ export type Changes<State> = {
 
 export const lengthOf = (text: string | null) => text?.length ?? 0;
 
-/** Compares an item before and after, using what its events say about it. */
-export function findChanges<Item extends object, State extends object>(
+/**
+ * Compares an item before and after, using what its events say about it. New
+ * text can be as long as the old, so `toText` gives the text itself for each
+ * field that only holds a length.
+ */
+export function findChanges<Item, State extends object>(
   before: Item,
   after: Item,
   toState: (item: Item) => State,
+  toText: (item: Item) => { [Field in keyof State]?: string | null },
 ): Changes<State> {
   const [from, to] = [toState(before), toState(after)];
+  const [oldText, newText] = [toText(before), toText(after)];
   const changes: Changes<State> = {};
-  for (const field of Object.keys(from) as (keyof State & string)[]) {
+  for (const field of Object.keys(from) as (keyof State)[]) {
     if (
       JSON.stringify(from[field]) !== JSON.stringify(to[field]) ||
-      hasNewText(before, after, field)
+      (oldText[field] ?? '') !== (newText[field] ?? '')
     ) {
       changes[field] = { from: from[field], to: to[field] };
     }
@@ -39,10 +45,6 @@ export function findChanges<Item extends object, State extends object>(
   return changes;
 }
 
-/** For a field such as `titleLength`, because new text can be as long as old. */
-function hasNewText(before: object, after: object, field: string) {
-  if (!field.endsWith('Length')) return false;
-  const text = field.slice(0, -'Length'.length);
-  const read = (item: object) => (item as Record<string, unknown>)[text] ?? '';
-  return read(before) !== read(after);
-}
+/** An update can be sent without changing anything, which is not an event. */
+export const hasChanges = ({ data }: { data: { changes: object } }) =>
+  Object.keys(data.changes).length > 0;

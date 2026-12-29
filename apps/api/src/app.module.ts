@@ -13,7 +13,7 @@ import { validateEnv } from './config/env.js';
 import { ApiExceptionFilter } from './errors/api-exception.filter.js';
 import { createValidationPipe } from './errors/validation.js';
 import { EventsModule } from './events/events.module.js';
-import { rememberRequest } from './events/request-context.js';
+import { rememberRequest } from './request-context/request-context.js';
 import { HealthController } from './health/health.controller.js';
 import { ImagesModule } from './images/images.module.js';
 import { rememberTrace } from './logging/request-trace.js';

@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ValidationException } from '../errors/validation.js';
+import { hasChanges } from '../events/event.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
@@ -109,7 +110,8 @@ export class AreasService {
         data: { name, description },
         select,
       });
-      await this.events.record(db, userId, areaUpdatedEvent(before, after));
+      const event = areaUpdatedEvent(before, after);
+      if (hasChanges(event)) await this.events.record(db, userId, event);
       return after;
     });
   }
@@ -124,7 +126,7 @@ export class AreasService {
         data: { archivedAt: new Date() },
         select,
       });
-      await this.events.record(db, userId, areaArchivedEvent(before, after));
+      await this.events.record(db, userId, areaArchivedEvent(after));
       return after;
     });
   }

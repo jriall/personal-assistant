@@ -32,12 +32,18 @@ export interface BookUpdatedEvent extends BaseEvent {
 
 export interface BookArchivedEvent extends BaseEvent {
   name: 'book.archived';
-  data: { changes: Changes<BookState>; state: BookState };
+  data: {
+    changes: { archivedAt: { from: null; to: Date | null } };
+    state: BookState;
+  };
 }
 
 export interface BookRestoredEvent extends BaseEvent {
   name: 'book.restored';
-  data: { changes: Changes<BookState>; state: BookState };
+  data: {
+    changes: { archivedAt: { from: Date | null; to: null } };
+    state: BookState;
+  };
 }
 
 const toState = (book: Book): BookState => ({
@@ -53,10 +59,18 @@ const toState = (book: Book): BookState => ({
   createdAt: book.createdAt,
 });
 
+/** The text behind each length, which is only compared and never recorded. */
+const toText = (book: Book) => ({
+  titleLength: book.title,
+  authorLength: book.author,
+  descriptionLength: book.description,
+});
+
+const about = (book: Book) => ({ itemType: 'book', itemId: book.id });
+
 export const bookCreatedEvent = (book: Book): BookCreatedEvent => ({
   name: 'book.created',
-  itemType: 'book',
-  itemId: book.id,
+  ...about(book),
   data: { state: toState(book) },
 });
 
@@ -65,19 +79,20 @@ export const bookUpdatedEvent = (
   after: Book,
 ): BookUpdatedEvent => ({
   name: 'book.updated',
-  itemType: 'book',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(after),
+  data: {
+    changes: findChanges(before, after, toState, toText),
+    state: toState(after),
+  },
 });
 
-export const bookArchivedEvent = (
-  before: Book,
-  after: Book,
-): BookArchivedEvent => ({
+export const bookArchivedEvent = (book: Book): BookArchivedEvent => ({
   name: 'book.archived',
-  itemType: 'book',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(book),
+  data: {
+    changes: { archivedAt: { from: null, to: book.archivedAt } },
+    state: toState(book),
+  },
 });
 
 export const bookRestoredEvent = (
@@ -85,7 +100,9 @@ export const bookRestoredEvent = (
   after: Book,
 ): BookRestoredEvent => ({
   name: 'book.restored',
-  itemType: 'book',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(after),
+  data: {
+    changes: { archivedAt: { from: before.archivedAt, to: null } },
+    state: toState(after),
+  },
 });

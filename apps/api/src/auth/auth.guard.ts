@@ -9,7 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import type { Env } from '../config/env.js';
-import { rememberSource } from '../events/request-context.js';
+import { rememberSource } from '../request-context/request-context.js';
 import { AuthCookies } from './auth-cookies.js';
 import { IS_PUBLIC } from './public.decorator.js';
 import { SessionService } from './session.service.js';

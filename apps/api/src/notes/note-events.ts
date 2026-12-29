@@ -28,12 +28,18 @@ export interface NoteUpdatedEvent extends BaseEvent {
 
 export interface NoteArchivedEvent extends BaseEvent {
   name: 'note.archived';
-  data: { changes: Changes<NoteState>; state: NoteState };
+  data: {
+    changes: { archivedAt: { from: null; to: Date | null } };
+    state: NoteState;
+  };
 }
 
 export interface NoteRestoredEvent extends BaseEvent {
   name: 'note.restored';
-  data: { changes: Changes<NoteState>; state: NoteState };
+  data: {
+    changes: { archivedAt: { from: Date | null; to: null } };
+    state: NoteState;
+  };
 }
 
 type NoteRow = Omit<Note, 'userId'>;
@@ -47,10 +53,17 @@ const toState = (note: NoteRow): NoteState => ({
   createdAt: note.createdAt,
 });
 
+/** The text behind each length, which is only compared and never recorded. */
+const toText = (note: NoteRow) => ({
+  titleLength: note.title,
+  descriptionLength: note.description,
+});
+
+const about = (note: NoteRow) => ({ itemType: 'note', itemId: note.id });
+
 export const noteCreatedEvent = (note: NoteRow): NoteCreatedEvent => ({
   name: 'note.created',
-  itemType: 'note',
-  itemId: note.id,
+  ...about(note),
   data: { state: toState(note) },
 });
 
@@ -59,19 +72,20 @@ export const noteUpdatedEvent = (
   after: NoteRow,
 ): NoteUpdatedEvent => ({
   name: 'note.updated',
-  itemType: 'note',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(after),
+  data: {
+    changes: findChanges(before, after, toState, toText),
+    state: toState(after),
+  },
 });
 
-export const noteArchivedEvent = (
-  before: NoteRow,
-  after: NoteRow,
-): NoteArchivedEvent => ({
+export const noteArchivedEvent = (note: NoteRow): NoteArchivedEvent => ({
   name: 'note.archived',
-  itemType: 'note',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(note),
+  data: {
+    changes: { archivedAt: { from: null, to: note.archivedAt } },
+    state: toState(note),
+  },
 });
 
 export const noteRestoredEvent = (
@@ -79,7 +93,9 @@ export const noteRestoredEvent = (
   after: NoteRow,
 ): NoteRestoredEvent => ({
   name: 'note.restored',
-  itemType: 'note',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(after),
+  data: {
+    changes: { archivedAt: { from: before.archivedAt, to: null } },
+    state: toState(after),
+  },
 });

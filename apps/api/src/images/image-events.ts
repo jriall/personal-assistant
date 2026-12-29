@@ -43,17 +43,17 @@ const toState = (image: Image): ImageState => ({
   deletedAt: image.deletedAt,
 });
 
+const about = (image: Image) => ({ itemType: 'image', itemId: image.id });
+
 export const imageCreatedEvent = (image: Image): ImageCreatedEvent => ({
   name: 'image.created',
-  itemType: 'image',
-  itemId: image.id,
+  ...about(image),
   data: { state: toState(image) },
 });
 
 export const imageDeletedEvent = (image: Image): ImageDeletedEvent => ({
   name: 'image.deleted',
-  itemType: 'image',
-  itemId: image.id,
+  ...about(image),
   data: {
     changes: { deletedAt: { from: null, to: image.deletedAt } },
     state: toState(image),

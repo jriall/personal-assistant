@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { ValidationException } from '../errors/validation.js';
+import { hasChanges } from '../events/event.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
@@ -174,7 +175,8 @@ export class TasksService {
         data: await this.applyRules(db, userId, before, input),
         select,
       });
-      await this.events.record(db, userId, taskUpdatedEvent(before, after));
+      const event = taskUpdatedEvent(before, after);
+      if (hasChanges(event)) await this.events.record(db, userId, event);
       return toTask(after);
     });
   }
@@ -189,7 +191,7 @@ export class TasksService {
         data: { archivedAt: new Date() },
         select,
       });
-      await this.events.record(db, userId, taskArchivedEvent(before, after));
+      await this.events.record(db, userId, taskArchivedEvent(after));
       return toTask(after);
     });
   }

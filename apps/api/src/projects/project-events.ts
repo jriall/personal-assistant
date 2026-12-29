@@ -29,12 +29,18 @@ export interface ProjectUpdatedEvent extends BaseEvent {
 
 export interface ProjectArchivedEvent extends BaseEvent {
   name: 'project.archived';
-  data: { changes: Changes<ProjectState>; state: ProjectState };
+  data: {
+    changes: { archivedAt: { from: null; to: Date | null } };
+    state: ProjectState;
+  };
 }
 
 export interface ProjectRestoredEvent extends BaseEvent {
   name: 'project.restored';
-  data: { changes: Changes<ProjectState>; state: ProjectState };
+  data: {
+    changes: { archivedAt: { from: Date | null; to: null } };
+    state: ProjectState;
+  };
 }
 
 const toState = (project: Project): ProjectState => ({
@@ -47,10 +53,20 @@ const toState = (project: Project): ProjectState => ({
   createdAt: project.createdAt,
 });
 
-export const projectCreatedEvent = (project: Project): ProjectCreatedEvent => ({
-  name: 'project.created',
+/** The text behind each length, which is only compared and never recorded. */
+const toText = (project: Project) => ({
+  nameLength: project.name,
+  descriptionLength: project.description,
+});
+
+const about = (project: Project) => ({
   itemType: 'project',
   itemId: project.id,
+});
+
+export const projectCreatedEvent = (project: Project): ProjectCreatedEvent => ({
+  name: 'project.created',
+  ...about(project),
   data: { state: toState(project) },
 });
 
@@ -59,19 +75,22 @@ export const projectUpdatedEvent = (
   after: Project,
 ): ProjectUpdatedEvent => ({
   name: 'project.updated',
-  itemType: 'project',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(after),
+  data: {
+    changes: findChanges(before, after, toState, toText),
+    state: toState(after),
+  },
 });
 
 export const projectArchivedEvent = (
-  before: Project,
-  after: Project,
+  project: Project,
 ): ProjectArchivedEvent => ({
   name: 'project.archived',
-  itemType: 'project',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(project),
+  data: {
+    changes: { archivedAt: { from: null, to: project.archivedAt } },
+    state: toState(project),
+  },
 });
 
 export const projectRestoredEvent = (
@@ -79,7 +98,9 @@ export const projectRestoredEvent = (
   after: Project,
 ): ProjectRestoredEvent => ({
   name: 'project.restored',
-  itemType: 'project',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(after),
+  data: {
+    changes: { archivedAt: { from: before.archivedAt, to: null } },
+    state: toState(after),
+  },
 });
