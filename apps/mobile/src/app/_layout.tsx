@@ -8,7 +8,7 @@ import {
   QueryClient,
 } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { Stack } from 'expo-router';
+import { Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
@@ -18,7 +18,7 @@ import { reportError, startErrorReports } from '@/lib/error-reports';
 import { deleteTemporaryImages, forgetImages } from '@/lib/image-files';
 import { deleteSavedLists, createPersistOptions } from '@/lib/saved-lists';
 import { useIsSignedIn } from '@/lib/session';
-import { headerOptions } from '@/lib/theme';
+import { headerOptions, navigationTheme } from '@/lib/theme';
 import { hideToast } from '@/lib/toast';
 
 startErrorReports();
@@ -77,138 +77,144 @@ export default function RootLayout() {
         persistOptions={persistOptions}
       >
         <StatusBar style="light" />
-        <Stack screenOptions={{ headerShown: false }}>
-          <Stack.Protected guard={isSignedIn}>
-            <Stack.Screen name="(tabs)" />
-            <Stack.Screen
-              name="account"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'Account',
-              }}
-            />
-            <Stack.Screen
-              name="search"
-              options={{ ...headerOptions, headerShown: true, title: 'Search' }}
-            />
-            <Stack.Screen
-              name="tasks/new"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'New task',
-              }}
-            />
-            <Stack.Screen
-              name="tasks/[id]"
-              options={{ ...headerOptions, headerShown: true, title: 'Task' }}
-            />
-            <Stack.Screen
-              name="tasks/[id]/repeat"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'Repeat this task',
-              }}
-            />
-            <Stack.Screen
-              name="recurring-tasks/[id]/index"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'Recurring task',
-              }}
-            />
-            <Stack.Screen
-              name="recurring-tasks/[id]/edit"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'Edit recurring task',
-              }}
-            />
-            <Stack.Screen
-              name="projects/new"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'New project',
-              }}
-            />
-            <Stack.Screen
-              name="projects/[id]"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'Project',
-              }}
-            />
-            <Stack.Screen
-              name="areas/new"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'New area',
-              }}
-            />
-            <Stack.Screen
-              name="areas/[id]"
-              options={{ ...headerOptions, headerShown: true, title: 'Area' }}
-            />
-            <Stack.Screen
-              name="notes/new"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'New note',
-              }}
-            />
-            <Stack.Screen
-              name="notes/[id]"
-              options={{ ...headerOptions, headerShown: true, title: 'Note' }}
-            />
-            <Stack.Screen
-              name="books/new"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'New book',
-              }}
-            />
-            <Stack.Screen
-              name="books/[id]"
-              options={{ ...headerOptions, headerShown: true, title: 'Book' }}
-            />
-            <Stack.Screen
-              name="birthdays/index"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'Birthdays',
-              }}
-            />
-            <Stack.Screen
-              name="birthdays/new"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'New birthday',
-              }}
-            />
-            <Stack.Screen
-              name="birthdays/[id]"
-              options={{
-                ...headerOptions,
-                headerShown: true,
-                title: 'Birthday',
-              }}
-            />
-          </Stack.Protected>
-          <Stack.Protected guard={!isSignedIn}>
-            <Stack.Screen name="sign-in" />
-          </Stack.Protected>
-        </Stack>
+        <ThemeProvider value={navigationTheme}>
+          <Stack screenOptions={{ headerShown: false }}>
+            <Stack.Protected guard={isSignedIn}>
+              <Stack.Screen name="(tabs)" />
+              <Stack.Screen
+                name="account"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Account',
+                }}
+              />
+              <Stack.Screen
+                name="search"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Search',
+                }}
+              />
+              <Stack.Screen
+                name="tasks/new"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'New task',
+                }}
+              />
+              <Stack.Screen
+                name="tasks/[id]"
+                options={{ ...headerOptions, headerShown: true, title: 'Task' }}
+              />
+              <Stack.Screen
+                name="tasks/[id]/repeat"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Repeat this task',
+                }}
+              />
+              <Stack.Screen
+                name="recurring-tasks/[id]/index"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Recurring task',
+                }}
+              />
+              <Stack.Screen
+                name="recurring-tasks/[id]/edit"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Edit recurring task',
+                }}
+              />
+              <Stack.Screen
+                name="projects/new"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'New project',
+                }}
+              />
+              <Stack.Screen
+                name="projects/[id]"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Project',
+                }}
+              />
+              <Stack.Screen
+                name="areas/new"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'New area',
+                }}
+              />
+              <Stack.Screen
+                name="areas/[id]"
+                options={{ ...headerOptions, headerShown: true, title: 'Area' }}
+              />
+              <Stack.Screen
+                name="notes/new"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'New note',
+                }}
+              />
+              <Stack.Screen
+                name="notes/[id]"
+                options={{ ...headerOptions, headerShown: true, title: 'Note' }}
+              />
+              <Stack.Screen
+                name="books/new"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'New book',
+                }}
+              />
+              <Stack.Screen
+                name="books/[id]"
+                options={{ ...headerOptions, headerShown: true, title: 'Book' }}
+              />
+              <Stack.Screen
+                name="birthdays/index"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Birthdays',
+                }}
+              />
+              <Stack.Screen
+                name="birthdays/new"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'New birthday',
+                }}
+              />
+              <Stack.Screen
+                name="birthdays/[id]"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Birthday',
+                }}
+              />
+            </Stack.Protected>
+            <Stack.Protected guard={!isSignedIn}>
+              <Stack.Screen name="sign-in" />
+            </Stack.Protected>
+          </Stack>
+        </ThemeProvider>
         {isSignedIn && <Toaster />}
         <PortalHost />
       </PersistQueryClientProvider>
