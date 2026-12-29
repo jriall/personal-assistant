@@ -9,14 +9,17 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
 import { OccurrencesService } from '../recurring-tasks/occurrences.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { countValues } from '../validation/filter-counts.js';
 import { anyOfSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import { today } from '../validation/today.js';
 import type {
+  CountTasks,
   CreateTask,
   ListTasks,
   Recurrence,
   Task,
+  TaskCounts,
   TaskList,
   UpdateTask,
 } from './task.dto.js';
@@ -95,6 +98,43 @@ const NEW_TASK: Current = {
   completedAt: null,
 };
 
+/** Which tasks a list shows. The area is their project's if they have one. */
+function matchesSql(
+  userId: string,
+  timeZone: string,
+  {
+    view,
+    projectId,
+    areaId,
+    recurringTaskId,
+    action,
+    status,
+  }: Omit<ListTasks, 'sort' | 'direction' | 'limit' | 'offset'>,
+) {
+  const filters = [
+    Prisma.sql`t.user_id = ${userId}::uuid`,
+    Prisma.sql`t.withdrawn_at IS NULL`,
+    ...(view ? [viewQuery(view, today(timeZone)).where] : []),
+    ...(projectId ? [Prisma.sql`t.project_id = ${projectId}::uuid`] : []),
+    ...(areaId ? [Prisma.sql`a.id = ${areaId}::uuid`] : []),
+    ...(recurringTaskId
+      ? [Prisma.sql`t.recurring_task_id = ${recurringTaskId}::uuid`]
+      : []),
+    ...(action
+      ? [anyOfSql(Prisma.sql`t.action`, Prisma.sql`"TaskAction"`, action)]
+      : []),
+    ...(status
+      ? [anyOfSql(Prisma.sql`t.status`, Prisma.sql`"TaskStatus"`, status)]
+      : []),
+  ];
+  return Prisma.sql`
+    FROM tasks t
+    LEFT JOIN projects p ON p.id = t.project_id
+    LEFT JOIN areas a ON a.id =
+      CASE WHEN t.project_id IS NULL THEN t.area_id ELSE p.area_id END
+    WHERE ${Prisma.join(filters, ' AND ')}`;
+}
+
 /** Every method is limited to one user's tasks. */
 @Injectable()
 export class TasksService {
@@ -133,25 +173,7 @@ export class TasksService {
       ...paging
     }: ListTasks,
   ): Promise<TaskList> {
-    const { where, orderBy } = view
-      ? viewQuery(view, today(timeZone))
-      : { where: Prisma.sql`TRUE` };
-    const filters = [
-      Prisma.sql`t.user_id = ${userId}::uuid`,
-      Prisma.sql`t.withdrawn_at IS NULL`,
-      where,
-      ...(projectId ? [Prisma.sql`t.project_id = ${projectId}::uuid`] : []),
-      ...(areaId ? [Prisma.sql`a.id = ${areaId}::uuid`] : []),
-      ...(recurringTaskId
-        ? [Prisma.sql`t.recurring_task_id = ${recurringTaskId}::uuid`]
-        : []),
-      ...(action
-        ? [anyOfSql(Prisma.sql`t.action`, Prisma.sql`"TaskAction"`, action)]
-        : []),
-      ...(status
-        ? [anyOfSql(Prisma.sql`t.status`, Prisma.sql`"TaskStatus"`, status)]
-        : []),
-    ];
+    const orderBy = view && viewQuery(view, today(timeZone)).orderBy;
     const order = [
       ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
       ...(orderBy ? [orderBy] : []),
@@ -160,12 +182,14 @@ export class TasksService {
       Prisma.sql`t.created_at DESC`,
       Prisma.sql`t.id DESC`,
     ];
-    const matches = Prisma.sql`
-      FROM tasks t
-      LEFT JOIN projects p ON p.id = t.project_id
-      LEFT JOIN areas a ON a.id =
-        CASE WHEN t.project_id IS NULL THEN t.area_id ELSE p.area_id END
-      WHERE ${Prisma.join(filters, ' AND ')}`;
+    const matches = matchesSql(userId, timeZone, {
+      view,
+      projectId,
+      areaId,
+      recurringTaskId,
+      action,
+      status,
+    });
     // Prisma cannot sort by the area that applies to a task, which is its
     // project's if it has one.
     const tasks = this.prisma.$queryRaw<ListedTask[]>`
@@ -196,6 +220,25 @@ export class TasksService {
       ),
       total,
     };
+  }
+
+  async count(
+    userId: string,
+    timeZone: string,
+    { view, projectId, areaId }: CountTasks,
+  ): Promise<TaskCounts> {
+    const count = (column: Prisma.Sql, others: CountTasks) =>
+      countValues(
+        this.prisma,
+        column,
+        Prisma.sql`t.id`,
+        matchesSql(userId, timeZone, { view, ...others }),
+      );
+    const [project, area] = await Promise.all([
+      count(Prisma.sql`t.project_id`, { areaId }),
+      count(Prisma.sql`a.id`, { projectId }),
+    ]);
+    return { project, area };
   }
 
   /** Also returns archived tasks. */

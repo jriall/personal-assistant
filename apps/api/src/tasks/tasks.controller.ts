@@ -24,9 +24,11 @@ import type { CurrentSession as Session } from '../auth/auth.guard.js';
 import { CurrentSession } from '../auth/current-session.decorator.js';
 import { ApiError } from '../errors/api-error.js';
 import {
+  CountTasks,
   CreateTask,
   ListTasks,
   Task,
+  TaskCounts,
   TaskList,
   UpdateTask,
 } from './task.dto.js';
@@ -64,6 +66,20 @@ export class TasksController {
     @Query() query: ListTasks,
   ): Promise<TaskList> {
     return this.tasks.list(userId, user.timeZone, query);
+  }
+
+  // Before the route of a single item, which would read "counts" as an ID.
+  @Get('counts')
+  @ApiOperation({
+    summary: 'Count the tasks that each choice of each filter would list',
+  })
+  @ApiOkResponse({ type: TaskCounts })
+  @ApiBadRequestResponse({ type: ApiError })
+  count(
+    @CurrentSession() { userId, user }: Session,
+    @Query() query: CountTasks,
+  ): Promise<TaskCounts> {
+    return this.tasks.count(userId, user.timeZone, query);
   }
 
   @Get(':id')

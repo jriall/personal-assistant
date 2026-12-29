@@ -8,17 +8,20 @@ import { imagesSql, itemImages } from '../images/image-rows.js';
 import { holdItem, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { countValues, type FilterCounts } from '../validation/filter-counts.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import { today } from '../validation/today.js';
-import type {
-  Project,
-  CreateProject,
-  UpdateProject,
-  ListProjects,
+import {
   ProjectDue,
-  ProjectList,
-  ProjectSort,
+  type CountProjects,
+  type CreateProject,
+  type ListProjects,
+  type Project,
+  type ProjectCounts,
+  type ProjectList,
+  type ProjectSort,
+  type UpdateProject,
 } from './project.dto.js';
 import {
   projectArchivedEvent,
@@ -77,6 +80,23 @@ function dueSql(due: ProjectDue, currentDate: string): Prisma.Sql {
   }
 }
 
+/** Which projects a list shows, as conditions on projects as p. */
+const matchesSql = (
+  userId: string,
+  timeZone: string,
+  { view, areaId, status, due }: CountProjects,
+) =>
+  Prisma.join(
+    [
+      Prisma.sql`p.user_id = ${userId}::uuid`,
+      itemViewSql(Prisma.sql`p.archived_at`, view),
+      ...(areaId ? [Prisma.sql`p.area_id = ${areaId}::uuid`] : []),
+      ...(status ? [Prisma.sql`p.status = ${status}::"ProjectStatus"`] : []),
+      ...(due ? [dueSql(due, today(timeZone))] : []),
+    ],
+    ' AND ',
+  );
+
 /** Every method is limited to one user's projects. */
 @Injectable()
 export class ProjectsService {
@@ -114,19 +134,12 @@ export class ProjectsService {
     timeZone: string,
     { view, areaId, status, due, sort, direction, ...paging }: ListProjects,
   ): Promise<ProjectList> {
-    const filters = [
-      Prisma.sql`p.user_id = ${userId}::uuid`,
-      itemViewSql(Prisma.sql`p.archived_at`, view),
-      ...(areaId ? [Prisma.sql`p.area_id = ${areaId}::uuid`] : []),
-      ...(status ? [Prisma.sql`p.status = ${status}::"ProjectStatus"`] : []),
-      ...(due ? [dueSql(due, today(timeZone))] : []),
-    ];
     const order = [
       ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
       Prisma.sql`p.created_at DESC`,
       Prisma.sql`p.id DESC`,
     ];
-    const where = Prisma.join(filters, ' AND ');
+    const where = matchesSql(userId, timeZone, { view, areaId, status, due });
     const projects = this.prisma.$queryRaw<ProjectRow[]>`
       SELECT
         p.id, p.name, p.description, p.status, p.due_date AS "dueDate",
@@ -146,6 +159,58 @@ export class ProjectsService {
       ),
     );
     return { items: items.map(toProject), total };
+  }
+
+  async count(
+    userId: string,
+    timeZone: string,
+    { view, areaId, status, due }: CountProjects,
+  ): Promise<ProjectCounts> {
+    const count = (column: Prisma.Sql, others: CountProjects) =>
+      countValues(
+        this.prisma,
+        column,
+        Prisma.sql`p.id`,
+        Prisma.sql`
+          FROM projects p
+          WHERE ${matchesSql(userId, timeZone, { view, ...others })}`,
+      );
+    const [byStatus, byDue, byArea] = await Promise.all([
+      count(Prisma.sql`p.status`, { areaId, due }),
+      this.countDue(userId, timeZone, { view, areaId, status }),
+      count(Prisma.sql`p.area_id`, { status, due }),
+    ]);
+    return { status: byStatus, due: byDue, area: byArea };
+  }
+
+  /** Not by a column, because a project due today is in two of the choices. */
+  private async countDue(
+    userId: string,
+    timeZone: string,
+    others: CountProjects,
+  ): Promise<FilterCounts> {
+    const currentDate = today(timeZone);
+    const choices = Object.values(ProjectDue);
+    const [row] = await this.prisma.$queryRaw<
+      { total: number; counts: number[] }[]
+    >`
+      SELECT
+        count(*)::int AS total,
+        ARRAY[${Prisma.join(
+          choices.map(
+            (due) =>
+              Prisma.sql`count(*) FILTER (WHERE ${dueSql(due, currentDate)})::int`,
+          ),
+        )}] AS counts
+      FROM projects p
+      WHERE ${matchesSql(userId, timeZone, others)}`;
+    return {
+      total: row?.total ?? 0,
+      values: choices.map((value, index) => ({
+        value,
+        count: row?.counts[index] ?? 0,
+      })),
+    };
   }
 
   /** Also returns archived projects. */

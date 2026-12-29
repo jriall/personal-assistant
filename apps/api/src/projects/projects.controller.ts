@@ -24,7 +24,9 @@ import { CurrentSession } from '../auth/current-session.decorator.js';
 import { ApiError } from '../errors/api-error.js';
 import {
   Project,
+  ProjectCounts,
   ProjectList,
+  CountProjects,
   CreateProject,
   ListProjects,
   UpdateProject,
@@ -61,6 +63,20 @@ export class ProjectsController {
     @Query() query: ListProjects,
   ): Promise<ProjectList> {
     return this.projects.list(userId, user.timeZone, query);
+  }
+
+  // Before the route of a single item, which would read "counts" as an ID.
+  @Get('counts')
+  @ApiOperation({
+    summary: 'Count the projects that each choice of each filter would list',
+  })
+  @ApiOkResponse({ type: ProjectCounts })
+  @ApiBadRequestResponse({ type: ApiError })
+  count(
+    @CurrentSession() { userId, user }: Session,
+    @Query() query: CountProjects,
+  ): Promise<ProjectCounts> {
+    return this.projects.count(userId, user.timeZone, query);
   }
 
   @Get(':id')

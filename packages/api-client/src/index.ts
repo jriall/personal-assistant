@@ -58,6 +58,23 @@ export type UpdateBirthday = components['schemas']['UpdateBirthday'];
 export type ListBirthdays = NonNullable<
   paths['/birthdays']['get']['parameters']['query']
 >;
+export type FilterCounts = components['schemas']['FilterCounts'];
+export type TaskCounts = components['schemas']['TaskCounts'];
+export type CountTasks = NonNullable<
+  paths['/tasks/counts']['get']['parameters']['query']
+>;
+export type ProjectCounts = components['schemas']['ProjectCounts'];
+export type CountProjects = NonNullable<
+  paths['/projects/counts']['get']['parameters']['query']
+>;
+export type BookCounts = components['schemas']['BookCounts'];
+export type CountBooks = NonNullable<
+  paths['/books/counts']['get']['parameters']['query']
+>;
+export type NoteCounts = components['schemas']['NoteCounts'];
+export type CountNotes = NonNullable<
+  paths['/notes/counts']['get']['parameters']['query']
+>;
 export type Notification = components['schemas']['Notification'];
 export type Image = components['schemas']['Image'];
 export type ImageItemType = components['schemas']['ImageItemType'];

@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { IsOptional, IsUUID, ValidateIf } from 'class-validator';
 import { Image, ImagesProperty } from '../images/image.dto.js';
 import {
@@ -8,6 +8,7 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
+import { FilterCounts, NONE } from '../validation/filter-counts.js';
 import { Page, Paging } from '../validation/paging.js';
 import {
   DescriptionField,
@@ -85,9 +86,6 @@ export const NoteSort = {
 } as const;
 export type NoteSort = (typeof NoteSort)[keyof typeof NoteSort];
 
-/** Finds notes that are not in any project, or not in any area. */
-export const NONE = 'none';
-
 /** An optional query parameter that is an ID or `none`. */
 const PlaceFilter = (description: string) =>
   applyDecorators(
@@ -163,4 +161,19 @@ export class Note {
 export class NoteList extends Page {
   @ApiProperty({ type: [Note] })
   items: Note[];
+}
+
+export class CountNotes extends PickType(ListNotes, [
+  'view',
+  'projectId',
+  'areaId',
+]) {}
+
+/** Each allows for the other filters that are in use. */
+export class NoteCounts {
+  @ApiProperty({ type: FilterCounts })
+  project: FilterCounts;
+
+  @ApiProperty({ type: FilterCounts })
+  area: FilterCounts;
 }

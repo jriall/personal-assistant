@@ -6,16 +6,18 @@ import { imagesSql, itemImages } from '../images/image-rows.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
+import { countValues, NONE } from '../validation/filter-counts.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
-import {
-  NONE,
-  type CreateNote,
-  type ListNotes,
-  type Note,
-  type NoteList,
-  type NoteSort,
-  type UpdateNote,
+import type {
+  CountNotes,
+  CreateNote,
+  ListNotes,
+  Note,
+  NoteCounts,
+  NoteList,
+  NoteSort,
+  UpdateNote,
 } from './note.dto.js';
 import {
   noteArchivedEvent,
@@ -59,6 +61,22 @@ const placeSql = (column: Prisma.Sql, id: string) =>
     ? Prisma.sql`${column} IS NULL`
     : Prisma.sql`${column} = ${id}::uuid`;
 
+/** Which notes a list shows. The area is their project's if they have one. */
+function matchesSql(userId: string, { view, projectId, areaId }: CountNotes) {
+  const filters = [
+    Prisma.sql`n.user_id = ${userId}::uuid`,
+    itemViewSql(Prisma.sql`n.archived_at`, view),
+    ...(projectId ? [placeSql(Prisma.sql`n.project_id`, projectId)] : []),
+    ...(areaId ? [placeSql(Prisma.sql`a.id`, areaId)] : []),
+  ];
+  return Prisma.sql`
+    FROM notes n
+    LEFT JOIN projects p ON p.id = n.project_id
+    LEFT JOIN areas a ON a.id =
+      CASE WHEN n.project_id IS NULL THEN n.area_id ELSE p.area_id END
+    WHERE ${Prisma.join(filters, ' AND ')}`;
+}
+
 /** Every method is limited to one user's notes. */
 @Injectable()
 export class NotesService {
@@ -93,24 +111,13 @@ export class NotesService {
     userId: string,
     { view, projectId, areaId, sort, direction, ...paging }: ListNotes,
   ): Promise<NoteList> {
-    const filters = [
-      Prisma.sql`n.user_id = ${userId}::uuid`,
-      itemViewSql(Prisma.sql`n.archived_at`, view),
-      ...(projectId ? [placeSql(Prisma.sql`n.project_id`, projectId)] : []),
-      ...(areaId ? [placeSql(Prisma.sql`a.id`, areaId)] : []),
-    ];
     const order = [
       ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
       Prisma.sql`n.updated_at DESC`,
       Prisma.sql`n.created_at DESC`,
       Prisma.sql`n.id DESC`,
     ];
-    const matches = Prisma.sql`
-      FROM notes n
-      LEFT JOIN projects p ON p.id = n.project_id
-      LEFT JOIN areas a ON a.id =
-        CASE WHEN n.project_id IS NULL THEN n.area_id ELSE p.area_id END
-      WHERE ${Prisma.join(filters, ' AND ')}`;
+    const matches = matchesSql(userId, { view, projectId, areaId });
     // Prisma cannot sort by the area that applies to a note, which is its
     // project's if it has one.
     const notes = this.prisma.$queryRaw<Note[]>`
@@ -128,6 +135,24 @@ export class NotesService {
         await this.prisma.$queryRaw`SELECT count(*)::int AS total ${matches}`,
       ),
     );
+  }
+
+  async count(
+    userId: string,
+    { view, projectId, areaId }: CountNotes,
+  ): Promise<NoteCounts> {
+    const count = (column: Prisma.Sql, others: CountNotes) =>
+      countValues(
+        this.prisma,
+        column,
+        Prisma.sql`n.id`,
+        matchesSql(userId, { view, ...others }),
+      );
+    const [project, area] = await Promise.all([
+      count(Prisma.sql`n.project_id`, { areaId }),
+      count(Prisma.sql`a.id`, { projectId }),
+    ]);
+    return { project, area };
   }
 
   /** Also returns archived notes. */

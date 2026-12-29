@@ -1,5 +1,5 @@
 import { addInboxTasks, signIn, signInElsewhere } from './database';
-import { expect, test, type Locator } from './test';
+import { expect, test, type Locator, withCount } from './test';
 
 test.describe('signed in', () => {
   const blocked: string[] = [];
@@ -127,7 +127,7 @@ test.describe('signed in', () => {
     const dialog = page.getByRole('dialog', { name: 'New task' });
     const choose = async (property: string, option: string) => {
       await dialog.getByRole('combobox', { name: property }).click();
-      await page.getByRole('option', { name: option, exact: true }).click();
+      await page.getByRole('option', { name: withCount(option) }).click();
     };
     // Starts with the action of the current tab.
     await expect(
@@ -262,7 +262,7 @@ test.describe('signed in', () => {
     const row = page.getByRole('row', { name: /Fix the tap/ });
     const choose = async (property: string, option: string) => {
       await row.getByRole('combobox', { name: property }).click();
-      await page.getByRole('option', { name: option, exact: true }).click();
+      await page.getByRole('option', { name: withCount(option) }).click();
     };
 
     // Nothing in the table moves while its values change.
@@ -382,7 +382,7 @@ test.describe('signed in', () => {
 
     const filter = async (name: string, option: string) => {
       await page.getByRole('combobox', { name: `Filter by ${name}` }).click();
-      await page.getByRole('option', { name: option, exact: true }).click();
+      await page.getByRole('option', { name: withCount(option) }).click();
       // The status of a project has the same options, so the next step could
       // find one in this list while it is closing.
       await expect(page.getByRole('listbox')).toBeHidden();
@@ -560,12 +560,19 @@ test.describe('signed in', () => {
 
     const filter = async (name: string, option: string) => {
       await page.getByRole('combobox', { name: `Filter by ${name}` }).click();
-      await page.getByRole('option', { name: option, exact: true }).click();
+      await page.getByRole('option', { name: withCount(option) }).click();
     };
     // An area includes the tasks in its projects.
     await filter('area', 'Home');
     await expect(page).toHaveURL(`/tasks?sort=priority&area=${areaId}`);
     await expect(titles).toHaveText(['Arrange', 'Cook']);
+    // The counts allow for the area.
+    await page.getByRole('combobox', { name: 'Filter by project' }).click();
+    await expect(page.getByRole('option')).toHaveText([
+      'All projects(2)',
+      'Kitchen(1)',
+    ]);
+    await page.keyboard.press('Escape');
     await filter('project', 'Kitchen');
     await expect(titles).toHaveText(['Cook']);
     await expect(page.getByText('1 task', { exact: true })).toBeVisible();

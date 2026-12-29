@@ -211,6 +211,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/projects/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the projects that each choice of each filter would list */
+        get: operations["ProjectsController_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects/{id}": {
         parameters: {
             query?: never;
@@ -278,6 +295,23 @@ export interface paths {
         put?: never;
         /** Create a task */
         post: operations["TasksController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/tasks/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the tasks that each choice of each filter would list */
+        get: operations["TasksController_count"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -481,6 +515,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/books/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the books that each choice of each filter would list */
+        get: operations["BooksController_count"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/books/{id}": {
         parameters: {
             query?: never;
@@ -548,6 +599,23 @@ export interface paths {
         put?: never;
         /** Create a note */
         post: operations["NotesController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/notes/counts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Count the notes that each choice of each filter would list */
+        get: operations["NotesController_count"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -971,6 +1039,22 @@ export interface components {
             total: number;
             items: components["schemas"]["Project"][];
         };
+        FilterCount: {
+            /** @description What the filter would be set to. It is none for items without a value */
+            value: string;
+            count: number;
+        };
+        FilterCounts: {
+            /** @description How many there are without this filter. An item can have several values, or none of those listed, so this is not always the sum of the others */
+            total: number;
+            /** @description Any value that is missing has no items */
+            values: components["schemas"]["FilterCount"][];
+        };
+        ProjectCounts: {
+            status: components["schemas"]["FilterCounts"];
+            due: components["schemas"]["FilterCounts"];
+            area: components["schemas"]["FilterCounts"];
+        };
         UpdateProject: {
             name?: string;
             description?: string | null;
@@ -1100,6 +1184,10 @@ export interface components {
             /** @description How many items match, including any that were not returned */
             total: number;
             items: components["schemas"]["Task"][];
+        };
+        TaskCounts: {
+            project: components["schemas"]["FilterCounts"];
+            area: components["schemas"]["FilterCounts"];
         };
         UpdateTask: {
             title?: string;
@@ -1305,6 +1393,9 @@ export interface components {
             total: number;
             items: components["schemas"]["Book"][];
         };
+        BookCounts: {
+            area: components["schemas"]["FilterCounts"];
+        };
         UpdateBook: {
             title?: string;
             author?: string | null;
@@ -1365,6 +1456,10 @@ export interface components {
             /** @description How many items match, including any that were not returned */
             total: number;
             items: components["schemas"]["Note"][];
+        };
+        NoteCounts: {
+            project: components["schemas"]["FilterCounts"];
+            area: components["schemas"]["FilterCounts"];
         };
         UpdateNote: {
             title?: string;
@@ -2245,6 +2340,51 @@ export interface operations {
             };
         };
     };
+    ProjectsController_count: {
+        parameters: {
+            query?: {
+                /** @description Both active and archived unless given */
+                view?: components["schemas"]["ItemView"];
+                areaId?: string;
+                status?: components["schemas"]["ProjectStatus"];
+                /** @description Overdue includes today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date */
+                due?: components["schemas"]["ProjectDue"];
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectCounts"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     ProjectsController_get: {
         parameters: {
             query?: never;
@@ -2564,6 +2704,50 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    TasksController_count: {
+        parameters: {
+            query?: {
+                /** @description Next also shows scheduled tasks that are due, and active is everything not archived. Without a view, every task is returned, including archived ones */
+                view?: components["schemas"]["TaskView"];
+                projectId?: string;
+                /** @description Includes tasks in projects that belong to the area */
+                areaId?: string;
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaskCounts"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -3417,6 +3601,48 @@ export interface operations {
             };
         };
     };
+    BooksController_count: {
+        parameters: {
+            query?: {
+                /** @description Active is everything not archived. Without a view, every book is returned, including archived ones */
+                view?: components["schemas"]["BookView"];
+                areaId?: string;
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BookCounts"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     BooksController_get: {
         parameters: {
             query?: never;
@@ -3731,6 +3957,51 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    NotesController_count: {
+        parameters: {
+            query?: {
+                /** @description Both active and archived unless given */
+                view?: components["schemas"]["ItemView"];
+                /** @description The ID of a project, or none for notes without a project */
+                projectId?: string;
+                /** @description The ID of an area, or none for notes without an area. Notes in a project count as being in its area */
+                areaId?: string;
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoteCounts"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

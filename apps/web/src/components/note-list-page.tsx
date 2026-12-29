@@ -11,8 +11,10 @@ import { PlaceFilterSelect } from '@/components/filter-select';
 import { archiveTabs, ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { NoteTable } from '@/components/note-table';
+import { useFilterCounts } from '@/hooks/use-filter-counts';
 import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas, useProjects } from '@/hooks/use-lists';
+import { countNotes } from '@/lib/api';
 
 export function NoteListPage() {
   const address = useListAddress('/notes');
@@ -32,6 +34,14 @@ export function NoteListPage() {
     );
   const projectId = find('project');
   const areaId = find('area');
+  const count = useFilterCounts(
+    'notes',
+    { view, projectId, areaId },
+    countNotes,
+    {
+      enabled: projects.data !== undefined && areas.data !== undefined,
+    },
+  );
 
   return (
     <ListPage
@@ -53,6 +63,7 @@ export function NoteListPage() {
           <>
             <PlaceFilterSelect
               name="project"
+              count={count('project')}
               hasNone
               items={projects.data}
               value={projectId ?? null}
@@ -60,6 +71,7 @@ export function NoteListPage() {
             />
             <PlaceFilterSelect
               name="area"
+              count={count('area')}
               hasNone
               items={areas.data}
               value={areaId ?? null}

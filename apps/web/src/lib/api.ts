@@ -3,7 +3,12 @@ import {
   type Area,
   type Birthday,
   type Book,
+  type BookCounts,
   type ConnectionRequest,
+  type CountBooks,
+  type CountNotes,
+  type CountProjects,
+  type CountTasks,
   type CreateArea,
   type CreateBirthday,
   type CreateBook,
@@ -20,13 +25,16 @@ import {
   type ListRecurringTasks,
   type ListTasks,
   type Note,
+  type NoteCounts,
   type Notification,
   type PreviewDates,
   type Project,
+  type ProjectCounts,
   type RecurringTask,
   type Search,
   type Session,
   type Task,
+  type TaskCounts,
   type UpdateArea,
   type UpdateBirthday,
   type UpdateBook,
@@ -100,6 +108,11 @@ export async function listTasks(
   query: ListTasks & Paging,
 ): Promise<Page<Task>> {
   return unwrap(await client.GET('/tasks', { params: { query } }));
+}
+
+/** How many tasks each choice of a filter would list. */
+export async function countTasks(query: CountTasks): Promise<TaskCounts> {
+  return unwrap(await client.GET('/tasks/counts', { params: { query } }));
 }
 
 /** Also returns archived tasks. */
@@ -221,6 +234,13 @@ export async function listProjects(
   return unwrap(await client.GET('/projects', { params: { query } }));
 }
 
+/** How many projects each choice of a filter would list. */
+export async function countProjects(
+  query: CountProjects,
+): Promise<ProjectCounts> {
+  return unwrap(await client.GET('/projects/counts', { params: { query } }));
+}
+
 /** Every project, including archived ones. */
 export async function listAllProjects(): Promise<Project[]> {
   return unwrap(await client.GET('/projects')).items;
@@ -289,6 +309,11 @@ export async function listBooks(
   return unwrap(await client.GET('/books', { params: { query } }));
 }
 
+/** How many books each choice of a filter would list. */
+export async function countBooks(query: CountBooks): Promise<BookCounts> {
+  return unwrap(await client.GET('/books/counts', { params: { query } }));
+}
+
 /** Also returns archived books. */
 export async function getBook(id: string) {
   return unwrap(await client.GET('/books/{id}', { params: { path: { id } } }));
@@ -321,6 +346,11 @@ export async function listNotes(
   query: ListNotes & Paging,
 ): Promise<Page<Note>> {
   return unwrap(await client.GET('/notes', { params: { query } }));
+}
+
+/** How many notes each choice of a filter would list. */
+export async function countNotes(query: CountNotes): Promise<NoteCounts> {
+  return unwrap(await client.GET('/notes/counts', { params: { query } }));
 }
 
 /** Also returns archived notes. */

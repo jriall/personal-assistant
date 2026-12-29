@@ -2,6 +2,7 @@ import type { Area, Project } from '@personal-assistant/api-client';
 import { filterOptions, type Option } from '@personal-assistant/shared';
 import { FormField } from '@/components/create-dialog';
 import { MultiSelect, OptionSelect } from '@/components/option-select';
+import type { CountItems } from '@/hooks/use-filter-counts';
 
 const trigger = 'min-w-44 border-border bg-background hover:bg-accent';
 
@@ -11,11 +12,13 @@ const filterId = (name: string) => `filter-${name.replaceAll(' ', '-')}`;
 export function FilterSelect<Value extends string>({
   name,
   options,
+  count,
   value,
   onChange,
 }: {
   name: string;
   options: Option<Value | null>[];
+  count?: CountItems<Value | null>;
   value: Value | null;
   onChange: (value: Value | null) => void;
 }) {
@@ -27,6 +30,7 @@ export function FilterSelect<Value extends string>({
         className={trigger}
         value={value}
         options={options}
+        count={count}
         onChange={onChange}
       />
     </FormField>
@@ -78,6 +82,7 @@ export const PlaceFilterSelect = ({
   items: (Project | Area)[];
   /** Whether to offer what is not in any project or area. */
   hasNone?: boolean;
+  count?: CountItems<string | null>;
   value: string | null;
   onChange: (id: string | null) => void;
 }) => (

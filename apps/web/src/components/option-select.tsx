@@ -15,11 +15,14 @@ import { Pill } from '@/components/pill';
 export function OptionSelect<Value extends string | number | null>({
   value,
   options,
+  count,
   onChange,
   ...trigger
 }: {
   value: Value;
   options: Option<Value>[];
+  /** Shown after each option, unless it returns undefined. */
+  count?: (value: Value) => number | undefined;
   onChange: (value: Value) => void;
 } & Pick<
   ComponentProps<typeof SelectTrigger>,
@@ -51,6 +54,7 @@ export function OptionSelect<Value extends string | number | null>({
             className="cursor-pointer"
           >
             <OptionLabel option={option} />
+            <OptionCount count={count?.(option.value)} />
           </SelectItem>
         ))}
       </SelectContent>
@@ -125,6 +129,11 @@ export function MultiSelect<Value extends string>({
     </Select>
   );
 }
+
+const OptionCount = ({ count }: { count: number | undefined }) =>
+  count !== undefined && (
+    <span className="-ml-1 text-muted-foreground">({count})</span>
+  );
 
 const listLabels = (chosen: Option<string>[]) =>
   chosen
