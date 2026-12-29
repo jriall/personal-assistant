@@ -81,7 +81,8 @@ updates:
         update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
-    directory: /
+    # The root entry only covers workflows.
+    directories: [/, /.github/actions/setup]
     schedule:
       interval: weekly
     groups:
