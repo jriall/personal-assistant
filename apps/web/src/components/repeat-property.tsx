@@ -36,7 +36,7 @@ export function RepeatProperty({ task }: { task: Task }) {
       <Property name="Repeats">
         <Link
           href={`/recurring-tasks/${recurringTaskId}`}
-          className="inline-flex items-center gap-1.5 underline underline-offset-4"
+          className="inline-flex items-center gap-1.5 underline underline-offset-4 pointer-coarse:-my-1.5 pointer-coarse:py-3"
         >
           <RepeatIcon aria-hidden className="size-4" />
           {describeSchedule(schedule)}

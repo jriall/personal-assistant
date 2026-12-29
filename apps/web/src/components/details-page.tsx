@@ -64,7 +64,7 @@ export const DetailsPage = ({
       {properties && (
         <dl
           className={cn(
-            'grid grid-cols-[6.5rem_1fr] items-center gap-y-1 border-b pb-8 text-sm sm:grid-cols-[8rem_1fr]',
+            'grid grid-cols-[6.5rem_1fr] items-center gap-y-1 border-b pb-8 text-sm pointer-coarse:gap-y-3 sm:grid-cols-[8rem_1fr]',
             hasLists
               ? // Each name is above its value.
                 'wide:flex wide:items-start wide:gap-12 wide:pb-6 wide:*:block wide:*:min-w-0'

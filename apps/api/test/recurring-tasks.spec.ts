@@ -648,6 +648,28 @@ describe('stopping', () => {
     expect((await getRecurring(id)).archivedAt).not.toBeNull();
   });
 
+  // Both apps do this for Undo.
+  it('is as before when its last task is reopened, then it is restored', async () => {
+    const { id } = await repeat();
+    const open = await getOpen();
+    await update(open.id, { status: 'in_progress', dueDate: '2027-02-03' });
+    const [recurring, task] = [await getRecurring(id), await get(open.id)];
+    await run(id, 'archive', { archiveCurrent: true });
+
+    await update(open.id, { status: 'in_progress' });
+    await run(id, 'restore');
+    expect(await getRecurring(id)).toEqual({
+      ...recurring,
+      updatedAt: expect.any(String) as string,
+    });
+    expect(await get(open.id)).toEqual({
+      ...task,
+      updatedAt: expect.any(String) as string,
+    });
+    // Nothing else was created.
+    expect((await getOpen()).id).toBe(open.id);
+  });
+
   it('keeps an open task, with its dates, when restored', async () => {
     const { id } = await repeat();
     const open = await getOpen();

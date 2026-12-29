@@ -4,7 +4,7 @@ import { ArrowUpRightIcon } from 'lucide-react';
 import Link from 'next/link';
 
 export const placeLinkClass =
-  'ml-2 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:size-11';
+  'ml-2 inline-flex size-8 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:-my-1.5 pointer-coarse:size-11';
 
 /** Opens the project or area beside it, whose own button changes it instead. */
 export function PlaceLink({

@@ -1,5 +1,6 @@
 import type {
   CreateRecurringTask,
+  Task,
   UpdateRecurringTask,
 } from '@personal-assistant/api-client';
 import {
@@ -9,6 +10,7 @@ import {
   resumeRecurringTask,
   stopRecurringTask,
   updateRecurringTask,
+  updateTask,
 } from './api';
 import type { ItemChange } from './item-changes';
 
@@ -42,12 +44,22 @@ export const resume = (id: string, dueDate?: string): ItemChange => ({
 export const stop = (id: string): ItemChange => ({
   change: { verb: 'stop', item },
   run: () => stopRecurringTask(id),
+  undo: restoreRecurring(id),
 });
 
-/** Its upcoming task is archived as well. */
-export const stopAndArchive = (id: string): ItemChange => ({
+/** Archives its open task as well, which is given here. */
+export const stopAndArchive = (id: string, open: Task): ItemChange => ({
   change: { verb: 'stop', item },
   run: () => stopRecurringTask(id, true),
+  undo: {
+    change: { verb: 'restore', item },
+    run: async () => {
+      // First, or restoring would create another in its place. The status also
+      // takes it out of the archive.
+      await updateTask(open.id, { status: open.status });
+      return restoreRecurringTask(id);
+    },
+  },
 });
 
 /** `dueDate` is when its next task is due, if it needs a date. */

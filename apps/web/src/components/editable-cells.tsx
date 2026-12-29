@@ -16,17 +16,19 @@ import { cn } from '@/lib/utils';
 
 // `data-empty` marks what the card of an item leaves out.
 
-// Only as wide as its content, because the space around it opens the row.
+// Only as wide as its content, because the space around it opens the row. On a
+// touch screen it reaches into the space above and below, to be easier to tap
+// without moving anything.
 export const valueButton =
-  'data-empty:text-muted-foreground -mx-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:py-1.5';
+  'data-empty:text-muted-foreground -mx-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:-my-1.5 pointer-coarse:py-3';
 
 // Undoes the size and arrow that a dropdown has in a form.
 const dropdown =
-  'min-w-0 max-w-[calc(100%+0.75rem)] data-[size=default]:h-auto *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate [&>svg]:hidden';
+  'min-w-0 max-w-[calc(100%+0.75rem)] data-[size=default]:h-auto pointer-coarse:data-[size=default]:h-auto *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate [&>svg]:hidden';
 
 // Puts the text being edited exactly where it was, at the same size.
 const field =
-  '-mx-1.5 h-auto w-[calc(100%+0.75rem)] rounded-md px-[5px] py-[3px] text-[length:inherit] leading-[inherit] md:text-[length:inherit] pointer-coarse:py-[5px]';
+  '-mx-1.5 h-auto pointer-coarse:h-auto w-[calc(100%+0.75rem)] rounded-md px-[5px] py-[3px] text-[length:inherit] leading-[inherit] md:text-[length:inherit] pointer-coarse:py-[5px]';
 
 /** Swaps between showing a value and editing it, keeping keyboard focus. */
 function useEditing() {
