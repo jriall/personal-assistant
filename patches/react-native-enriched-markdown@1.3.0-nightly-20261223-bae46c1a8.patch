@@ -1,0 +1,35 @@
+diff --git a/android/src/main/java/com/swmansion/enriched/markdown/input/layout/InputMeasurementStore.kt b/android/src/main/java/com/swmansion/enriched/markdown/input/layout/InputMeasurementStore.kt
+index d66ddb53838345c7eef514c6a13f2f1cc590b54b..55a3c090dfc249d9c345f4469dac5242b7383900 100644
+--- a/android/src/main/java/com/swmansion/enriched/markdown/input/layout/InputMeasurementStore.kt
++++ b/android/src/main/java/com/swmansion/enriched/markdown/input/layout/InputMeasurementStore.kt
+@@ -16,7 +16,6 @@ import com.swmansion.enriched.markdown.input.copy
+ import com.swmansion.enriched.markdown.input.formatting.InputFormatter
+ import com.swmansion.enriched.markdown.input.formatting.InputParser
+ import com.swmansion.enriched.markdown.input.model.BlockRange
+-import com.swmansion.enriched.markdown.input.model.StyleType
+ import com.swmansion.enriched.markdown.input.spans.applyBodyLineHeightSpan
+ import com.swmansion.enriched.markdown.input.spans.bodyLineMinimumFontMetrics
+ import com.swmansion.enriched.markdown.utils.input.MarkdownStyleParser
+@@ -201,7 +200,8 @@ object InputMeasurementStore {
+       }
+ 
+     val text = SpannableStringBuilder(parseResult.plainText)
+-    formatter.applyFormatting(text, parseResult.formattingRanges.filter { it.type == StyleType.IMAGE })
++    // Every style, because bold text is wider and can take more lines.
++    formatter.applyFormatting(text, parseResult.formattingRanges)
+ 
+     return measure(
+       width,
+diff --git a/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/conversions.h b/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/conversions.h
+index 4a89b9fe7a327aa48a33f6f4362b13612c146da0..af5ee3d2d2c8b60fd060403078ab28955657aa2b 100644
+--- a/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/conversions.h
++++ b/android/src/main/jni/react/renderer/components/EnrichedMarkdownTextSpec/conversions.h
+@@ -99,6 +99,8 @@ inline folly::dynamic toDynamic(const EnrichedMarkdownTextInputProps &props) {
+   serializedProps["fontWeight"] = props.fontWeight;
+   serializedProps["fontFamily"] = props.fontFamily;
+   serializedProps["lineHeight"] = props.lineHeight;
++  // Without it, headings are measured as body text.
++  serializedProps["markdownStyle"] = toDynamic(props.markdownStyle);
+ 
+   return serializedProps;
+ }

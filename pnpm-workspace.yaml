@@ -23,6 +23,12 @@ overrides:
   react-native-svg>css-select: ^7.0.0
   parse5@7: ^8.1.1
 
+# Without this, the editor can be shorter than its text, which hides the end of
+# descriptions. Remove it once the package passes its styles to its first
+# measurement of the text.
+patchedDependencies:
+  react-native-enriched-markdown@1.3.0-nightly-20261223-bae46c1a8: patches/react-native-enriched-markdown@1.3.0-nightly-20261223-bae46c1a8.patch
+
 # This package includes instructions for AI agents, which we do not want.
 permissions:
   react-native-nitro-google-signin:
