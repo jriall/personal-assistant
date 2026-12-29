@@ -60,7 +60,7 @@ GitHub blocks merging to `master` until they pass. The "Protect master" ruleset 
 
 The tests need the database running. They use a separate `personal_assistant_test` database, which is created automatically.
 
-The browser tests build the apps and run them on their own ports and database, so they can run alongside `pnpm dev`. Install the browser once, which asks for your password to add system libraries:
+The browser tests build the apps and run them on their own ports and database, so they can run alongside `pnpm dev`. Two tests run at a time, each against its own copy of the apps and its own database. Install the browser once, which asks for your password to add system libraries:
 
 ```sh
 pnpm --filter @personal-assistant/web exec playwright install --with-deps chromium

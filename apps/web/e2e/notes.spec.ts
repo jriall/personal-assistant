@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Locator } from '@playwright/test';
 import { signIn } from './database';
+import { expect, test, type Locator } from './test';
 
 test('write a note, file it in a project, and find it again', async ({
   context,
@@ -78,6 +78,12 @@ test('write a note, file it in a project, and find it again', async ({
   await expect(refusal).toBeVisible();
   await page.getByRole('button', { name: 'Dismiss photo.heic' }).click();
   await expect(refusal).toBeHidden();
+  // The notification also covers the button that deletes an image. Screen readers
+  // only find its own button once focus is inside, so neither do roles.
+  await page
+    .locator('[data-slot="toast"]', { hasText: 'HEIC' })
+    .locator('[data-slot="toast-close"]')
+    .click();
   await thumbnail.click();
   const viewer = page.getByRole('dialog', { name: 'Image 1 of 1' });
   await expect.poll(() => widthOf(viewer.getByRole('img'))).toBe(1280);
