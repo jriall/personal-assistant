@@ -8,7 +8,7 @@ import {
   QueryClient,
 } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
@@ -18,7 +18,7 @@ import { reportError, startErrorReports } from '@/lib/error-reports';
 import { deleteTemporaryImages, forgetImages } from '@/lib/image-files';
 import { deleteSavedLists, createPersistOptions } from '@/lib/saved-lists';
 import { useIsSignedIn } from '@/lib/session';
-import { headerOptions, navigationTheme } from '@/lib/theme';
+import { colors, headerOptions } from '@/lib/theme';
 import { hideToast } from '@/lib/toast';
 
 startErrorReports();
@@ -42,6 +42,22 @@ const createQueryClient = () => {
   // much later, would only count as a refresh.
   queryClient.setQueryDefaults(['search'], { gcTime: 5 * 60 * 1000 });
   return queryClient;
+};
+
+/**
+ * What navigation draws by itself, such as behind a screen that is opening. Its
+ * default is light, which would flash between screens.
+ */
+const navigationTheme = {
+  ...DarkTheme,
+  colors: {
+    ...DarkTheme.colors,
+    primary: colors.primary,
+    background: colors.background,
+    card: colors.topBar,
+    text: colors.foreground,
+    border: colors.border,
+  },
 };
 
 export default function RootLayout() {

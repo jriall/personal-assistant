@@ -46,10 +46,10 @@ export const ConfirmDialog = ({
             <Text>Cancel</Text>
           </Button>
           <Button
-            className="bg-destructive active:bg-destructive/90"
+            className="bg-destructive/15 active:bg-destructive/25"
             onPress={onConfirm}
           >
-            <Text className="text-primary-foreground">{confirmLabel}</Text>
+            <Text className="text-destructive">{confirmLabel}</Text>
           </Button>
         </View>
       </View>
