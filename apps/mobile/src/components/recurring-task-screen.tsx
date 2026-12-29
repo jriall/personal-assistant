@@ -9,18 +9,21 @@ import {
   statusLabels,
   upcomingDue,
 } from '@personal-assistant/shared';
-import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronRightIcon, PencilIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { DetailsPlaceholder, Times } from '@/components/details';
 import { FullDueDate } from '@/components/due-date';
 import { FormScreen } from '@/components/form-screen';
+import { HeaderButton } from '@/components/header-buttons';
 import { ItemSection } from '@/components/item-section';
 import { Pill } from '@/components/pill';
-import { RecurringTaskButtons } from '@/components/recurring-task-buttons';
+import {
+  RecurringTaskMenu,
+  StartAgain,
+} from '@/components/recurring-task-buttons';
 import { RefreshError } from '@/components/refresh-error';
-import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { usePagedList } from '@/hooks/use-paged-list';
 import { useRecurringTask } from '@/hooks/use-recurring-task';
@@ -64,6 +67,26 @@ function Details({
   );
   return (
     <FormScreen>
+      <Stack.Screen
+        options={{
+          headerRight: () => (
+            <View className="flex-row">
+              <HeaderButton
+                label="Edit"
+                icon={PencilIcon}
+                disabled={!canEdit}
+                onPress={() =>
+                  router.navigate({
+                    pathname: '/recurring-tasks/[id]/edit',
+                    params: { id },
+                  })
+                }
+              />
+              <RecurringTaskMenu recurring={recurring} />
+            </View>
+          ),
+        }}
+      />
       {notice}
       <View className="gap-2">
         <Text role="heading" className="text-2xl font-semibold">
@@ -71,12 +94,13 @@ function Details({
         </Text>
         <Text>{describeSchedule(recurring.schedule)}</Text>
         {(archivedAt ?? pausedAt) && (
-          <View className="flex-row">
+          <View className="flex-row items-center gap-3">
             {archivedAt ? (
               <Pill color="grey" label="Stopped" />
             ) : (
               <Pill color="amber" label="Paused" />
             )}
+            <StartAgain recurring={recurring} />
           </View>
         )}
         {lastDoneOn && (
@@ -85,19 +109,6 @@ function Details({
           </Text>
         )}
       </View>
-      <Button
-        variant="outline"
-        disabled={!canEdit}
-        onPress={() =>
-          router.navigate({
-            pathname: '/recurring-tasks/[id]/edit',
-            params: { id },
-          })
-        }
-      >
-        <PencilIcon size={18} color={colors.foreground} />
-        <Text>Edit</Text>
-      </Button>
       <View role="region" aria-label="Upcoming task" className="gap-2">
         <Text role="heading" className="text-lg font-semibold">
           Upcoming task
@@ -112,7 +123,6 @@ function Details({
       >
         {(task) => <HistoryRow task={task} />}
       </ItemSection>
-      <RecurringTaskButtons recurring={recurring} />
       {/* Being stopped is shown above, not as archived. */}
       <Times item={{ ...recurring, archivedAt: null }} />
     </FormScreen>

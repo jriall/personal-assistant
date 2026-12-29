@@ -10,8 +10,7 @@ import {
 } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Sheet } from '@/components/ui/sheet';
-import { Text } from '@/components/ui/text';
+import { Sheet, SheetButton } from '@/components/ui/sheet';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -40,20 +39,16 @@ export function HeaderButtons() {
         onPress={() => setIsOpen(true)}
       />
       <Sheet title="Menu" isOpen={isOpen} onClose={() => setIsOpen(false)}>
-        {menu.map(({ href, label, icon: Icon }) => (
-          <Pressable
+        {menu.map(({ href, label, icon }) => (
+          <SheetButton
             key={label}
-            role="button"
-            accessibilityLabel={label}
-            className="min-h-14 flex-row items-center gap-4 px-6 active:bg-accent"
+            icon={icon}
+            label={label}
             onPress={() => {
               setIsOpen(false);
               router.navigate(href);
             }}
-          >
-            <Icon color={colors.mutedForeground} />
-            <Text className="shrink">{label}</Text>
-          </Pressable>
+          />
         ))}
       </Sheet>
     </View>

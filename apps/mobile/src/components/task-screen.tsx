@@ -79,6 +79,8 @@ function HiddenTask({ recurringId }: { recurringId: string }) {
         This task is hidden for now. Its recurring task shows what is next.
       </Text>
       <Button
+        size="sm"
+        className="self-center"
         onPress={() =>
           router.replace({
             pathname: '/recurring-tasks/[id]',

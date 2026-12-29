@@ -24,7 +24,12 @@ export const LoadError = ({
         {errorMessage(error)}
       </Text>
     </View>
-    <Button variant="outline" disabled={isRetrying} onPress={onRetry}>
+    <Button
+      variant="secondary"
+      className="self-center"
+      disabled={isRetrying}
+      onPress={onRetry}
+    >
       <Text>{isRetrying ? 'Trying again…' : 'Try again'}</Text>
     </Button>
   </View>

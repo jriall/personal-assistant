@@ -56,7 +56,16 @@ export function MultiOptionField({
       >
         <Text className="shrink">{names || EMPTY}</Text>
       </Field>
-      <Sheet title={label} isOpen={draft !== null} onClose={close}>
+      <Sheet
+        title={label}
+        action={
+          <Button variant="ghost" onPress={close}>
+            <Text>Done</Text>
+          </Button>
+        }
+        isOpen={draft !== null}
+        onClose={close}
+      >
         {options.map(({ value, label }) => {
           const isChosen = chosen.includes(value);
           const Icon = isChosen ? SquareCheckIcon : SquareIcon;
@@ -88,9 +97,6 @@ export function MultiOptionField({
             <Text className="text-muted-foreground">{empty}</Text>
           </View>
         )}
-        <Button className="mx-6 mt-2" onPress={close}>
-          <Text>Done</Text>
-        </Button>
       </Sheet>
     </>
   );

@@ -36,7 +36,7 @@ if (
 
 const variant = isEveryday
   ? {
-      name: 'Personal Assistant',
+      name: 'Personal assistant',
       id: 'com.jriall.personalassistant',
       scheme: 'personal-assistant',
       icon: 'icon',

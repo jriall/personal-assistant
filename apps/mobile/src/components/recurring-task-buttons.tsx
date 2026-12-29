@@ -1,16 +1,17 @@
 import type { RecurringTask } from '@personal-assistant/api-client';
 import {
   ArchiveRestoreIcon,
+  EllipsisVerticalIcon,
   PauseIcon,
   PlayIcon,
   SquareIcon,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
-import { View } from 'react-native';
 import { DateSheet } from '@/components/date-field';
+import { HeaderButton } from '@/components/header-buttons';
 import { Button } from '@/components/ui/button';
-import { ConfirmDialog } from '@/components/ui/confirm-dialog';
+import { Sheet, SheetButton } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
 import type { ItemChange } from '@/lib/item-changes';
@@ -24,41 +25,69 @@ import { colors } from '@/lib/theme';
 
 type Props = { recurring: RecurringTask };
 
-/** Pause or resume, and stop. Or restore, for one that has stopped. */
-export function RecurringTaskButtons({ recurring }: Props) {
-  const { mutate, isPending } = useItemChange();
-  if (recurring.archivedAt) {
-    return (
+/** Resumes one that is paused, or restores one that has stopped. */
+export const StartAgain = ({ recurring }: Props) =>
+  recurring.archivedAt ? (
+    <StartAgainButton
+      label="Restore"
+      icon={ArchiveRestoreIcon}
+      // Still paused once restored, so it asks when it is resumed instead.
+      suggestedDate={recurring.pausedAt ? null : recurring.resumesOn}
+      toChange={(dueDate) => restoreRecurring(recurring.id, dueDate)}
+    />
+  ) : (
+    recurring.pausedAt && (
       <StartAgainButton
-        label="Restore"
-        icon={ArchiveRestoreIcon}
-        // Still paused once restored, so it asks when it is resumed instead.
-        suggestedDate={recurring.pausedAt ? null : recurring.resumesOn}
-        toChange={(dueDate) => restoreRecurring(recurring.id, dueDate)}
+        label="Resume"
+        icon={PlayIcon}
+        suggestedDate={recurring.resumesOn}
+        toChange={(dueDate) => resume(recurring.id, dueDate)}
       />
-    );
-  }
+    )
+  );
+
+/** Pause and stop, which are seldom needed, in a menu in the header. */
+export function RecurringTaskMenu({ recurring }: Props) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { mutate, isPending } = useItemChange();
+  const choose = (change: ItemChange) => () => {
+    setIsOpen(false);
+    mutate(change);
+  };
+  if (recurring.archivedAt) return null;
   return (
-    <View className="gap-3">
-      {recurring.pausedAt ? (
-        <StartAgainButton
-          label="Resume"
-          icon={PlayIcon}
-          suggestedDate={recurring.resumesOn}
-          toChange={(dueDate) => resume(recurring.id, dueDate)}
+    <>
+      <HeaderButton
+        label="More"
+        icon={EllipsisVerticalIcon}
+        disabled={isPending}
+        onPress={() => setIsOpen(true)}
+      />
+      <Sheet
+        title={recurring.title}
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+      >
+        {!recurring.pausedAt && (
+          <SheetButton
+            icon={PauseIcon}
+            label="Pause"
+            description="Hides the upcoming task until you resume"
+            onPress={choose(pause(recurring.id))}
+          />
+        )}
+        <SheetButton
+          icon={SquareIcon}
+          label="Stop repeating"
+          description={
+            recurring.upcoming
+              ? 'Keeps the upcoming task as the last one'
+              : 'No more tasks will appear'
+          }
+          onPress={choose(stop(recurring.id))}
         />
-      ) : (
-        <Button
-          variant="outline"
-          disabled={isPending}
-          onPress={() => mutate(pause(recurring.id))}
-        >
-          <PauseIcon size={18} color={colors.foreground} />
-          <Text>Pause</Text>
-        </Button>
-      )}
-      <StopButton recurring={recurring} />
-    </View>
+      </Sheet>
+    </>
   );
 }
 
@@ -79,11 +108,11 @@ function StartAgainButton({
   return (
     <>
       <Button
-        variant="outline"
+        variant="secondary"
         disabled={isPending}
         onPress={() => (suggestedDate ? setIsAsking(true) : mutate(toChange()))}
       >
-        <Icon size={18} color={colors.foreground} />
+        <Icon size={16} color={colors.foreground} />
         <Text>{label}</Text>
       </Button>
       <DateSheet
@@ -94,38 +123,6 @@ function StartAgainButton({
         isOpen={isAsking}
         onClose={() => setIsAsking(false)}
         onChange={(dueDate) => dueDate && mutate(toChange(dueDate))}
-      />
-    </>
-  );
-}
-
-function StopButton({ recurring }: Props) {
-  const [isAsking, setIsAsking] = useState(false);
-  const { mutate, isPending } = useItemChange();
-  return (
-    <>
-      <Button
-        variant="outline"
-        disabled={isPending}
-        onPress={() => setIsAsking(true)}
-      >
-        <SquareIcon size={18} color={colors.destructive} />
-        <Text className="text-destructive">Stop</Text>
-      </Button>
-      <ConfirmDialog
-        title="Stop repeating?"
-        description={`${
-          recurring.upcoming
-            ? 'The upcoming task stays open as the last one, and nothing follows it.'
-            : 'No more tasks will appear.'
-        } The history is kept, and you can restore it later.`}
-        confirmLabel="Stop repeating"
-        isOpen={isAsking}
-        onClose={() => setIsAsking(false)}
-        onConfirm={() => {
-          setIsAsking(false);
-          mutate(stop(recurring.id));
-        }}
       />
     </>
   );

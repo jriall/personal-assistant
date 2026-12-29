@@ -66,14 +66,14 @@ function UndoButton({ undo }: { undo: ItemChange }) {
       }}
     >
       <Button
-        variant="outline"
-        className="rounded-full shadow-lg"
+        variant="secondary"
+        className="h-10 rounded-full border border-border px-4 shadow-lg"
         onPress={() => {
           hideToast();
           mutate(undo);
         }}
       >
-        <Undo2Icon size={18} color={colors.foreground} />
+        <Undo2Icon size={16} color={colors.foreground} />
         <Text>Undo</Text>
       </Button>
     </Animated.View>
@@ -116,13 +116,13 @@ function NoticeMessage({
       {(undo ?? action) && (
         <View className="flex-row flex-wrap gap-2 pb-1">
           {undo && (
-            <Button variant="outline" onPress={run(undo)}>
-              <Undo2Icon size={18} color={colors.foreground} />
+            <Button variant="secondary" onPress={run(undo)}>
+              <Undo2Icon size={16} color={colors.foreground} />
               <Text>Undo</Text>
             </Button>
           )}
           {action && (
-            <Button variant="outline" onPress={run(action.change)}>
+            <Button variant="secondary" onPress={run(action.change)}>
               <Text>{action.label}</Text>
             </Button>
           )}
