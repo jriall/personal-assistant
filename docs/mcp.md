@@ -1,6 +1,6 @@
 # Claude
 
-Claude can read and create tasks, notes, books and birthdays, change the status of books, and read projects and areas, through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is on in production, where Terraform sets `MCP_ENABLED`. Locally, it is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has these tools:
+Claude can read and create tasks, notes, books and birthdays, change birthdays and the status of books, and read projects and areas, through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is on in production, where Terraform sets `MCP_ENABLED`. Locally, it is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has these tools:
 
 - `list_tasks`: lists tasks, without their descriptions. It can list only those in a project or area. `repeats` says how often a task repeats, if it does
 - `get_task`: gets one task in full
@@ -16,6 +16,7 @@ Claude can read and create tasks, notes, books and birthdays, change the status 
 - `update_book_status`: changes a book's status, start date and finish date, and nothing else. Changing the status from read removes the finish date
 - `list_birthdays`: lists birthdays, the soonest first
 - `create_birthday`: creates a birthday, with or without the year
+- `update_birthday`: changes the name or date of a birthday, and can add or remove the year. It cannot archive or restore one
 - `search`: finds items of every kind, including completed and archived ones, with a short part of the text that matched. It works like the app's own search, and is only there if Claude may read every kind of item
 
 Whatever a tool returns is sent to Anthropic, including from the local database.

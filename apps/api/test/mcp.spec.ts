@@ -193,7 +193,7 @@ describe('mcp', () => {
       .expect(401)
       .expect(
         'WWW-Authenticate',
-        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create"',
+        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create birthdays:update"',
       ));
 
   it('rejects requests from other sites', () =>
@@ -224,6 +224,7 @@ describe('mcp', () => {
       ['update_book_status', false],
       ['list_birthdays', true],
       ['create_birthday', false],
+      ['update_birthday', false],
       ['search', true],
     ]);
   });
@@ -1075,6 +1076,81 @@ describe('mcp', () => {
     const { isError, content } = await call('create_birthday', input);
     expect(isError).toBe(true);
     expect(JSON.stringify(content)).toContain(text);
+  });
+
+  it('changes only the given fields of a birthday', async () => {
+    const { id } = await createBirthday({
+      name: 'Ada',
+      day: 29,
+      month: 2,
+      year: 1992,
+    });
+    await app.prisma.event.deleteMany();
+    const update = async (input: object) =>
+      (await call('update_birthday', { id, ...input })).structuredContent;
+
+    const renamed = await update({ name: ' Ada Lovelace ' });
+    expect(renamed).toMatchObject({
+      id,
+      name: 'Ada Lovelace',
+      day: 29,
+      month: 2,
+      year: 1992,
+    });
+    expect(Object.keys(renamed as object)).toEqual(BIRTHDAY_FIELDS);
+    expect(await update({ day: 3, month: 7 })).toMatchObject({
+      day: 3,
+      month: 7,
+      year: 1992,
+    });
+    expect(await update({ year: null })).toMatchObject({
+      year: null,
+      nextAge: null,
+    });
+    expect((await listBirthdays()).birthdays).toMatchObject([
+      { id, name: 'Ada Lovelace', day: 3, month: 7, year: null },
+    ]);
+    const updated = { name: 'birthday.updated', source: 'claude', itemId: id };
+    expect(await app.prisma.event.findMany()).toMatchObject([
+      updated,
+      updated,
+      updated,
+      { name: 'claude.birthdays_listed' },
+    ]);
+  });
+
+  it.each([
+    [{ name: ' ' }, 'name: '],
+    [{ name: null }, 'Invalid arguments'],
+    [{ month: 2 }, 'day: This date does not exist'],
+    [{ year: 90 }, 'year: '],
+    [{ archivedAt: null }, 'Invalid arguments'],
+  ])('explains why it cannot make the change %j', async (input, text) => {
+    const { id } = await createBirthday({ name: 'Ada', day: 30, month: 7 });
+    const { isError, content } = await call('update_birthday', {
+      id,
+      ...input,
+    });
+    expect(isError).toBe(true);
+    expect(JSON.stringify(content)).toContain(text);
+    expect((await listBirthdays()).birthdays).toMatchObject([
+      { name: 'Ada', day: 30, month: 7, year: null },
+    ]);
+  });
+
+  it("cannot change someone else's birthday", async () => {
+    for (const id of [UNKNOWN_ID, app.others.birthdays]) {
+      expect(
+        await call('update_birthday', { id, name: 'Changed' }),
+      ).toMatchObject({
+        isError: true,
+        content: [{ type: 'text', text: 'Birthday not found' }],
+      });
+    }
+    const { name } = await app.prisma.birthday.findUniqueOrThrow({
+      where: { id: app.others.birthdays },
+    });
+    expect(name).not.toBe('Changed');
   });
 
   it('records which birthdays Claude read, without their names', async () => {

@@ -112,7 +112,7 @@ describe('oauth', () => {
       fetchFn: throughWebApp,
     });
     const client = await connect();
-    expect((await client.listTools()).tools).toHaveLength(17);
+    expect((await client.listTools()).tools).toHaveLength(18);
     await client.close();
   });
 
@@ -139,6 +139,7 @@ describe('oauth', () => {
       'update_book_status',
       'list_birthdays',
       'create_birthday',
+      'update_birthday',
     ]) {
       expect(text).not.toContain(`"name":"${tool}"`);
     }
@@ -154,6 +155,19 @@ describe('oauth', () => {
       const { access_token } = await claude.connect({ scope });
       const { text } = await useToken(access_token);
       expect(text.includes('"name":"update_book_status"')).toBe(isAllowed);
+    }
+  });
+
+  it('only allows changing birthdays with permission to read them', async () => {
+    for (const [scope, isAllowed] of [
+      ['birthdays:read birthdays:update', true],
+      ['birthdays:read birthdays:create', false],
+      ['birthdays:create birthdays:update', false],
+    ] as const) {
+      const claude = new Attempt(address, { token: app.token });
+      const { access_token } = await claude.connect({ scope });
+      const { text } = await useToken(access_token);
+      expect(text.includes('"name":"update_birthday"')).toBe(isAllowed);
     }
   });
 
@@ -408,6 +422,7 @@ describe('oauth', () => {
         'books:update_status',
         'birthdays:read',
         'birthdays:create',
+        'birthdays:update',
         'offline_access',
       ],
     });

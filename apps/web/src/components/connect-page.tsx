@@ -38,6 +38,7 @@ const PERMISSIONS = new Map<string, string>([
     'See all your birthdays, with the name, date and age of each person',
   ],
   ['birthdays:create', 'Create birthdays'],
+  ['birthdays:update', 'Change the name and date of your birthdays'],
 ]);
 
 /** Lets the user decide whether an app, such as Claude, can connect. */

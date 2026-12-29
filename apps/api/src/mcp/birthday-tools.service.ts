@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { CurrentSession } from '../auth/auth.guard.js';
-import { CreateBirthday } from '../birthdays/birthday.dto.js';
+import { CreateBirthday, UpdateBirthday } from '../birthdays/birthday.dto.js';
 import { BirthdaysService } from '../birthdays/birthdays.service.js';
 import { EventsService } from '../events/events.service.js';
 import { Permission } from '../oauth/permissions.js';
@@ -14,7 +14,7 @@ import { birthdaySchema, toClaudeBirthday } from './mcp-birthday.js';
 import { pageInput } from './page-input.js';
 import { validateInput } from './validate-input.js';
 
-/** The tools that let Claude read and create birthdays. */
+/** The tools that let Claude read, create and change birthdays. */
 @Injectable()
 export class BirthdayTools {
   constructor(
@@ -34,6 +34,13 @@ export class BirthdayTools {
     }
     if (permissions.includes(Permission.createBirthdays)) {
       this.registerCreating(server, session);
+    }
+    // It returns the birthday, so Claude must also be able to read it.
+    if (
+      permissions.includes(Permission.updateBirthdays) &&
+      permissions.includes(Permission.readBirthdays)
+    ) {
+      this.registerUpdating(server, session);
     }
   }
 
@@ -119,6 +126,60 @@ export class BirthdayTools {
               userId,
               user.timeZone,
               await validateInput(CreateBirthday, input),
+            ),
+          ),
+        ),
+    );
+  }
+
+  private registerUpdating(
+    server: McpServer,
+    { userId, user }: CurrentSession,
+  ) {
+    server.registerTool(
+      'update_birthday',
+      {
+        title: 'Change a birthday',
+        description:
+          "Changes the name or date of a birthday that is already in the user's list, and returns it. Anything left out stays as it is. It cannot archive or restore a birthday.",
+        // Only the shape. `UpdateBirthday` has the limits, as for other clients.
+        inputSchema: z.strictObject({
+          id: z
+            .guid()
+            .describe(
+              'The ID from list_birthdays or search. If more than one birthday could be meant, ask the user which',
+            ),
+          name: z
+            .string()
+            .optional()
+            .describe('Whose birthday it is, up to 200 characters'),
+          day: z.int().optional(),
+          month: z.int().optional().describe('From 1 to 12'),
+          year: z
+            .int()
+            .nullable()
+            .optional()
+            .describe(
+              'The year of birth, with four digits. Only if the user gives it or an age that decides it. Null removes one that is saved',
+            ),
+        }),
+        outputSchema: birthdaySchema,
+        annotations: {
+          readOnlyHint: false,
+          // It replaces what was saved.
+          destructiveHint: true,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
+      },
+      ({ id, ...input }) =>
+        answer(async () =>
+          toClaudeBirthday(
+            await this.birthdays.update(
+              userId,
+              user.timeZone,
+              id,
+              await validateInput(UpdateBirthday, input),
             ),
           ),
         ),
