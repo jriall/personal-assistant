@@ -1,11 +1,9 @@
 import type { Option } from '@personal-assistant/shared';
 import { useRouter, type Href } from 'expo-router';
-import { ArrowUpRightIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable } from 'react-native';
 import { Field } from '@/components/field';
+import { OpenButton } from '@/components/open-button';
 import { OptionLabel, OptionSheet } from '@/components/option-sheet';
-import { colors } from '@/lib/theme';
 
 export function OptionField<Value extends string | number | null>({
   label,
@@ -50,14 +48,7 @@ export function OptionField<Value extends string | number | null>({
         onPress={() => setIsOpen(true)}
         trailing={
           href && (
-            <Pressable
-              role="button"
-              accessibilityLabel={`Open ${text}`}
-              className="size-12 items-center justify-center rounded-full active:bg-accent"
-              onPress={() => router.navigate(href)}
-            >
-              <ArrowUpRightIcon size={20} color={colors.mutedForeground} />
-            </Pressable>
+            <OpenButton name={text} onPress={() => router.navigate(href)} />
           )
         }
       >

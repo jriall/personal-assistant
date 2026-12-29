@@ -12,6 +12,7 @@ import {
 import { View } from 'react-native';
 import { DateField } from '@/components/date-field';
 import { MultiOptionField } from '@/components/multi-option-field';
+import { OpenAreasButton } from '@/components/open-button';
 import { OptionField } from '@/components/option-field';
 
 export type BookFieldValues = Pick<
@@ -27,12 +28,15 @@ export const BookFields = ({
   values,
   areas,
   isNew,
+  canOpenAreas,
   onChange,
 }: {
   values: BookFieldValues;
   areas: Area[];
   /** Says which date the API will fill in if none is chosen. */
   isNew?: boolean;
+  /** For a saved book, where leaving loses nothing. */
+  canOpenAreas?: boolean;
   /** `property` names what changed. */
   onChange: (changes: Partial<BookFieldValues>, property: string) => void;
 }) => (
@@ -71,6 +75,9 @@ export const BookFields = ({
       values={values.areaIds}
       options={bookAreaOptions(areas, values.areaIds)}
       empty="No areas yet."
+      trailing={
+        canOpenAreas && <OpenAreasButton ids={values.areaIds} areas={areas} />
+      }
       onChange={(areaIds) => onChange({ areaIds }, 'areas')}
     />
   </View>

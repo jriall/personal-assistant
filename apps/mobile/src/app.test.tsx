@@ -2029,6 +2029,26 @@ describe('books', () => {
     ).toBeOnTheScreen();
   });
 
+  it('opens the area of a book, and asks which if it has several', async () => {
+    const saved = { ...dune, areaIds: ['r1'] };
+    serve({ areas: [home, garden], books: [saved] });
+    await openApp();
+    await openPage('Books');
+    await press('Dune, Reading');
+    await press('Open Home');
+    expect(await screen.findByDisplayValue('Home')).toBeOnTheScreen();
+    await act(() => router.back());
+
+    await press('Areas: Home');
+    await fireEvent.press(
+      await screen.findByRole('checkbox', { name: 'Garden' }),
+    );
+    await press('Done');
+    await press('Open an area');
+    await press('Open Garden');
+    expect(await screen.findByDisplayValue('Garden')).toBeOnTheScreen();
+  });
+
   it('allows the author to be removed, but not the title', async () => {
     const saved: Book = { ...dune, author: 'Frank Herbert' };
     serve({ books: [saved] });

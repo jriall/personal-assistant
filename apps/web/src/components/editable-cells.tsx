@@ -22,7 +22,7 @@ export const valueButton =
 
 // Undoes the size and arrow that a dropdown has in a form.
 const dropdown =
-  'max-w-[calc(100%+0.75rem)] data-[size=default]:h-auto *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate [&>svg]:hidden';
+  'min-w-0 max-w-[calc(100%+0.75rem)] data-[size=default]:h-auto *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate [&>svg]:hidden';
 
 // Puts the text being edited exactly where it was, at the same size.
 const field =
