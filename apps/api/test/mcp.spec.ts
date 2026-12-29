@@ -179,7 +179,7 @@ describe('mcp', () => {
       .expect(401)
       .expect(
         'WWW-Authenticate',
-        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create"',
+        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create books:update_status"',
       ));
 
   it('rejects requests from other sites', () =>
@@ -207,6 +207,7 @@ describe('mcp', () => {
       ['list_books', true],
       ['get_book', true],
       ['create_book', false],
+      ['update_book_status', false],
       ['search', true],
     ]);
   });
@@ -830,6 +831,95 @@ describe('mcp', () => {
     expect(isError).toBe(true);
     expect(JSON.stringify(content)).toContain(reason);
     expect((await listBooks()).total).toBe(0);
+  });
+
+  it("changes a book's status, and nothing else", async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date() });
+    const { timeZone } = await app.prisma.user.findUniqueOrThrow({
+      where: { id: ownerId },
+    });
+    const home = await createArea({ name: 'Home' });
+    const kept = { title: 'Dune', author: 'Frank Herbert', rating: 4 };
+    const { id } = await createBook({
+      ...kept,
+      description: 'Sand',
+      areaIds: [home.id],
+    });
+    await app.prisma.event.deleteMany();
+    const update = async (input: object) =>
+      (await call('update_book_status', { id, ...input })).structuredContent;
+
+    const reading = await update({
+      status: 'reading',
+      startDate: '2026-01-02',
+    });
+    expect(reading).toMatchObject({
+      ...kept,
+      areas: ['Home'],
+      status: 'reading',
+      startDate: '2026-01-02',
+      finishDate: null,
+    });
+    expect(Object.keys(reading as object)).toEqual(BOOK_FIELDS);
+    expect(await update({ status: 'read' })).toMatchObject({
+      ...kept,
+      startDate: '2026-01-02',
+      finishDate: today(timeZone),
+    });
+    expect(
+      await update({ status: 'read', finishDate: '2026-01-03' }),
+    ).toMatchObject({ finishDate: '2026-01-03' });
+    expect(await update({ status: 'read', finishDate: null })).toMatchObject({
+      finishDate: null,
+    });
+    expect((await listBooks()).books).toMatchObject([
+      { ...kept, description: 'Sand', areas: ['Home'] },
+    ]);
+    const updated = { name: 'book.updated', source: 'claude', itemId: id };
+    expect(
+      await app.prisma.event.findMany({ where: { name: 'book.updated' } }),
+    ).toMatchObject([updated, updated, updated, updated]);
+  });
+
+  it.each([
+    [{ status: 'finished' }, 'Invalid arguments'],
+    [{ status: 'read', rating: 5 }, 'Invalid arguments'],
+    [{ finishDate: '2026-01-02' }, 'Invalid arguments'],
+    [
+      { status: 'reading', finishDate: '2026-01-02' },
+      'finishDate: Only a book that has been read can have a finish date',
+    ],
+    [
+      { status: 'read', startDate: '2026-01-03', finishDate: '2026-01-02' },
+      'finishDate: The finish date is before the start date',
+    ],
+  ])("explains why it cannot change a book's status", async (input, reason) => {
+    const { id } = await createBook({ title: 'Dune' });
+    const { isError, content } = await call('update_book_status', {
+      id,
+      ...input,
+    });
+    expect(isError).toBe(true);
+    expect(JSON.stringify(content)).toContain(reason);
+    expect((await listBooks()).books).toMatchObject([
+      { status: 'want_to_read', startDate: null, finishDate: null },
+    ]);
+  });
+
+  it("cannot change the status of someone else's book", async () => {
+    for (const id of [UNKNOWN_ID, app.others.books]) {
+      expect(
+        await call('update_book_status', { id, status: 'read' }),
+      ).toMatchObject({
+        isError: true,
+        content: [{ type: 'text', text: 'Book not found' }],
+      });
+    }
+    expect(
+      await app.prisma.book.findUniqueOrThrow({
+        where: { id: app.others.books },
+      }),
+    ).toMatchObject({ status: 'want_to_read' });
   });
 
   it('records which books Claude read, without their text', async () => {
