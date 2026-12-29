@@ -11,7 +11,7 @@ export function useItemChange() {
   return useMutation({
     mutationFn: ({ run }: ItemChange) => run(),
     onSuccess: (item, { change, undo }) => {
-      // The screens of projects and areas read from the lists instead.
+      // The screens of the others read from the lists instead.
       if (['task', 'book', 'note'].includes(change.item)) {
         queryClient.setQueryData([`${change.item}s`, item.id], item);
       }

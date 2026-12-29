@@ -3,7 +3,8 @@ import {
   describeNext,
   formatBirthday,
   monthOptions,
-  parseTypedNumber,
+  readBirthdayInput,
+  toBirthdayInput,
 } from './birthdays';
 
 beforeEach(() => {
@@ -24,7 +25,7 @@ it.each([
   ['2026-07-07', null, 'In 5 days'],
   ['2027-07-01', 1, 'In 364 days, turning 1'],
   ['2026-07-02', 0, 'Today'],
-  ['2026-07-01', null, 'Today'],
+  ['2026-07-01', 37, null],
 ])('describes a birthday on %s at the age of %s', (nextDate, nextAge, text) => {
   expect(describeNext({ nextDate, nextAge })).toBe(text);
 });
@@ -34,13 +35,24 @@ it('names every month', () => {
   expect(monthOptions[0]).toEqual({ value: 1, label: 'January' });
 });
 
+const ada = { name: 'Ada', day: 3, month: 7, year: 1990 };
+
+it('reads back what a form starts with', () => {
+  expect(readBirthdayInput(toBirthdayInput(ada))).toEqual(ada);
+  const noYear = { ...ada, year: null };
+  expect(readBirthdayInput(toBirthdayInput(noYear))).toEqual(noYear);
+  expect(readBirthdayInput(toBirthdayInput())).toBeUndefined();
+});
+
 it.each([
-  ['', null],
-  [' ', null],
-  [' 12 ', 12],
-  ['1.5', undefined],
-  ['-1', undefined],
-  ['1e3', undefined],
-])('reads "%s" as %s', (text, number) => {
-  expect(parseTypedNumber(text)).toBe(number);
+  ['no name', { name: ' ' }],
+  ['no day', { day: '' }],
+  ['day 0', { day: '0' }],
+  ['a day that is not a whole number', { day: '1.5' }],
+  ['no month', { month: null }],
+  ['a year with letters', { year: '19x0' }],
+])('is not ready to save with %s', (_, changes) => {
+  expect(
+    readBirthdayInput({ ...toBirthdayInput(ada), ...changes }),
+  ).toBeUndefined();
 });

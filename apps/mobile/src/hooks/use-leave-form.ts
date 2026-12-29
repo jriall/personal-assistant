@@ -3,35 +3,42 @@ import { useEffect, useState } from 'react';
 import { Alert } from 'react-native';
 
 /**
- * Goes back once a new item has been created. Asks before going back sooner,
+ * Goes back once an item has been saved. Asks before going back sooner,
  * because that is easy to do by accident on a phone.
  */
 export function useLeaveForm({
   item,
   hasText,
-  isCreated,
+  isSaved,
+  isNew = true,
 }: {
-  item: 'task' | 'project' | 'area' | 'book' | 'note';
+  item: 'task' | 'project' | 'area' | 'book' | 'note' | 'birthday';
   /** True if something typed would be lost. */
   hasText: boolean;
-  isCreated: boolean;
+  isSaved: boolean;
+  /** False when changing one that already exists. */
+  isNew?: boolean;
 }) {
   const router = useRouter();
   const [isDiscarded, setIsDiscarded] = useState(false);
-  usePreventRemove(hasText && !isCreated && !isDiscarded, ({ repeat }) =>
-    Alert.alert(`Discard this ${item}?`, 'It has not been created.', [
-      { text: 'Keep editing', style: 'cancel' },
-      {
-        text: 'Discard',
-        style: 'destructive',
-        onPress: () => {
-          setIsDiscarded(true);
-          repeat();
+  usePreventRemove(hasText && !isSaved && !isDiscarded, ({ repeat }) =>
+    Alert.alert(
+      isNew ? `Discard this ${item}?` : 'Discard your changes?',
+      isNew ? 'It has not been created.' : 'They have not been saved.',
+      [
+        { text: 'Keep editing', style: 'cancel' },
+        {
+          text: 'Discard',
+          style: 'destructive',
+          onPress: () => {
+            setIsDiscarded(true);
+            repeat();
+          },
         },
-      },
-    ]),
+      ],
+    ),
   );
   useEffect(() => {
-    if (isCreated) router.back();
-  }, [isCreated, router]);
+    if (isSaved) router.back();
+  }, [isSaved, router]);
 }

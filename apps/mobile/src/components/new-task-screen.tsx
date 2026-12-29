@@ -67,7 +67,7 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
   useLeaveForm({
     item: 'task',
     hasText: title.trim() !== '' || description.trim() !== '',
-    isCreated: isSuccess,
+    isSaved: isSuccess,
   });
 
   function submit() {

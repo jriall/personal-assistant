@@ -1,6 +1,11 @@
 'use client';
 
 import type { Birthday } from '@personal-assistant/api-client';
+import {
+  describeNext,
+  EMPTY,
+  formatBirthday,
+} from '@personal-assistant/shared';
 import { ArchiveButton } from '@/components/archive-button';
 import { CreateBirthday, EditBirthday } from '@/components/birthday-form';
 import { ItemTable, type Column } from '@/components/item-table';
@@ -9,7 +14,6 @@ import { TableCell, TableRow } from '@/components/ui/table';
 import { useArchiveOrRestoreBirthday } from '@/hooks/use-birthday-mutations';
 import { useListAddress } from '@/hooks/use-list-address';
 import { listBirthdays } from '@/lib/api';
-import { describeNext, formatBirthday } from '@/lib/birthdays';
 
 // Always the soonest first, so there is nothing to sort by.
 const columns: Column<never>[] = [
@@ -51,7 +55,7 @@ const BirthdayRow = ({ birthday }: { birthday: Birthday }) => (
       {birthday.name}
     </TableCell>
     <TableCell className="py-3">{formatBirthday(birthday)}</TableCell>
-    <TableCell className="py-3">{describeNext(birthday)}</TableCell>
+    <TableCell className="py-3">{describeNext(birthday) ?? EMPTY}</TableCell>
     <TableCell>
       <div className="flex items-center justify-end gap-1">
         <EditBirthday birthday={birthday} />

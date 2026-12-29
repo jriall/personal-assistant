@@ -1,15 +1,18 @@
 import {
   createApiClient,
   type Area,
+  type Birthday,
   type Book,
   type BookView,
   type CreateArea,
+  type CreateBirthday,
   type CreateBook,
   type CreateNote,
   type CreateProject,
   type CreateTask,
   type ImageItemType,
   type ListAreas,
+  type ListBirthdays,
   type ListBooks,
   type ListNotes,
   type ListProjects,
@@ -19,6 +22,7 @@ import {
   type Task,
   type TaskView,
   type UpdateArea,
+  type UpdateBirthday,
   type UpdateBook,
   type UpdateNote,
   type UpdateProject,
@@ -342,6 +346,41 @@ export const archiveNote = async (id: string) =>
 export const restoreNote = async (id: string) =>
   unwrap(
     await client.POST('/notes/{id}/restore', { params: { path: { id } } }),
+  );
+
+export const birthdayPages = (query: ListBirthdays): Pages<Birthday> => ({
+  queryKey: ['birthdays', 'pages', query],
+  list: async (paging) =>
+    unwrap(
+      await client.GET('/birthdays', {
+        params: { query: { ...query, ...paging } },
+      }),
+    ),
+});
+
+/** Every birthday, including archived ones, for the saved copy. */
+export const birthdaysQuery = queryOptions({
+  queryKey: ['birthdays'] as (string | object)[],
+  queryFn: async (): Promise<Birthday[]> =>
+    unwrap(await client.GET('/birthdays')).items,
+});
+
+export const createBirthday = async (body: CreateBirthday) =>
+  unwrap(await client.POST('/birthdays', { body }));
+
+export const updateBirthday = async (id: string, body: UpdateBirthday) =>
+  unwrap(
+    await client.PATCH('/birthdays/{id}', { params: { path: { id } }, body }),
+  );
+
+export const archiveBirthday = async (id: string) =>
+  unwrap(
+    await client.POST('/birthdays/{id}/archive', { params: { path: { id } } }),
+  );
+
+export const restoreBirthday = async (id: string) =>
+  unwrap(
+    await client.POST('/birthdays/{id}/restore', { params: { path: { id } } }),
   );
 
 /** Uploads can be slow, but the API stops any request after 30 seconds. */

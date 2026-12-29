@@ -156,7 +156,7 @@ export function ArchiveButton({
   kind,
   item,
 }: {
-  kind: Kind;
+  kind: Kind | 'birthday';
   item: { id: string; archivedAt: string | null };
 }) {
   const { mutate, isPending } = useItemChange();
@@ -184,7 +184,7 @@ export function DetailsPlaceholder({
   kind,
   queries,
 }: {
-  kind: Kind;
+  kind: Kind | 'birthday';
   queries: UseQueryResult[];
 }) {
   const notFound = `${kind.charAt(0).toUpperCase()}${kind.slice(1)} not found`;

@@ -19,11 +19,11 @@ export function ArchiveViews({
   onChange,
   children,
 }: {
-  /** Filters and sorting. */
-  controls: ReactNode;
+  /** Filters and sorting, if there are any. */
+  controls?: ReactNode;
   addButton: ReactNode;
   /** Called when the other view is chosen. */
-  onChange: () => void;
+  onChange?: () => void;
   children: (view: ItemView) => ReactNode;
 }) {
   const [view, setView] = useState<ItemView>('active');
@@ -35,10 +35,10 @@ export function ArchiveViews({
           current={view}
           onChange={(next) => {
             setView(next);
-            onChange();
+            onChange?.();
           }}
         />
-        <ListControls>{controls}</ListControls>
+        {controls && <ListControls>{controls}</ListControls>}
       </ListHeader>
       {children(view)}
       {addButton}
