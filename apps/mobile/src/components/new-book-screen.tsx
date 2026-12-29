@@ -55,7 +55,7 @@ function BookForm({ areas }: { areas: Area[] }) {
   useLeaveForm({
     item: 'book',
     hasText: [title, author, description].some((text) => text.trim() !== ''),
-    isCreated: isSuccess,
+    isSaved: isSuccess,
   });
 
   function submit() {

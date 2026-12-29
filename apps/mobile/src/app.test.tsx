@@ -1,12 +1,13 @@
 import type {
   Area,
+  Birthday,
   Book,
   Note,
   Project,
   SearchResult,
   Task,
 } from '@personal-assistant/api-client';
-import { today } from '@personal-assistant/shared';
+import { fromDate, today } from '@personal-assistant/shared';
 import { captureException } from '@sentry/react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -30,6 +31,9 @@ import Notes from '@/app/(tabs)/notes';
 import Projects from '@/app/(tabs)/projects';
 import NewArea from '@/app/areas/new';
 import OpenArea from '@/app/areas/[id]';
+import Birthdays from '@/app/birthdays/index';
+import NewBirthday from '@/app/birthdays/new';
+import OpenBirthday from '@/app/birthdays/[id]';
 import NewBook from '@/app/books/new';
 import OpenBook from '@/app/books/[id]';
 import NewNote from '@/app/notes/new';
@@ -212,12 +216,27 @@ const paint: Note = {
   ...common,
 };
 
+const ada: Birthday = {
+  id: 'd1',
+  name: 'Ada',
+  day: 3,
+  month: 7,
+  year: 1990,
+  // Far enough away not to depend on the time that the test runs.
+  nextDate: '2999-07-03',
+  nextAge: 1009,
+  archivedAt: null,
+  createdAt: time,
+  updatedAt: time,
+};
+
 type Items = {
   projects?: Project[];
   areas?: Area[];
   tasks?: Task[];
   books?: Book[];
   notes?: Note[];
+  birthdays?: Birthday[];
 };
 
 /** Answers like the API, keeping changes to these items. */
@@ -227,6 +246,7 @@ function serve({
   tasks = [],
   books = [],
   notes = [],
+  birthdays = [],
 }: Items) {
   const isIn = (view: string | null, item: { archivedAt: string | null }) =>
     !view || (view === 'archived') === (item.archivedAt !== null);
@@ -255,8 +275,14 @@ function serve({
       notes.push({ ...created, id: 'n9' });
       return reply(201, { ...created, id: 'n9' });
     }
-    const items: (Project | Area | Task | Book | Note)[] =
-      { projects, areas, tasks, books, notes }[collection ?? ''] ?? [];
+    if (collection === 'birthdays' && !id && request.method === 'POST') {
+      const created = { ...ada, ...((await request.json()) as Birthday) };
+      birthdays.push({ ...created, id: 'd9' });
+      return reply(201, { ...created, id: 'd9' });
+    }
+    const items: (Project | Area | Task | Book | Note | Birthday)[] =
+      { projects, areas, tasks, books, notes, birthdays }[collection ?? ''] ??
+      [];
     const found = items.find((item) => item.id === id);
     if (found) {
       if (step) found.archivedAt = step === 'archive' ? time : null;
@@ -305,7 +331,7 @@ function serveTasks(...tasks: Task[]) {
     if (collection === 'areas') {
       return reply(200, { items: [home], total: 1 });
     }
-    if (collection === 'books' || collection === 'notes') {
+    if (['books', 'notes', 'birthdays'].includes(collection ?? '')) {
       return reply(200, { items: [], total: 0 });
     }
     if (request.method === 'POST' && !id) {
@@ -369,6 +395,9 @@ const openApp = () =>
     'areas/[id]': OpenArea,
     'notes/new': NewNote,
     'notes/[id]': OpenNote,
+    'birthdays/index': Birthdays,
+    'birthdays/new': NewBirthday,
+    'birthdays/[id]': OpenBirthday,
     'books/new': NewBook,
     'books/[id]': OpenBook,
     'sign-in': SignIn,
@@ -1912,6 +1941,143 @@ describe('notes', () => {
         { timeout: 5000 },
       ),
     ).toBeOnTheScreen();
+  });
+});
+
+describe('birthdays', () => {
+  const inDays = (days: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return fromDate(date);
+  };
+
+  beforeEach(() => startSession('session'));
+
+  it('describes birthdays in words, in each view', async () => {
+    serve({
+      birthdays: [
+        { ...ada, nextDate: inDays(5), nextAge: 37 },
+        { ...ada, id: 'd2', name: 'Ben', year: null, archivedAt: time },
+      ],
+    });
+    await openApp();
+    await press('Birthdays');
+    expect(
+      await screen.findByRole('button', {
+        name: 'Ada, 3 Jul 1990, In 5 days, turning 37',
+      }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('1 birthday')).toBeOnTheScreen();
+    await openView('Archived');
+    expect(
+      await screen.findByRole('button', { name: /^Ben, 3 Jul, In/ }),
+    ).toBeOnTheScreen();
+  });
+
+  it('adds a birthday, without needing a year', async () => {
+    const birthdays: Birthday[] = [];
+    serve({ birthdays });
+    await openApp();
+    await press('Birthdays');
+    expect(await screen.findByText('No birthdays yet.')).toBeOnTheScreen();
+    await press('New birthday');
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Cleo');
+    await fireEvent.changeText(screen.getByLabelText('Day'), '29');
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+    await press('Month: none');
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'February' }),
+    );
+    await press('Create');
+    expect(
+      await screen.findByRole('button', { name: /^Cleo, 29 Feb,/ }),
+    ).toBeOnTheScreen();
+    expect(birthdays[0]).toMatchObject({ day: 29, month: 2, year: null });
+  });
+
+  it('changes a birthday, and keeps what was typed if saving fails', async () => {
+    const birthdays = [{ ...ada }];
+    serve({ birthdays });
+    await openApp();
+    await press('Birthdays');
+    await fireEvent.press(await screen.findByLabelText(/^Ada/));
+    const day = await screen.findByDisplayValue('3');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await fireEvent.changeText(day, '31');
+    mockApi.mockResolvedValueOnce(
+      reply(400, {
+        message: 'Validation failed',
+        fields: [{ field: 'day', messages: ['This date does not exist'] }],
+      }),
+    );
+    await press('Save');
+    expect(
+      await screen.findByText('This date does not exist'),
+    ).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByDisplayValue('31'), '4');
+    await press('Save');
+    expect(
+      await screen.findByRole('button', { name: /^Ada, 4 Jul 1990/ }),
+    ).toBeOnTheScreen();
+    expect(birthdays[0]).toMatchObject({ name: 'Ada', day: 4, year: 1990 });
+  });
+
+  it('asks before discarding changes', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation();
+    serve({ birthdays: [{ ...ada }] });
+    await openApp();
+    await press('Birthdays');
+    await fireEvent.press(await screen.findByLabelText(/^Ada/));
+    await fireEvent.changeText(await screen.findByDisplayValue('Ada'), 'Eve');
+    await act(() => router.back());
+    expect(alert).toHaveBeenCalledWith(
+      'Discard your changes?',
+      'They have not been saved.',
+      expect.anything(),
+    );
+    alert.mockRestore();
+  });
+
+  it('archives and restores', async () => {
+    serve({ birthdays: [{ ...ada }] });
+    await openApp();
+    await press('Birthdays');
+    await fireEvent.press(await screen.findByLabelText(/^Ada/));
+    await press('Archive');
+    await press('Restore');
+    expect(
+      await screen.findByRole('button', { name: 'Archive' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows both views without a connection, but changes nothing', async () => {
+    serve({
+      birthdays: [
+        { ...ada, nextDate: inDays(-1) },
+        { ...ada, id: 'd2', name: 'Ben', archivedAt: time },
+      ],
+    });
+    const app = await openApp();
+    await waitFor(() => expect(mockSaved).toContain('Ben'), { timeout: 5000 });
+    await app.unmount();
+    mockSaved = (mockSaved ?? '').replace(
+      /"dataUpdatedAt":(\d+)/g,
+      (_, updated) => `"dataUpdatedAt":${Number(updated) - 3_600_000}`,
+    );
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+
+    await openApp();
+    await press('Birthdays');
+    // Only the API works out the one after a birthday that has passed.
+    await fireEvent.press(
+      await screen.findByRole('button', { name: 'Ada, 3 Jul 1990' }),
+    );
+    expect(await screen.findByDisplayValue('Ada')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Name').props.editable).toBe(false);
+    expect(screen.getByRole('button', { name: 'Month: July' })).toBeDisabled();
+    await act(() => router.back());
+    await openView('Archived');
+    expect(await screen.findByLabelText(/^Ben/)).toBeOnTheScreen();
   });
 });
 

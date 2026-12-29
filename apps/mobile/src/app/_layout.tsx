@@ -156,6 +156,30 @@ export default function RootLayout() {
               name="books/[id]"
               options={{ ...headerOptions, headerShown: true, title: 'Book' }}
             />
+            <Stack.Screen
+              name="birthdays/index"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'Birthdays',
+              }}
+            />
+            <Stack.Screen
+              name="birthdays/new"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'New birthday',
+              }}
+            />
+            <Stack.Screen
+              name="birthdays/[id]"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'Birthday',
+              }}
+            />
           </Stack.Protected>
           <Stack.Protected guard={!isSignedIn}>
             <Stack.Screen name="sign-in" />

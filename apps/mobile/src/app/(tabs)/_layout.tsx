@@ -1,6 +1,7 @@
 import { Link, Tabs } from 'expo-router';
 import {
   BookOpenIcon,
+  CakeIcon,
   CircleUserRoundIcon,
   FolderIcon,
   LayersIcon,
@@ -20,6 +21,16 @@ export default function TabsLayout() {
         ...headerOptions,
         headerRight: () => (
           <View className="flex-row">
+            {/* Material Design allows no more than five tabs. */}
+            <Link href="/birthdays" asChild>
+              <Pressable
+                role="button"
+                accessibilityLabel="Birthdays"
+                className="size-12 items-center justify-center"
+              >
+                <CakeIcon color={colors.primary} />
+              </Pressable>
+            </Link>
             <Link href="/search" asChild>
               <Pressable
                 role="button"

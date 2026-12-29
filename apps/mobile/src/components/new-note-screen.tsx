@@ -53,7 +53,7 @@ function NoteForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
   useLeaveForm({
     item: 'note',
     hasText: title.trim() !== '' || description.trim() !== '',
-    isCreated: isSuccess,
+    isSaved: isSuccess,
   });
 
   function submit() {

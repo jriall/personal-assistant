@@ -1,7 +1,14 @@
 'use client';
 
 import type { Birthday } from '@personal-assistant/api-client';
-import { EMPTY, NAME_MAX, NONE } from '@personal-assistant/shared';
+import {
+  EMPTY,
+  monthOptions,
+  NAME_MAX,
+  NONE,
+  readBirthdayInput,
+  toBirthdayInput,
+} from '@personal-assistant/shared';
 import { PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import {
@@ -23,7 +30,6 @@ import {
   useCreateBirthday,
   useUpdateBirthday,
 } from '@/hooks/use-birthday-mutations';
-import { monthOptions, parseTypedNumber } from '@/lib/birthdays';
 
 type Values = Pick<Birthday, 'name' | 'day' | 'month' | 'year'>;
 
@@ -80,7 +86,6 @@ export function EditBirthday({ birthday }: { birthday: Birthday }) {
   );
 }
 
-/** The API checks that the date exists, and explains when it does not. */
 function BirthdayForm({
   saved,
   submitLabel,
@@ -92,18 +97,10 @@ function BirthdayForm({
   isPending: boolean;
   onSubmit: (values: Values) => void;
 }) {
-  const [name, setName] = useState(saved?.name ?? '');
-  const [dayText, setDayText] = useState(saved ? String(saved.day) : '');
-  const [month, setMonth] = useState(saved?.month ?? null);
-  const [yearText, setYearText] = useState(String(saved?.year ?? ''));
-  const day = parseTypedNumber(dayText);
-  const year = parseTypedNumber(yearText);
-
-  // Undefined until everything that is needed has been filled in.
-  const values =
-    name.trim() && day && month && year !== undefined
-      ? { name, day, month, year }
-      : undefined;
+  const [input, setInput] = useState(() => toBirthdayInput(saved));
+  const change = (changes: Partial<typeof input>) =>
+    setInput({ ...input, ...changes });
+  const values = readBirthdayInput(input);
   return (
     <CreateForm
       submitLabel={submitLabel}
@@ -116,8 +113,8 @@ function BirthdayForm({
           required
           autoComplete="off"
           maxLength={NAME_MAX}
-          value={name}
-          onChange={(event) => setName(event.target.value)}
+          value={input.name}
+          onChange={(event) => change({ name: event.target.value })}
         />
       </FormField>
       <div className="grid grid-cols-3 gap-4">
@@ -128,19 +125,20 @@ function BirthdayForm({
             autoComplete="off"
             inputMode="numeric"
             maxLength={2}
-            aria-invalid={day === undefined}
-            value={dayText}
-            onChange={(event) => setDayText(event.target.value)}
+            value={input.day}
+            onChange={(event) => change({ day: event.target.value })}
           />
         </FormField>
         <FormField id="month" label="Month">
           <OptionSelect<number | null>
             id="month"
             className="w-full"
-            value={month}
+            value={input.month}
             // There is no way back to no month once one is chosen.
-            options={month === null ? [NONE, ...monthOptions] : monthOptions}
-            onChange={setMonth}
+            options={
+              input.month === null ? [NONE, ...monthOptions] : monthOptions
+            }
+            onChange={(month) => change({ month })}
           />
         </FormField>
         <FormField id="year" label="Year (optional)">
@@ -150,9 +148,8 @@ function BirthdayForm({
             inputMode="numeric"
             maxLength={4}
             placeholder={EMPTY}
-            aria-invalid={year === undefined}
-            value={yearText}
-            onChange={(event) => setYearText(event.target.value)}
+            value={input.year}
+            onChange={(event) => change({ year: event.target.value })}
           />
         </FormField>
       </div>

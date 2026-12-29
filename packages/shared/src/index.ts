@@ -1,4 +1,5 @@
 export * from './autosave';
+export * from './birthdays';
 export * from './books';
 export * from './changes';
 export * from './dates';

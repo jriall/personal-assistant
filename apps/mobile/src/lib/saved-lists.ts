@@ -30,7 +30,9 @@ function itemsOf<Item>(data: unknown): Item[] | undefined {
 }
 
 const isRecentList = ({ queryKey: [name], state }: Query) =>
-  ['tasks', 'projects', 'areas', 'books', 'notes'].includes(String(name)) &&
+  ['tasks', 'projects', 'areas', 'books', 'notes', 'birthdays'].includes(
+    String(name),
+  ) &&
   itemsOf(state.data) !== undefined &&
   // Otherwise every filter ever used would be kept.
   state.dataUpdatedAt > Date.now() - 30 * DAY;

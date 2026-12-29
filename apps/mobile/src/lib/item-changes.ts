@@ -1,5 +1,6 @@
 import type {
   Area,
+  Birthday,
   Book,
   Note,
   Project,
@@ -9,11 +10,13 @@ import type { Change } from '@personal-assistant/shared';
 import type { Place } from '@/components/place-fields';
 import {
   archiveArea,
+  archiveBirthday,
   archiveBook,
   archiveNote,
   archiveProject,
   archiveTask,
   restoreArea,
+  restoreBirthday,
   restoreBook,
   restoreNote,
   restoreProject,
@@ -24,7 +27,7 @@ import {
 export type ItemChange = {
   /** Words the message shown if it fails, and says which lists to refresh. */
   change: Change;
-  run: () => Promise<Task | Project | Area | Book | Note>;
+  run: () => Promise<Task | Project | Area | Book | Note | Birthday>;
   undo?: ItemChange;
 };
 
@@ -52,6 +55,7 @@ const requests = {
   area: { archive: archiveArea, restore: restoreArea },
   book: { archive: archiveBook, restore: restoreBook },
   note: { archive: archiveNote, restore: restoreNote },
+  birthday: { archive: archiveBirthday, restore: restoreBirthday },
 };
 
 /**

@@ -51,7 +51,7 @@ function ProjectForm({ areas }: { areas: Area[] }) {
   useLeaveForm({
     item: 'project',
     hasText: name.trim() !== '' || description.trim() !== '',
-    isCreated: isSuccess,
+    isSaved: isSuccess,
   });
 
   function submit() {

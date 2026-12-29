@@ -16,7 +16,7 @@ export function NewAreaScreen() {
   useLeaveForm({
     item: 'area',
     hasText: name.trim() !== '' || description.trim() !== '',
-    isCreated: isSuccess,
+    isSaved: isSuccess,
   });
 
   function submit() {
