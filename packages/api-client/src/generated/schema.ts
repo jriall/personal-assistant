@@ -1054,7 +1054,7 @@ export interface components {
             items: components["schemas"]["ImageLink"][];
         };
         /** @enum {string} */
-        Permission: "tasks:read" | "tasks:create" | "projects:read" | "areas:read";
+        Permission: "tasks:read" | "tasks:create" | "projects:read" | "areas:read" | "notes:read" | "notes:create";
         ConnectionRequest: {
             /** @description The name of the app that wants to connect */
             app: string;

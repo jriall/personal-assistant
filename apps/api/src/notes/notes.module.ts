@@ -7,5 +7,6 @@ import { NotesService } from './notes.service.js';
   imports: [ProjectsModule],
   controllers: [NotesController],
   providers: [NotesService],
+  exports: [NotesService],
 })
 export class NotesModule {}

@@ -112,7 +112,7 @@ describe('oauth', () => {
       fetchFn: throughWebApp,
     });
     const client = await connect();
-    expect((await client.listTools()).tools).toHaveLength(7);
+    expect((await client.listTools()).tools).toHaveLength(10);
     await client.close();
   });
 
@@ -128,7 +128,13 @@ describe('oauth', () => {
     const { access_token } = await attempt.connect({ scope: 'tasks:read' });
     const { text } = await useToken(access_token);
     expect(text).toContain('"name":"list_tasks"');
-    for (const tool of ['create_task', 'list_projects', 'list_areas']) {
+    for (const tool of [
+      'create_task',
+      'list_projects',
+      'list_areas',
+      'list_notes',
+      'create_note',
+    ]) {
       expect(text).not.toContain(`"name":"${tool}"`);
     }
   });
@@ -362,6 +368,8 @@ describe('oauth', () => {
         'tasks:create',
         'projects:read',
         'areas:read',
+        'notes:read',
+        'notes:create',
         'offline_access',
       ],
     });

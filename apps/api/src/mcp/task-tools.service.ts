@@ -2,7 +2,6 @@ import { Injectable } from '@nestjs/common';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { CurrentSession } from '../auth/auth.guard.js';
-import { createValidationPipe } from '../errors/validation.js';
 import { EventsService } from '../events/events.service.js';
 import { TaskAction, TaskPriority } from '../generated/prisma/enums.js';
 import { Permission } from '../oauth/permissions.js';
@@ -20,8 +19,10 @@ import {
   claudeTaskOpenedEvent,
   claudeTasksListedEvent,
 } from './claude-events.js';
+import { MARKDOWN_FORMATS } from './markdown-input.js';
 import { NamesService } from './names.service.js';
 import { pageInput } from './page-input.js';
+import { validateInput } from './validate-input.js';
 
 /** Which tasks Claude can ask for, and how the API finds them. */
 const views = {
@@ -38,8 +39,6 @@ const views = {
 /** The tools that let Claude read and create tasks. */
 @Injectable()
 export class TaskTools {
-  private readonly validation = createValidationPipe();
-
   constructor(
     private readonly tasks: TasksService,
     private readonly prisma: PrismaService,
@@ -158,7 +157,7 @@ export class TaskTools {
             .string()
             .optional()
             .describe(
-              'Details that do not fit in the title. Markdown, limited to headings, bold, italic, strikethrough, inline code, links, nested lists, checklists, quotes and code blocks',
+              `Details that do not fit in the title. ${MARKDOWN_FORMATS}`,
             ),
           action: z
             .enum(TaskAction)
@@ -199,18 +198,10 @@ export class TaskTools {
         answer(async () => {
           const task = await this.tasks.create(
             userId,
-            await this.validate(input),
+            await validateInput(CreateTask, input),
           );
           return toOpenedTask(task, await this.names.find(userId, [task]));
         }),
     );
-  }
-
-  /** Applies the same checks as a request to create a task. */
-  private async validate(input: object): Promise<CreateTask> {
-    return (await this.validation.transform(input, {
-      type: 'body',
-      metatype: CreateTask,
-    })) as CreateTask;
   }
 }
