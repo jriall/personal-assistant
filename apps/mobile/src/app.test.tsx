@@ -1087,10 +1087,94 @@ describe('filters and sorting', () => {
     expect({ limit, offset }).toEqual({ limit: '25', offset: '0' });
     return query;
   };
+  /** Chooses an option, whether or not it has a count. */
   const choose = async (name: string) =>
-    fireEvent.press(await screen.findByRole('radio', { name }));
+    fireEvent.press(
+      await screen.findByRole('radio', {
+        name: new RegExp(`^${name}(, \\d+)?$`),
+      }),
+    );
+  const findOption = (name: string) => screen.findByRole('radio', { name });
 
   beforeEach(() => startSession('session'));
+
+  it('counts the books in each area, in the view that is open', async () => {
+    serve({
+      areas: [home, { ...home, id: 'r2', name: 'Work' }],
+      books: [
+        { ...dune, areaIds: ['r1', 'r2'] },
+        { ...dune, id: 'k2', title: 'Emma', areaIds: ['r1'] },
+        { ...dune, id: 'k3', title: 'Ulysses' },
+        { ...dune, id: 'k4', title: 'Read', status: 'read', areaIds: ['r2'] },
+      ],
+    });
+    await openApp();
+    await openTab('Books');
+    await screen.findByText('Ulysses');
+    await press('Filter by area: All areas');
+    expect(await findOption('All areas, 3')).toBeOnTheScreen();
+    expect(await findOption('Home, 2')).toBeOnTheScreen();
+    fireEvent.press(await findOption('Work, 1'));
+
+    await openView('Read');
+    await press('Filter by area: Work');
+    expect(await findOption('All areas, 1')).toBeOnTheScreen();
+    expect(await findOption('Home, 0')).toBeOnTheScreen();
+  });
+
+  it('counts only what the other filters allow', async () => {
+    serve({
+      areas: [home],
+      projects: [
+        house,
+        { ...house, id: 'p2', name: 'Shed', status: 'done' },
+        { ...house, id: 'p3', name: 'Trip', areaId: null, status: 'done' },
+        { ...house, id: 'p4', name: 'Old', archivedAt: time },
+      ],
+    });
+    await openApp();
+    await openTab('Projects');
+    await screen.findByText('Trip');
+    await press('Filter by status: All statuses');
+    fireEvent.press(await findOption('Done, 2'));
+    await press('Filter by area: All areas');
+    expect(await findOption('All areas, 2')).toBeOnTheScreen();
+    expect(await findOption('Home, 1')).toBeOnTheScreen();
+  });
+
+  it('has no counts for archived notes, which are not saved', async () => {
+    serve({
+      areas: [home],
+      notes: [
+        { ...paint, areaId: 'r1' },
+        { ...paint, id: 'n2', title: 'Old', archivedAt: time },
+      ],
+    });
+    await openApp();
+    await openTab('Notes');
+    await screen.findByText('Paint colours');
+    await press('Filter by area: All areas');
+    expect(await findOption('No area, 0')).toBeOnTheScreen();
+    fireEvent.press(await findOption('Home, 1'));
+    await openView('Archived');
+    await press('Filter by area: Home');
+    expect(await findOption('No area')).toBeOnTheScreen();
+  });
+
+  it('counts tasks, except completed ones, which are not saved', async () => {
+    serveTasks(
+      { ...task, projectId: 'p1' },
+      { ...task, id: 'a2', title: 'Call Sam' },
+    );
+    await openApp();
+    await screen.findByText('Call Sam');
+    await press('Filter by project: All projects');
+    expect(await findOption('All projects, 2')).toBeOnTheScreen();
+    fireEvent.press(await findOption('House, 1'));
+    await openView('Completed');
+    await press('Filter by project: House');
+    expect(await findOption('All projects')).toBeOnTheScreen();
+  });
 
   it('filters tasks, keeps the filter in other views, and starts new tasks with it', async () => {
     serveTasks(
@@ -1996,7 +2080,7 @@ describe('notes', () => {
     expect(screen.getByText('2 notes')).toBeOnTheScreen();
     await press('Filter by project: All projects');
     await fireEvent.press(
-      await screen.findByRole('radio', { name: 'No project' }),
+      await screen.findByRole('radio', { name: 'No project, 1' }),
     );
     expect(await screen.findByText('1 note')).toBeOnTheScreen();
     expect(screen.getByText('Idea')).toBeOnTheScreen();

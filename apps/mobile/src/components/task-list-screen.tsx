@@ -21,7 +21,9 @@ import { ListHeader } from '@/components/list-header';
 import { RecurringTaskList } from '@/components/recurring-task-list';
 import { TaskList } from '@/components/task-list';
 import { ViewTabs } from '@/components/view-tabs';
-import { areasQuery, projectsQuery } from '@/lib/api';
+import { useSavedList } from '@/hooks/use-paged-list';
+import { areasQuery, projectsQuery, tasksQuery } from '@/lib/api';
+import { matchesPlace } from '@/lib/filters';
 
 const RECURRING = 'recurring';
 type Tab = TaskView | typeof RECURRING;
@@ -44,6 +46,15 @@ export function TaskListScreen() {
   const areas = useQuery(areasQuery);
   const router = useRouter();
   const { view, empty } = findView(current);
+  // Completed and archived tasks are not saved, so they have no counts.
+  const saved = useSavedList(tasksQuery({ view }));
+  const count = (changes: {
+    projectId?: string | null;
+    areaId?: string | null;
+  }) =>
+    saved?.items.filter((item) =>
+      matchesPlace(item, { projectId, areaId, ...changes }),
+    ).length;
   const isRecurring = current === RECURRING;
   const isFiltered = projectId !== null || areaId !== null;
   return (
@@ -63,12 +74,14 @@ export function TaskListScreen() {
             <PlaceFilterControl
               name="project"
               items={projects.data}
+              count={(id) => count({ projectId: id })}
               value={projectId}
               onChange={setProjectId}
             />
             <PlaceFilterControl
               name="area"
               items={areas.data}
+              count={(id) => count({ areaId: id })}
               value={areaId}
               onChange={setAreaId}
             />
