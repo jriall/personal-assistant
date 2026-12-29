@@ -10,6 +10,7 @@ import {
   statusColors,
   statusLabels,
   toOptions,
+  type Due,
 } from '@personal-assistant/shared';
 import { useState } from 'react';
 import { View } from 'react-native';
@@ -70,7 +71,7 @@ export function TaskFields({
   values,
   projects,
   areas,
-  isOverdue,
+  due,
   dueDateError,
   isRepeating = false,
   onChange,
@@ -78,7 +79,8 @@ export function TaskFields({
   values: TaskFieldValues;
   projects: Project[];
   areas: Area[];
-  isOverdue: boolean;
+  /** Leave out for a new one. */
+  due?: Due | null;
   dueDateError?: string;
   /** For a new recurring task, which always starts as a scheduled one. */
   isRepeating?: boolean;
@@ -112,7 +114,7 @@ export function TaskFields({
         <DateField
           label="Due date"
           value={values.dueDate}
-          isOverdue={isOverdue}
+          due={due}
           error={dueDateError}
           onChange={(dueDate) => onChange({ dueDate }, 'due date')}
         />

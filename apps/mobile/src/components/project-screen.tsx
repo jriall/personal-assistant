@@ -1,5 +1,5 @@
 import type { Area, Project } from '@personal-assistant/api-client';
-import { isProjectOverdue, NAME_MAX } from '@personal-assistant/shared';
+import { NAME_MAX, projectDue } from '@personal-assistant/shared';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import {
@@ -91,7 +91,7 @@ function ProjectEditor({
       <ProjectFields
         values={values}
         areas={areas}
-        isOverdue={isProjectOverdue(values, today)}
+        due={projectDue(values, today)}
         onChange={change}
       />
       <Times item={project} />

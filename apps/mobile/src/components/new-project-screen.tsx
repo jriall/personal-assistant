@@ -76,7 +76,6 @@ function ProjectForm({ areas }: { areas: Area[] }) {
       <ProjectFields
         values={fields}
         areas={areas}
-        isOverdue={false}
         onChange={(changes) => setFields({ ...fields, ...changes })}
       />
       <Button

@@ -23,10 +23,13 @@ export function OptionProperty<Value extends string | number | null>({
   itemName,
   value,
   options,
+  quiet,
   children,
   onChange,
 }: Props<Value> & {
   options: Option<Value>[];
+  /** The value to show without a colour, because it is usual in the list. */
+  quiet?: string;
   onChange: (value: Value) => void;
 }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -39,7 +42,12 @@ export function OptionProperty<Value extends string | number | null>({
         label={`${label} of ${itemName}: ${selected.spokenLabel ?? selected.label}`}
         onPress={() => setIsOpen(true)}
       >
-        {children ?? <OptionLabel option={selected} />}
+        {children ?? (
+          <OptionLabel
+            option={selected}
+            isQuiet={quiet !== undefined && value === quiet}
+          />
+        )}
       </RowButton>
       <OptionSheet
         title={label}

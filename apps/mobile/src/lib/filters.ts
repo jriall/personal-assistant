@@ -1,7 +1,7 @@
 import type { ListProjects, Project } from '@personal-assistant/api-client';
 import {
   fromDate,
-  isProjectOverdue,
+  isProjectOpen,
   NO_PLACE,
   toDate,
 } from '@personal-assistant/shared';
@@ -24,15 +24,11 @@ function isDue(
   today: string,
 ) {
   if (due === 'none') return project.dueDate === null;
-  if (due === 'overdue') return isProjectOverdue(project, today);
+  if (project.dueDate === null || !isProjectOpen(project)) return false;
+  if (due === 'overdue') return project.dueDate < today;
   const inAWeek = toDate(today);
   inAWeek.setDate(inAWeek.getDate() + 7);
-  return (
-    project.dueDate !== null &&
-    project.dueDate >= today &&
-    // Leaves out finished and archived projects, which are never due.
-    isProjectOverdue(project, fromDate(inAWeek))
-  );
+  return project.dueDate >= today && project.dueDate <= fromDate(inAWeek);
 }
 
 export type ProjectFilters = {

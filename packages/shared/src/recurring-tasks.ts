@@ -1,6 +1,7 @@
 import type { RecurringTask, Schedule } from '@personal-assistant/api-client';
 import { differenceInCalendarDays } from 'date-fns';
-import { formatDate, toDate, today } from './dates';
+import { dateFormatter, formatNear, toDate, today } from './dates';
+import { describeDue } from './due-dates';
 
 /** The largest number that the API accepts in "every 3 months". */
 export const REPEAT_MAX = 365;
@@ -17,18 +18,8 @@ export const repeatFromLabels: Record<Schedule['repeatFrom'], string> = {
   completion: 'After I finish',
 };
 
-const format = (options: Intl.DateTimeFormatOptions) => {
-  // A date without a time is read as midnight UTC.
-  const formatter = new Intl.DateTimeFormat('en-GB', {
-    ...options,
-    timeZone: 'UTC',
-  });
-  return (date: string) => formatter.format(new Date(date));
-};
-
-const formatWeekday = format({ weekday: 'long' });
-const formatDayAndMonth = format({ day: 'numeric', month: 'long' });
-const formatShort = format({ day: 'numeric', month: 'short' });
+const formatWeekday = dateFormatter({ weekday: 'long' });
+const formatDayAndMonth = dateFormatter({ day: 'numeric', month: 'long' });
 
 // Not Intl.PluralRules, because the Android app's engine does not have it.
 const suffixes: Partial<Record<number, string>> = { 1: 'st', 2: 'nd', 3: 'rd' };
@@ -62,12 +53,6 @@ export function describeSchedule({
       return often;
   }
 }
-
-/** Leaves out the year if it is the current one. */
-export const formatNear = (date: string, currentDate = today()) =>
-  date.slice(0, 4) === currentDate.slice(0, 4)
-    ? formatShort(date)
-    : formatDate(date);
 
 /** "today", "in 16 days" or "3 days ago" */
 export function daysAway(date: string, currentDate = today()) {
@@ -104,11 +89,11 @@ export const upcomingDate = (
   upcoming: Pick<Upcoming, 'dueDate' | 'scheduledOn'>,
 ) => upcoming.dueDate ?? upcoming.scheduledOn;
 
-/** Due today counts as overdue, as it does for a task. */
-export const isUpcomingOverdue = (
+/** The upcoming task is always open. */
+export const upcomingDue = (
   upcoming: Pick<Upcoming, 'dueDate' | 'scheduledOn'>,
   currentDate = today(),
-) => upcomingDate(upcoming) <= currentDate;
+) => describeDue(upcomingDate(upcoming), { isOpen: true, currentDate });
 
 /** What follows a task that has just been finished, if anything is known. */
 export function describeFollowing(

@@ -5,17 +5,16 @@ import {
   daysAway,
   describeSchedule,
   formatDate,
-  isUpcomingOverdue,
   statusColors,
   statusLabels,
-  upcomingDate,
+  upcomingDue,
 } from '@personal-assistant/shared';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronRightIcon, PencilIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { DetailsPlaceholder, Times } from '@/components/details';
-import { DueDate } from '@/components/due-date';
+import { FullDueDate } from '@/components/due-date';
 import { FormScreen } from '@/components/form-screen';
 import { ItemSection } from '@/components/item-section';
 import { Pill } from '@/components/pill';
@@ -137,8 +136,7 @@ function Upcoming({
       </Text>
     );
   }
-  const date = upcomingDate(upcoming);
-  const isOverdue = isUpcomingOverdue(upcoming, today);
+  const due = upcomingDue(upcoming, today);
   // Undefined for an action added to the API after this app was built.
   const action: string | undefined = actionLabels[upcoming.action];
   return (
@@ -146,9 +144,8 @@ function Upcoming({
       <Pressable
         role="button"
         accessibilityLabel={[
-          `Open the upcoming task, due ${formatDate(date)}`,
-          daysAway(date, today),
-          isOverdue && 'overdue',
+          `Open the upcoming task, due ${due.spokenLabel}`,
+          daysAway(due.date, today),
           action,
         ]
           .filter(Boolean)
@@ -162,10 +159,13 @@ function Upcoming({
         }
       >
         <View className="flex-1 flex-row flex-wrap items-center gap-x-3 gap-y-1">
-          <DueDate date={date} isOverdue={isOverdue} />
-          <Text className="text-sm text-muted-foreground">
-            {daysAway(date, today)}
-          </Text>
+          <FullDueDate due={due} />
+          {/* What is late already says by how much. */}
+          {!due.urgency && (
+            <Text className="text-sm text-muted-foreground">
+              {daysAway(due.date, today)}
+            </Text>
+          )}
           {action && (
             <Pill color={actionColors[upcoming.action]} label={action} />
           )}

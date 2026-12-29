@@ -3,6 +3,7 @@ export * from './birthdays';
 export * from './books';
 export * from './changes';
 export * from './dates';
+export * from './due-dates';
 export * from './error-reports';
 export * from './errors';
 export * from './images';

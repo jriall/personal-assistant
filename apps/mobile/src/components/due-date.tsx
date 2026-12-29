@@ -1,24 +1,36 @@
-import { formatDate } from '@personal-assistant/shared';
+import { formatDate, type Due } from '@personal-assistant/shared';
 import { Text } from '@/components/ui/text';
 import { cn } from '@/lib/utils';
 
+const urgencyColors = {
+  overdue: 'text-destructive',
+  today: 'text-pill-amber',
+};
+
 /** The due date of a task or project in a list. */
-export const DueDate = ({
-  date,
-  isOverdue,
-}: {
-  date: string;
-  isOverdue: boolean;
-}) => (
+export const DueDate = ({ due: { label, urgency } }: { due: Due }) => (
   <Text
     className={cn(
       'text-sm text-muted-foreground',
-      isOverdue && 'text-destructive',
+      urgency && ['font-medium', urgencyColors[urgency]],
     )}
   >
+    {label}
+  </Text>
+);
+
+/** The date itself as well, where there is room. */
+export const FullDueDate = ({
+  due: { date, label, urgency },
+}: {
+  due: Due;
+}) => (
+  <Text>
     {formatDate(date)}
-    {isOverdue && (
-      <Text className="text-sm font-medium text-destructive"> Overdue</Text>
+    {urgency && (
+      <Text className={cn('font-medium', urgencyColors[urgency])}>
+        {`  ${label}`}
+      </Text>
     )}
   </Text>
 );

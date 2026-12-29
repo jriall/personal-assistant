@@ -68,6 +68,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   list,
   columns,
   sortParams = defaultSortParams,
+  lead,
   actions = 'Open or archive',
   empty,
   isPlainWhenEmpty = false,
@@ -90,7 +91,9 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   columns: Column<Key>[];
   /** Needed when a page has more than one table. */
   sortParams?: SortParams;
-  /** Names the column of buttons for screen readers. */
+  /** Names a column of buttons before the first, for screen readers. */
+  lead?: string;
+  /** Names the column of buttons at the end, in the same way. */
   actions?: string;
   empty: string;
   /** For a list that is a small part of its page. */
@@ -141,6 +144,11 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
             }
           >
             <TableRow className="max-wide:flex max-wide:items-center max-wide:gap-1 max-wide:overflow-x-auto max-wide:px-2 max-wide:text-muted-foreground max-wide:[scrollbar-width:none] max-wide:before:shrink-0 max-wide:before:content-['Sort_by']">
+              {lead && (
+                <TableHead className="w-10 max-wide:hidden">
+                  <span className="sr-only">{lead}</span>
+                </TableHead>
+              )}
               {columns.map(({ label, sortKey, width }) => {
                 if (!sortKey) {
                   return (
@@ -179,7 +187,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
                   </TableHead>
                 );
               })}
-              <TableHead className="w-26 max-wide:hidden">
+              <TableHead className="w-12 max-wide:hidden">
                 <span className="sr-only">{actions}</span>
               </TableHead>
             </TableRow>
@@ -201,11 +209,14 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
 
 /** A row of the table, or a card where there is no room for one. */
 export function ListRow({
+  lead,
   cells,
   actions,
   className,
   ...props
 }: {
+  /** A button before the first cell, in a table that names its column. */
+  lead?: ReactNode;
   /** In the same order as the table's columns. A card leaves out empty ones. */
   cells: ReactNode[];
   /** The buttons at the end, which are beside the title on a card. */
@@ -217,17 +228,23 @@ export function ListRow({
       className={cn(
         // On a card, the empty box before the properties starts a new line.
         'hover:bg-muted max-wide:flex max-wide:flex-wrap max-wide:items-center max-wide:gap-x-4 max-wide:px-2 max-wide:py-2 max-wide:before:order-2 max-wide:before:w-full',
+        lead && 'max-wide:relative max-wide:pl-11',
         className,
       )}
       {...props}
     >
+      {lead && (
+        <TableCell className="p-1 max-wide:absolute max-wide:top-0.5 max-wide:left-0 max-wide:p-0">
+          {lead}
+        </TableCell>
+      )}
       {cells.map((cell, index) => (
         <TableCell
           key={index}
           className={cn(
-            'py-3 first:whitespace-normal',
+            'py-3',
             index === 0
-              ? 'max-wide:order-1 max-wide:min-w-0 max-wide:flex-1 max-wide:p-0 max-wide:text-base'
+              ? 'whitespace-normal max-wide:order-1 max-wide:min-w-0 max-wide:flex-1 max-wide:p-0 max-wide:text-base'
               : 'max-wide:order-3 max-wide:flex max-wide:max-w-full max-wide:min-w-0 max-wide:items-center max-wide:gap-2.5 max-wide:px-0 max-wide:py-1 max-wide:has-[[data-empty]]:hidden',
             index > 0 && cell === EMPTY && 'max-wide:hidden',
           )}
@@ -253,6 +270,7 @@ export function ItemRow({
   description,
   repeats,
   address,
+  lead,
   cells,
   archiveButton,
 }: {
@@ -262,6 +280,7 @@ export function ItemRow({
   /** How often it repeats, which also has an icon. */
   repeats?: string;
   address: string;
+  lead?: ReactNode;
   cells: ReactNode[];
   archiveButton: ReactNode;
 }) {
@@ -286,6 +305,7 @@ export function ItemRow({
         wasEditing.current = document.activeElement instanceof HTMLInputElement;
       }}
       onClick={openFromWhiteSpace}
+      lead={lead}
       cells={[
         hasDescription || repeats ? (
           <div className="flex gap-2">

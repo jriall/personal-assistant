@@ -1,9 +1,8 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import {
   available,
-  formatDate,
-  isProjectOverdue,
   nameOf,
+  projectDue,
   projectStatusLabels,
   projectStatusOptions,
 } from '@personal-assistant/shared';
@@ -39,15 +38,14 @@ export function ProjectRow({
   const area = nameOf(areas, project.areaId);
   // Undefined for a value added to the API after this app was built.
   const status: string | undefined = projectStatusLabels[project.status];
-  const overdue = isProjectOverdue(project, today);
+  const due = projectDue(project, today);
   return (
     <Pressable
       role="button"
       accessibilityLabel={[
         project.name,
         status,
-        project.dueDate && `due ${formatDate(project.dueDate)}`,
-        overdue && 'overdue',
+        due && `due ${due.spokenLabel}`,
         area && `area ${area}`,
         descriptionLabel(project.description),
       ]
@@ -63,23 +61,22 @@ export function ProjectRow({
     >
       <RowTitle title={project.name} description={project.description} />
       <View className="min-h-10 flex-row flex-wrap items-center gap-x-3">
-        <OptionProperty
-          label="Status"
-          itemName={project.name}
-          value={project.status}
-          options={projectStatusOptions}
-          onChange={(status) => change({ status }, 'status')}
-        />
         <DateProperty
           label="Due date"
           itemName={project.name}
           value={project.dueDate}
           onChange={(dueDate) => change({ dueDate }, 'due date')}
         >
-          {project.dueDate && (
-            <DueDate date={project.dueDate} isOverdue={overdue} />
-          )}
+          {due && <DueDate due={due} />}
         </DateProperty>
+        <OptionProperty
+          label="Status"
+          itemName={project.name}
+          value={project.status}
+          options={projectStatusOptions}
+          quiet="not_started"
+          onChange={(status) => change({ status }, 'status')}
+        />
         {area && (
           <OptionProperty
             label="Area"

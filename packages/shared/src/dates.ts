@@ -11,15 +11,31 @@ export const fromDate = (date: Date) => format(date, 'yyyy-MM-dd');
 /** Today where the device is. */
 export const today = () => fromDate(new Date());
 
-const dateFormat = new Intl.DateTimeFormat('en-GB', {
+/** Makes a function that writes a date without a time in the given form. */
+export const dateFormatter = (options: Intl.DateTimeFormatOptions) => {
+  // A date without a time is read as midnight UTC.
+  const formatter = new Intl.DateTimeFormat('en-GB', {
+    ...options,
+    timeZone: 'UTC',
+  });
+  return (date: string) => formatter.format(new Date(date));
+};
+
+/** "3 Jul 2026" */
+export const formatDate = dateFormatter({
   day: 'numeric',
   month: 'short',
   year: 'numeric',
-  // A date without a time is read as midnight UTC.
-  timeZone: 'UTC',
 });
 
-export const formatDate = (date: string) => dateFormat.format(new Date(date));
+/** "3 Jul" */
+export const formatShort = dateFormatter({ day: 'numeric', month: 'short' });
+
+/** Leaves out the year if it is the current one. */
+export const formatNear = (date: string, currentDate = today()) =>
+  date.slice(0, 4) === currentDate.slice(0, 4)
+    ? formatShort(date)
+    : formatDate(date);
 
 const timeFormat = new Intl.DateTimeFormat('en-GB', {
   dateStyle: 'medium',

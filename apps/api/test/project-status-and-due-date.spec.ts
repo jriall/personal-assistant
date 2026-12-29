@@ -136,7 +136,7 @@ describe('the due filter', () => {
   });
 
   it.each([
-    ['overdue', ['Today', 'Yesterday']],
+    ['overdue', ['Yesterday']],
     ['within_week', ['In a week', 'Today']],
     ['none', ['Undated']],
   ])('%s', async (due, expected) => {

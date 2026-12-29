@@ -14,6 +14,7 @@ import {
   formatDate,
   RequestError,
   upcomingDate,
+  upcomingDue,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
@@ -153,10 +154,13 @@ function Upcoming({ recurring }: { recurring: RecurringTask }) {
         <span className="font-medium underline underline-offset-4">
           Open the task
         </span>
-        <NextDue recurring={recurring} />
-        <span className="text-sm text-muted-foreground">
-          {daysAway(upcomingDate(upcoming))}
-        </span>
+        <NextDue recurring={recurring} isFull />
+        {/* What is late already says by how much. */}
+        {!upcomingDue(upcoming).urgency && (
+          <span className="text-sm text-muted-foreground">
+            {daysAway(upcomingDate(upcoming))}
+          </span>
+        )}
         <span className="ml-auto">
           <Pill color={actionColors[upcoming.action]}>
             {actionLabels[upcoming.action]}
