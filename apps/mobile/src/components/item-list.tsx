@@ -80,6 +80,7 @@ export function ItemList<Item extends { id: string }>({
           <RefreshControl
             refreshing={isRefreshing}
             colors={[colors.ring]}
+            progressBackgroundColor={colors.accent}
             onRefresh={() => void refresh()}
           />
         }

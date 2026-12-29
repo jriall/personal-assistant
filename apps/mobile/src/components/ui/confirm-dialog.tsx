@@ -31,7 +31,7 @@ export const ConfirmDialog = ({
       <Pressable
         role="button"
         accessibilityLabel="Close"
-        className="absolute inset-0 bg-foreground/50"
+        className="absolute inset-0 bg-black/50"
         onPress={onClose}
       />
       <View role="alertdialog" className="gap-6 rounded-xl bg-card p-6">
@@ -49,7 +49,7 @@ export const ConfirmDialog = ({
             className="bg-destructive active:bg-destructive/90"
             onPress={onConfirm}
           >
-            <Text className="text-card">{confirmLabel}</Text>
+            <Text className="text-primary-foreground">{confirmLabel}</Text>
           </Button>
         </View>
       </View>

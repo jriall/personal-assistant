@@ -239,6 +239,7 @@ function Calendar({
                     !isSameMonth(day, month) &&
                       !isSelected &&
                       'text-muted-foreground',
+                    isSelected && 'text-primary-foreground',
                   )}
                 >
                   {day.getDate()}

@@ -1,18 +1,19 @@
 /** For the parts of navigation that take colours rather than class names. */
 export const colors = {
-  background: '#faf6ec',
-  foreground: '#1c1b1a',
-  card: '#fffdf8',
-  muted: '#f1eadb',
-  accent: '#ede3cd',
-  border: '#ddd2bc',
+  background: '#1c1b1a',
+  foreground: '#ece4d3',
+  card: '#262422',
+  muted: '#36322c',
+  accent: '#403a32',
+  border: '#474138',
   primary: '#c8963e',
-  input: '#928569',
-  ring: '#8a6420',
-  mutedForeground: '#665e52',
-  destructive: '#9c3d2e',
-  green: '#35653a',
-  topBar: '#1c1b1a',
+  primaryForeground: '#1c1b1a',
+  input: '#81765f',
+  ring: '#c8963e',
+  mutedForeground: '#b3a895',
+  destructive: '#f19c8a',
+  green: '#8fcb95',
+  topBar: '#100f0e',
 };
 
 export const headerOptions = {

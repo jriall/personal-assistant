@@ -29,10 +29,10 @@ export function Sheet({
       <Pressable
         role="button"
         accessibilityLabel="Close"
-        className="flex-1 bg-foreground/50"
+        className="flex-1 bg-black/50"
         onPress={onClose}
       />
-      <View className="max-h-4/5 bg-foreground/50">
+      <View className="max-h-4/5 bg-black/50">
         <View
           className="shrink rounded-t-xl bg-card pt-4"
           style={{ paddingBottom: insets.bottom + 8 }}
