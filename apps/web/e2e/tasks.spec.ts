@@ -12,7 +12,7 @@ test.describe('signed in', () => {
       }
     });
     await signIn(context, baseURL ?? '');
-    await page.goto('/');
+    await page.goto('/tasks');
   });
 
   // The browser reports anything of ours that the policy in proxy.ts stops.
@@ -22,8 +22,11 @@ test.describe('signed in', () => {
     page,
     baseURL,
   }) => {
-    await expect(page).toHaveURL('/tasks');
+    await page.goto('/');
+    await expect(page).toHaveURL('/tasks?view=next');
     await expect(page).toHaveTitle('Tasks');
+    await expect(page.getByText('Nothing to do next.')).toBeVisible();
+    await page.goto('/tasks');
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
 
     await page.getByRole('button', { name: 'New task' }).click();
