@@ -1,5 +1,6 @@
 # Prints code=false if only documentation changed since $BEFORE, or since the
-# target branch for a pull request, which GitHub checks out already merged.
+# target branch for a pull request, which GitHub checks out already merged. Prints
+# android=true if anything that the Android app is made from changed.
 set -euo pipefail
 
 if [[ -n "${BEFORE:-}" ]]; then
@@ -17,4 +18,10 @@ if grep --quiet --invert-match --extended-regexp '^(docs/.+|[^/]+\.md)$' <<< "$f
   echo code=true
 else
   echo code=false
+fi
+
+if grep --quiet --extended-regexp '^(apps/mobile/|packages/(shared|api-client)/|\.github/|package\.json$|pnpm-)' <<< "$files"; then
+  echo android=true
+else
+  echo android=false
 fi

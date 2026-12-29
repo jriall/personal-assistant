@@ -8,6 +8,24 @@ runs:
     - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
       with:
         node-version-file: .nvmrc
-        cache: pnpm
+    - id: store
+      run: echo "path=$(pnpm store path)" >> "$GITHUB_OUTPUT"
+      shell: bash
+    # Only master saves this. GitHub deletes the oldest caches when they reach
+    # 10 GB, and setup-node would save another copy for each pull request.
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      id: cache
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+        restore-keys: pnpm-
     - run: pnpm install --frozen-lockfile
       shell: bash
+    - if: github.ref == 'refs/heads/master' && steps.cache.outputs.cache-hit != 'true'
+      run: pnpm store prune
+      shell: bash
+    - uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: github.ref == 'refs/heads/master' && steps.cache.outputs.cache-hit != 'true'
+      with:
+        path: ${{ steps.store.outputs.path }}
+        key: ${{ steps.cache.outputs.cache-primary-key }}
