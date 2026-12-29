@@ -11,7 +11,7 @@ import { statusColors, statusLabels } from './tasks';
 export const SEARCH_MAX = 200;
 
 export const SEARCH_HINT =
-  'Find any task, project, area, note or book by its title, author or description.';
+  'Find any task, project, area, note, book or birthday by its title, name, author or description.';
 
 export const SIMILAR_RESULTS = 'No exact matches. Showing similar results.';
 
@@ -23,6 +23,7 @@ export const resultLabels: Record<SearchResult['type'], string> = {
   area: 'Area',
   book: 'Book',
   note: 'Note',
+  birthday: 'Birthday',
 };
 
 /** The body of a search, or null if there is nothing to search for. */

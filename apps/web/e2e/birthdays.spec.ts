@@ -46,6 +46,15 @@ test('add, change and archive a birthday', async ({
   await expect(row).toContainText('29 Feb 1992');
   await expect(row).toContainText(/turning \d+/);
 
+  await page.getByRole('link', { name: 'Search' }).click();
+  await page.getByRole('searchbox', { name: 'Search' }).fill('ada');
+  await page.keyboard.press('Enter');
+  await page
+    .getByRole('list', { name: 'Results' })
+    .getByRole('link', { name: /Birthday.*Ada.*29 Feb 1992/ })
+    .click();
+  await expect(page).toHaveURL(/\/birthdays$/);
+
   await row.getByRole('button', { name: 'Archive Ada' }).click();
   await expect(page.getByText('No birthdays yet.')).toBeVisible();
   await page

@@ -1075,10 +1075,17 @@ describe('mcp', () => {
     });
     await app.send('post', `/notes/${note.id}/archive`).expect(200);
 
+    await createBirthday({ name: 'Paint fan', day: 3, month: 7 });
+
     const { structuredContent } = await call('search', { text: 'PAINT' });
     const found = structuredContent as { results: object[] };
     expect(found).toMatchObject({
       results: [
+        {
+          type: 'birthday',
+          title: 'Paint fan',
+          birthday: { day: 3, month: 7, year: null },
+        },
         { type: 'book', author: 'Ann', areas: ['Paint area'] },
         { type: 'task', project: 'Paint project', areas: ['Paint area'] },
         { type: 'project', title: 'Paint project', outcome: 'done' },
@@ -1090,7 +1097,7 @@ describe('mcp', () => {
           archivedAt: expect.any(String) as string,
         },
       ],
-      total: 5,
+      total: 6,
       isFuzzy: false,
     });
     for (const result of found.results) {
@@ -1102,6 +1109,7 @@ describe('mcp', () => {
         'project',
         'areas',
         'outcome',
+        'birthday',
         'archivedAt',
         'excerpt',
       ]);

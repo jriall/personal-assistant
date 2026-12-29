@@ -45,7 +45,7 @@ const itemsSql = (userId: string) => {
       ${columns(Prisma.sql`t.title`, none, Prisma.sql`t.description`)},
       p.name AS project, ${oneArea} AS areas,
       ${outcomeSql(Prisma.sql`t.status`)} AS outcome,
-      t.archived_at, t.updated_at
+      NULL::jsonb AS birthday, t.archived_at, t.updated_at
     FROM tasks t
     LEFT JOIN projects p ON p.id = t.project_id
     LEFT JOIN areas a ON a.id =
@@ -55,7 +55,7 @@ const itemsSql = (userId: string) => {
     SELECT
       'note', n.id,
       ${columns(Prisma.sql`n.title`, none, Prisma.sql`n.description`)},
-      p.name, ${oneArea}, NULL, n.archived_at, n.updated_at
+      p.name, ${oneArea}, NULL, NULL, n.archived_at, n.updated_at
     FROM notes n
     LEFT JOIN projects p ON p.id = n.project_id
     LEFT JOIN areas a ON a.id =
@@ -66,7 +66,7 @@ const itemsSql = (userId: string) => {
       'project', p.id,
       ${columns(Prisma.sql`p.name`, none, Prisma.sql`p.description`)},
       NULL, ${oneArea}, ${outcomeSql(Prisma.sql`p.status`)},
-      p.archived_at, p.updated_at
+      NULL, p.archived_at, p.updated_at
     FROM projects p
     LEFT JOIN areas a ON a.id = p.area_id
     WHERE p.user_id = ${owner}
@@ -74,7 +74,7 @@ const itemsSql = (userId: string) => {
     SELECT
       'area', a.id,
       ${columns(Prisma.sql`a.name`, none, Prisma.sql`a.description`)},
-      NULL, ARRAY[]::text[], NULL, a.archived_at, a.updated_at
+      NULL, ARRAY[]::text[], NULL, NULL, a.archived_at, a.updated_at
     FROM areas a
     WHERE a.user_id = ${owner}
     UNION ALL
@@ -86,8 +86,17 @@ const itemsSql = (userId: string) => {
         SELECT a.name FROM book_areas ba JOIN areas a ON a.id = ba.area_id
         WHERE ba.book_id = b.id ORDER BY lower(a.name), a.id
       ),
-      NULL, b.archived_at, b.updated_at
+      NULL, NULL, b.archived_at, b.updated_at
     FROM books b
+    WHERE b.user_id = ${owner}
+    UNION ALL
+    SELECT
+      'birthday', b.id,
+      ${columns(Prisma.sql`b.name`, none, none)},
+      NULL, ARRAY[]::text[], NULL,
+      jsonb_build_object('day', b.day, 'month', b.month, 'year', b.year),
+      b.archived_at, b.updated_at
+    FROM birthdays b
     WHERE b.user_id = ${owner}`;
 };
 
@@ -152,7 +161,7 @@ export class SearchService {
         FROM (${itemsSql(userId)} OFFSET 0) items WHERE ${where}`;
       const items = this.prisma.$queryRaw<Match[]>`
         SELECT
-          type, id, title, author, project, areas, outcome,
+          type, id, title, author, project, areas, outcome, birthday,
           archived_at AS "archivedAt",
           CASE WHEN NOT ${allInHeading(words)} THEN description END
             AS description

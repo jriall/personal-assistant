@@ -30,6 +30,7 @@ export const SearchResultType = {
   area: 'area',
   book: 'book',
   note: 'note',
+  birthday: 'birthday',
 } as const;
 export type SearchResultType =
   (typeof SearchResultType)[keyof typeof SearchResultType];
@@ -42,6 +43,22 @@ export const SearchResultOutcome = {
 export type SearchResultOutcome =
   (typeof SearchResultOutcome)[keyof typeof SearchResultOutcome];
 
+/** The date of a birthday, without when it is next. */
+export class FoundBirthday {
+  @ApiProperty({ type: 'integer' })
+  day: number;
+
+  @ApiProperty({ type: 'integer' })
+  month: number;
+
+  @ApiProperty({
+    type: 'integer',
+    nullable: true,
+    description: 'Null when it is not known',
+  })
+  year: number | null;
+}
+
 export class SearchResult {
   @ApiProperty({ enum: SearchResultType, enumName: 'SearchResultType' })
   type: SearchResultType;
@@ -49,7 +66,7 @@ export class SearchResult {
   @ApiProperty({ format: 'uuid' })
   id: string;
 
-  @ApiProperty({ description: 'The name, for a project or area' })
+  @ApiProperty({ description: 'The name, for a project, area or birthday' })
   title: string;
 
   @ApiProperty({ type: String, nullable: true, description: 'Only for a book' })
@@ -76,6 +93,13 @@ export class SearchResult {
     description: 'Null unless it is a task or project that has ended',
   })
   outcome: SearchResultOutcome | null;
+
+  @ApiProperty({
+    type: FoundBirthday,
+    nullable: true,
+    description: 'Only for a birthday',
+  })
+  birthday: FoundBirthday | null;
 
   @ApiProperty({
     type: String,

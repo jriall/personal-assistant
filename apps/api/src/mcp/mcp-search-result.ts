@@ -13,7 +13,7 @@ import {
 export const searchResultSchema = z.strictObject({
   type: z.enum(SearchResultType),
   id: z.string(),
-  title: z.string().describe('The name, for a project or area'),
+  title: z.string().describe('The name, for a project, area or birthday'),
   author: z.string().nullable().describe('Only for a book'),
   project: z.string().nullable().describe('Name of its project'),
   areas: z
@@ -23,6 +23,14 @@ export const searchResultSchema = z.strictObject({
     .enum(SearchResultOutcome)
     .nullable()
     .describe('How a task or project ended, or null if it has not'),
+  birthday: z
+    .strictObject({
+      day: z.int(),
+      month: z.int(),
+      year: z.int().nullable().describe('Null if it is not known'),
+    })
+    .nullable()
+    .describe('Only for a birthday'),
   archivedAt: z.string().nullable(),
   excerpt: z
     .string()
@@ -43,6 +51,11 @@ export const toClaudeSearchResult = (
   project: result.project,
   areas: result.areas,
   outcome: result.outcome,
+  birthday: result.birthday && {
+    day: result.birthday.day,
+    month: result.birthday.month,
+    year: result.birthday.year,
+  },
   archivedAt: result.archivedAt?.toISOString() ?? null,
   excerpt: result.excerpt,
 });
