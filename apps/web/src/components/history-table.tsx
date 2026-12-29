@@ -13,9 +13,9 @@ import { listTasks } from '@/lib/api';
 // Always the latest first, so it cannot be sorted.
 const columns: Column<never>[] = [
   { label: 'Title' },
-  { label: 'Scheduled for', width: 'w-40' },
+  { label: 'Scheduled for', width: 'w-40', isNamedOnCard: true },
   { label: 'Status', width: 'w-32' },
-  { label: 'Finished on', width: 'w-40' },
+  { label: 'Finished on', width: 'w-40', isNamedOnCard: true },
 ];
 
 /** What a recurring task has already done or skipped. */

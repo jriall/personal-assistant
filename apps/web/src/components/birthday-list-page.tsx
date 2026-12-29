@@ -8,9 +8,8 @@ import {
 } from '@personal-assistant/shared';
 import { ArchiveButton } from '@/components/archive-button';
 import { CreateBirthday, EditBirthday } from '@/components/birthday-form';
-import { ItemTable, type Column } from '@/components/item-table';
+import { ItemTable, ListRow, type Column } from '@/components/item-table';
 import { archiveTabs, ListPage } from '@/components/list-page';
-import { TableCell, TableRow } from '@/components/ui/table';
 import { useArchiveOrRestoreBirthday } from '@/hooks/use-birthday-mutations';
 import { useListAddress } from '@/hooks/use-list-address';
 import { listBirthdays } from '@/lib/api';
@@ -50,14 +49,16 @@ export function BirthdayListPage() {
 
 /** Has no page of its own to open, unlike the rows of other lists. */
 const BirthdayRow = ({ birthday }: { birthday: Birthday }) => (
-  <TableRow className="hover:bg-muted">
-    <TableCell className="py-3 text-base whitespace-normal">
-      {birthday.name}
-    </TableCell>
-    <TableCell className="py-3">{formatBirthday(birthday)}</TableCell>
-    <TableCell className="py-3">{describeNext(birthday) ?? EMPTY}</TableCell>
-    <TableCell>
-      <div className="flex items-center justify-end gap-1">
+  <ListRow
+    cells={[
+      <span key="name" className="text-base wrap-anywhere">
+        {birthday.name}
+      </span>,
+      formatBirthday(birthday),
+      describeNext(birthday) ?? EMPTY,
+    ]}
+    actions={
+      <>
         <EditBirthday birthday={birthday} />
         <ArchiveButton
           name={birthday.name}
@@ -65,7 +66,7 @@ const BirthdayRow = ({ birthday }: { birthday: Birthday }) => (
           change={useArchiveOrRestoreBirthday(birthday)}
           isIcon
         />
-      </div>
-    </TableCell>
-  </TableRow>
+      </>
+    }
+  />
 );

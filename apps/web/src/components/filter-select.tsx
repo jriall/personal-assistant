@@ -4,7 +4,8 @@ import { FormField } from '@/components/create-dialog';
 import { MultiSelect, OptionSelect } from '@/components/option-select';
 import type { CountItems } from '@/hooks/use-filter-counts';
 
-const trigger = 'min-w-44 border-border bg-background hover:bg-accent';
+const trigger =
+  'w-full border-border bg-background hover:bg-accent sm:w-fit sm:min-w-44';
 
 const filterId = (name: string) => `filter-${name.replaceAll(' ', '-')}`;
 

@@ -12,9 +12,11 @@ import { MultiSelect, OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
 
+// `data-empty` marks what the card of an item leaves out.
+
 // Only as wide as its content, because the space around it opens the row.
 const content =
-  '-mx-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring';
+  '-mx-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:py-1.5';
 
 // Undoes the size and arrow that a dropdown has in a form.
 const dropdown =
@@ -22,7 +24,7 @@ const dropdown =
 
 // Puts the text being edited exactly where it was, at the same size.
 const field =
-  '-mx-1.5 h-auto w-[calc(100%+0.75rem)] rounded-md px-[5px] py-[3px] text-[length:inherit] leading-[inherit] md:text-[length:inherit]';
+  '-mx-1.5 h-auto w-[calc(100%+0.75rem)] rounded-md px-[5px] py-[3px] text-[length:inherit] leading-[inherit] md:text-[length:inherit] pointer-coarse:py-[5px]';
 
 /** Swaps between showing a value and editing it, keeping keyboard focus. */
 function useEditing() {
@@ -98,6 +100,7 @@ export function TextCell({
       type="button"
       autoFocus={returnFocus}
       aria-label={`${label}: ${value || 'none'}`}
+      data-empty={value ? undefined : ''}
       className={cn(content, 'font-medium wrap-anywhere', className)}
       onClick={open}
     >
@@ -130,6 +133,7 @@ export function DateCell({
       isRequired={isRequired}
       onChange={onSave}
       aria-label={`${label}: ${value ? formatDate(value) : 'none'}`}
+      data-empty={value ? undefined : ''}
       className={cn(
         content,
         'whitespace-nowrap',
@@ -159,6 +163,7 @@ export function SelectCell<Value extends string | number | null>({
     <OptionSelect
       ref={ref}
       aria-label={label}
+      data-empty={value === null ? '' : undefined}
       className={cn(content, dropdown)}
       value={value}
       options={options}
@@ -181,6 +186,7 @@ export const MultiSelectCell = ({
   <MultiSelect
     {...props}
     aria-label={label}
+    data-empty={props.values.length === 0 ? '' : undefined}
     className={cn(content, dropdown)}
     onChange={onSave}
   />

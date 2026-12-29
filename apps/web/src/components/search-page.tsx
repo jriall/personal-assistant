@@ -37,7 +37,7 @@ export function SearchPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <h1 className="text-4xl font-semibold">Search</h1>
+      <h1 className="text-3xl sm:text-4xl font-semibold">Search</h1>
       <form
         role="search"
         className="flex max-w-2xl gap-2"

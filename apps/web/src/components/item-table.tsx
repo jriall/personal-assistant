@@ -2,6 +2,7 @@
 
 import {
   countLabel,
+  EMPTY,
   type Page,
   type Paging,
   type Sort,
@@ -14,7 +15,14 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useRef, type MouseEvent, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useRef,
+  type ComponentProps,
+  type MouseEvent,
+  type ReactNode,
+} from 'react';
 import { Ship } from '@/components/ship';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
@@ -43,9 +51,17 @@ export type Column<Key> = {
   sortKey?: Key;
   /** A fixed width, so that editing never moves the other columns. */
   width?: string;
+  /** Names the value on a card, where it would not be clear by itself. */
+  isNamedOnCard?: boolean;
 };
 
-/** A list of items, such as tasks, that are edited in place. */
+const ColumnsContext = createContext<Column<unknown>[]>([]);
+
+/**
+ * A list of items, such as tasks, that are edited in place. Where there is no
+ * room for a table, each row is a card with the item's properties beneath its
+ * title, and the headings are a line of buttons for sorting.
+ */
 export function ItemTable<Item extends { id: string }, Key extends string>({
   name,
   queryKey,
@@ -115,14 +131,23 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
         <Table
           // The lines belong to the cells, because the table would otherwise
           // draw them itself and leave them behind when a row slides.
-          className="min-w-5xl table-fixed border-separate border-spacing-0 [&_tbody_tr:last-child_td]:border-b-0 [&_td]:border-b [&_th]:border-b"
+          className="table-fixed border-separate border-spacing-0 max-wide:block wide:min-w-5xl wide:[&_tbody_tr:last-child_td]:border-b-0 wide:[&_td]:border-b wide:[&_th]:border-b"
         >
-          <TableHeader>
-            <TableRow>
+          <TableHeader
+            className={
+              columns.some(({ sortKey }) => sortKey)
+                ? 'max-wide:block'
+                : 'max-wide:hidden'
+            }
+          >
+            <TableRow className="max-wide:flex max-wide:items-center max-wide:gap-1 max-wide:overflow-x-auto max-wide:px-2 max-wide:text-muted-foreground max-wide:[scrollbar-width:none] max-wide:before:shrink-0 max-wide:before:content-['Sort_by']">
               {columns.map(({ label, sortKey, width }) => {
                 if (!sortKey) {
                   return (
-                    <TableHead key={label} className={width}>
+                    <TableHead
+                      key={label}
+                      className={cn(width, 'max-wide:hidden')}
+                    >
                       {label}
                     </TableHead>
                   );
@@ -133,11 +158,14 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
                   <TableHead
                     key={label}
                     aria-sort={direction && ariaSort[direction]}
-                    className={width}
+                    className={cn(
+                      width,
+                      'max-wide:flex max-wide:w-auto max-wide:shrink-0 max-wide:items-center max-wide:text-inherit max-wide:aria-[sort]:text-foreground',
+                    )}
                   >
                     <button
                       type="button"
-                      className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                      className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       onClick={() => changeSort(sortKey)}
                     >
                       {label}
@@ -151,19 +179,71 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
                   </TableHead>
                 );
               })}
-              <TableHead className="w-26">
+              <TableHead className="w-26 max-wide:hidden">
                 <span className="sr-only">{actions}</span>
               </TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody ref={body}>{items.map(children)}</TableBody>
-          <TableCaption className="px-2 text-left">
+          <TableBody ref={body} className="max-wide:block">
+            <ColumnsContext value={columns}>
+              {items.map(children)}
+            </ColumnsContext>
+          </TableBody>
+          <TableCaption className="px-2 text-left max-wide:block">
             {countLabel(total, name.slice(0, -1))}
           </TableCaption>
         </Table>
       )}
       <LoadMore name={name} list={paged} />
     </div>
+  );
+}
+
+/** A row of the table, or a card where there is no room for one. */
+export function ListRow({
+  cells,
+  actions,
+  className,
+  ...props
+}: {
+  /** In the same order as the table's columns. A card leaves out empty ones. */
+  cells: ReactNode[];
+  /** The buttons at the end, which are beside the title on a card. */
+  actions: ReactNode;
+} & Omit<ComponentProps<typeof TableRow>, 'children'>) {
+  const columns = use(ColumnsContext);
+  return (
+    <TableRow
+      className={cn(
+        // On a card, the empty box before the properties starts a new line.
+        'hover:bg-muted max-wide:flex max-wide:flex-wrap max-wide:items-center max-wide:gap-x-4 max-wide:px-2 max-wide:py-2 max-wide:before:order-2 max-wide:before:w-full',
+        className,
+      )}
+      {...props}
+    >
+      {cells.map((cell, index) => (
+        <TableCell
+          key={index}
+          className={cn(
+            'py-3 first:whitespace-normal',
+            index === 0
+              ? 'max-wide:order-1 max-wide:min-w-0 max-wide:flex-1 max-wide:p-0 max-wide:text-base'
+              : 'max-wide:order-3 max-wide:flex max-wide:max-w-full max-wide:min-w-0 max-wide:items-center max-wide:gap-2.5 max-wide:px-0 max-wide:py-1 max-wide:has-[[data-empty]]:hidden',
+            index > 0 && cell === EMPTY && 'max-wide:hidden',
+          )}
+        >
+          {columns[index]?.isNamedOnCard && (
+            <span className="shrink-0 text-muted-foreground wide:hidden">
+              {columns[index].label}
+            </span>
+          )}
+          {cell}
+        </TableCell>
+      ))}
+      <TableCell className="max-wide:order-1 max-wide:self-start max-wide:p-0">
+        <div className="flex items-center justify-end gap-1">{actions}</div>
+      </TableCell>
+    </TableRow>
   );
 }
 
@@ -182,7 +262,6 @@ export function ItemRow({
   /** How often it repeats, which also has an icon. */
   repeats?: string;
   address: string;
-  /** In the same order as the table's columns. */
   cells: ReactNode[];
   archiveButton: ReactNode;
 }) {
@@ -199,42 +278,41 @@ export function ItemRow({
     if (!wasEditing.current) router.push(address);
   }
 
+  const [title, ...properties] = cells;
   return (
-    <TableRow
-      className="cursor-pointer hover:bg-muted has-aria-expanded:bg-muted"
+    <ListRow
+      className="cursor-pointer has-aria-expanded:bg-muted"
       onPointerDown={() => {
         wasEditing.current = document.activeElement instanceof HTMLInputElement;
       }}
       onClick={openFromWhiteSpace}
-    >
-      {cells.map((cell, index) => (
-        <TableCell key={index} className="py-3 first:whitespace-normal">
-          {index === 0 && (hasDescription || repeats) ? (
-            <div className="flex gap-2">
-              {/* Level with the first line of a long title. */}
-              <span className="mt-1 flex h-lh shrink-0 items-center gap-1 text-muted-foreground">
-                {hasDescription && (
-                  <FileTextIcon
-                    role="img"
-                    aria-label="Has a description"
-                    className="size-4"
-                  />
-                )}
-                {repeats && (
-                  <span role="img" aria-label={repeats} title={repeats}>
-                    <RepeatIcon aria-hidden className="size-4" />
-                  </span>
-                )}
-              </span>
-              <div className="min-w-0 flex-1">{cell}</div>
-            </div>
-          ) : (
-            cell
-          )}
-        </TableCell>
-      ))}
-      <TableCell>
-        <div className="flex items-center justify-end gap-1">
+      cells={[
+        hasDescription || repeats ? (
+          <div className="flex gap-2">
+            {/* Level with the first line of a long title. */}
+            <span className="mt-1 flex h-lh shrink-0 items-center gap-1 text-muted-foreground pointer-coarse:mt-1.5">
+              {hasDescription && (
+                <FileTextIcon
+                  role="img"
+                  aria-label="Has a description"
+                  className="size-4"
+                />
+              )}
+              {repeats && (
+                <span role="img" aria-label={repeats} title={repeats}>
+                  <RepeatIcon aria-hidden className="size-4" />
+                </span>
+              )}
+            </span>
+            <div className="min-w-0 flex-1">{title}</div>
+          </div>
+        ) : (
+          title
+        ),
+        ...properties,
+      ]}
+      actions={
+        <>
           {/* White space cannot be reached by keyboard. */}
           <Link
             href={address}
@@ -249,8 +327,8 @@ export function ItemRow({
             Open
           </Link>
           {archiveButton}
-        </div>
-      </TableCell>
-    </TableRow>
+        </>
+      }
+    />
   );
 }

@@ -10,6 +10,12 @@
    would put a box around every value that can be edited in a list. */
 @custom-variant dark (&:is(.dark *));
 
+/* From here up there is room for the header in one line and for lists as
+   tables. Below it, the rows of a list are cards. */
+@theme {
+  --breakpoint-wide: 68rem;
+}
+
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-geist-sans);

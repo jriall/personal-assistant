@@ -13,8 +13,10 @@ import {
   toOptions,
 } from '@personal-assistant/shared';
 import { MultiFilterSelect } from '@/components/filter-select';
+import { filterRow } from '@/components/list-page';
 import { TaskTable } from '@/components/task-table';
 import { useFilter } from '@/hooks/use-filter';
+import { cn } from '@/lib/utils';
 
 const statuses = toOptions(statusLabels, statusColors);
 const actions = toOptions(actionLabels, actionColors);
@@ -49,7 +51,7 @@ export function FilteredTaskTable({
 
   return (
     <>
-      <div className="flex gap-4 pb-2">
+      <div className={cn(filterRow, 'pb-2')}>
         <MultiFilterSelect
           name="status"
           all="All statuses"

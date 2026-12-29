@@ -52,7 +52,11 @@ export const NoteProjectCell = ({
 export const NoteAreaCell = ({ note, areas }: Props & { areas: Area[] }) =>
   note.projectId ? (
     // The API gives a note in a project the project's area.
-    <span title="Set by the project" className="block truncate">
+    <span
+      title="Set by the project"
+      data-empty={note.areaId ? undefined : ''}
+      className="block truncate"
+    >
       {nameOf(areas, note.areaId) ?? EMPTY}
     </span>
   ) : (

@@ -148,7 +148,7 @@ function Upcoming({ recurring }: { recurring: RecurringTask }) {
     <div className="flex flex-col gap-2">
       <Link
         href={`/tasks/${upcoming.taskId}`}
-        className="flex items-center gap-4 rounded-lg border bg-card px-4 py-3 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex flex-wrap items-center gap-x-4 gap-y-1 rounded-lg border bg-card px-4 py-3 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="font-medium underline underline-offset-4">
           Open the task

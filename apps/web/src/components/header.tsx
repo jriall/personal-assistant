@@ -1,7 +1,7 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { SearchIcon } from 'lucide-react';
+import { LogOutIcon, MonitorSmartphoneIcon, SearchIcon } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ErrorAlert } from '@/components/error-alert';
@@ -34,16 +34,23 @@ export function Header() {
   return (
     <header>
       <div className="bg-top-bar text-primary">
-        <div className="mx-auto flex h-18 max-w-7xl items-center gap-8 px-6">
-          <Link href={HOME} className="text-2xl font-semibold">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 px-4 pt-3 sm:px-6 wide:h-18 wide:flex-nowrap wide:gap-8 wide:pt-0">
+          <Link
+            href={HOME}
+            className="mr-auto text-xl font-semibold sm:text-2xl wide:mr-0"
+          >
             Personal Assistant
           </Link>
-          <nav aria-label="Main" className="flex items-center gap-6">
-            <PageLinks pages={mainPages} className="text-lg" />
-            <span aria-hidden className="h-5 w-px bg-border" />
+          <nav
+            aria-label="Main"
+            // A line of its own, unless there is room beside the name.
+            className="order-last flex w-full items-center justify-between gap-2 overflow-x-auto py-3 sm:justify-start sm:gap-6 wide:order-none wide:w-auto wide:overflow-visible wide:py-0"
+          >
+            <PageLinks pages={mainPages} className="text-sm sm:text-lg" />
+            <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
             <PageLinks
               pages={otherPages}
-              className="text-base text-muted-foreground aria-[current]:text-primary"
+              className="text-sm text-muted-foreground aria-[current]:text-primary sm:text-base"
             />
           </nav>
           <Link
@@ -51,7 +58,7 @@ export function Header() {
             aria-label="Search"
             title="Search"
             aria-current={pathname === '/search' ? 'page' : undefined}
-            className="ml-auto rounded-md p-1.5 outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring aria-[current]:bg-primary/15"
+            className="rounded-md p-1.5 outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring aria-[current]:bg-primary/15 wide:ml-auto"
             onClick={(event) => {
               if (pathname !== '/search') return;
               // Already there, so start a new search instead.
@@ -65,17 +72,21 @@ export function Header() {
           <Link
             href="/devices"
             aria-current={pathname === '/devices' ? 'page' : undefined}
-            className="text-sm font-medium underline-offset-4 hover:underline aria-[current]:underline"
+            title="Devices"
+            className="rounded-md p-1.5 text-sm font-medium underline-offset-4 hover:underline aria-[current]:underline max-sm:aria-[current]:bg-primary/15 sm:p-0"
           >
-            Devices
+            <MonitorSmartphoneIcon aria-hidden className="size-5 sm:hidden" />
+            <span className="sr-only sm:not-sr-only">Devices</span>
           </Link>
           <Button
             variant="ghost"
-            className="hover:bg-primary/15 hover:text-primary"
+            title="Sign out"
+            className="px-1.5 hover:bg-primary/15 hover:text-primary sm:px-2.5"
             disabled={leave.isPending}
             onClick={() => leave.mutate()}
           >
-            Sign out
+            <LogOutIcon aria-hidden className="size-5 sm:hidden" />
+            <span className="sr-only sm:not-sr-only">Sign out</span>
           </Button>
         </div>
       </div>

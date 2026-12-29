@@ -17,10 +17,20 @@ import { listNotes } from '@/lib/api';
 
 const columns: Column<NoteSort>[] = [
   { label: 'Title', sortKey: 'title' },
-  { label: 'Project', sortKey: 'project', width: 'w-44' },
-  { label: 'Area', sortKey: 'area', width: 'w-36' },
-  { label: 'Created', sortKey: 'createdAt', width: 'w-44' },
-  { label: 'Updated', sortKey: 'updatedAt', width: 'w-44' },
+  { label: 'Project', sortKey: 'project', width: 'w-44', isNamedOnCard: true },
+  { label: 'Area', sortKey: 'area', width: 'w-36', isNamedOnCard: true },
+  {
+    label: 'Created',
+    sortKey: 'createdAt',
+    width: 'w-44',
+    isNamedOnCard: true,
+  },
+  {
+    label: 'Updated',
+    sortKey: 'updatedAt',
+    width: 'w-44',
+    isNamedOnCard: true,
+  },
 ];
 
 export const NoteTable = ({

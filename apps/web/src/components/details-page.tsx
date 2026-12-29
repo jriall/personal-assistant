@@ -38,11 +38,13 @@ export const DetailsPage = ({
 }) => (
   <article className="flex flex-col gap-8">
     <TabTitle item={item} name={name} />
-    <div className="flex items-start justify-between gap-4">
-      <h1 className="min-w-0 flex-1 text-4xl">{title}</h1>
+    <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
+      <h1 className="w-full min-w-0 text-3xl sm:w-auto sm:flex-1 sm:text-4xl">
+        {title}
+      </h1>
       {archiveButton}
     </div>
-    <dl className="grid grid-cols-[8rem_1fr] items-center gap-y-1 border-b pb-8 text-sm">
+    <dl className="grid grid-cols-[6.5rem_1fr] items-center gap-y-1 border-b pb-8 text-sm sm:grid-cols-[8rem_1fr]">
       {properties}
     </dl>
     {children}
@@ -122,7 +124,7 @@ export const Section = ({
 export const NotFound = ({ item }: { item: Item }) => (
   <div className="flex flex-col items-start gap-3">
     <TabTitle item={item} />
-    <h1 className="text-4xl font-semibold">
+    <h1 className="text-3xl sm:text-4xl font-semibold">
       {`${capitalise(item)} not found`}
     </h1>
     <Link href={listOf(item)} className="underline underline-offset-4">
@@ -134,7 +136,7 @@ export const NotFound = ({ item }: { item: Item }) => (
 export const DetailsSkeleton = ({ item }: { item: Item }) => (
   <div role="status" aria-label={`Loading ${item}`} className="space-y-4">
     <TabTitle item={item} />
-    <Skeleton className="h-9 w-80" />
-    <Skeleton className="h-60 w-96" />
+    <Skeleton className="h-9 w-80 max-w-full" />
+    <Skeleton className="h-60 w-96 max-w-full" />
   </div>
 );
