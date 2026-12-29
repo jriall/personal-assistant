@@ -1,3 +1,4 @@
+import type { Task } from '@personal-assistant/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { ErrorAlert } from '@/components/error-alert';
 import { Button } from '@/components/ui/button';
@@ -18,18 +19,21 @@ import { getRecurringTask } from '@/lib/api';
  * repeat. It is archived either way.
  */
 export function ArchiveChoice({
+  task,
   recurringTaskId: id,
   skip,
   open,
   onOpenChange,
 }: {
+  /** The open one. */
+  task: Task;
   recurringTaskId: string;
   /** Archives only this task, which skips it. */
   skip: { isPending: boolean; mutate: () => void };
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
-  const stop = useStopAndArchive(id);
+  const stop = useStopAndArchive(id, task);
   // Its last task stays open after it stops, and there is then nothing to ask.
   const recurring = useQuery({
     queryKey: ['recurring-tasks', id],

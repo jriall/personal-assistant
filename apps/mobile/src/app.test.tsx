@@ -2782,6 +2782,7 @@ describe('recurring tasks', () => {
     await press('Stop');
     await press('Stop repeating');
     expect(await screen.findByText(/^This is the last one/)).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
     // Its task is still open, so there is no date to ask for.
     await press('Restore');
     expect(
@@ -2944,6 +2945,22 @@ describe('recurring tasks', () => {
     expect(sent).toEqual([]);
     await press(choice);
     await waitFor(() => expect(sent).toEqual([{ path, body }]));
+  });
+
+  it('returns the task that was archived when Undo restores it', async () => {
+    const open: Task = { ...water, status: 'in_progress' };
+    serveRecurring([{ ...plants }], [open]);
+    await openTask('Scheduled');
+    await press('Archive');
+    await press('Stop repeating');
+    await press('Undo');
+    // In this order, or restoring would create another task.
+    await waitFor(() =>
+      expect(sent.slice(1)).toEqual([
+        { path: '/tasks/a1', body: { status: 'in_progress' } },
+        { path: '/recurring-tasks/c1/restore', body: {} },
+      ]),
+    );
   });
 
   it('does not ask when it has already stopped', async () => {

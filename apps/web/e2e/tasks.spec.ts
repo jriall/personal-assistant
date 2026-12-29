@@ -254,12 +254,21 @@ test.describe('signed in', () => {
     expect(page.url()).not.toBe(finished);
 
     // Archiving it asks whether to stop as well.
-    await page.getByRole('button', { name: 'Archive' }).click();
-    await page.getByRole('button', { name: 'Stop repeating' }).click();
+    const stop = async () => {
+      await page.getByRole('button', { name: 'Archive' }).click();
+      await page.getByRole('button', { name: 'Stop repeating' }).click();
+      await expect(
+        page.getByText('Recurring task stopped successfully').first(),
+      ).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible();
+    };
+    await stop();
+    await page.getByRole('button', { name: 'Undo' }).first().click();
     await expect(
-      page.getByText('Recurring task stopped successfully'),
+      page.getByText('Recurring task restored successfully'),
     ).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible();
+    await expect(status).toContainText('Not started');
+    await stop();
 
     // It moves below the ones that still repeat, and can be restored there.
     await page.getByRole('link', { name: 'Tasks', exact: true }).click();

@@ -89,7 +89,7 @@ function ArchiveChoice({
         <Button
           variant="outline"
           disabled={!recurring}
-          onPress={() => onChoose(stopAndArchive(recurringTaskId))}
+          onPress={() => onChoose(stopAndArchive(recurringTaskId, task))}
         >
           <Text className="text-destructive">Stop repeating</Text>
         </Button>

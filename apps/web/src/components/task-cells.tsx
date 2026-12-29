@@ -196,6 +196,7 @@ export function ArchiveTaskButton({
       />
       {asks && (
         <ArchiveChoice
+          task={task}
           recurringTaskId={recurrence.recurringTaskId}
           skip={change}
           open={isAsking}
