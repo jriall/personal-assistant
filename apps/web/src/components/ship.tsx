@@ -43,11 +43,16 @@ const ships: Record<ShipName, Layout & { src: string }> = {
  * Made by the scripts in illustrations/, where layers.py explains the layers.
  */
 export function Ship() {
-  const { width, height, layers, src } = ships[shipOfTheDay(today())];
+  const name = shipOfTheDay(today());
+  const { width, height, layers, src } = ships[name];
   return (
     <div
       aria-hidden
-      className="relative w-md max-w-full overflow-hidden"
+      className={cn(
+        'relative w-md max-w-full overflow-hidden',
+        // Its drawing has a bright sky of its own.
+        name !== 'endurance' && styles.glow,
+      )}
       style={{ aspectRatio: `${width} / ${height}` }}
     >
       {layers.map(({ id, motion, style, shade }) => (
