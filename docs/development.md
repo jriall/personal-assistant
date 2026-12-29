@@ -62,7 +62,7 @@ GitHub blocks merging to `master` until they pass. The "Protect master" ruleset 
 
 The tests need the database running. The API's test files run four at a time, each with its own database: `personal_assistant_test`, `personal_assistant_2_test` and so on. These are created automatically.
 
-The browser tests build the apps and run them on their own ports and database, so they can run alongside `pnpm dev`. Two tests run at a time, each against its own copy of the apps and its own database. Install the browser once, which asks for your password to add system libraries:
+The browser tests build the apps and run them on their own ports and databases, so they can run alongside `pnpm dev`. Two tests run at a time, each against its own copy of the apps and its own database. The ports and names depend on the folder that the repository is in, so the tests can run in several Git worktrees at once. The databases are dropped at the end. Install the browser once, which asks for your password to add system libraries:
 
 ```sh
 pnpm --filter @personal-assistant/web exec playwright install --with-deps chromium

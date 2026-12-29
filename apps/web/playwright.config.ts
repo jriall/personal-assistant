@@ -1,9 +1,5 @@
 import { defineConfig, devices } from '@playwright/test';
-import { stack } from './e2e/stack';
-
-// Each worker has its own apps and database, which take a few seconds to start.
-// With more than two, that takes longer than the tests save.
-const stacks = [stack(0), stack(1)];
+import { stacks } from './e2e/stack';
 
 // Playwright first checks that nothing is using these addresses. On WSL with
 // mirrored networking, that hangs for two minutes on 127.0.0.1, but not on ::1.
@@ -14,6 +10,7 @@ const noTraces = { OTEL_EXPORTER_OTLP_ENDPOINT: '' };
 
 export default defineConfig({
   testDir: 'e2e',
+  globalTeardown: './e2e/drop-databases.ts',
   forbidOnly: !!process.env.CI,
   fullyParallel: true,
   workers: stacks.length,
