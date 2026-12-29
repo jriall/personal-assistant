@@ -32,7 +32,9 @@ test.describe('signed in', () => {
     await page.getByRole('button', { name: 'New task' }).click();
     const dialog = page.getByRole('dialog', { name: 'New task' });
     await dialog.getByLabel('Title').fill('Buy milk');
-    await dialog.getByLabel('Description').fill('Two cartons');
+    await dialog
+      .getByRole('textbox', { name: 'Description' })
+      .fill('Two cartons');
     await dialog.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText('Task created successfully')).toBeVisible();
     await expect(dialog).toBeHidden();
@@ -387,7 +389,9 @@ test.describe('signed in', () => {
     await expect(page).toHaveTitle('Areas');
     await page.getByRole('button', { name: 'New area' }).click();
     await page.getByRole('textbox', { name: 'Name' }).fill('Home');
-    await page.getByLabel('Description').fill('Where we live');
+    await page
+      .getByRole('textbox', { name: 'Description' })
+      .fill('Where we live');
     await page.getByRole('button', { name: 'Create' }).click();
     await expect(page.getByText('Area created successfully')).toBeVisible();
     const home = page.getByRole('row', { name: /Home/ });
@@ -401,7 +405,9 @@ test.describe('signed in', () => {
     await page.getByRole('button', { name: 'New project' }).click();
     const dialog = page.getByRole('dialog', { name: 'New project' });
     await dialog.getByLabel('Name').fill('Kitchen');
-    await dialog.getByLabel('Description').fill('Oak worktops');
+    await dialog
+      .getByRole('textbox', { name: 'Description' })
+      .fill('Oak worktops');
     await dialog.getByRole('combobox', { name: 'Status' }).click();
     await page.getByRole('option', { name: 'In progress' }).click();
     await dialog.getByRole('button', { name: 'Create' }).click();

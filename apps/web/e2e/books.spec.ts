@@ -31,7 +31,15 @@ test('track a book from wanting to read it to finishing it', async ({
   );
   await dialog.getByLabel('Title').fill('Dune');
   await dialog.getByLabel('Author').fill('Frank Herbert');
-  await dialog.getByLabel('Description').fill('Lent by a friend');
+  // Rich text, as on the page of the book.
+  await dialog
+    .getByRole('textbox', { name: 'Description' })
+    .fill('Lent by a friend');
+  await page.keyboard.press('ControlOrMeta+a');
+  await dialog.getByRole('button', { name: 'Bold' }).click();
+  // Escape closes the toolbar, and not also the dialog.
+  await page.keyboard.press('Escape');
+  await expect(dialog.getByRole('button', { name: 'Bold' })).toBeHidden();
   await dialog.getByRole('combobox', { name: 'Areas' }).click();
   await page.getByRole('option', { name: 'Work' }).click();
   await page.getByRole('option', { name: 'Home' }).click();
@@ -94,7 +102,7 @@ test('track a book from wanting to read it to finishing it', async ({
 
   // The description is rich text, which saves by itself.
   const description = page.getByRole('textbox', { name: 'Description' });
-  await expect(description).toHaveText('Lent by a friend');
+  await expect(description.locator('strong')).toHaveText('Lent by a friend');
   await description.click();
   await page.keyboard.press('Control+End');
   await page.keyboard.press('Enter');

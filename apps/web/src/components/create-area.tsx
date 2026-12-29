@@ -1,14 +1,13 @@
 'use client';
 
-import { DESCRIPTION_MAX } from '@personal-assistant/shared';
 import { useState } from 'react';
 import {
   CreateDialog,
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
+import { DescriptionField } from '@/components/description';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useCreateArea } from '@/hooks/use-area-mutations';
 
 export const CreateArea = () => (
@@ -41,15 +40,7 @@ function AreaForm({ onCreated }: { onCreated: () => void }) {
           onChange={(event) => setName(event.target.value)}
         />
       </FormField>
-      <FormField id="description" label="Description">
-        <Textarea
-          id="description"
-          maxLength={DESCRIPTION_MAX}
-          className="max-h-60"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </FormField>
+      <DescriptionField value={description} onChange={setDescription} />
     </CreateForm>
   );
 }

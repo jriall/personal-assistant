@@ -3,7 +3,6 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import {
   available,
-  DESCRIPTION_MAX,
   ifActive,
   projectStatusOptions,
 } from '@personal-assistant/shared';
@@ -13,10 +12,10 @@ import {
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
+import { DescriptionField } from '@/components/description';
 import { FormDatePicker } from '@/components/date-picker';
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useCreateProject } from '@/hooks/use-project-mutations';
 
 type FormProps = {
@@ -70,15 +69,7 @@ function ProjectForm({
           onChange={(event) => setName(event.target.value)}
         />
       </FormField>
-      <FormField id="description" label="Description">
-        <Textarea
-          id="description"
-          maxLength={DESCRIPTION_MAX}
-          className="max-h-60"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </FormField>
+      <DescriptionField value={description} onChange={setDescription} />
       <div className="grid grid-cols-2 gap-4">
         <FormField id="status" label="Status">
           <OptionSelect

@@ -6,7 +6,6 @@ import {
   bookAreaOptions,
   bookStatusColors,
   bookStatusLabels,
-  DESCRIPTION_MAX,
   ifActive,
   NONE,
   pastShortcuts,
@@ -20,10 +19,10 @@ import {
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
+import { DescriptionField } from '@/components/description';
 import { FormDatePicker } from '@/components/date-picker';
 import { MultiSelect, OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useCreateBook } from '@/hooks/use-book-mutations';
 
 type FormProps = {
@@ -98,15 +97,7 @@ function BookForm({
           onChange={(event) => setAuthor(event.target.value)}
         />
       </FormField>
-      <FormField id="description" label="Description">
-        <Textarea
-          id="description"
-          maxLength={DESCRIPTION_MAX}
-          className="max-h-60"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </FormField>
+      <DescriptionField value={description} onChange={setDescription} />
       <div className="grid grid-cols-2 gap-4">
         <FormField id="status" label="Status">
           <OptionSelect

@@ -5,7 +5,6 @@ import {
   actionColors,
   actionLabels,
   available,
-  DESCRIPTION_MAX,
   DUE_DATE_NEEDED,
   ifActive,
   needsDueDate,
@@ -24,6 +23,7 @@ import {
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
+import { DescriptionField } from '@/components/description';
 import { FormDatePicker } from '@/components/date-picker';
 import { OptionSelect } from '@/components/option-select';
 import {
@@ -32,7 +32,6 @@ import {
   RepeatSelect,
 } from '@/components/repeat-fields';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useCreateRecurringTask } from '@/hooks/use-recurring-task-mutations';
 import { useCreateTask } from '@/hooks/use-task-mutations';
 
@@ -132,15 +131,7 @@ function TaskForm({
           onChange={(event) => setTitle(event.target.value)}
         />
       </FormField>
-      <FormField id="description" label="Description">
-        <Textarea
-          id="description"
-          maxLength={DESCRIPTION_MAX}
-          className="max-h-60"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </FormField>
+      <DescriptionField value={description} onChange={setDescription} />
       <div className="grid grid-cols-2 gap-4">
         {/* A recurring task always starts as a scheduled one. */}
         {!repeat && (

@@ -49,3 +49,26 @@
   background: var(--muted);
   color: var(--foreground);
 }
+
+/* Looks like the other fields of a form. The text scrolls inside it, and not
+   the whole box, which would cut off the menus. */
+.description-field .bn-editor {
+  background: var(--card);
+  border: 1px solid var(--input);
+  border-radius: var(--radius-lg);
+  max-height: 15rem;
+  min-height: 4rem;
+  overflow-y: auto;
+  padding: 0.25rem 0.625rem;
+}
+
+.description-field .bn-editor:focus {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+@media (width >= 48rem) {
+  .description-field .bn-default-styles {
+    font-size: 0.875rem;
+  }
+}
