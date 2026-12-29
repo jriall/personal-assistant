@@ -336,6 +336,130 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/recurring-tasks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List recurring tasks
+         * @description The next due first. Those with nothing open, such as paused ones, are last.
+         */
+        get: operations["RecurringTasksController_list"];
+        put?: never;
+        /** Create a recurring task, or make an existing task repeat */
+        post: operations["RecurringTasksController_create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-tasks/dates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Preview the dates of a new schedule, or of a change to one */
+        get: operations["RecurringTasksController_previewDates"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-tasks/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get a recurring task, even if it has stopped */
+        get: operations["RecurringTasksController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Change a recurring task and its upcoming task */
+        patch: operations["RecurringTasksController_update"];
+        trace?: never;
+    };
+    "/recurring-tasks/{id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pause a recurring task, which hides the open one */
+        post: operations["RecurringTasksController_pause"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-tasks/{id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume a paused recurring task */
+        post: operations["RecurringTasksController_resume"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-tasks/{id}/archive": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Stop a recurring task, so that nothing follows the open one */
+        post: operations["RecurringTasksController_archive"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/recurring-tasks/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start a stopped recurring task again */
+        post: operations["RecurringTasksController_restore"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/books": {
         parameters: {
             query?: never;
@@ -969,6 +1093,127 @@ export interface components {
              * @description The day that a recurring task was really done or skipped. Today unless given. Only for one that is finished, or that this finishes
              */
             finishedOn?: string;
+        };
+        CreateRecurringTask: {
+            /**
+             * Format: uuid
+             * @description Chosen by the client. Sending it again returns the one already created
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description Makes this task the first one, instead of creating it. Everything but the schedule then comes from the task
+             */
+            taskId?: string;
+            /** @description Required without a task */
+            title?: string;
+            description?: string | null;
+            priority?: components["schemas"]["TaskPriority"] | null;
+            /** Format: uuid */
+            projectId?: string | null;
+            /**
+             * Format: uuid
+             * @description Not allowed with a project, because the task takes the project's area
+             */
+            areaId?: string | null;
+            /** @description The first task is due on `startsOn` */
+            schedule: components["schemas"]["Schedule"];
+        };
+        UpcomingTask: {
+            /** Format: uuid */
+            taskId: string;
+            /** Format: date */
+            dueDate: string | null;
+            /** Format: date */
+            scheduledOn: string;
+            /** @description The list it is in */
+            action: components["schemas"]["TaskAction"];
+            /** @description Whether it is due unusually soon after the last one was done */
+            isCloseToLast: boolean;
+            /**
+             * Format: date
+             * @description The date after it, if it is skipped today. Null for the last
+             */
+            nextIfSkipped: string | null;
+        };
+        RecurringTask: {
+            /** Format: uuid */
+            id: string;
+            title: string;
+            description: string | null;
+            priority: components["schemas"]["TaskPriority"] | null;
+            /** Format: uuid */
+            projectId: string | null;
+            /**
+             * Format: uuid
+             * @description The project's area if it is in a project, otherwise its own
+             */
+            areaId: string | null;
+            schedule: components["schemas"]["Schedule"];
+            /** @description The open task. Null while nothing is open */
+            upcoming: components["schemas"]["UpcomingTask"] | null;
+            /**
+             * Format: date
+             * @description The date to suggest for starting again. Null while a task is open
+             */
+            resumesOn: string | null;
+            /**
+             * Format: date
+             * @description The latest day that it was done, not skipped
+             */
+            lastDoneOn: string | null;
+            /** Format: date-time */
+            pausedAt: string | null;
+            /**
+             * Format: date-time
+             * @description When it was stopped. Null while it is active
+             */
+            archivedAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+            /** Format: date-time */
+            updatedAt: string;
+        };
+        RecurringTaskList: {
+            /** @description How many items match, including any that were not returned */
+            total: number;
+            items: components["schemas"]["RecurringTask"][];
+        };
+        RecurringDates: {
+            /** @description The next few dates. Only one if it repeats after finishing, because later ones depend on when that is */
+            dates: string[];
+        };
+        UpdateSchedule: {
+            repeatFrom?: components["schemas"]["RepeatFrom"];
+            every?: number;
+            unit?: components["schemas"]["RepeatUnit"];
+            /** Format: date */
+            startsOn?: string;
+        };
+        UpdateRecurringTask: {
+            title?: string;
+            description?: string | null;
+            priority?: components["schemas"]["TaskPriority"] | null;
+            /** Format: uuid */
+            projectId?: string | null;
+            /** Format: uuid */
+            areaId?: string | null;
+            /** @description Changing it moves the upcoming task, even if that was given another date */
+            schedule?: components["schemas"]["UpdateSchedule"];
+        };
+        StartRecurringTask: {
+            /**
+             * Format: date
+             * @description When the upcoming task is due, instead of the suggested date. Ignored if it needs none
+             */
+            dueDate?: string;
+        };
+        ArchiveRecurringTask: {
+            /**
+             * @description Whether to skip and archive the upcoming task as well
+             * @default false
+             */
+            archiveCurrent?: boolean;
         };
         /** @enum {string} */
         BookStatus: "want_to_read" | "reading" | "read";
@@ -2173,6 +2418,8 @@ export interface operations {
                 projectId?: string;
                 /** @description Includes tasks in projects that belong to the area */
                 areaId?: string;
+                /** @description The history of a recurring task, with the open one first */
+                recurringTaskId?: string;
                 /** @description Repeat to include more than one action. Every action unless given */
                 action?: components["schemas"]["TaskAction"][];
                 /** @description Repeat to include more than one status. Every status in the view unless given */
@@ -2459,6 +2706,522 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Task"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    RecurringTasksController_list: {
+        parameters: {
+            query?: {
+                /** @description The most items to return. Without it, all are returned */
+                limit?: number;
+                /** @description How many items to skip */
+                offset?: number;
+                /** @description Active includes paused ones, and archived ones have stopped. Both unless given */
+                view?: components["schemas"]["ItemView"];
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringTaskList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    RecurringTasksController_create: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CreateRecurringTask"];
+            };
+        };
+        responses: {
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringTask"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    RecurringTasksController_previewDates: {
+        parameters: {
+            query?: {
+                repeatFrom?: components["schemas"]["RepeatFrom"];
+                every?: number;
+                unit?: components["schemas"]["RepeatUnit"];
+                startsOn?: string;
+                /** @description Shows what changing this one would do. Without it, every part of the schedule is required */
+                recurringTaskId?: string;
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringDates"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    RecurringTasksController_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringTask"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    RecurringTasksController_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateRecurringTask"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringTask"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    RecurringTasksController_pause: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringTask"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    RecurringTasksController_resume: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartRecurringTask"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringTask"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    RecurringTasksController_archive: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["ArchiveRecurringTask"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringTask"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    RecurringTasksController_restore: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["StartRecurringTask"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecurringTask"];
                 };
             };
             400: {

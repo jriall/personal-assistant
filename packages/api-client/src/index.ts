@@ -8,6 +8,17 @@ export type TaskAction = components['schemas']['TaskAction'];
 export type TaskStatus = components['schemas']['TaskStatus'];
 export type TaskView = components['schemas']['TaskView'];
 export type TaskSort = components['schemas']['TaskSort'];
+export type Schedule = components['schemas']['Schedule'];
+export type UpdateSchedule = components['schemas']['UpdateSchedule'];
+export type RecurringTask = components['schemas']['RecurringTask'];
+export type CreateRecurringTask = components['schemas']['CreateRecurringTask'];
+export type UpdateRecurringTask = components['schemas']['UpdateRecurringTask'];
+export type ListRecurringTasks = NonNullable<
+  paths['/recurring-tasks']['get']['parameters']['query']
+>;
+export type PreviewDates = NonNullable<
+  paths['/recurring-tasks/dates']['get']['parameters']['query']
+>;
 export type ProjectDue = components['schemas']['ProjectDue'];
 export type ProjectSort = components['schemas']['ProjectSort'];
 export type AreaSort = components['schemas']['AreaSort'];
