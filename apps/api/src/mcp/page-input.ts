@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-const LIMIT_MAX = 50;
+export const LIMIT_MAX = 50;
 
 /** Which page of a list Claude wants, for every tool that lists items. */
 export const pageInput = {

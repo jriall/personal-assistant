@@ -207,6 +207,7 @@ describe('mcp', () => {
       ['list_books', true],
       ['get_book', true],
       ['create_book', false],
+      ['search', true],
     ]);
   });
 
@@ -363,6 +364,8 @@ describe('mcp', () => {
     ['list_notes', { limit: 51 }],
     ['list_notes', { projectId: 'none' }],
     ['list_books', { limit: 51 }],
+    ['search', {}],
+    ['search', { text: 'a', limit: 51 }],
     ['list_books', { view: 'finished' }],
   ])('%s rejects %j', async (name, args) => {
     const { isError, content } = await call(name, args);
@@ -854,6 +857,99 @@ describe('mcp', () => {
         },
       },
       { name: 'claude.book_opened', itemType: 'book', itemId: id, data: {} },
+    ]);
+  });
+
+  it('searches every kind of item, showing only the approved fields', async () => {
+    const areaId = (await createArea({ name: 'Paint area' })).id;
+    const projectId = (
+      await createProject({ name: 'Paint project', areaId, status: 'done' })
+    ).id;
+    await createTask({ title: 'Paint task', projectId });
+    await createBook({ title: 'Paint book', author: 'Ann', areaIds: [areaId] });
+    const note = await createNote({
+      title: 'Colours',
+      description: 'Blue **paint**',
+    });
+    await app.send('post', `/notes/${note.id}/archive`).expect(200);
+
+    const { structuredContent } = await call('search', { text: 'PAINT' });
+    const found = structuredContent as { results: object[] };
+    expect(found).toMatchObject({
+      results: [
+        { type: 'book', author: 'Ann', areas: ['Paint area'] },
+        { type: 'task', project: 'Paint project', areas: ['Paint area'] },
+        { type: 'project', title: 'Paint project', outcome: 'done' },
+        { type: 'area', id: areaId, excerpt: null, archivedAt: null },
+        {
+          type: 'note',
+          id: note.id,
+          excerpt: 'Blue paint',
+          archivedAt: expect.any(String) as string,
+        },
+      ],
+      total: 5,
+      isFuzzy: false,
+    });
+    for (const result of found.results) {
+      expect(Object.keys(result)).toEqual([
+        'type',
+        'id',
+        'title',
+        'author',
+        'project',
+        'areas',
+        'outcome',
+        'archivedAt',
+        'excerpt',
+      ]);
+    }
+  });
+
+  it('says when a search only finds similar spellings', async () => {
+    await createBook({ title: 'Dune', author: 'Frank Herbert' });
+    const { structuredContent } = await call('search', { text: 'Herbret' });
+    expect(structuredContent).toMatchObject({
+      results: [{ title: 'Dune' }],
+      isFuzzy: true,
+    });
+  });
+
+  it.each([
+    ['blank', '  '],
+    ['too long', 'a'.repeat(201)],
+  ])('explains why it cannot search for text that is %s', async (_, text) => {
+    const { isError, content } = await call('search', { text });
+    expect(isError).toBe(true);
+    expect(JSON.stringify(content)).toContain('text: text ');
+  });
+
+  it('records each page of a search, without its text', async () => {
+    for (const title of ['Private 1', 'Private 2']) await createTask({ title });
+    await app.prisma.event.deleteMany();
+    await call('search', { text: 'Private', limit: 1 });
+    await call('search', { text: 'Private', limit: 1, offset: 1 });
+    const events = await app.prisma.event.findMany({
+      orderBy: { id: 'asc' },
+      select: { name: true, source: true, data: true },
+    });
+    const page = { limit: 1, returnedCount: 1, totalCount: 2, isFuzzy: false };
+    expect(events).toEqual([
+      {
+        name: 'search.performed',
+        source: 'claude',
+        data: { textLength: 7, wordCount: 1, resultCount: 2, isFuzzy: false },
+      },
+      {
+        name: 'claude.search_results_listed',
+        source: 'claude',
+        data: { ...page, offset: 0 },
+      },
+      {
+        name: 'claude.search_results_listed',
+        source: 'claude',
+        data: { ...page, offset: 1 },
+      },
     ]);
   });
 

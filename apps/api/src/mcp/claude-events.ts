@@ -175,3 +175,20 @@ export const claudeBookOpenedEvent = (id: string): ClaudeBookOpenedEvent => ({
   item: { type: 'book', id },
   data: {},
 });
+
+/** The search itself is `search.performed`, but only for its first page. */
+export interface ClaudeSearchResultsListedEvent extends BaseEvent {
+  name: 'claude.search_results_listed';
+  data: Omit<ListedPage, 'view'> & { isFuzzy: boolean };
+}
+
+export const claudeSearchResultsListedEvent = ({
+  limit,
+  offset,
+  returnedCount,
+  totalCount,
+  isFuzzy,
+}: ClaudeSearchResultsListedEvent['data']): ClaudeSearchResultsListedEvent => ({
+  name: 'claude.search_results_listed',
+  data: { limit, offset, returnedCount, totalCount, isFuzzy },
+});

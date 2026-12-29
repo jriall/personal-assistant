@@ -22,6 +22,7 @@ import { BookTools } from './book-tools.service.js';
 import { McpAuthGuard, Permissions } from './mcp-auth.guard.js';
 import { NoteTools } from './note-tools.service.js';
 import { ProjectTools } from './project-tools.service.js';
+import { SearchTools } from './search-tools.service.js';
 import { TaskTools } from './task-tools.service.js';
 
 /**
@@ -43,6 +44,7 @@ export class McpController {
     private readonly areaTools: AreaTools,
     private readonly noteTools: NoteTools,
     private readonly bookTools: BookTools,
+    private readonly searchTools: SearchTools,
     config: ConfigService<Env, true>,
   ) {
     this.origin = new URL(config.get('PUBLIC_API_URL', { infer: true })).origin;
@@ -97,6 +99,7 @@ export class McpController {
       this.areaTools,
       this.noteTools,
       this.bookTools,
+      this.searchTools,
     ]) {
       tools.register(server, session, permissions);
     }
