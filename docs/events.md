@@ -29,3 +29,5 @@ SELECT * FROM event_mismatches;
 ```
 
 Each row is an item that is not as its last event says, or that has no event, with both versions. Expect some after changing items by hand, or [going back to a version](deployment.md#rolling-back-a-release) from before events were added. Otherwise, the service that made the change did not record it.
+
+Fields added to events later are ignored until an item's next event. A field that is removed is not: every item whose last event has it is listed until its next event.
