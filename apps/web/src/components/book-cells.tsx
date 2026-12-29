@@ -107,7 +107,11 @@ export function FinishDateCell({ book }: Props) {
   // The API only accepts one for a book that has been read.
   if (book.status !== 'read') {
     return (
-      <span title="Added when the book is read" data-empty="">
+      <span
+        title="Added when the book is read"
+        data-empty=""
+        className="text-muted-foreground"
+      >
         {EMPTY}
       </span>
     );

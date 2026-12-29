@@ -122,7 +122,7 @@ const Card = ({
       size="icon-sm"
       aria-label={`Dismiss: ${text}`}
       title="Dismiss"
-      className="relative text-muted-foreground"
+      className="relative text-muted-foreground pointer-coarse:-my-2 pointer-coarse:-mr-2 pointer-coarse:size-11"
       onClick={onDismiss}
     >
       <XIcon aria-hidden />

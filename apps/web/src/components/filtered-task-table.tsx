@@ -76,6 +76,7 @@ export function FilteredTaskTable({
         }}
         projects={projects}
         areas={areas}
+        within={item}
         empty={empty}
       />
     </>

@@ -28,6 +28,7 @@ export const NoteSection = ({
       query={{ view: 'active', ...place }}
       projects={projects}
       areas={areas}
+      within={item}
       // Each list on the page is sorted separately.
       sortParams={{ sort: 'noteSort', direction: 'noteDirection' }}
       empty={`No notes in this ${item}.`}

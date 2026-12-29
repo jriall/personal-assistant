@@ -112,9 +112,9 @@ function Details({
       >
         {(task) => <HistoryRow task={task} />}
       </ItemSection>
+      <RecurringTaskButtons recurring={recurring} />
       {/* Being stopped is shown above, not as archived. */}
       <Times item={{ ...recurring, archivedAt: null }} />
-      <RecurringTaskButtons recurring={recurring} />
     </FormScreen>
   );
 }

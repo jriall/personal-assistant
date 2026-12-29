@@ -19,7 +19,6 @@ import {
   NotFound,
   Property,
   TabTitle,
-  Times,
 } from '@/components/details-page';
 import { LoadError } from '@/components/load-error';
 import { useAreas } from '@/hooks/use-lists';
@@ -39,6 +38,7 @@ export function BookDetails({ id }: { id: string }) {
         item="book"
         name={book.title}
         title={<BookTitleCell book={book} className="font-semibold" />}
+        times={book}
         archiveButton={<ArchiveBookButton book={book} />}
         properties={
           <>
@@ -60,7 +60,6 @@ export function BookDetails({ id }: { id: string }) {
             <Property name="Areas">
               <BookAreasCell book={book} areas={areas.data} />
             </Property>
-            <Times item={book} />
           </>
         }
       >

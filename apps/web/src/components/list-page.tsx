@@ -66,7 +66,7 @@ export const ListPage = ({
           ref={isCurrent ? showTab : undefined}
           aria-current={isCurrent ? 'page' : undefined}
           className={cn(
-            'inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground wide:-mb-px',
+            'inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap pointer-coarse:py-3 text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground wide:-mb-px',
             startsRight && 'ml-auto',
           )}
         >

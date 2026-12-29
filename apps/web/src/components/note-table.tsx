@@ -5,7 +5,13 @@ import type {
   Project,
 } from '@personal-assistant/api-client';
 import { formatTime } from '@personal-assistant/shared';
-import { ItemRow, ItemTable, type Column } from '@/components/item-table';
+import { FolderIcon, LayersIcon } from 'lucide-react';
+import {
+  ItemRow,
+  ItemTable,
+  shownWithin,
+  type Column,
+} from '@/components/item-table';
 import {
   ArchiveNoteButton,
   NoteAreaCell,
@@ -17,13 +23,13 @@ import { listNotes } from '@/lib/api';
 
 const columns: Column<NoteSort>[] = [
   { label: 'Title', sortKey: 'title' },
-  { label: 'Project', sortKey: 'project', width: 'w-44', isNamedOnCard: true },
-  { label: 'Area', sortKey: 'area', width: 'w-36', isNamedOnCard: true },
+  { label: 'Project', sortKey: 'project', width: 'w-44', cardIcon: FolderIcon },
+  { label: 'Area', sortKey: 'area', width: 'w-36', cardIcon: LayersIcon },
   {
     label: 'Created',
     sortKey: 'createdAt',
     width: 'w-44',
-    isNamedOnCard: true,
+    isHiddenOnCard: true,
   },
   {
     label: 'Updated',
@@ -38,6 +44,7 @@ export const NoteTable = ({
   projects,
   areas,
   sortParams,
+  within,
   empty,
 }: {
   /** Which notes to list. */
@@ -45,13 +52,16 @@ export const NoteTable = ({
   projects: Project[];
   areas: Area[];
   sortParams?: SortParams;
+  /** What its page is about, which the list does not repeat. */
+  within?: 'project' | 'area';
   empty: string;
 }) => (
   <ItemTable
     name="notes"
     queryKey={['notes', query]}
     list={(options) => listNotes({ ...query, ...options })}
-    columns={columns}
+    columns={shownWithin(within, columns)}
+    isPlainWhenEmpty={within !== undefined}
     sortParams={sortParams}
     empty={empty}
   >
@@ -63,11 +73,13 @@ export const NoteTable = ({
         address={`/notes/${note.id}`}
         cells={[
           <NoteTitleCell key="title" note={note} />,
-          <NoteProjectCell key="project" note={note} projects={projects} />,
-          <NoteAreaCell key="area" note={note} areas={areas} />,
+          within !== 'project' && (
+            <NoteProjectCell key="project" note={note} projects={projects} />
+          ),
+          !within && <NoteAreaCell key="area" note={note} areas={areas} />,
           formatTime(note.createdAt),
           formatTime(note.updatedAt),
-        ]}
+        ].filter(Boolean)}
         archiveButton={<ArchiveNoteButton note={note} isIcon />}
       />
     )}

@@ -25,8 +25,8 @@ export function BirthdayScreen() {
         saved={birthday}
         editable={canEdit}
       />
-      <Times item={birthday} />
       <ArchiveButton kind="birthday" item={birthday} />
+      <Times item={birthday} />
     </FormScreen>
   );
 }

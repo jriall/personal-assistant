@@ -10,6 +10,7 @@ import { RepeatIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
 import { Property } from '@/components/details-page';
+import { valueButton } from '@/components/editable-cells';
 import {
   OftenSelect,
   RepeatFields,
@@ -56,17 +57,7 @@ function MakeRecurring({ task }: { task: Task }) {
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger
-        render={
-          <Button
-            variant="ghost"
-            size="sm"
-            className="-mx-1.5 px-1.5 font-normal"
-          />
-        }
-      >
-        Doesn’t repeat
-      </DialogTrigger>
+      <DialogTrigger className={valueButton}>Doesn’t repeat</DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Repeat this task</DialogTitle>

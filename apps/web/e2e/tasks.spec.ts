@@ -457,7 +457,9 @@ test.describe('signed in', () => {
     await page.getByRole('textbox', { name: 'Title' }).fill('Fix the tap');
     await page.getByRole('button', { name: 'Create' }).click();
     const task = page.getByRole('row', { name: /Fix the tap/ });
-    await expect(task).toContainText('Home');
+    await expect(task).toBeVisible();
+    // The list does not repeat what its page is about.
+    await expect(page.getByRole('columnheader', { name: 'Area' })).toBeHidden();
     await expect(
       task.getByRole('img', { name: 'Has a description' }),
     ).toBeHidden();
@@ -467,7 +469,6 @@ test.describe('signed in', () => {
     await expect(
       page.getByText('Project name updated successfully'),
     ).toBeVisible();
-    await expect(task).toContainText('New kitchen');
     await expect(page).toHaveTitle('Project - New kitchen');
 
     // The description is rich text, which saves by itself.
@@ -502,7 +503,7 @@ test.describe('signed in', () => {
     const projects = page.getByRole('region', { name: 'Projects' });
     await expect(projects.getByRole('row', { name: /kitchen/ })).toBeVisible();
     const tasks = page.getByRole('region', { name: 'Tasks' });
-    await expect(task).toBeVisible();
+    await expect(task).toContainText('New kitchen');
 
     // Finished tasks are hidden until their status is chosen.
     const statusFilter = tasks.getByLabel('Filter by status');

@@ -51,7 +51,7 @@ export function BirthdayListPage() {
 const BirthdayRow = ({ birthday }: { birthday: Birthday }) => (
   <ListRow
     cells={[
-      <span key="name" className="text-base wrap-anywhere">
+      <span key="name" className="font-medium wrap-anywhere">
         {birthday.name}
       </span>,
       formatBirthday(birthday),

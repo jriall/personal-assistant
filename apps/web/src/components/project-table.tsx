@@ -3,7 +3,13 @@ import type {
   ListProjects,
   ProjectSort,
 } from '@personal-assistant/api-client';
-import { ItemRow, ItemTable, type Column } from '@/components/item-table';
+import { LayersIcon } from 'lucide-react';
+import {
+  ItemRow,
+  ItemTable,
+  shownWithin,
+  type Column,
+} from '@/components/item-table';
 import {
   ArchiveProjectButton,
   ProjectAreaCell,
@@ -17,27 +23,31 @@ import { listProjects } from '@/lib/api';
 const columns: Column<ProjectSort>[] = [
   { label: 'Name', sortKey: 'name' },
   { label: 'Status', sortKey: 'status', width: 'w-32' },
-  { label: 'Due date', sortKey: 'dueDate', width: 'w-34' },
-  { label: 'Area', sortKey: 'area', width: 'w-52', isNamedOnCard: true },
+  { label: 'Due date', sortKey: 'dueDate', width: 'w-34', isFirstOnCard: true },
+  { label: 'Area', sortKey: 'area', width: 'w-52', cardIcon: LayersIcon },
 ];
 
 export const ProjectTable = ({
   query,
   areas,
   sortParams,
+  isInArea = false,
   empty,
 }: {
   /** Which projects to list. */
   query: ListProjects;
   areas: Area[];
   sortParams?: SortParams;
+  /** For the section of an area's page, which does not repeat the area. */
+  isInArea?: boolean;
   empty: string;
 }) => (
   <ItemTable
     name="projects"
     queryKey={['projects', query]}
     list={(options) => listProjects({ ...query, ...options })}
-    columns={columns}
+    columns={shownWithin(isInArea ? 'area' : undefined, columns)}
+    isPlainWhenEmpty={isInArea}
     sortParams={sortParams}
     empty={empty}
   >
@@ -55,8 +65,10 @@ export const ProjectTable = ({
             quiet="not_started"
           />,
           <ProjectDueDateCell key="due-date" project={project} />,
-          <ProjectAreaCell key="area" project={project} areas={areas} />,
-        ]}
+          !isInArea && (
+            <ProjectAreaCell key="area" project={project} areas={areas} />
+          ),
+        ].filter(Boolean)}
         archiveButton={<ArchiveProjectButton project={project} isIcon />}
       />
     )}

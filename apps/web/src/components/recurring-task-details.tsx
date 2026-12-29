@@ -25,7 +25,6 @@ import {
   Property,
   Section,
   TabTitle,
-  Times,
 } from '@/components/details-page';
 import { HistoryTable } from '@/components/history-table';
 import { LoadError } from '@/components/load-error';
@@ -92,6 +91,9 @@ function Details({
       title={
         <span className="font-semibold wrap-anywhere">{recurring.title}</span>
       }
+      // Being stopped is shown by its state, not as archived.
+      times={{ ...recurring, archivedAt: null }}
+      hasLists
       archiveButton={<RecurringTaskButtons recurring={recurring} />}
       properties={
         <>
@@ -112,8 +114,6 @@ function Details({
               ? `${formatDate(recurring.lastDoneOn)}, ${daysAway(recurring.lastDoneOn)}`
               : EMPTY}
           </Property>
-          {/* Being stopped is shown by its state, not as archived. */}
-          <Times item={{ ...recurring, archivedAt: null }} />
         </>
       }
     >

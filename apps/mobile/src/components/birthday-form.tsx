@@ -7,7 +7,7 @@ import {
   toBirthdayInput,
 } from '@personal-assistant/shared';
 import { useState } from 'react';
-import { Keyboard, View } from 'react-native';
+import { Keyboard } from 'react-native';
 import { LeaveForm } from '@/components/leave-form';
 import { OptionField } from '@/components/option-field';
 import { TextField } from '@/components/text-field';
@@ -75,18 +75,15 @@ export function BirthdayForm({
         value={input.day}
         onChangeText={(day) => change({ day })}
       />
-      <View>
-        <OptionField<number | null>
-          label="Month"
-          value={input.month}
-          // There is no way back to no month once one is chosen.
-          options={
-            input.month === null ? [NONE, ...monthOptions] : monthOptions
-          }
-          disabled={!editable}
-          onChange={(month) => change({ month })}
-        />
-      </View>
+      <OptionField<number | null>
+        label="Month"
+        isBoxed
+        value={input.month}
+        // There is no way back to no month once one is chosen.
+        options={input.month === null ? [NONE, ...monthOptions] : monthOptions}
+        disabled={!editable}
+        onChange={(month) => change({ month })}
+      />
       <TextField
         label="Year (optional)"
         keyboardType="number-pad"

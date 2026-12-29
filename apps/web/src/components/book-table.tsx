@@ -1,4 +1,5 @@
 import type { Area, BookSort, ListBooks } from '@personal-assistant/api-client';
+import { LayersIcon } from 'lucide-react';
 import {
   ArchiveBookButton,
   AuthorCell,
@@ -31,19 +32,21 @@ const columns: Column<BookSort>[] = [
     isNamedOnCard: true,
   },
   // A book can be in several, so there is no order to sort them in.
-  { label: 'Areas', width: 'w-36', isNamedOnCard: true },
+  { label: 'Areas', width: 'w-36', cardIcon: LayersIcon },
 ];
 
 export const BookTable = ({
   query,
   areas,
   sortParams,
+  isPlainWhenEmpty,
   empty,
 }: {
   /** Which books to list. */
   query: ListBooks;
   areas: Area[];
   sortParams?: SortParams;
+  isPlainWhenEmpty?: boolean;
   empty: string;
 }) => (
   <ItemTable
@@ -53,6 +56,7 @@ export const BookTable = ({
     columns={columns}
     sortParams={sortParams}
     empty={empty}
+    isPlainWhenEmpty={isPlainWhenEmpty}
   >
     {(book) => (
       <ItemRow
