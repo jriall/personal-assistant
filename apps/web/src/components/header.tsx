@@ -1,12 +1,23 @@
 'use client';
 
 import { useMutation } from '@tanstack/react-query';
-import { LogOutIcon, MonitorSmartphoneIcon, SearchIcon } from 'lucide-react';
+import {
+  CircleUserRoundIcon,
+  LogOutIcon,
+  MonitorSmartphoneIcon,
+  SearchIcon,
+} from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ErrorAlert } from '@/components/error-alert';
 import { SEARCH_INPUT_ID } from '@/components/search-page';
-import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLinkItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { signOut } from '@/lib/api';
 import { HOME } from '@/lib/home';
 import { cn } from '@/lib/utils';
@@ -34,7 +45,7 @@ export function Header() {
   return (
     <header>
       <div className="bg-top-bar text-primary">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 px-4 pt-3 sm:px-6 wide:h-18 wide:flex-nowrap wide:gap-8 wide:pt-0">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1 px-4 pt-2 sm:px-6 wide:h-18 wide:flex-nowrap wide:gap-8 wide:pt-0">
           <Link
             href={HOME}
             className="mr-auto text-xl font-semibold sm:text-2xl wide:mr-0"
@@ -58,7 +69,7 @@ export function Header() {
             aria-label="Search"
             title="Search"
             aria-current={pathname === '/search' ? 'page' : undefined}
-            className="rounded-md p-1.5 outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring aria-[current]:bg-primary/15 wide:ml-auto"
+            className={cn(iconButton, 'wide:ml-auto')}
             onClick={(event) => {
               if (pathname !== '/search') return;
               // Already there, so start a new search instead.
@@ -69,31 +80,40 @@ export function Header() {
           >
             <SearchIcon aria-hidden className="size-5" />
           </Link>
-          <Link
-            href="/devices"
-            aria-current={pathname === '/devices' ? 'page' : undefined}
-            title="Devices"
-            className="rounded-md p-1.5 text-sm font-medium underline-offset-4 hover:underline aria-[current]:underline max-sm:aria-[current]:bg-primary/15 sm:p-0"
-          >
-            <MonitorSmartphoneIcon aria-hidden className="size-5 sm:hidden" />
-            <span className="sr-only sm:not-sr-only">Devices</span>
-          </Link>
-          <Button
-            variant="ghost"
-            title="Sign out"
-            className="px-1.5 hover:bg-primary/15 hover:text-primary sm:px-2.5"
-            disabled={leave.isPending}
-            onClick={() => leave.mutate()}
-          >
-            <LogOutIcon aria-hidden className="size-5 sm:hidden" />
-            <span className="sr-only sm:not-sr-only">Sign out</span>
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              aria-label="Account"
+              title="Account"
+              className={cn(iconButton, 'wide:-ml-7')}
+            >
+              <CircleUserRoundIcon aria-hidden className="size-5" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent>
+              <DropdownMenuLinkItem
+                render={<Link href="/devices" />}
+                aria-current={pathname === '/devices' ? 'page' : undefined}
+              >
+                <MonitorSmartphoneIcon aria-hidden />
+                Devices
+              </DropdownMenuLinkItem>
+              <DropdownMenuItem
+                disabled={leave.isPending}
+                onClick={() => leave.mutate()}
+              >
+                <LogOutIcon aria-hidden />
+                Sign out
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
         </div>
       </div>
       <ErrorAlert title="Could not sign out" error={leave.error} />
     </header>
   );
 }
+
+const iconButton =
+  'flex size-11 cursor-pointer items-center justify-center rounded-md outline-none hover:bg-primary/15 focus-visible:ring-2 focus-visible:ring-ring aria-expanded:bg-primary/15 aria-[current]:bg-primary/15 wide:size-9';
 
 type PageLink = { path: string; also?: string; href: string; label: string };
 

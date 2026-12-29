@@ -1,5 +1,5 @@
 import type { Area, UpdateArea } from '@personal-assistant/api-client';
-import { useChange } from '@/hooks/use-change';
+import { useArchiveOrRestore, useChange } from '@/hooks/use-change';
 import { archiveArea, createArea, restoreArea, updateArea } from '@/lib/api';
 import { addRepeatsToToast } from '@/lib/active-repeats';
 
@@ -15,16 +15,14 @@ export const useUpdateArea = (area: Area, property: string) =>
     (body: UpdateArea) => updateArea(area.id, body),
   );
 
-/** Archives an active area, or restores an archived one. */
-export function useArchiveOrRestoreArea(area: Area) {
-  const isActive = area.archivedAt === null;
-  return useChange(
-    { verb: isActive ? 'archive' : 'restore', item: 'area' },
+export const useArchiveOrRestoreArea = (area: Area) =>
+  useArchiveOrRestore(
+    'area',
+    area,
     ['areas'],
-    () => (isActive ? archiveArea : restoreArea)(area.id),
-    async (toastId) => {
-      if (!isActive) return;
-      await addRepeatsToToast(toastId, ({ areaId }) => areaId === area.id);
+    { archive: archiveArea, restore: restoreArea },
+    {
+      followUp: (toastId) =>
+        addRepeatsToToast(toastId, ({ areaId }) => areaId === area.id),
     },
   );
-}

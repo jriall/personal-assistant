@@ -1,6 +1,6 @@
 import type { Task, UpdateTask } from '@personal-assistant/api-client';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { useChange } from '@/hooks/use-change';
+import { useArchiveOrRestore, useChange } from '@/hooks/use-change';
 import { archiveTask, createTask, restoreTask, updateTask } from '@/lib/api';
 import { addNextToToast, skipOptions } from '@/lib/next-task';
 
@@ -10,37 +10,60 @@ export const useCreateTask = () =>
 /** `property` names what is being changed, for the toast. */
 export function useUpdateTask(task: Task, property: string) {
   const queryClient = useQueryClient();
+  const change = { verb: 'update', item: 'task', property } as const;
   return useChange(
-    { verb: 'update', item: 'task', property },
+    change,
     // A recurring task shows its upcoming one, and finishing it shows the next.
     ['tasks', 'recurring-tasks'],
     (body: UpdateTask) => updateTask(task.id, body),
-    async (toastId, saved, { status, finishedOn }) => {
-      // Correcting the day can move the next one.
-      if (status || finishedOn) {
-        await addNextToToast(queryClient, toastId, saved);
-      }
+    {
+      followUp: async (toastId, saved, { status, finishedOn }) => {
+        // Correcting the day can move the next one.
+        if (status || finishedOn) {
+          await addNextToToast(queryClient, toastId, saved);
+        }
+      },
+      undo: ({ status }) => status && { change, run: () => returnStatus(task) },
     },
   );
 }
 
+/** Returns a task to the status it has here, after that was changed. */
+const returnStatus = ({ id, status, finishedOn }: Task) =>
+  updateTask(id, {
+    status,
+    // Otherwise finishing it again would say that it was today.
+    ...(finishedOn && { finishedOn }),
+  });
+
 /** Skips a task that belongs to a recurring task, which shows the next. */
 export const useSkipTask = (task: Task) =>
-  useMutation(skipOptions(useQueryClient(), task.id));
+  useMutation(
+    skipOptions(useQueryClient(), task.id, () => ({
+      change: { verb: 'restore', item: 'task' },
+      run: () => returnStatus(task),
+    })),
+  );
 
 /** Archives an active task, or restores an archived one. */
 export function useArchiveOrRestoreTask(task: Task) {
   const queryClient = useQueryClient();
-  const isActive = task.archivedAt === null;
-  return useChange(
-    { verb: isActive ? 'archive' : 'restore', item: 'task' },
+  // Archiving an open one that repeats skips it. A finished one is only put
+  // away.
+  const isSkipped = task.recurrence !== null && !task.completedAt;
+  return useArchiveOrRestore(
+    'task',
+    task,
     ['tasks', 'recurring-tasks'],
-    () => (isActive ? archiveTask : restoreTask)(task.id),
-    async (toastId, saved) => {
-      // Archiving an open one skips it. A finished one is only put away.
-      if (isActive && !task.completedAt) {
-        await addNextToToast(queryClient, toastId, saved);
-      }
-    },
+    { archive: archiveTask, restore: restoreTask },
+    isSkipped
+      ? {
+          followUp: (toastId, saved) =>
+            addNextToToast(queryClient, toastId, saved),
+          // Also takes it out of the archive. Restoring it would lose that it
+          // was in progress.
+          undo: () => returnStatus(task),
+        }
+      : undefined,
   );
 }

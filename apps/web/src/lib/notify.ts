@@ -6,8 +6,15 @@ import {
 } from '@personal-assistant/shared';
 import { toast } from '@/components/ui/toast';
 
-export const notifySuccess = (change: Change) =>
-  toast.add({ type: 'success', title: successMessage(change) });
+/** For a toast with something to read or choose. */
+export const LONG_TIMEOUT = 10_000;
+
+export const notifySuccess = (change: Change, undo?: () => void) =>
+  toast.add({
+    type: 'success',
+    title: successMessage(change),
+    ...(undo && { data: { undo }, timeout: LONG_TIMEOUT }),
+  });
 
 export const notifyFailure = (change: Change, error: Error) =>
   toast.add({
@@ -15,5 +22,5 @@ export const notifyFailure = (change: Change, error: Error) =>
     title: failureMessage(change),
     description: errorMessage(error),
     priority: 'high',
-    timeout: 10_000,
+    timeout: LONG_TIMEOUT,
   });

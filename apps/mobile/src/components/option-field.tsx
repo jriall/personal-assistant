@@ -1,21 +1,29 @@
 import type { Option } from '@personal-assistant/shared';
+import { useRouter, type Href } from 'expo-router';
+import { ArrowUpRightIcon } from 'lucide-react-native';
 import { useState } from 'react';
+import { Pressable } from 'react-native';
 import { Field } from '@/components/field';
 import { OptionLabel, OptionSheet } from '@/components/option-sheet';
+import { colors } from '@/lib/theme';
 
 export function OptionField<Value extends string | number | null>({
   label,
   value,
   options,
   disabled,
+  href,
   onChange,
 }: {
   label: string;
   value: Value;
   options: Option<Value>[];
   disabled?: boolean;
+  /** Where the value itself is, which adds a button to open it. */
+  href?: Href;
   onChange: (value: Value) => void;
 }) {
+  const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   // The API may have a value that was added after this app was built.
   const selected: Option<Value> = options.find(
@@ -32,6 +40,18 @@ export function OptionField<Value extends string | number | null>({
         value={value === null ? 'none' : spokenLabel}
         disabled={disabled}
         onPress={() => setIsOpen(true)}
+        trailing={
+          href && (
+            <Pressable
+              role="button"
+              accessibilityLabel={`Open ${text}`}
+              className="size-12 items-center justify-center rounded-full active:bg-accent"
+              onPress={() => router.navigate(href)}
+            >
+              <ArrowUpRightIcon size={20} color={colors.mutedForeground} />
+            </Pressable>
+          )
+        }
       >
         <OptionLabel option={selected} />
       </Field>

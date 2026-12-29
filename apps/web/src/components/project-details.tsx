@@ -21,6 +21,7 @@ import {
   ProjectNameCell,
   ProjectStatusCell,
 } from '@/components/project-cells';
+import { PlaceLink } from '@/components/place-link';
 import { useAreas, useProjects } from '@/hooks/use-lists';
 
 export function ProjectDetails({ id }: { id: string }) {
@@ -47,6 +48,7 @@ export function ProjectDetails({ id }: { id: string }) {
             </Property>
             <Property name="Area">
               <ProjectAreaCell project={project} areas={areas.data} />
+              <PlaceLink kind="areas" id={project.areaId} items={areas.data} />
             </Property>
             <Times item={project} />
           </>

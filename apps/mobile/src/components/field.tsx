@@ -10,6 +10,7 @@ export const Field = ({
   disabled,
   hasError,
   onPress,
+  trailing,
   children,
 }: {
   label: string;
@@ -18,19 +19,26 @@ export const Field = ({
   disabled?: boolean;
   hasError?: boolean;
   onPress: () => void;
+  /** A button at the end of the row, for something else. */
+  trailing?: ReactNode;
   children: ReactNode;
 }) => (
-  <Pressable
-    role="button"
-    accessibilityLabel={`${label}: ${value}`}
-    disabled={disabled}
+  <View
     className={cn(
-      'min-h-12 flex-row items-center gap-4 border-b border-border py-2 active:bg-accent',
+      'flex-row items-center border-b border-border',
       hasError && 'border-destructive',
     )}
-    onPress={onPress}
   >
-    <Text className="w-24 text-muted-foreground">{label}</Text>
-    <View className="flex-1 flex-row items-center">{children}</View>
-  </Pressable>
+    <Pressable
+      role="button"
+      accessibilityLabel={`${label}: ${value}`}
+      disabled={disabled}
+      className="min-h-12 flex-1 flex-row items-center gap-4 py-2 active:bg-accent"
+      onPress={onPress}
+    >
+      <Text className="w-24 text-muted-foreground">{label}</Text>
+      <View className="flex-1 flex-row items-center">{children}</View>
+    </Pressable>
+    {trailing}
+  </View>
 );

@@ -111,6 +111,12 @@ test.describe('signed in', () => {
     const done = row.getByRole('checkbox', { name: 'Done: Buy oat milk' });
     await done.click();
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
+    // The latest message is first.
+    const undo = page.getByRole('button', { name: 'Undo' }).first();
+    await undo.click();
+    await expect(done).not.toBeChecked();
+    await done.click();
+    await expect(page.getByText('Your inbox is empty.')).toBeVisible();
     await page.getByRole('link', { name: 'Completed' }).click();
     await expect(done).toBeChecked();
     await done.click();
@@ -118,7 +124,12 @@ test.describe('signed in', () => {
     await page.getByRole('link', { name: 'Inbox' }).click();
     await expect(done).not.toBeChecked();
 
-    await row.getByRole('button', { name: 'Archive Buy oat milk' }).click();
+    const archive = row.getByRole('button', { name: 'Archive Buy oat milk' });
+    await archive.click();
+    await expect(page.getByText('Your inbox is empty.')).toBeVisible();
+    await undo.click();
+    await expect(row).toBeVisible();
+    await archive.click();
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
     await page.getByRole('link', { name: 'Archived' }).click();
     await expect(row).toBeVisible();
@@ -218,9 +229,18 @@ test.describe('signed in', () => {
     await upcoming.click();
     await expect(page).toHaveTitle('Task - Water the plants');
     const finished = page.url();
-    await page.getByRole('combobox', { name: 'Status' }).click();
-    await page.getByRole('option', { name: 'Done' }).click();
-    await expect(page.getByText(/^Next: .+, in 7 days$/)).toBeVisible();
+    const status = page.getByRole('combobox', { name: 'Status' });
+    const finish = async () => {
+      await status.click();
+      await page.getByRole('option', { name: 'Done' }).click();
+      await expect(
+        page.getByText(/^Next: .+, in 7 days$/).first(),
+      ).toBeVisible();
+    };
+    await finish();
+    await page.getByRole('button', { name: 'Undo' }).first().click();
+    await expect(status).toContainText('Not started');
+    await finish();
 
     // The next one has replaced it, and it is in the history.
     await page.getByRole('link', { name: /^Every week on/ }).click();
@@ -469,8 +489,7 @@ test.describe('signed in', () => {
     await expect(description).toHaveText('Pine worktops');
 
     // An area shows its projects, and the tasks in them.
-    await page.getByRole('link', { name: 'Areas' }).click();
-    await page.getByRole('link', { name: 'Open Home' }).press('Enter');
+    await page.getByRole('link', { name: 'Open Home' }).click();
     await expect(page.getByRole('heading', { name: 'Home' })).toBeVisible();
     await expect(page).toHaveTitle('Area - Home');
     await expect(description).toHaveText('Where we live');
@@ -739,7 +758,9 @@ test.describe('signed in', () => {
 
   test('sign out another device, then this one', async ({ page }) => {
     await signInElsewhere('Lost phone');
-    await page.getByRole('link', { name: 'Devices' }).click();
+    const account = page.getByRole('button', { name: 'Account' });
+    await account.click();
+    await page.getByRole('menuitem', { name: 'Devices' }).click();
     await expect(page.getByText('This device')).toBeVisible();
     const phone = page.getByRole('row', { name: 'Lost phone' });
     await phone.getByRole('button', { name: 'Sign out Lost phone' }).click();
@@ -749,7 +770,8 @@ test.describe('signed in', () => {
     await expect(phone).toBeHidden();
     await expect(page.getByRole('heading', { name: 'Devices' })).toBeFocused();
 
-    await page.getByRole('button', { name: 'Sign out', exact: true }).click();
+    await account.click();
+    await page.getByRole('menuitem', { name: 'Sign out' }).click();
     await expect(page).toHaveURL('/sign-in');
     await page.goto('/');
     await expect(page).toHaveURL('/sign-in');

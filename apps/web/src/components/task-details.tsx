@@ -19,6 +19,7 @@ import {
   Times,
 } from '@/components/details-page';
 import { LoadError } from '@/components/load-error';
+import { PlaceLink } from '@/components/place-link';
 import { RecurrenceNotes, SkipButton } from '@/components/recurrence-notes';
 import { RepeatProperty } from '@/components/repeat-property';
 import {
@@ -121,9 +122,11 @@ function Details({
           )}
           <Property name="Project">
             <ProjectCell task={task} projects={projects} />
+            <PlaceLink kind="projects" id={task.projectId} items={projects} />
           </Property>
           <Property name="Area">
             <AreaCell task={task} areas={areas} />
+            <PlaceLink kind="areas" id={task.areaId} items={areas} />
           </Property>
           <Times item={task} />
         </>

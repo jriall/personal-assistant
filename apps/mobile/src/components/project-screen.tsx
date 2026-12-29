@@ -92,6 +92,7 @@ function ProjectEditor({
         values={values}
         areas={areas}
         due={projectDue(values, today)}
+        canOpenArea
         onChange={change}
       />
       <Times item={project} />

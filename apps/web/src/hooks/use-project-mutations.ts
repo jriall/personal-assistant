@@ -1,5 +1,5 @@
 import type { Project, UpdateProject } from '@personal-assistant/api-client';
-import { useChange } from '@/hooks/use-change';
+import { useArchiveOrRestore, useChange } from '@/hooks/use-change';
 import {
   archiveProject,
   createProject,
@@ -12,27 +12,31 @@ export const useCreateProject = () =>
   useChange({ verb: 'create', item: 'project' }, ['projects'], createProject);
 
 /** `property` names what is being changed, for the toast. */
-export const useUpdateProject = (project: Project, property: string) =>
-  useChange(
-    { verb: 'update', item: 'project', property },
+export function useUpdateProject(project: Project, property: string) {
+  const change = { verb: 'update', item: 'project', property } as const;
+  return useChange(
+    change,
     // Everything in a project takes its area.
     ['projects', 'tasks', 'recurring-tasks', 'notes'],
     (body: UpdateProject) => updateProject(project.id, body),
-  );
-
-/** Archives an active project, or restores an archived one. */
-export function useArchiveOrRestoreProject(project: Project) {
-  const isActive = project.archivedAt === null;
-  return useChange(
-    { verb: isActive ? 'archive' : 'restore', item: 'project' },
-    ['projects'],
-    () => (isActive ? archiveProject : restoreProject)(project.id),
-    async (toastId) => {
-      if (!isActive) return;
-      await addRepeatsToToast(
-        toastId,
-        ({ projectId }) => projectId === project.id,
-      );
+    {
+      undo: ({ status }) =>
+        status && {
+          change,
+          run: () => updateProject(project.id, { status: project.status }),
+        },
     },
   );
 }
+
+export const useArchiveOrRestoreProject = (project: Project) =>
+  useArchiveOrRestore(
+    'project',
+    project,
+    ['projects'],
+    { archive: archiveProject, restore: restoreProject },
+    {
+      followUp: (toastId) =>
+        addRepeatsToToast(toastId, ({ projectId }) => projectId === project.id),
+    },
+  );

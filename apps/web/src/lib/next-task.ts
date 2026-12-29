@@ -2,11 +2,9 @@ import type { Task } from '@personal-assistant/api-client';
 import { describeFollowing, formatNear } from '@personal-assistant/shared';
 import type { QueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/toast';
-import { changeOptions } from '@/hooks/use-change';
+import { changeOptions, runChange, type Undo } from '@/hooks/use-change';
 import { getRecurringTask, updateTask } from '@/lib/api';
-
-/** Long enough to read the date and choose to skip it. */
-const TIMEOUT = 10_000;
+import { LONG_TIMEOUT } from '@/lib/notify';
 
 /**
  * After a task that repeats is finished, says when the next one is due. Offers
@@ -24,21 +22,14 @@ export async function addNextToToast(
   const { upcoming } = recurring;
   toast.update(toastId, {
     description: describeFollowing(recurring),
-    timeout: TIMEOUT,
+    timeout: LONG_TIMEOUT,
     ...(upcoming?.isCloseToLast &&
       upcoming.nextIfSkipped && {
         actionProps: {
           children: `Skip to ${formatNear(upcoming.nextIfSkipped)}`,
           onClick: () => {
             toast.close(toastId);
-            const options = skipOptions(queryClient, upcoming.taskId);
-            // Not from a component, because the task's row may have gone.
-            void queryClient
-              .getMutationCache()
-              .build(queryClient, options)
-              .execute()
-              // Already shown in a toast.
-              .catch(() => undefined);
+            runChange(queryClient, skipOptions(queryClient, upcoming.taskId));
           },
         },
       }),
@@ -46,11 +37,18 @@ export async function addNextToToast(
 }
 
 /** Skipping is recorded as deciding not to do it. */
-export const skipOptions = (queryClient: QueryClient, taskId: string) =>
+export const skipOptions = (
+  queryClient: QueryClient,
+  taskId: string,
+  undo?: () => Undo,
+) =>
   changeOptions(
     queryClient,
     { verb: 'skip', item: 'task' },
     ['tasks', 'recurring-tasks'],
     () => updateTask(taskId, { status: 'not_doing' }),
-    (toastId, saved) => addNextToToast(queryClient, toastId, saved),
+    {
+      followUp: (toastId, saved) => addNextToToast(queryClient, toastId, saved),
+      undo,
+    },
   );
