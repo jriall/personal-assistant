@@ -71,7 +71,7 @@ export const HeaderButton = ({
     accessibilityLabel={label}
     disabled={disabled}
     className={cn(
-      'size-12 items-center justify-center',
+      'size-12 items-center justify-center rounded-full active:bg-accent',
       disabled && 'opacity-50',
     )}
     onPress={onPress}

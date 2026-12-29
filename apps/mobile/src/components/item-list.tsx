@@ -4,13 +4,16 @@ import { RefreshControl, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { Ship } from '@/components/ship';
 import { ListFooter } from '@/components/list-footer';
-import { ListRow, slide } from '@/components/list-row';
+import { ListRow } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
 import { NotificationStack } from '@/components/notification-stack';
 import { RefreshError } from '@/components/refresh-error';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { useNewIds } from '@/hooks/use-new-ids';
 import type { PagedList } from '@/hooks/use-paged-list';
 import { notificationsQuery } from '@/lib/api';
+import { slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 
 /** A list of items, such as tasks, and what to show when there is none. */
@@ -52,6 +55,7 @@ export function ItemList<Item extends { id: string }>({
   const loaded = queries.every((query) => query.data)
     ? list.data?.items
     : undefined;
+  const newIds = useNewIds(loaded, list.shownKey);
 
   async function refresh() {
     setIsRefreshing(true);
@@ -73,7 +77,9 @@ export function ItemList<Item extends { id: string }>({
         testID={`${item}-list`}
         data={loaded ?? []}
         keyExtractor={({ id }) => id}
-        renderItem={(row) => <ListRow>{children(row.item)}</ListRow>}
+        renderItem={({ item: row }) => (
+          <ListRow isNew={newIds.includes(row.id)}>{children(row)}</ListRow>
+        )}
         // Leaves room to scroll the last item clear of a + button.
         contentContainerClassName="grow pb-24"
         refreshControl={
@@ -117,9 +123,9 @@ export function ItemList<Item extends { id: string }>({
               accessibilityLabel={`Loading ${item}s`}
               className="gap-3 p-4"
             >
-              <View className="h-16 rounded-md bg-muted" />
-              <View className="h-16 rounded-md bg-muted" />
-              <View className="h-16 rounded-md bg-muted" />
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
+              <Skeleton className="h-16" />
             </View>
           )
         }

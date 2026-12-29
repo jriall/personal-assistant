@@ -3,10 +3,13 @@ import type { ReactElement, ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { ListFooter } from '@/components/list-footer';
-import { ListRow, slide } from '@/components/list-row';
+import { ListRow } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { useNewIds } from '@/hooks/use-new-ids';
 import type { PagedList } from '@/hooks/use-paged-list';
+import { slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 
 const titles = {
@@ -47,6 +50,7 @@ export function ItemSection<Item extends { id: string }>({
     list.isPartial && !error && list.data?.items.length === 0
       ? undefined
       : list.data?.items;
+  const newIds = useNewIds(items, list.shownKey);
   return (
     // Slides up when a section above it gets shorter.
     <Animated.View layout={slide}>
@@ -79,7 +83,11 @@ export function ItemSection<Item extends { id: string }>({
               <LayoutAnimationConfig key={list.shownKey} skipExiting>
                 <View className="-mx-4 border-t border-border">
                   {items.map((row) => (
-                    <ListRow key={row.id} canSlide>
+                    <ListRow
+                      key={row.id}
+                      isNew={newIds.includes(row.id)}
+                      canSlide
+                    >
                       {children(row)}
                     </ListRow>
                   ))}
@@ -99,11 +107,9 @@ export function ItemSection<Item extends { id: string }>({
             onRetry={() => void list.refetch()}
           />
         ) : (
-          <View
-            accessible
-            accessibilityLabel={`Loading ${item}s`}
-            className="h-16 rounded-md bg-muted"
-          />
+          <View accessible accessibilityLabel={`Loading ${item}s`}>
+            <Skeleton className="h-16" />
+          </View>
         )}
       </View>
     </Animated.View>

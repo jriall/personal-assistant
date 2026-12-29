@@ -8,12 +8,13 @@ import {
   upcomingDue,
 } from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { DueDate } from '@/components/due-date';
 import { OptionLabel } from '@/components/option-sheet';
 import { Pill } from '@/components/pill';
 import { descriptionLabel, RowTitle } from '@/components/row-title';
 import { Text } from '@/components/ui/text';
+import { RowPressable } from '@/components/ui/row-pressable';
 
 /** A recurring task, which opens when tapped. It is changed on its screen. */
 export function RecurringTaskRow({
@@ -37,8 +38,7 @@ export function RecurringTaskRow({
   const stoppedOn = archivedAt && formatDate(fromDate(new Date(archivedAt)));
   const lastDone = lastDoneOn && `Last done ${formatDate(lastDoneOn)}`;
   return (
-    <Pressable
-      role="button"
+    <RowPressable
       accessibilityLabel={[
         title,
         schedule,
@@ -81,6 +81,6 @@ export function RecurringTaskRow({
           <Text className="text-sm text-muted-foreground">{lastDone}</Text>
         )}
       </View>
-    </Pressable>
+    </RowPressable>
   );
 }

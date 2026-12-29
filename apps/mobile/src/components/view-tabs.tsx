@@ -50,7 +50,7 @@ export function ViewTabs<View extends string>({
             key={view}
             role="tab"
             aria-selected={isCurrent}
-            className="h-12 flex-row items-center gap-1.5 px-3"
+            className="h-12 flex-row items-center gap-1.5 px-3 active:bg-muted"
             onLayout={({ nativeEvent: { layout } }) =>
               setPositions((previous) => ({
                 ...previous,
