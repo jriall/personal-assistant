@@ -106,7 +106,7 @@ export function ConnectPage({ id }: { id: string }) {
             </Button>
             <Button
               size="lg"
-              variant="outline"
+              variant="secondary"
               aria-disabled={answered}
               onClick={() => !answered && cancel.mutate()}
             >

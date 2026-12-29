@@ -106,7 +106,7 @@ function ToastDescription({
 
 function ToastAction({
   className,
-  render = <Button variant="outline" size="sm" />,
+  render = <Button variant="secondary" size="sm" />,
   ...props
 }: ToastPrimitive.Action.Props) {
   return (
@@ -193,7 +193,7 @@ function ToastList() {
           <ToastAction />
           {toastItem.data?.undo && (
             <Button
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => {
                 toast.close(toastItem.id);

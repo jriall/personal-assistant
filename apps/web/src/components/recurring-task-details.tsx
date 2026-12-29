@@ -94,7 +94,7 @@ function Details({
       // Being stopped is shown by its state, not as archived.
       times={{ ...recurring, archivedAt: null }}
       hasLists
-      archiveButton={<RecurringTaskButtons recurring={recurring} />}
+      actions={<RecurringTaskButtons recurring={recurring} />}
       properties={
         <>
           <Property name="Repeats">

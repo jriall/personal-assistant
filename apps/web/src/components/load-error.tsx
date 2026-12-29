@@ -15,7 +15,7 @@ export function LoadError({
     <div className="flex flex-col items-start gap-3">
       <ErrorAlert title={title} error={failed[0]?.error ?? null} />
       <Button
-        variant="outline"
+        variant="secondary"
         disabled={queries.some((query) => query.isFetching)}
         onClick={() => failed.forEach((query) => void query.refetch())}
       >

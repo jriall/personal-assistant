@@ -30,6 +30,7 @@ export const DetailsPage = ({
   item,
   name,
   title,
+  actions,
   archiveButton,
   properties,
   times,
@@ -39,7 +40,9 @@ export const DetailsPage = ({
   item: Item;
   name: string;
   title: ReactNode;
-  archiveButton: ReactNode;
+  /** Other buttons, which are below the title on a phone. */
+  actions?: ReactNode;
+  archiveButton?: ReactNode;
   /** Leave out if there are none. */
   properties?: ReactNode;
   times: ItemTimes;
@@ -48,10 +51,11 @@ export const DetailsPage = ({
 }) => (
   <article className="flex flex-col gap-8">
     <TabTitle item={item} name={name} />
-    <div className="flex flex-col items-start justify-between gap-4 sm:flex-row">
-      <h1 className="w-full min-w-0 text-3xl sm:w-auto sm:flex-1 sm:text-4xl">
-        {title}
-      </h1>
+    <div className="flex items-start gap-x-2 gap-y-4 max-sm:flex-wrap">
+      <h1 className="min-w-0 flex-1 text-3xl sm:mr-2 sm:text-4xl">{title}</h1>
+      {actions && (
+        <div className="max-sm:order-last max-sm:w-full">{actions}</div>
+      )}
       {archiveButton}
     </div>
     <div

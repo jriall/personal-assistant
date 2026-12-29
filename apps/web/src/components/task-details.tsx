@@ -87,12 +87,8 @@ function Details({
       name={task.title}
       title={<TitleCell task={task} className="font-semibold" />}
       times={task}
-      archiveButton={
-        <div className="flex gap-2">
-          {openRecurrence && <SkipButton task={task} />}
-          <ArchiveTaskButton task={task} />
-        </div>
-      }
+      actions={openRecurrence && <SkipButton task={task} />}
+      archiveButton={<ArchiveTaskButton task={task} />}
       properties={
         <>
           <Property name="Action">

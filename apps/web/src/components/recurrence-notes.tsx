@@ -9,7 +9,7 @@ export function SkipButton({ task }: { task: Task }) {
   const skip = useSkipTask(task);
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       // Disabling it would lose keyboard focus.
       aria-disabled={skip.isPending}
       onClick={() => !skip.isPending && skip.mutate()}
