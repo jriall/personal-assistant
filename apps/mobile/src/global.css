@@ -1,10 +1,8 @@
 @import 'tailwindcss';
 @import 'uniwind';
 
-/* Black, yellow ochre, brick red and parchment, like the web app, but light:
-   there is no dark mode here. Text needs a contrast of at least 4.5:1. Yellow
-   ochre (primary) is too faint for text or outlines on parchment, so use dark
-   ochre (ring). */
+/* The same colours as apps/web/src/app/globals.css, which explains them. There
+   is only a dark theme. */
 @theme {
   --radius: 10px;
   --radius-sm: 6px;
@@ -12,38 +10,38 @@
   --radius-lg: 10px;
   --radius-xl: 14px;
 
-  --color-background: #faf6ec;
-  --color-foreground: #1c1b1a;
-  --color-card: #fffdf8;
-  --color-card-foreground: #1c1b1a;
+  --color-background: #1c1b1a;
+  --color-foreground: #ece4d3;
+  --color-card: #262422;
+  --color-card-foreground: #ece4d3;
   --color-primary: #c8963e;
   --color-primary-foreground: #1c1b1a;
-  --color-secondary: #efe7d6;
-  --color-secondary-foreground: #1c1b1a;
-  --color-muted: #f1eadb;
-  --color-muted-foreground: #665e52;
-  --color-accent: #ede3cd;
-  --color-accent-foreground: #1c1b1a;
-  --color-destructive: #9c3d2e;
-  --color-border: #ddd2bc;
-  --color-input: #928569;
-  --color-ring: #8a6420;
-  --color-top-bar: #1c1b1a;
+  --color-secondary: #3b3730;
+  --color-secondary-foreground: #ece4d3;
+  --color-muted: #36322c;
+  --color-muted-foreground: #b3a895;
+  --color-accent: #403a32;
+  --color-accent-foreground: #ece4d3;
+  --color-destructive: #f19c8a;
+  --color-border: #474138;
+  --color-input: #81765f;
+  --color-ring: #c8963e;
+  --color-top-bar: #100f0e;
   --color-top-bar-foreground: #d6cfc0;
 
   /* The text of each pill. Its background is a tint of the same colour, except
      where that looks too much like another pill. */
-  --color-pill-blue-grey: #46586b;
-  --color-pill-ochre: #664c00;
-  --color-pill-ochre-tint: #f3e0a0;
-  --color-pill-purple: #6b4580;
-  --color-pill-teal: #1f6262;
-  --color-pill-stone: #655c4e;
-  --color-pill-blue: #2c5688;
-  --color-pill-green: #35653a;
-  --color-pill-grey: #3a3c3f;
-  --color-pill-grey-tint: #cccdd0;
-  --color-pill-red: #9c3d2e;
-  --color-pill-amber: #8c4f0c;
-  --color-pill-sage: #55663f;
+  --color-pill-blue-grey: #a9bccf;
+  --color-pill-ochre: #ecca66;
+  --color-pill-ochre-tint: #54430f;
+  --color-pill-purple: #cfa6e4;
+  --color-pill-teal: #7cc9c6;
+  --color-pill-stone: #c2b7a4;
+  --color-pill-blue: #8fbcf0;
+  --color-pill-green: #8fcb95;
+  --color-pill-grey: #dcdde0;
+  --color-pill-grey-tint: #4b4d51;
+  --color-pill-red: #ef9482;
+  --color-pill-amber: #eda55c;
+  --color-pill-sage: #b3c698;
 }

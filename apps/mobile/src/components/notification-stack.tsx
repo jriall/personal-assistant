@@ -124,7 +124,7 @@ function Card({
         <Pressable
           role="button"
           accessibilityLabel={`Dismiss: ${text}`}
-          className="size-12 items-center justify-center"
+          className="size-12 items-center justify-center rounded-full active:bg-accent"
           onPress={onDismiss}
         >
           <XIcon size={18} color={colors.mutedForeground} />

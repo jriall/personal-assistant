@@ -57,8 +57,8 @@ export default {
   scheme: variant.scheme,
   platforms: ['android'],
   orientation: 'portrait',
-  userInterfaceStyle: 'light',
-  backgroundColor: '#faf6ec',
+  userInterfaceStyle: 'dark',
+  backgroundColor: '#1c1b1a',
   icon: `./assets/${variant.icon}.png`,
   android: {
     package: variant.id,

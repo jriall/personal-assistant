@@ -6,6 +6,7 @@ import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { DetailsPlaceholder } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
+import { LeaveForm } from '@/components/leave-form';
 import {
   OftenField,
   RepeatFields,
@@ -14,7 +15,6 @@ import {
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
-import { useLeaveForm } from '@/hooks/use-leave-form';
 import { useTask } from '@/hooks/use-task';
 import { createRecurring } from '@/lib/recurring-task-changes';
 
@@ -36,7 +36,6 @@ function RepeatForm({ task }: { task: Task }) {
   const [repeat, setRepeat] = useState(() => newRepeat('week', task.dueDate));
   const [showsMissing, setShowsMissing] = useState(false);
   const schedule = toSchedule(repeat);
-  useLeaveForm({ item: 'recurring task', hasText: false, isSaved: isSuccess });
 
   function submit() {
     // It would cover a message about a failure.
@@ -67,6 +66,7 @@ function RepeatForm({ task }: { task: Task }) {
       <Button disabled={isPending || isSuccess} onPress={submit}>
         <Text>{isPending ? 'Saving…' : 'Repeat'}</Text>
       </Button>
+      <LeaveForm item="recurring task" hasText={false} isSaved={isSuccess} />
     </FormScreen>
   );
 }

@@ -53,8 +53,8 @@ function EdgeShadow({
         bottom: 0,
         [side]: 0,
         width: 24,
-        // The foreground colour, fading out towards the middle of the row.
-        backgroundImage: `linear-gradient(to ${side}, rgba(28, 27, 26, 0), rgba(28, 27, 26, 0.18))`,
+        // Black, fading out towards the middle of the row.
+        backgroundImage: `linear-gradient(to ${side}, rgba(0, 0, 0, 0), rgba(0, 0, 0, 0.5))`,
         // What is under the shadow can still be tapped.
         pointerEvents: 'none',
         opacity: isVisible ? 1 : 0,

@@ -162,6 +162,7 @@ const markdownStyle = {
   },
   taskList: {
     checkedColor: colors.ring,
+    checkmarkColor: colors.primaryForeground,
     borderColor: colors.input,
     checkboxSize: 20,
     checkedTextColor: colors.mutedForeground,

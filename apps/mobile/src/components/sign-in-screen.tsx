@@ -1,6 +1,5 @@
 import { errorMessage } from '@personal-assistant/shared';
 import { useMutation } from '@tanstack/react-query';
-import { StatusBar } from 'expo-status-bar';
 import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -10,7 +9,6 @@ export function SignInScreen() {
   const { mutate, isPending, error } = useMutation({ mutationFn: signIn });
   return (
     <View className="flex-1 justify-center gap-6 bg-background p-6">
-      <StatusBar style="dark" />
       <View className="gap-1">
         <Text role="heading" className="text-center text-xl font-semibold">
           Personal assistant

@@ -184,7 +184,7 @@ function Calendar({
         <Pressable
           role="button"
           accessibilityLabel="Previous month"
-          className="size-12 items-center justify-center"
+          className="size-12 items-center justify-center rounded-full active:bg-accent"
           onPress={() => setMonth(addMonths(month, -1))}
         >
           <ChevronLeftIcon color={colors.foreground} />
@@ -195,7 +195,7 @@ function Calendar({
         <Pressable
           role="button"
           accessibilityLabel="Next month"
-          className="size-12 items-center justify-center"
+          className="size-12 items-center justify-center rounded-full active:bg-accent"
           onPress={() => setMonth(addMonths(month, 1))}
         >
           <ChevronRightIcon color={colors.foreground} />
@@ -239,6 +239,7 @@ function Calendar({
                     !isSameMonth(day, month) &&
                       !isSelected &&
                       'text-muted-foreground',
+                    isSelected && 'text-primary-foreground',
                   )}
                 >
                   {day.getDate()}

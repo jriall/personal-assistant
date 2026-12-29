@@ -63,7 +63,7 @@ export function ItemSection<Item extends { id: string }>({
               className="size-12 items-center justify-center rounded-full bg-primary active:bg-primary/90"
               onPress={onAdd}
             >
-              <PlusIcon size={24} color={colors.foreground} />
+              <PlusIcon size={24} color={colors.primaryForeground} />
             </Pressable>
           )}
         </View>

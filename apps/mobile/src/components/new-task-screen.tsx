@@ -16,6 +16,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
+import { LeaveForm } from '@/components/leave-form';
 import { LoadError } from '@/components/load-error';
 import {
   RepeatField,
@@ -27,7 +28,6 @@ import { DescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
-import { useLeaveForm } from '@/hooks/use-leave-form';
 import { areasQuery, projectsQuery } from '@/lib/api';
 import { createRecurring } from '@/lib/recurring-task-changes';
 import { create } from '@/lib/task-changes';
@@ -81,12 +81,6 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
   const [showsMissing, setShowsMissing] = useState(false);
   const schedule = repeat && toSchedule(repeat);
   const isDueDateMissing = !repeat && needsDueDate(fields);
-
-  useLeaveForm({
-    item: 'task',
-    hasText: title.trim() !== '' || description.trim() !== '',
-    isSaved: isSuccess,
-  });
 
   function submit() {
     // It would cover a message about a failure.
@@ -155,6 +149,11 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
       >
         <Text>{isPending ? 'Creating…' : 'Create'}</Text>
       </Button>
+      <LeaveForm
+        item="task"
+        hasText={title.trim() !== '' || description.trim() !== ''}
+        isSaved={isSuccess}
+      />
     </FormScreen>
   );
 }

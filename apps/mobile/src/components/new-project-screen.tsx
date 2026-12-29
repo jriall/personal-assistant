@@ -10,6 +10,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
+import { LeaveForm } from '@/components/leave-form';
 import { LoadError } from '@/components/load-error';
 import {
   ProjectFields,
@@ -19,7 +20,6 @@ import { DescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
-import { useLeaveForm } from '@/hooks/use-leave-form';
 import { areasQuery, createProject } from '@/lib/api';
 
 export function NewProjectScreen() {
@@ -47,11 +47,6 @@ function ProjectForm({ areas }: { areas: Area[] }) {
       findFilter(projectStatusFilters, params.status ?? null) ?? 'not_started',
     dueDate: null,
     areaId: ifActive(areas, params.areaId ?? null),
-  });
-  useLeaveForm({
-    item: 'project',
-    hasText: name.trim() !== '' || description.trim() !== '',
-    isSaved: isSuccess,
   });
 
   function submit() {
@@ -90,6 +85,11 @@ function ProjectForm({ areas }: { areas: Area[] }) {
       >
         <Text>{isPending ? 'Creating…' : 'Create'}</Text>
       </Button>
+      <LeaveForm
+        item="project"
+        hasText={name.trim() !== '' || description.trim() !== ''}
+        isSaved={isSuccess}
+      />
     </FormScreen>
   );
 }

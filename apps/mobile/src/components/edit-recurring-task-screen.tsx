@@ -14,6 +14,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
+import { LeaveForm } from '@/components/leave-form';
 import { DescriptionField, TextField } from '@/components/text-field';
 import { DetailsPlaceholder } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
@@ -28,7 +29,6 @@ import { priorityOptions } from '@/components/task-fields';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
-import { useLeaveForm } from '@/hooks/use-leave-form';
 import { useRecurringTask } from '@/hooks/use-recurring-task';
 import { areasQuery, projectsQuery } from '@/lib/api';
 import { updateRecurring } from '@/lib/recurring-task-changes';
@@ -87,13 +87,6 @@ function SettingsForm({
   const schedule = toSchedule(values.repeat);
   const changes = changedSettings(recurring, values);
   const isChanged = !changes || Object.keys(changes).length > 0;
-
-  useLeaveForm({
-    item: 'recurring task',
-    hasText: isChanged,
-    isSaved: isSuccess,
-    isNew: false,
-  });
 
   function submit() {
     // It would cover a message about a failure.
@@ -155,6 +148,12 @@ function SettingsForm({
       >
         <Text>{isPending ? 'Saving…' : 'Save'}</Text>
       </Button>
+      <LeaveForm
+        item="recurring task"
+        hasText={isChanged}
+        isSaved={isSuccess}
+        isNew={false}
+      />
     </FormScreen>
   );
 }

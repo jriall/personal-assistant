@@ -12,12 +12,12 @@ import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { BookFields, type BookFieldValues } from '@/components/book-fields';
 import { FormScreen } from '@/components/form-screen';
+import { LeaveForm } from '@/components/leave-form';
 import { LoadError } from '@/components/load-error';
 import { DescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
-import { useLeaveForm } from '@/hooks/use-leave-form';
 import { areasQuery } from '@/lib/api';
 import { create } from '@/lib/book-changes';
 
@@ -51,11 +51,6 @@ function BookForm({ areas }: { areas: Area[] }) {
       finishDate: null,
       areaIds: areaId ? [areaId] : [],
     };
-  });
-  useLeaveForm({
-    item: 'book',
-    hasText: [title, author, description].some((text) => text.trim() !== ''),
-    isSaved: isSuccess,
   });
 
   function submit() {
@@ -104,6 +99,13 @@ function BookForm({ areas }: { areas: Area[] }) {
       >
         <Text>{isPending ? 'Creating…' : 'Create'}</Text>
       </Button>
+      <LeaveForm
+        item="book"
+        hasText={[title, author, description].some(
+          (text) => text.trim() !== '',
+        )}
+        isSaved={isSuccess}
+      />
     </FormScreen>
   );
 }

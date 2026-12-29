@@ -8,12 +8,12 @@ import {
 } from '@personal-assistant/shared';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
+import { LeaveForm } from '@/components/leave-form';
 import { OptionField } from '@/components/option-field';
 import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
-import { useLeaveForm } from '@/hooks/use-leave-form';
 import { createBirthday, updateBirthday } from '@/lib/api';
 
 /**
@@ -35,12 +35,6 @@ export function BirthdayForm({
     setInput({ ...input, ...changes });
   const values = readBirthdayInput(input);
   const isChanged = JSON.stringify(input) !== JSON.stringify(initial);
-  useLeaveForm({
-    item: 'birthday',
-    hasText: isChanged,
-    isSaved: isSuccess,
-    isNew: !saved,
-  });
 
   function submit() {
     if (!values) return;
@@ -107,6 +101,12 @@ export function BirthdayForm({
       >
         <Text>{isPending ? pendingLabel : label}</Text>
       </Button>
+      <LeaveForm
+        item="birthday"
+        hasText={isChanged}
+        isSaved={isSuccess}
+        isNew={!saved}
+      />
     </>
   );
 }
