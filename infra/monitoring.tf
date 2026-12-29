@@ -62,9 +62,9 @@ locals {
 
   health_alerts = {
     backup-failed = {
-      display_name = "A database backup failed or found missing data"
+      display_name = "A database backup failed, or found missing data or events"
       query        = "sum(increase(${replace(local.backup_runs, "}", ", result=\"failed\"}")}[15m])) > 0"
-      advice       = "The job's log says whether the backup failed or there are fewer records than before. See docs/backups.md."
+      advice       = "The job's log says whether the backup failed or there are fewer records than before. See docs/backups.md. If there are more event_mismatches, the backup is fine: see docs/events.md."
     }
     # Also notices backups that never start. Without a run there is no data, so
     # count that as zero.

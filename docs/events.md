@@ -22,7 +22,7 @@ The `events` table is a history of every change to tasks, projects, areas, books
 
 ## Checking that none are missing
 
-Run this in Neon's SQL editor. It should find nothing:
+Each [backup](backups.md) counts the items with a change that was not recorded, and an email warns the owner when there are more than last time. To see them, run this in Neon's SQL editor. It should find nothing:
 
 ```sql
 SELECT * FROM event_mismatches;
@@ -30,4 +30,4 @@ SELECT * FROM event_mismatches;
 
 Each row is an item that is not as its last event says, or that has no event, with both versions. Expect some after changing items by hand, or [going back to a version](deployment.md#rolling-back-a-release) from before events were added. Otherwise, the service that made the change did not record it.
 
-Fields added to events later are ignored until an item's next event. A field that is removed is not: every item whose last event has it is listed until its next event.
+Fields added to events later are ignored until an item's next event. A field that is removed is not: every item whose last event has it is listed until its next event, so expect an email after removing one.
