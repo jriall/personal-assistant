@@ -27,7 +27,12 @@ describe('describeSchedule', () => {
     [schedule(3, 'month', '2027-01-01'), 'Every 3 months on the 1st'],
     [schedule(1, 'month', '2027-01-02'), 'Every month on the 2nd'],
     [schedule(1, 'month', '2027-01-03'), 'Every month on the 3rd'],
+    [schedule(1, 'month', '2027-01-11'), 'Every month on the 11th'],
     [schedule(1, 'month', '2027-01-12'), 'Every month on the 12th'],
+    [schedule(1, 'month', '2027-01-13'), 'Every month on the 13th'],
+    [schedule(1, 'month', '2027-01-21'), 'Every month on the 21st'],
+    [schedule(1, 'month', '2027-01-22'), 'Every month on the 22nd'],
+    [schedule(1, 'month', '2027-01-23'), 'Every month on the 23rd'],
     [schedule(1, 'month', '2027-01-28'), 'Every month on the 28th'],
     [
       schedule(1, 'month', '2027-01-31'),

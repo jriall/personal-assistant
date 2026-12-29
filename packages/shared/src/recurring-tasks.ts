@@ -30,14 +30,12 @@ const formatWeekday = format({ weekday: 'long' });
 const formatDayAndMonth = format({ day: 'numeric', month: 'long' });
 const formatShort = format({ day: 'numeric', month: 'short' });
 
-const suffixes: Partial<Record<Intl.LDMLPluralRule, string>> = {
-  one: 'st',
-  two: 'nd',
-  few: 'rd',
+// Not Intl.PluralRules, because the Android app's engine does not have it.
+const suffixes: Partial<Record<number, string>> = { 1: 'st', 2: 'nd', 3: 'rd' };
+const ordinal = (day: number) => {
+  const isTeen = day > 10 && day < 14;
+  return `${day}${(!isTeen && suffixes[day % 10]) || 'th'}`;
 };
-const ordinals = new Intl.PluralRules('en-GB', { type: 'ordinal' });
-const ordinal = (day: number) =>
-  `${day}${suffixes[ordinals.select(day)] ?? 'th'}`;
 
 /** "Every 3 months on the 27th", or "3 months after I finish" */
 export function describeSchedule({
