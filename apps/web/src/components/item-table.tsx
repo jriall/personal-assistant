@@ -28,6 +28,7 @@ import { Ship } from '@/components/ship';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { LoadMore } from '@/components/load-more';
+import { SortMenu } from '@/components/sort-menu';
 import { buttonVariants } from '@/components/ui/button';
 import {
   Table,
@@ -80,7 +81,7 @@ const ColumnsContext = createContext<Column<unknown>[]>([]);
 /**
  * A list of items, such as tasks, that are edited in place. Where there is no
  * room for a table, each row is a card with the item's properties beneath its
- * title, and the headings are a line of buttons for sorting.
+ * title, and a menu replaces the headings for sorting.
  */
 export function ItemTable<Item extends { id: string }, Key extends string>({
   name,
@@ -117,8 +118,11 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   isPlainWhenEmpty?: boolean;
   children: (item: Item) => ReactNode;
 }) {
-  const { sort, changeSort } = useSort(
-    columns.flatMap(({ sortKey }) => sortKey ?? []),
+  const sortChoices = columns.flatMap(({ sortKey, label }) =>
+    sortKey ? { sortKey, label } : [],
+  );
+  const { sort, changeSort, cycleSort } = useSort(
+    sortChoices.map(({ sortKey }) => sortKey),
     sortParams,
   );
   const paged = usePagedList([...queryKey, sort], (paging) =>
@@ -148,76 +152,75 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
           <p>{empty}</p>
         </div>
       ) : (
-        <Table
-          // The lines belong to the cells, because the table would otherwise
-          // draw them itself and leave them behind when a row slides.
-          className="table-fixed border-separate border-spacing-0 max-wide:block wide:min-w-5xl wide:[&_tbody_tr:last-child_td]:border-b-0 wide:[&_td]:border-b wide:[&_th]:border-b"
-        >
-          <TableHeader
-            className={
-              columns.some(({ sortKey }) => sortKey)
-                ? 'max-wide:block'
-                : 'max-wide:hidden'
-            }
+        <>
+          {sortChoices.length > 0 && (
+            <div className="flex justify-end border-b wide:hidden">
+              <SortMenu
+                choices={sortChoices}
+                sort={sort}
+                onChange={changeSort}
+              />
+            </div>
+          )}
+          <Table
+            // The lines belong to the cells, because the table would otherwise
+            // draw them itself and leave them behind when a row slides.
+            className="table-fixed border-separate border-spacing-0 max-wide:block wide:min-w-5xl wide:[&_tbody_tr:last-child_td]:border-b-0 wide:[&_td]:border-b wide:[&_th]:border-b"
           >
-            <TableRow className="max-wide:flex max-wide:items-center max-wide:gap-1 max-wide:overflow-x-auto max-wide:px-2 max-wide:text-muted-foreground max-wide:[scrollbar-width:none] max-wide:before:shrink-0 max-wide:before:content-['Sort_by']">
-              {lead && (
-                <TableHead className="w-10 max-wide:hidden">
-                  <span className="sr-only">{lead}</span>
-                </TableHead>
-              )}
-              {columns.map(({ label, sortKey, width }) => {
-                if (!sortKey) {
+            <TableHeader className="max-wide:hidden">
+              <TableRow>
+                {lead && (
+                  <TableHead className="w-10">
+                    <span className="sr-only">{lead}</span>
+                  </TableHead>
+                )}
+                {columns.map(({ label, sortKey, width }) => {
+                  if (!sortKey) {
+                    return (
+                      <TableHead key={label} className={width}>
+                        {label}
+                      </TableHead>
+                    );
+                  }
+                  const direction =
+                    sort.sort === sortKey ? sort.direction : undefined;
                   return (
                     <TableHead
                       key={label}
-                      className={cn(width, 'max-wide:hidden')}
+                      aria-sort={direction && ariaSort[direction]}
+                      className={width}
                     >
-                      {label}
+                      <button
+                        type="button"
+                        className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 outline-none pointer-coarse:py-3 hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                        onClick={() => cycleSort(sortKey)}
+                      >
+                        {label}
+                        {direction === 'asc' && (
+                          <ArrowUpIcon className="size-3.5" />
+                        )}
+                        {direction === 'desc' && (
+                          <ArrowDownIcon className="size-3.5" />
+                        )}
+                      </button>
                     </TableHead>
                   );
-                }
-                const direction =
-                  sort.sort === sortKey ? sort.direction : undefined;
-                return (
-                  <TableHead
-                    key={label}
-                    aria-sort={direction && ariaSort[direction]}
-                    className={cn(
-                      width,
-                      'max-wide:flex max-wide:w-auto max-wide:shrink-0 max-wide:items-center max-wide:text-inherit max-wide:aria-[sort]:text-foreground',
-                    )}
-                  >
-                    <button
-                      type="button"
-                      className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 outline-none pointer-coarse:py-3 hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                      onClick={() => changeSort(sortKey)}
-                    >
-                      {label}
-                      {direction === 'asc' && (
-                        <ArrowUpIcon className="size-3.5" />
-                      )}
-                      {direction === 'desc' && (
-                        <ArrowDownIcon className="size-3.5" />
-                      )}
-                    </button>
-                  </TableHead>
-                );
-              })}
-              <TableHead className="w-12 max-wide:hidden">
-                <span className="sr-only">Open or archive</span>
-              </TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody ref={body} className="max-wide:block">
-            <ColumnsContext value={columns}>
-              {items.map(children)}
-            </ColumnsContext>
-          </TableBody>
-          <TableCaption className="px-2 text-left max-wide:block">
-            {countLabel(total, name.slice(0, -1))}
-          </TableCaption>
-        </Table>
+                })}
+                <TableHead className="w-12">
+                  <span className="sr-only">Open or archive</span>
+                </TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody ref={body} className="max-wide:block">
+              <ColumnsContext value={columns}>
+                {items.map(children)}
+              </ColumnsContext>
+            </TableBody>
+            <TableCaption className="px-2 text-left max-wide:block">
+              {countLabel(total, name.slice(0, -1))}
+            </TableCaption>
+          </Table>
+        </>
       )}
       <LoadMore name={name} list={paged} />
     </div>

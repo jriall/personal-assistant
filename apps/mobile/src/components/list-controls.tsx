@@ -1,6 +1,8 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import {
+  describeSort,
   filterOptions,
+  sortDirections,
   type Option,
   type Sort,
   type SortChoice,
@@ -141,11 +143,6 @@ export const PlaceFilterControl = ({
   />
 );
 
-const directions = [
-  { value: 'asc', label: 'Ascending' },
-  { value: 'desc', label: 'Descending' },
-] as const;
-
 export function SortControl<Key extends string>({
   choices,
   sort,
@@ -158,15 +155,10 @@ export function SortControl<Key extends string>({
   const [isOpen, setIsOpen] = useState(false);
   const current = choices.find(({ sortKey }) => sortKey === sort.sort);
   const direction = sort.direction ?? 'asc';
-  const directionLabel = direction === 'asc' ? 'ascending' : 'descending';
   return (
     <>
       <Control
-        label={
-          current
-            ? `Sort: ${current.label}, ${directionLabel}`
-            : 'Sort: default'
-        }
+        label={describeSort(choices, sort)}
         text={current?.label ?? 'Sort'}
         icon={
           !current
@@ -203,7 +195,7 @@ export function SortControl<Key extends string>({
           <View className="mt-2 border-t border-border pt-2">
             <OptionList
               value={direction}
-              options={[...directions]}
+              options={[...sortDirections]}
               onChoose={(chosen) =>
                 onChange({ sort: current.sortKey, direction: chosen })
               }
