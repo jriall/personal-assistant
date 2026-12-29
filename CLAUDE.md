@@ -1,12 +1,12 @@
 # Personal assistant
 
-A personal assistant for a single user, starting with to-dos and books, and growing to cover notes, reminders, integrations and summaries. It has two purposes: to be useful every day, and to be a place to learn infrastructure. Prefer simple solutions, except where the infrastructure is itself what we want to learn.
+A personal assistant for a single user, covering to-dos, projects, areas, books and notes, and growing to cover reminders, integrations and summaries. It has two purposes: to be useful every day, and to be a place to learn infrastructure. Prefer simple solutions, except where the infrastructure is itself what we want to learn.
 
 This file holds long-term decisions and conventions. [README.md](README.md) is a short overview, and setup, commands and guides are in [docs](docs/README.md). The owner tracks what is left to do outside this repository.
 
 ## Architecture
 
-pnpm monorepo in TypeScript. Some of these directories do not exist yet.
+pnpm monorepo in TypeScript.
 
 - `apps/api`: NestJS REST API, PostgreSQL, Prisma
 - `apps/web`: Next.js, React, shadcn/ui

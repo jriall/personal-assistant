@@ -2,7 +2,7 @@
 
 ## Setup
 
-Follow [Get started](../README.md#get-started) first. Never commit either `.env` file.
+Follow [Get started](../README.md#get-started) first. Never commit a `.env` file.
 
 `pnpm install` also downloads Node 24 for this repo, and every `pnpm` command uses it. You don't need to run `nvm use` in each new terminal.
 
@@ -56,7 +56,7 @@ pnpm test
 pnpm build
 ```
 
-When only files in `docs/` and Markdown files at the top of the repository have changed, CI checks their formatting and skips the other checks. `.github/actions/changes` decides this.
+When only files in `docs/` and Markdown files at the top of the repository have changed, CI checks their formatting and the Terraform files, and skips the other checks. `.github/actions/changes` decides this.
 
 GitHub blocks merging to `master` until they pass. The "Protect master" ruleset in the repository's settings lists the required checks by name, so update it when adding, renaming or removing a CI job. A required check that no longer runs blocks every pull request.
 
