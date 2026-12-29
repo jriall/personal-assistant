@@ -77,6 +77,7 @@ export function Images({
                   src={linksOf(id)?.thumbnailUrl}
                   alt=""
                   onFail={refresh}
+                  fadesIn
                   className="size-full object-cover"
                 />
               </button>
@@ -173,8 +174,14 @@ export function Images({
 function Picture({
   src,
   onFail,
+  fadesIn = false,
   ...props
-}: ComponentProps<'img'> & { src?: string; onFail: () => void }) {
+}: ComponentProps<'img'> & {
+  src?: string;
+  onFail: () => void;
+  /** Hides it until all of it has loaded, so only for a small one. */
+  fadesIn?: boolean;
+}) {
   const [failedSrc, setFailedSrc] = useState<string>();
   const [hasLoaded, setHasLoaded] = useState(false);
   if (!src) return null;
@@ -193,8 +200,11 @@ function Picture({
     <img
       {...props}
       src={src}
-      // Fades in over the space kept for it.
-      style={{ opacity: hasLoaded ? 1 : 0, transition: 'opacity 150ms' }}
+      style={
+        fadesIn
+          ? { opacity: hasLoaded ? 1 : 0, transition: 'opacity 150ms' }
+          : undefined
+      }
       onLoad={() => setHasLoaded(true)}
       onError={() => {
         setFailedSrc(src);

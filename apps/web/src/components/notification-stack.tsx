@@ -22,7 +22,8 @@ const EDGES = ['mx-2', 'mx-4'];
  * "Alerts", because the messages about changes already use "Notifications".
  */
 export function NotificationStack({ className }: { className?: string }) {
-  const notifications = useNotifications();
+  const loaded = useNotifications();
+  const notifications = loaded ?? [];
   const dismiss = useDismissNotifications();
   const isDismissing = useIsDismissing();
   const [wasExpanded, setIsExpanded] = useState(false);
@@ -35,6 +36,8 @@ export function NotificationStack({ className }: { className?: string }) {
   );
   const keepFocus = useKeepFocus(`${count} ${isExpanded} ${rows.length}`);
 
+  // Otherwise the page would move down as it opens.
+  if (!loaded) return null;
   return (
     <Collapse isOpen={count > 0}>
       <section
@@ -70,8 +73,13 @@ export function NotificationStack({ className }: { className?: string }) {
                 isNew={isNew}
                 onClosed={() => remove(item.id)}
               >
-                {/* Space belongs to the card, so that it closes with it. */}
-                <div className={cn(index > 0 && 'pt-2')}>
+                {/* The space above goes as the card before it closes. */}
+                <div
+                  className={cn(
+                    'transition-[padding] duration-200 ease-out',
+                    rows.slice(0, index).some((row) => row.isOpen) && 'pt-2',
+                  )}
+                >
                   <Card
                     notification={item}
                     count={isExpanded ? 1 : count}
@@ -83,17 +91,17 @@ export function NotificationStack({ className }: { className?: string }) {
             </li>
           ))}
         </ul>
-        {!isExpanded &&
-          EDGES.slice(0, Math.max(count - 1, 0)).map((margin) => (
+        {EDGES.map((margin, index) => (
+          <Collapse key={margin} isOpen={!isExpanded && count > index + 1}>
             <div
-              key={margin}
               aria-hidden
               className={cn(
-                'h-2 animate-in rounded-b-xl border border-t-0 bg-card fade-in-0',
+                'h-2 rounded-b-xl border border-t-0 bg-card',
                 margin,
               )}
             />
-          ))}
+          </Collapse>
+        ))}
       </section>
     </Collapse>
   );

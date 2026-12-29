@@ -115,6 +115,21 @@ it('shows one card without a way to expand it', async () => {
   expect(document.querySelectorAll('button')).toHaveLength(1);
 });
 
+it('only opens with movement when alerts arrive later', async () => {
+  const opening = () => document.querySelector('.animate-expand');
+  await show('Ada');
+  expect(opening()).toBeNull();
+  dismiss('Ada');
+  await vi.waitFor(() => expect(stack()).toBeNull());
+  await hasDismissals(1);
+  dismissals[0]?.finish(true);
+  await settle();
+  saved = [notification('Grace')];
+  refresh();
+  await showsCards('Grace');
+  expect(opening()).not.toBeNull();
+});
+
 it('expands to show every card, and collapses again', async () => {
   await show('Ada', 'Grace', 'Alan', 'Mary');
   // The edges of two more cards, however many there are.

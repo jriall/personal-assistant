@@ -109,7 +109,7 @@
   --animate-expand: expand 200ms ease-out;
   /* Stays closed until it is removed. */
   --animate-collapse: collapse 200ms ease-out forwards;
-  --animate-tick: tick 250ms ease-out;
+  --animate-tick: tick 200ms ease-out;
 
   /* What does not fit is only hidden while it moves. */
   @keyframes expand {
