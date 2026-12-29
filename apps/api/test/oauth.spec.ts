@@ -112,7 +112,7 @@ describe('oauth', () => {
       fetchFn: throughWebApp,
     });
     const client = await connect();
-    expect((await client.listTools()).tools).toHaveLength(10);
+    expect((await client.listTools()).tools).toHaveLength(13);
     await client.close();
   });
 
@@ -134,6 +134,8 @@ describe('oauth', () => {
       'list_areas',
       'list_notes',
       'create_note',
+      'list_books',
+      'create_book',
     ]) {
       expect(text).not.toContain(`"name":"${tool}"`);
     }
@@ -370,6 +372,8 @@ describe('oauth', () => {
         'areas:read',
         'notes:read',
         'notes:create',
+        'books:read',
+        'books:create',
         'offline_access',
       ],
     });

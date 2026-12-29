@@ -23,6 +23,10 @@ interface ListedNotes extends ListedPage {
   areaId: string | null;
 }
 
+interface ListedBooks extends ListedPage {
+  areaId: string | null;
+}
+
 interface ListedProjects extends ListedPage {
   status: string | null;
   areaId: string | null;
@@ -141,5 +145,33 @@ export const claudeNotesListedEvent = ({
 export const claudeNoteOpenedEvent = (id: string): ClaudeNoteOpenedEvent => ({
   name: 'claude.note_opened',
   item: { type: 'note', id },
+  data: {},
+});
+
+export interface ClaudeBooksListedEvent extends BaseEvent {
+  name: 'claude.books_listed';
+  data: ListedBooks;
+}
+
+export interface ClaudeBookOpenedEvent extends BaseEvent {
+  name: 'claude.book_opened';
+  data: Record<string, never>;
+}
+
+export const claudeBooksListedEvent = ({
+  view,
+  areaId,
+  limit,
+  offset,
+  returnedCount,
+  totalCount,
+}: ListedBooks): ClaudeBooksListedEvent => ({
+  name: 'claude.books_listed',
+  data: { view, areaId, limit, offset, returnedCount, totalCount },
+});
+
+export const claudeBookOpenedEvent = (id: string): ClaudeBookOpenedEvent => ({
+  name: 'claude.book_opened',
+  item: { type: 'book', id },
   data: {},
 });

@@ -6,6 +6,8 @@ export const Permission = {
   readAreas: 'areas:read',
   readNotes: 'notes:read',
   createNotes: 'notes:create',
+  readBooks: 'books:read',
+  createBooks: 'books:create',
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 

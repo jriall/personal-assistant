@@ -4943,7 +4943,9 @@
           "projects:read",
           "areas:read",
           "notes:read",
-          "notes:create"
+          "notes:create",
+          "books:read",
+          "books:create"
         ]
       },
       "ConnectionRequest": {

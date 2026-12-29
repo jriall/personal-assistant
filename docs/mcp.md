@@ -1,6 +1,6 @@
 # Claude
 
-Claude can read and create tasks and notes, and read projects and areas, through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is on in production, where Terraform sets `MCP_ENABLED`. Locally, it is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has these tools:
+Claude can read and create tasks, notes and books, and read projects and areas, through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is on in production, where Terraform sets `MCP_ENABLED`. Locally, it is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has these tools:
 
 - `list_tasks`: lists tasks, without their descriptions. It can list only those in a project or area
 - `get_task`: gets one task in full
@@ -10,6 +10,9 @@ Claude can read and create tasks and notes, and read projects and areas, through
 - `list_notes`: lists notes, with the first 500 characters of each. It can list only those in a project or area
 - `get_note`: gets one note in full
 - `create_note`: creates a note, which can go in a project or an area
+- `list_books`: lists books, with their descriptions. It can list only those with one status or in one area
+- `get_book`: gets one book
+- `create_book`: creates a book to read, unless told that it has been started or read. It can go in areas
 
 Whatever a tool returns is sent to Anthropic, including from the local database.
 
@@ -20,7 +23,7 @@ To connect Claude on the web, desktop and phone:
 1. On [Claude's connectors page](https://claude.ai/customize/connectors), add a custom connector with the address `https://personal-assistant-web-931112818529.europe-west2.run.app/api/mcp`.
 2. For the sign-in method, choose **OAuth** with **Claude's OAuth client (CIMD)**, which needs no client ID or secret.
 3. Select **Connect**, then **Allow** on the page that opens.
-4. On the connector's own page, under **Tool permissions**, choose whether Claude asks before using each tool. Set `create_task` or `create_note` to **Always allow** to create tasks or notes without approving each one.
+4. On the connector's own page, under **Tool permissions**, choose whether Claude asks before using each tool. Set `create_task`, `create_note` or `create_book` to **Always allow** to create items of that kind without approving each one.
 
 When Claude is given a new kind of permission, connections from before then keep working, but without it. To add it, disconnect Claude and connect it again.
 

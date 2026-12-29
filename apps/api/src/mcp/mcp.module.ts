@@ -1,11 +1,13 @@
 import { Module } from '@nestjs/common';
 import { AreasModule } from '../areas/areas.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { BooksModule } from '../books/books.module.js';
 import { NotesModule } from '../notes/notes.module.js';
 import { OAuthModule } from '../oauth/oauth.module.js';
 import { ProjectsModule } from '../projects/projects.module.js';
 import { TasksModule } from '../tasks/tasks.module.js';
 import { AreaTools } from './area-tools.service.js';
+import { BookTools } from './book-tools.service.js';
 import { McpMetadataController } from './mcp-metadata.controller.js';
 import { McpController } from './mcp.controller.js';
 import { NamesService } from './names.service.js';
@@ -21,8 +23,16 @@ import { TaskTools } from './task-tools.service.js';
     ProjectsModule,
     AreasModule,
     NotesModule,
+    BooksModule,
   ],
   controllers: [McpController, McpMetadataController],
-  providers: [TaskTools, ProjectTools, AreaTools, NoteTools, NamesService],
+  providers: [
+    TaskTools,
+    ProjectTools,
+    AreaTools,
+    NoteTools,
+    BookTools,
+    NamesService,
+  ],
 })
 export class McpModule {}

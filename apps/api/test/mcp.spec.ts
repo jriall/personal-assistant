@@ -4,6 +4,7 @@ import {
 } from '@modelcontextprotocol/client';
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { today } from '../src/validation/today.js';
 import { Attempt } from './claude.js';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 
@@ -39,6 +40,20 @@ const NOTE_FIELDS = [
   'title',
   'project',
   'area',
+  'archivedAt',
+  'createdAt',
+  'updatedAt',
+];
+
+const BOOK_FIELDS = [
+  'id',
+  'title',
+  'author',
+  'status',
+  'rating',
+  'startDate',
+  'finishDate',
+  'areas',
   'archivedAt',
   'createdAt',
   'updatedAt',
@@ -86,6 +101,7 @@ describe('mcp', () => {
 
   afterEach(async () => {
     vi.restoreAllMocks();
+    vi.useRealTimers();
     await client.close();
   });
 
@@ -131,6 +147,19 @@ describe('mcp', () => {
     };
   }
 
+  const createBook = async (input: object) => {
+    const { body } = await app.send('post', '/books', input).expect(201);
+    return body as { id: string };
+  };
+
+  async function listBooks(args?: Record<string, unknown>) {
+    const { structuredContent } = await call('list_books', args);
+    return structuredContent as {
+      books: Record<string, unknown>[];
+      total: number;
+    };
+  }
+
   /** The names in a list of projects or areas. */
   async function names(
     kind: 'projects' | 'areas',
@@ -150,7 +179,7 @@ describe('mcp', () => {
       .expect(401)
       .expect(
         'WWW-Authenticate',
-        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read notes:read notes:create"',
+        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create"',
       ));
 
   it('rejects requests from other sites', () =>
@@ -175,6 +204,9 @@ describe('mcp', () => {
       ['list_notes', true],
       ['get_note', true],
       ['create_note', false],
+      ['list_books', true],
+      ['get_book', true],
+      ['create_book', false],
     ]);
   });
 
@@ -330,6 +362,8 @@ describe('mcp', () => {
     ['list_areas', { view: 'everything' }],
     ['list_notes', { limit: 51 }],
     ['list_notes', { projectId: 'none' }],
+    ['list_books', { limit: 51 }],
+    ['list_books', { view: 'finished' }],
   ])('%s rejects %j', async (name, args) => {
     const { isError, content } = await call(name, args);
     expect(isError).toBe(true);
@@ -341,6 +375,7 @@ describe('mcp', () => {
     ['get_project', 'projects', 'Project not found'],
     ['get_area', 'areas', 'Area not found'],
     ['get_note', 'notes', 'Note not found'],
+    ['get_book', 'books', 'Book not found'],
   ] as const)(
     '%s says so when it is missing or belongs to someone else',
     async (tool, kind, text) => {
@@ -672,6 +707,153 @@ describe('mcp', () => {
         },
       },
       { name: 'claude.note_opened', itemType: 'note', itemId: id, data: {} },
+    ]);
+  });
+
+  it('shows only the approved fields of books', async () => {
+    const work = await createArea({ name: 'Work' });
+    const home = await createArea({ name: 'Home' });
+    const input = {
+      title: 'Dune',
+      author: 'Frank Herbert',
+      description: 'Sand',
+      status: 'read',
+      rating: 5,
+      startDate: '2026-01-02',
+      finishDate: '2026-01-03',
+    };
+    const { id } = await createBook({ ...input, areaIds: [work.id, home.id] });
+    const { books } = await listBooks();
+    expect(books).toMatchObject([{ ...input, id, areas: ['Home', 'Work'] }]);
+    expect(books.map((book) => Object.keys(book))).toEqual([
+      [...BOOK_FIELDS, 'description'],
+    ]);
+    const { structuredContent } = await call('get_book', { id });
+    expect(structuredContent).toEqual(books[0]);
+  });
+
+  it('lists the books that it is asked for', async () => {
+    const home = await createArea({ name: 'Home' });
+    await createBook({ title: 'Wanted', areaIds: [home.id] });
+    await createBook({ title: 'Started', status: 'reading' });
+    await createBook({ title: 'Finished', status: 'read' });
+    const { id } = await createBook({ title: 'Archived' });
+    await app.send('post', `/books/${id}/archive`).expect(200);
+    const find = async (args?: Record<string, unknown>) =>
+      (await listBooks(args)).books.map(({ title }) => title);
+    expect(await find()).toEqual(['Finished', 'Started', 'Wanted']);
+    expect(await find({ view: 'want_to_read' })).toEqual(['Wanted']);
+    expect(await find({ view: 'reading' })).toEqual(['Started']);
+    expect(await find({ view: 'read' })).toEqual(['Finished']);
+    expect(await find({ view: 'archived' })).toEqual(['Archived']);
+    expect(await find({ areaId: home.id })).toEqual(['Wanted']);
+    expect(await listBooks({ limit: 1, offset: 1 })).toMatchObject({
+      books: [{ title: 'Started' }],
+      total: 3,
+    });
+  });
+
+  it('creates a book to read', async () => {
+    const { structuredContent } = await call('create_book', {
+      title: ' Dune ',
+    });
+    expect(structuredContent).toMatchObject({
+      title: 'Dune',
+      author: null,
+      status: 'want_to_read',
+      rating: null,
+      startDate: null,
+      finishDate: null,
+      areas: [],
+    });
+    expect(Object.keys(structuredContent as object)).toEqual(BOOK_FIELDS);
+    expect(
+      await app.prisma.event.findMany({ where: { itemType: 'book' } }),
+    ).toMatchObject([{ name: 'book.created', source: 'claude' }]);
+  });
+
+  it('creates a book with every field', async () => {
+    const home = await createArea({ name: 'Home' });
+    const input = {
+      title: 'Dune',
+      author: 'Frank Herbert',
+      status: 'read',
+      rating: 5,
+      startDate: '2026-01-02',
+      finishDate: '2026-01-03',
+    };
+    const { structuredContent } = await call('create_book', {
+      ...input,
+      description: 'Sand',
+      areaIds: [home.id],
+    });
+    expect(structuredContent).toMatchObject({ ...input, areas: ['Home'] });
+    expect((await listBooks()).books).toMatchObject([{ description: 'Sand' }]);
+  });
+
+  it('fills in today for a book unless told that the date is unknown', async () => {
+    // Stops it becoming tomorrow during the test.
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date() });
+    const { timeZone } = await app.prisma.user.findUniqueOrThrow({
+      where: { id: ownerId },
+    });
+    const create = async (input: object) =>
+      (await call('create_book', { title: 'Dune', ...input }))
+        .structuredContent;
+    expect(await create({ status: 'reading' })).toMatchObject({
+      startDate: today(timeZone),
+    });
+    expect(await create({ status: 'read' })).toMatchObject({
+      finishDate: today(timeZone),
+    });
+    expect(await create({ status: 'reading', startDate: null })).toMatchObject({
+      startDate: null,
+    });
+    expect(await create({ status: 'read', finishDate: null })).toMatchObject({
+      finishDate: null,
+    });
+  });
+
+  it.each([
+    [{ title: ' ' }, 'title: title should not be empty'],
+    [{ title: 'a', rating: 6 }, 'rating: rating must not be greater than 5'],
+    [
+      { title: 'a', finishDate: '2026-01-02' },
+      'finishDate: Only a book that has been read can have a finish date',
+    ],
+    [{ title: 'a', areaIds: [UNKNOWN_ID] }, 'areaIds: Area not found'],
+  ])('explains why it cannot create a book', async (input, reason) => {
+    const { isError, content } = await call('create_book', input);
+    expect(isError).toBe(true);
+    expect(JSON.stringify(content)).toContain(reason);
+    expect((await listBooks()).total).toBe(0);
+  });
+
+  it('records which books Claude read, without their text', async () => {
+    const { id } = await createBook({ title: 'Private' });
+    await app.prisma.event.deleteMany();
+    await call('list_books', { view: 'want_to_read' });
+    await call('get_book', { id });
+    await call('get_book', { id: UNKNOWN_ID });
+    const events = await app.prisma.event.findMany({
+      orderBy: { id: 'asc' },
+      select: { name: true, itemType: true, itemId: true, data: true },
+    });
+    expect(events).toEqual([
+      {
+        name: 'claude.books_listed',
+        itemType: null,
+        itemId: null,
+        data: {
+          view: 'want_to_read',
+          areaId: null,
+          limit: 50,
+          offset: 0,
+          returnedCount: 1,
+          totalCount: 1,
+        },
+      },
+      { name: 'claude.book_opened', itemType: 'book', itemId: id, data: {} },
     ]);
   });
 

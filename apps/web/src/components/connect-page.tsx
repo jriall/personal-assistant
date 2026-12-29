@@ -24,6 +24,11 @@ const PERMISSIONS = new Map<string, string>([
     'See all your notes in full, with the names of their projects and areas',
   ],
   ['notes:create', 'Create notes, including in your projects and areas'],
+  [
+    'books:read',
+    'See all your books, with their descriptions, ratings, dates and the names of their areas',
+  ],
+  ['books:create', 'Create books, including in your areas'],
 ]);
 
 /** Lets the user decide whether an app, such as Claude, can connect. */
