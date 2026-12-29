@@ -143,9 +143,12 @@ describe('tracing', () => {
         .expect(200);
     expect((await call('get_task')).text).toContain(SECRET);
     await call('create_task', { title: SECRET, description: SECRET });
+    const found = await call('search', { text: SECRET });
+    expect(found.text).toContain(body.id);
     await call(SECRET); // not a tool
     await traceOf('/mcp');
     await vi.waitFor(() => expect(sent()).toContain('tools/call get_task'));
+    await vi.waitFor(() => expect(sent()).toContain('tools/call search'));
     expect(sent()).not.toContain(tokens.access_token);
     expect(sent()).not.toContain('claude-state');
     expect(sent()).not.toContain(SECRET);

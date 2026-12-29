@@ -5,6 +5,7 @@ import { BooksModule } from '../books/books.module.js';
 import { NotesModule } from '../notes/notes.module.js';
 import { OAuthModule } from '../oauth/oauth.module.js';
 import { ProjectsModule } from '../projects/projects.module.js';
+import { SearchModule } from '../search/search.module.js';
 import { TasksModule } from '../tasks/tasks.module.js';
 import { AreaTools } from './area-tools.service.js';
 import { BookTools } from './book-tools.service.js';
@@ -13,6 +14,7 @@ import { McpController } from './mcp.controller.js';
 import { NamesService } from './names.service.js';
 import { NoteTools } from './note-tools.service.js';
 import { ProjectTools } from './project-tools.service.js';
+import { SearchTools } from './search-tools.service.js';
 import { TaskTools } from './task-tools.service.js';
 
 @Module({
@@ -24,6 +26,7 @@ import { TaskTools } from './task-tools.service.js';
     AreasModule,
     NotesModule,
     BooksModule,
+    SearchModule,
   ],
   controllers: [McpController, McpMetadataController],
   providers: [
@@ -32,6 +35,7 @@ import { TaskTools } from './task-tools.service.js';
     AreaTools,
     NoteTools,
     BookTools,
+    SearchTools,
     NamesService,
   ],
 })

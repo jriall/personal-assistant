@@ -13,6 +13,7 @@ Claude can read and create tasks, notes and books, and read projects and areas, 
 - `list_books`: lists books, with their descriptions. It can list only those with one status or in one area
 - `get_book`: gets one book
 - `create_book`: creates a book to read, unless told that it has been started or read. It can go in areas
+- `search`: finds items of every kind, including completed and archived ones, with a short part of the text that matched. It works like the app's own search, and is only there if Claude may read every kind of item
 
 Whatever a tool returns is sent to Anthropic, including from the local database.
 

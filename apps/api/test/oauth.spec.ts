@@ -112,7 +112,7 @@ describe('oauth', () => {
       fetchFn: throughWebApp,
     });
     const client = await connect();
-    expect((await client.listTools()).tools).toHaveLength(13);
+    expect((await client.listTools()).tools).toHaveLength(14);
     await client.close();
   });
 
@@ -138,6 +138,19 @@ describe('oauth', () => {
       'create_book',
     ]) {
       expect(text).not.toContain(`"name":"${tool}"`);
+    }
+  });
+
+  it('only allows searching with permission to read everything', async () => {
+    const all = 'tasks:read projects:read areas:read notes:read books:read';
+    for (const [scope, isAllowed] of [
+      [all, true],
+      [all.replace('notes:read', 'notes:create'), false],
+    ] as const) {
+      const claude = new Attempt(address, { token: app.token });
+      const { access_token } = await claude.connect({ scope });
+      const { text } = await useToken(access_token);
+      expect(text.includes('"name":"search"')).toBe(isAllowed);
     }
   });
 
