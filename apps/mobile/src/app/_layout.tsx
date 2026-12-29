@@ -23,8 +23,8 @@ import { hideToast } from '@/lib/toast';
 
 startErrorReports();
 
-const createQueryClient = () =>
-  new QueryClient({
+const createQueryClient = () => {
+  const queryClient = new QueryClient({
     // These errors are shown to the user, so nothing else would report them.
     queryCache: new QueryCache({ onError: reportError }),
     mutationCache: new MutationCache({ onError: reportError }),
@@ -38,6 +38,11 @@ const createQueryClient = () =>
       },
     },
   });
+  // Never saved on the phone. Otherwise searching for something again, however
+  // much later, would only count as a refresh.
+  queryClient.setQueryDefaults(['search'], { gcTime: 5 * 60 * 1000 });
+  return queryClient;
+};
 
 export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);

@@ -1981,7 +1981,9 @@ describe('search', () => {
     expect(searches).toEqual([]);
     await searchFor(' paint ');
     expect(await screen.findByText('2 results')).toBeOnTheScreen();
-    expect(searches).toEqual([{ text: 'paint', limit: 25, offset: 0 }]);
+    expect(searches).toEqual([
+      { text: 'paint', isRefresh: false, limit: 25, offset: 0 },
+    ]);
     expect(
       screen.getByLabelText('Task, Buy paint, Done, Archived, project House'),
     ).toBeOnTheScreen();
@@ -1992,6 +1994,7 @@ describe('search', () => {
     await fireEvent.changeText(title, 'Wall colours');
     await fireEvent(title, 'blur');
     await waitFor(() => expect(searches.length).toBeGreaterThan(before));
+    expect(searches.at(-1)).toMatchObject({ text: 'paint', isRefresh: true });
   });
 
   it('loads more results, and says when they are only similar', async () => {
@@ -2011,7 +2014,7 @@ describe('search', () => {
     expect(screen.getByText('30 results')).toBeOnTheScreen();
     await press('Load More');
     await waitFor(() =>
-      expect(searches.at(-1)).toEqual({ text: 'piant', limit: 25, offset: 25 }),
+      expect(searches.at(-1)).toMatchObject({ text: 'piant', offset: 25 }),
     );
   });
 

@@ -88,7 +88,7 @@ export class SessionsController {
     @CurrentSession() { userId }: RequestSession,
     @Param('id', ParseUUIDPipe) id: string,
   ) {
-    if (!(await this.sessions.revokeOwn(userId, id))) {
+    if (!(await this.sessions.end({ id, userId }, 'removed'))) {
       throw new NotFoundException('Session not found');
     }
   }

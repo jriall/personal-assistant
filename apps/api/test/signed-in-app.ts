@@ -1,9 +1,10 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
+import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { AppModule } from '../src/app.module.js';
-import { SessionService } from '../src/auth/session.service.js';
+import { hash, SESSION_LIFETIME_MS } from '../src/auth/session.service.js';
 import { setBodyLimit } from '../src/body-limit.js';
 import { APP_FETCH } from '../src/oauth/oauth-provider.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
@@ -43,6 +44,16 @@ export function useSignedInApp() {
     notes: string;
   };
 
+  // Not through the API, so that each test starts without any events.
+  async function signIn(userId: string, deviceName?: string) {
+    const token = randomUUID();
+    const expiresAt = new Date(Date.now() + SESSION_LIFETIME_MS);
+    await prisma.session.create({
+      data: { userId, deviceName, tokenHash: hash(token), expiresAt },
+    });
+    return token;
+  }
+
   beforeAll(async () => {
     app = await createApp();
     prisma = app.get(PrismaService);
@@ -54,7 +65,7 @@ export function useSignedInApp() {
       data: { email: 'owner@example.com' },
     });
     ownerId = owner.id;
-    token = await app.get(SessionService).create(owner.id);
+    token = await signIn(owner.id);
     const { id: userId } = await prisma.user.create({
       data: { email: 'other@example.com' },
     });
@@ -89,8 +100,7 @@ export function useSignedInApp() {
       return prisma;
     },
     /** Signs a user in on another device, and returns the token. */
-    signIn: (userId: string, deviceName?: string) =>
-      app.get(SessionService).create(userId, deviceName),
+    signIn,
     get ownerId() {
       return ownerId;
     },

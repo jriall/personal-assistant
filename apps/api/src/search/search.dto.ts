@@ -1,6 +1,7 @@
-import { ApiProperty } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsBoolean } from 'class-validator';
 import { Page, Paging } from '../validation/paging.js';
-import { RequiredText } from '../validation/text.js';
+import { IsOmittable, RequiredText } from '../validation/text.js';
 
 const TEXT_MAX = 200;
 
@@ -12,6 +13,15 @@ export class Search extends Paging {
   })
   @RequiredText(TEXT_MAX)
   text: string;
+
+  @ApiPropertyOptional({
+    default: false,
+    description:
+      'Send true to load results again that are already on screen, which is not counted as another search',
+  })
+  @IsOmittable()
+  @IsBoolean()
+  isRefresh?: boolean;
 }
 
 export const SearchResultType = {

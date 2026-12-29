@@ -1,8 +1,9 @@
 import type { Adapter, AdapterPayload } from 'oidc-provider';
 import { errors } from 'oidc-provider';
-import { hash } from '../auth/session.service.js';
+import { hash, type SessionService } from '../auth/session.service.js';
 import type { Prisma } from '../generated/prisma/client.js';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import { rememberSource } from '../request-context/request-context.js';
 
 /** What belongs to a connection, whose ID is that of its session. */
 const OF_CONNECTION = ['AuthorizationCode', 'AccessToken', 'RefreshToken'];
@@ -11,6 +12,7 @@ const OF_CONNECTION = ['AuthorizationCode', 'AccessToken', 'RefreshToken'];
 export class OAuthAdapter implements Adapter {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly sessions: SessionService,
     private readonly kind: string,
   ) {}
 
@@ -86,7 +88,10 @@ export class OAuthAdapter implements Adapter {
 
   /** Ends the whole connection, which deletes all of its records. */
   async revokeByGrantId(grantId: string) {
-    await this.prisma.session.deleteMany({ where: { id: grantId } });
+    // Only for a request with one of the connection's own codes or tokens. The
+    // library calls this for each kind, and only the first ends the session.
+    rememberSource('claude');
+    await this.sessions.end({ id: grantId }, 'revoked');
   }
 
   /**

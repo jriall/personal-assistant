@@ -74,6 +74,13 @@ describe('sessions', () => {
     await me().expect(401);
     expect(await list()).toHaveLength(1);
     await app.send('delete', `/sessions/${lost?.id}`).expect(404);
+    expect(await app.prisma.event.findMany()).toMatchObject([
+      {
+        name: 'session.ended',
+        userId: ownerId,
+        data: { sessionId: lost?.id, reason: 'removed' },
+      },
+    ]);
   });
 
   it("cannot be ended if they are another user's, or do not exist", async () => {
@@ -85,5 +92,6 @@ describe('sessions', () => {
     await app.send('delete', `/sessions/${UNKNOWN_ID}`).expect(404);
     await app.send('delete', '/sessions/nonsense').expect(400);
     expect(await app.prisma.session.count()).toBe(2);
+    expect(await app.prisma.event.count()).toBe(0);
   });
 });

@@ -247,6 +247,13 @@ describe('auth', () => {
       expect(me.body).toMatchObject({ email: 'owner@example.com' });
       const session = await prisma.session.findFirstOrThrow();
       expect(session.deviceName).toBe('My phone');
+      const event = await prisma.event.findFirstOrThrow();
+      expect(event).toMatchObject({
+        name: 'session.started',
+        source: 'android',
+      });
+      // Never the name of the device, which its owner may have chosen.
+      expect(event.data).toEqual({ sessionId: session.id, client: 'android' });
     });
 
     it.each([
@@ -461,6 +468,17 @@ describe('auth', () => {
         .auth(first.token, { type: 'bearer' })
         .expect(401);
       await second.browser.get('/probe').expect(200);
+
+      const events = await prisma.event.findMany({ orderBy: { id: 'asc' } });
+      expect(events.map(({ name, source }) => [name, source])).toEqual([
+        ['session.started', 'web'],
+        ['session.started', 'web'],
+        ['session.ended', 'web'],
+      ]);
+      const [started, , ended] = events.map(({ data }) => data);
+      const { sessionId } = started as { sessionId: string };
+      expect(started).toEqual({ sessionId, client: 'web' });
+      expect(ended).toEqual({ sessionId, reason: 'signed_out' });
     });
   });
 

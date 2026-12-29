@@ -24,7 +24,7 @@ export class ConnectionsService {
     prisma: PrismaService,
     config: ConfigService<Env, true>,
   ) {
-    this.attempts = new OAuthAdapter(prisma, 'Interaction');
+    this.attempts = new OAuthAdapter(prisma, sessions, 'Interaction');
     this.mcp = toAddresses(config).mcp;
   }
 

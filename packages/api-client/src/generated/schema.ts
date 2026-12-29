@@ -992,6 +992,11 @@ export interface components {
             offset?: number;
             /** @description Words to find, in any order */
             text: string;
+            /**
+             * @description Send true to load results again that are already on screen, which is not counted as another search
+             * @default false
+             */
+            isRefresh?: boolean;
         };
         /** @enum {string} */
         SearchResultType: "task" | "project" | "area" | "book" | "note";

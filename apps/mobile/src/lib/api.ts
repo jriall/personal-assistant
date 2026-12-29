@@ -100,7 +100,8 @@ export async function signOut() {
 export type Pages<Item> = {
   /** Differs from that of the same list loaded all at once. */
   queryKey: (string | object)[];
-  list: (paging: Paging) => Promise<Page<Item>>;
+  /** `isRefresh` is true if some of the list has already been loaded. */
+  list: (paging: Paging, isRefresh: boolean) => Promise<Page<Item>>;
 };
 
 export const taskPages = (query: ListTasks): Pages<Task> => ({
@@ -386,8 +387,12 @@ export async function deleteImage(id: string) {
 /** Everything that matches, including what is finished or archived. */
 export const searchPages = (text: string): Pages<FoundItem> => ({
   queryKey: ['search', text],
-  list: async (paging) =>
+  list: async (paging, isRefresh) =>
     toFoundItems(
-      unwrap(await client.POST('/search', { body: { text, ...paging } })),
+      unwrap(
+        await client.POST('/search', {
+          body: { text, isRefresh, ...paging },
+        }),
+      ),
     ),
 });
