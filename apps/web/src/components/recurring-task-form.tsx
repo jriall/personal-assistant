@@ -8,7 +8,6 @@ import type {
 import {
   available,
   changedSettings,
-  DESCRIPTION_MAX,
   NONE,
   priorityColors,
   priorityLabels,
@@ -20,6 +19,7 @@ import {
 } from '@personal-assistant/shared';
 import { useRef, useState, type FormEvent } from 'react';
 import { FormField } from '@/components/create-dialog';
+import { DescriptionField } from '@/components/description';
 import { OptionSelect } from '@/components/option-select';
 import {
   OftenSelect,
@@ -28,7 +28,6 @@ import {
 } from '@/components/repeat-fields';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useUpdateRecurringTask } from '@/hooks/use-recurring-task-mutations';
 
 /**
@@ -88,15 +87,10 @@ export function RecurringTaskForm({
           onChange={({ target }) => edit({ title: target.value })}
         />
       </FormField>
-      <FormField id="description" label="Description">
-        <Textarea
-          id="description"
-          maxLength={DESCRIPTION_MAX}
-          className="max-h-60"
-          value={values.description}
-          onChange={({ target }) => edit({ description: target.value })}
-        />
-      </FormField>
+      <DescriptionField
+        value={values.description}
+        onChange={(description) => edit({ description })}
+      />
       <div className="grid grid-cols-2 gap-4">
         <OftenSelect
           value={values.repeat}

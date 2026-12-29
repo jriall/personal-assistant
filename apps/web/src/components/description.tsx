@@ -1,6 +1,7 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { useState } from 'react';
 import type { Image } from '@personal-assistant/api-client';
 import { ErrorAlert } from '@/components/error-alert';
 import { Images } from '@/components/images';
@@ -11,9 +12,9 @@ import type {
   DescribedKind,
 } from '@/hooks/use-description-autosave';
 
-const Loading = () => (
+const Loading = ({ className = 'h-24' }) => (
   <div role="status" aria-label="Loading description">
-    <Skeleton className="h-24" />
+    <Skeleton className={className} />
   </div>
 );
 
@@ -36,7 +37,20 @@ const DescriptionEditor = dynamic(
     import('@/components/description-editor').catch(() => ({
       default: CouldNotLoad,
     })),
-  { ssr: false, loading: Loading },
+  { ssr: false, loading: () => <Loading /> },
+);
+
+const FormEditor = dynamic(
+  () =>
+    import('@/components/description-editor').then(
+      (editors) => editors.FormEditor,
+      () => CouldNotLoad,
+    ),
+  {
+    ssr: false,
+    // As high as the empty editor, so that the form does not move.
+    loading: () => <Loading className="h-16" />,
+  },
 );
 
 /** An item's images, then its description, which can be edited and saves itself. */
@@ -50,3 +64,35 @@ export const Description = (props: {
     <DescriptionEditor key={`${props.item.id} text`} {...props} />
   </div>
 );
+
+/** The description in a form that saves with a button, as Markdown. */
+export function DescriptionField({
+  value,
+  onChange,
+}: {
+  value: string;
+  onChange: (markdown: string) => void;
+}) {
+  // The editor keeps its own text, so a change elsewhere, such as discarding
+  // what was typed, starts a new one.
+  const [shown, setShown] = useState({ markdown: value, version: 0 });
+  if (value !== shown.markdown) {
+    setShown({ markdown: value, version: shown.version + 1 });
+  }
+  return (
+    <div className="flex min-w-0 flex-col gap-2">
+      {/* Not a label, which cannot name an editor. It names itself. */}
+      <span aria-hidden className="text-sm leading-none font-medium">
+        Description
+      </span>
+      <FormEditor
+        key={shown.version}
+        markdown={shown.markdown}
+        onChange={(markdown) => {
+          setShown((current) => ({ ...current, markdown }));
+          onChange(markdown);
+        }}
+      />
+    </div>
+  );
+}

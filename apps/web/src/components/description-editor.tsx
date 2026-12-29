@@ -2,7 +2,11 @@
 
 import '@blocknote/shadcn/style.css';
 import './description-editor.css';
-import { filterSuggestionItems } from '@blocknote/core/extensions';
+import {
+  filterSuggestionItems,
+  FormattingToolbarExtension,
+  SuggestionMenu,
+} from '@blocknote/core/extensions';
 import {
   BasicTextStyleButton,
   BlockTypeSelect,
@@ -23,13 +27,24 @@ import {
   RequestError,
   type Autosave,
 } from '@personal-assistant/shared';
-import { useEffect, useState, useSyncExternalStore } from 'react';
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type KeyboardEvent,
+  type ReactNode,
+} from 'react';
 import {
   useDescriptionAutosave,
   type DescribedItem,
   type DescribedKind,
 } from '@/hooks/use-description-autosave';
-import { createEditor, getMarkdown } from '@/lib/rich-text';
+import {
+  createEditor,
+  getMarkdown,
+  type RichTextEditor,
+} from '@/lib/rich-text';
+import { cn } from '@/lib/utils';
 
 export default function DescriptionEditor({
   kind,
@@ -81,33 +96,84 @@ function Editor({
   );
 
   return (
-    <BlockNoteView
-      editor={editor}
-      theme="dark"
-      className="description-editor"
-      onBlur={() => void autosave.flush()}
-      formattingToolbar={false}
-      sideMenu={false}
-      slashMenu={false}
-      emojiPicker={false}
-    >
-      <FormattingToolbarController formattingToolbar={Toolbar} />
+    <RichText editor={editor} onBlur={() => void autosave.flush()}>
       <SideMenuController sideMenu={BlockMenu} />
-      <SuggestionMenuController
-        triggerCharacter="/"
-        getItems={async (query) =>
-          filterSuggestionItems(
-            // Opens the emoji picker, which is turned off.
-            getDefaultReactSlashMenuItems(editor).filter(
-              ({ title }) => title !== 'Emoji',
-            ),
-            query,
-          )
-        }
-      />
-    </BlockNoteView>
+    </RichText>
   );
 }
+
+/** A field of a form. Has no block menu, because it has no margin for one. */
+export function FormEditor({
+  markdown,
+  onChange,
+}: {
+  /** What it starts with. */
+  markdown: string;
+  onChange: (markdown: string) => void;
+}) {
+  const [editor] = useState(() => createEditor('Description', markdown));
+
+  /** Closes only the editor's menu, and not also the dialog that it is in. */
+  function onKeyDownCapture(event: KeyboardEvent) {
+    if (event.key !== 'Escape') return;
+    const slashMenu = editor.getExtension(SuggestionMenu);
+    const toolbar = editor.getExtension(FormattingToolbarExtension);
+    if (slashMenu?.shown()) slashMenu.closeMenu();
+    else if (toolbar?.store.state) toolbar.store.setState(false);
+    else return;
+    event.stopPropagation();
+    editor.focus();
+  }
+
+  return (
+    <div onKeyDownCapture={onKeyDownCapture}>
+      <RichText
+        editor={editor}
+        className="description-field"
+        onChange={() => onChange(getMarkdown(editor))}
+      />
+    </div>
+  );
+}
+
+const RichText = ({
+  editor,
+  className,
+  children,
+  ...props
+}: {
+  editor: RichTextEditor;
+  className?: string;
+  onBlur?: () => void;
+  onChange?: () => void;
+  children?: ReactNode;
+}) => (
+  <BlockNoteView
+    {...props}
+    editor={editor}
+    theme="dark"
+    className={cn('description-editor', className)}
+    formattingToolbar={false}
+    sideMenu={false}
+    slashMenu={false}
+    emojiPicker={false}
+  >
+    <FormattingToolbarController formattingToolbar={Toolbar} />
+    {children}
+    <SuggestionMenuController
+      triggerCharacter="/"
+      getItems={async (query) =>
+        filterSuggestionItems(
+          // Opens the emoji picker, which is turned off.
+          getDefaultReactSlashMenuItems(editor).filter(
+            ({ title }) => title !== 'Emoji',
+          ),
+          query,
+        )
+      }
+    />
+  </BlockNoteView>
+);
 
 const Toolbar = () => (
   <FormattingToolbar>

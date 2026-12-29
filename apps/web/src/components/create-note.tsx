@@ -1,20 +1,16 @@
 'use client';
 
 import type { Area, Project } from '@personal-assistant/api-client';
-import {
-  available,
-  ifActive,
-  NOTE_DESCRIPTION_MAX,
-} from '@personal-assistant/shared';
+import { available, ifActive } from '@personal-assistant/shared';
 import { useState } from 'react';
 import {
   CreateDialog,
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
+import { DescriptionField } from '@/components/description';
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
-import { Textarea } from '@/components/ui/textarea';
 import { useCreateNote } from '@/hooks/use-note-mutations';
 
 type FormProps = {
@@ -73,15 +69,7 @@ function NoteForm({
           onChange={(event) => setTitle(event.target.value)}
         />
       </FormField>
-      <FormField id="description" label="Description">
-        <Textarea
-          id="description"
-          maxLength={NOTE_DESCRIPTION_MAX}
-          className="max-h-60"
-          value={description}
-          onChange={(event) => setDescription(event.target.value)}
-        />
-      </FormField>
+      <DescriptionField value={description} onChange={setDescription} />
       <div className="grid grid-cols-2 gap-4">
         <FormField id="project" label="Project">
           <OptionSelect

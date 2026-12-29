@@ -23,7 +23,9 @@ test('write a note, file it in a project, and find it again', async ({
   await page.getByRole('button', { name: 'New note' }).click();
   const dialog = page.getByRole('dialog', { name: 'New note' });
   await dialog.getByLabel('Title').fill('Paint colours');
-  await dialog.getByLabel('Description').fill('Blue for the walls');
+  await dialog
+    .getByRole('textbox', { name: 'Description' })
+    .fill('Blue for the walls');
   await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByText('Note created successfully')).toBeVisible();
 
