@@ -176,6 +176,7 @@ function Picture({
   ...props
 }: ComponentProps<'img'> & { src?: string; onFail: () => void }) {
   const [failedSrc, setFailedSrc] = useState<string>();
+  const [hasLoaded, setHasLoaded] = useState(false);
   if (!src) return null;
   if (failedSrc === src) {
     return (
@@ -192,6 +193,9 @@ function Picture({
     <img
       {...props}
       src={src}
+      // Fades in over the space kept for it.
+      style={{ opacity: hasLoaded ? 1 : 0, transition: 'opacity 150ms' }}
+      onLoad={() => setHasLoaded(true)}
       onError={() => {
         setFailedSrc(src);
         onFail();

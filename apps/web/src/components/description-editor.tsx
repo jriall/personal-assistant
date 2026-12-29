@@ -225,8 +225,11 @@ function Status({ autosave }: { autosave: Autosave }) {
   // Not announced to screen readers, because it changes at every pause.
   return (
     <p className="min-h-5 text-sm text-muted-foreground">
-      {status.state === 'saving' && 'Saving…'}
-      {status.state === 'saved' && 'Saved'}
+      {(status.state === 'saving' || status.state === 'saved') && (
+        <span key={status.state} className="animate-in fade-in-0">
+          {status.state === 'saving' ? 'Saving…' : 'Saved'}
+        </span>
+      )}
     </p>
   );
 }

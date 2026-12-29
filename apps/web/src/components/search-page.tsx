@@ -96,7 +96,7 @@ function Results({ text }: { text: string }) {
     );
   }
   return (
-    <div {...container} className="outline-none">
+    <div {...container} className="animate-in outline-none fade-in-0">
       <p role="status" className="pb-2 text-sm text-muted-foreground">
         {items[0]?.isSimilar && `${SIMILAR_RESULTS} `}
         {countLabel(total, 'result')}

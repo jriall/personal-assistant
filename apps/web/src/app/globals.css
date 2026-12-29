@@ -104,6 +104,55 @@
   --pill-sage: #b3c698;
 }
 
+/* 150 ms is for fades and 200 ms for what moves. See also lib/motion.ts. */
+@theme {
+  --animate-expand: expand 200ms ease-out;
+  /* Stays closed until it is removed. */
+  --animate-collapse: collapse 200ms ease-out forwards;
+  --animate-tick: tick 250ms ease-out;
+
+  /* What does not fit is only hidden while it moves. */
+  @keyframes expand {
+    from {
+      grid-template-rows: minmax(0, 0fr);
+      opacity: 0;
+      overflow: clip;
+    }
+    to {
+      overflow: clip;
+    }
+  }
+  @keyframes collapse {
+    from {
+      overflow: clip;
+    }
+    to {
+      grid-template-rows: minmax(0, 0fr);
+      opacity: 0;
+      overflow: clip;
+    }
+  }
+  /* The circle fills with its own colour, which then fades. */
+  @keyframes tick {
+    from {
+      transform: scale(0.8);
+      background-color: color-mix(in srgb, currentColor 50%, transparent);
+    }
+  }
+}
+
+/* Ends at once, so that anything waiting for an animation still continues. A
+   spinner is all that shows that something is happening, so it keeps turning. */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin),
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
 @layer base {
   * {
     @apply border-border outline-ring;

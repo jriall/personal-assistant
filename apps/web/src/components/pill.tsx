@@ -27,7 +27,7 @@ export const Pill = ({
 }) => (
   <span
     className={cn(
-      'inline-block rounded-full bg-[color-mix(in_srgb,currentColor_16%,var(--card))] px-2 py-0.5 text-xs font-medium whitespace-nowrap',
+      'inline-block rounded-full bg-[color-mix(in_srgb,currentColor_16%,var(--card))] px-2 py-0.5 text-xs font-medium whitespace-nowrap transition-colors',
       colors[color],
     )}
   >
