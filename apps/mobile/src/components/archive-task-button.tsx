@@ -4,6 +4,7 @@ import { ArchiveIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { ArchiveButton } from '@/components/details';
+import { HeaderButton } from '@/components/header-buttons';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
@@ -12,7 +13,6 @@ import { useRecurringTask } from '@/hooks/use-recurring-task';
 import { archiveOrRestore, type ItemChange } from '@/lib/item-changes';
 import { describeNextTask } from '@/lib/notices';
 import { stopAndArchive } from '@/lib/recurring-task-changes';
-import { colors } from '@/lib/theme';
 
 /** Archiving the open task of a recurring one asks whether that stops too. */
 export function ArchiveTaskButton({ task }: { task: Task }) {
@@ -24,14 +24,12 @@ export function ArchiveTaskButton({ task }: { task: Task }) {
   }
   return (
     <>
-      <Button
-        variant="outline"
+      <HeaderButton
+        label="Archive"
+        icon={ArchiveIcon}
         disabled={isPending}
         onPress={() => setIsAsking(true)}
-      >
-        <ArchiveIcon size={18} color={colors.foreground} />
-        <Text>Archive</Text>
-      </Button>
+      />
       <Sheet
         title="Archive this task"
         isOpen={isAsking}

@@ -6,18 +6,19 @@ import {
   type SaveStatus,
 } from '@personal-assistant/shared';
 import type { UseQueryResult } from '@tanstack/react-query';
+import { Stack } from 'expo-router';
 import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react-native';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { DescriptionEditor } from '@/components/description-editor';
+import { HeaderButton } from '@/components/header-buttons';
 import { Images } from '@/components/images';
 import { LoadError } from '@/components/load-error';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
 import type { useItemText } from '@/hooks/use-item-text';
 import { archiveOrRestore } from '@/lib/item-changes';
-import { colors } from '@/lib/theme';
 
 // What the screens of a single item, such as a task, have in common.
 
@@ -36,7 +37,8 @@ export const HeadingInput = ({
   maxLength,
   editable,
 }: TextProps & { label: string }) => (
-  <View className="gap-1">
+  // The input has space of its own below the text.
+  <View className="-mb-4 gap-1">
     <Input
       multiline
       // It is one line, however long, so Enter finishes it.
@@ -90,7 +92,7 @@ export const DescriptionInput = ({
   /** For when it follows lists that have one. */
   hasHeading?: boolean;
 }) => (
-  <View className="gap-2">
+  <View className="gap-4">
     {hasHeading && (
       <Text role="heading" className="text-lg font-semibold">
         Description
@@ -151,28 +153,44 @@ const Time = ({ label, time }: { label: string; time?: string | null }) =>
     </Text>
   );
 
-/** Not red, because nothing is lost. */
-export function ArchiveButton({
+/**
+ * Puts the button that archives an item in the header, where it can be reached
+ * however long the text is. The title says when the item is archived, because
+ * the button has no words.
+ */
+export const ItemHeader = ({
   kind,
   item,
-}: {
+  button = <ArchiveButton kind={kind} item={item} />,
+}: ArchiveProps & { button?: ReactNode }) => (
+  <Stack.Screen
+    options={{
+      title: item.archivedAt === null ? capitalise(kind) : `Archived ${kind}`,
+      headerRight: () => button,
+    }}
+  />
+);
+
+type ArchiveProps = {
   kind: Kind | 'birthday';
   item: { id: string; archivedAt: string | null };
-}) {
+};
+
+export function ArchiveButton({ kind, item }: ArchiveProps) {
   const { mutate, isPending } = useItemChange();
   const isArchived = item.archivedAt !== null;
-  const Icon = isArchived ? ArchiveRestoreIcon : ArchiveIcon;
   return (
-    <Button
-      variant="outline"
+    <HeaderButton
+      label={isArchived ? 'Restore' : 'Archive'}
+      icon={isArchived ? ArchiveRestoreIcon : ArchiveIcon}
       disabled={isPending}
       onPress={() => mutate(archiveOrRestore(kind, item))}
-    >
-      <Icon size={18} color={colors.foreground} />
-      <Text>{isArchived ? 'Restore' : 'Archive'}</Text>
-    </Button>
+    />
   );
 }
+
+const capitalise = (text: string) =>
+  text.charAt(0).toUpperCase() + text.slice(1);
 
 /** Shown in place of an item that has not loaded, or does not exist. */
 export function DetailsPlaceholder({
@@ -182,7 +200,7 @@ export function DetailsPlaceholder({
   kind: Kind | 'recurring task' | 'birthday';
   queries: UseQueryResult[];
 }) {
-  const notFound = `${kind.charAt(0).toUpperCase()}${kind.slice(1)} not found`;
+  const notFound = `${capitalise(kind)} not found`;
   const isFetching = queries.some((query) => query.isFetching);
   // Projects and areas are looked up in a list, which has no error of its own.
   const isMissing = !isFetching && queries.every((query) => query.data);

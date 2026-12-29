@@ -14,6 +14,7 @@ export function OptionField<Value extends string | number | null>({
   disabled,
   href,
   isBoxed,
+  isShared,
   onChange,
 }: {
   label: string;
@@ -24,6 +25,8 @@ export function OptionField<Value extends string | number | null>({
   href?: Href;
   /** Looks like a text input, for a form that has some. */
   isBoxed?: boolean;
+  /** Shares a line with another, so a long value is cut short. */
+  isShared?: boolean;
   onChange: (value: Value) => void;
 }) {
   const router = useRouter();
@@ -43,6 +46,7 @@ export function OptionField<Value extends string | number | null>({
         value={value === null ? 'none' : spokenLabel}
         disabled={disabled}
         isBoxed={isBoxed}
+        isShared={isShared}
         onPress={() => setIsOpen(true)}
         trailing={
           href && (
@@ -57,7 +61,7 @@ export function OptionField<Value extends string | number | null>({
           )
         }
       >
-        <OptionLabel option={selected} />
+        <OptionLabel option={selected} isOneLine={isShared} />
       </Field>
       <OptionSheet
         title={label}

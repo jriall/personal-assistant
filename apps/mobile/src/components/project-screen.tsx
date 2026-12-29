@@ -3,10 +3,10 @@ import { NAME_MAX, projectDue } from '@personal-assistant/shared';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import {
-  ArchiveButton,
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
+  ItemHeader,
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
@@ -74,6 +74,7 @@ function ProjectEditor({
   const values = { ...project, ...pending };
   return (
     <FormScreen>
+      <ItemHeader kind="project" item={project} />
       <RefreshError
         name="this project"
         queries={[
@@ -115,7 +116,6 @@ function ProjectEditor({
         text={description}
         editable={canEditText}
       />
-      <ArchiveButton kind="project" item={project} />
       <Times item={project} />
     </FormScreen>
   );

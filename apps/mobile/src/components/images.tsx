@@ -13,6 +13,7 @@ import {
   ImageOffIcon,
   ImagePlusIcon,
   ImagesIcon,
+  PlusIcon,
   Trash2Icon,
   XIcon,
 } from 'lucide-react-native';
@@ -35,6 +36,7 @@ import { pickImages, type ImageSource } from '@/lib/image-files';
 import { toImageSource } from '@/lib/image-source';
 import { colors } from '@/lib/theme';
 import { showFailure } from '@/lib/toast';
+import { cn } from '@/lib/utils';
 import type { Size } from '@/lib/zoom';
 
 const tile =
@@ -58,6 +60,12 @@ export function Images({
   const isOffline = useNetworkState().isConnected === false;
 
   const space = IMAGES_MAX - images.length - uploads.length;
+  const cannotAdd = isOffline
+    ? 'Connect to add images'
+    : space <= 0
+      ? `${IMAGES_MAX} images is the most`
+      : undefined;
+  const hasTiles = images.length + uploads.length > 0;
   const picking = useMutation({
     mutationFn: (source: ImageSource) => pickImages(source, space),
     onSuccess: add,
@@ -84,7 +92,7 @@ export function Images({
 
   return (
     <View className="gap-3">
-      {(images.length > 0 || waiting.length > 0) && (
+      {hasTiles && (
         <View className="flex-row flex-wrap gap-2">
           {images.map(({ id }, index) => (
             <Pressable
@@ -107,6 +115,19 @@ export function Images({
               <ActivityIndicator color={colors.ring} />
             </View>
           ))}
+          <Pressable
+            role="button"
+            accessibilityLabel={cannotAdd ?? 'Add images'}
+            disabled={!!cannotAdd || picking.isPending}
+            className={cn(
+              tile,
+              'border-dashed bg-transparent active:bg-accent',
+              cannotAdd && 'opacity-50',
+            )}
+            onPress={() => setIsChoosing(true)}
+          >
+            <PlusIcon size={24} color={colors.mutedForeground} />
+          </Pressable>
         </View>
       )}
       {query.error && images.length > 0 && !isOffline && (
@@ -131,20 +152,24 @@ export function Images({
           onRemove={() => remove(upload)}
         />
       ))}
-      <Button
-        variant="outline"
-        disabled={isOffline || space <= 0 || picking.isPending}
-        onPress={() => setIsChoosing(true)}
-      >
-        <ImagePlusIcon size={18} color={colors.foreground} />
-        <Text>
-          {isOffline
-            ? 'Connect to add images'
-            : space > 0
-              ? 'Add images'
-              : `${IMAGES_MAX} images is the most`}
-        </Text>
-      </Button>
+      {hasTiles ? (
+        cannotAdd && (
+          <Text className="text-sm text-muted-foreground">{cannotAdd}</Text>
+        )
+      ) : (
+        // Plain, because it is on every page and seldom used.
+        <Pressable
+          role="button"
+          disabled={!!cannotAdd || picking.isPending}
+          className="-my-3 min-h-12 flex-row items-center gap-2 self-start pr-4 active:bg-accent"
+          onPress={() => setIsChoosing(true)}
+        >
+          <ImagePlusIcon size={18} color={colors.mutedForeground} />
+          <Text className="text-sm text-muted-foreground">
+            {cannotAdd ?? 'Add images'}
+          </Text>
+        </Pressable>
+      )}
       <Sheet
         title="Add images"
         isOpen={isChoosing}

@@ -16,6 +16,7 @@ import {
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
+  ItemHeader,
   Times,
 } from '@/components/details';
 import { Field } from '@/components/field';
@@ -153,6 +154,11 @@ function TaskEditor({
   const { change, dueDateSheet } = useAskForDueDate(values, save);
   return (
     <FormScreen>
+      <ItemHeader
+        kind="task"
+        item={task}
+        button={<ArchiveTaskButton task={task} />}
+      />
       {notice}
       <HeadingInput
         label="Title"
@@ -192,7 +198,6 @@ function TaskEditor({
         text={description}
         editable={canEditText}
       />
-      <ArchiveTaskButton task={task} />
       <Times item={task} />
     </FormScreen>
   );
