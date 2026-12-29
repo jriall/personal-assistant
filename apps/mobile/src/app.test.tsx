@@ -23,6 +23,7 @@ import {
 } from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
 import { AccessibilityInfo } from 'react-native';
+import * as Reanimated from 'react-native-reanimated';
 import Account from '@/app/account';
 import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
@@ -602,6 +603,28 @@ it('can sign out when the name and email cannot be loaded', async () => {
   ).toBeOnTheScreen();
   expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
 });
+
+it.each([
+  { setting: 'off', isReduced: false, animation: 'ios_from_right' },
+  { setting: 'on', isReduced: true, animation: 'none' },
+])(
+  'opens screens with $animation when reduced motion is $setting',
+  async ({ isReduced, animation }) => {
+    const setting = jest
+      .spyOn(Reanimated, 'useReducedMotion')
+      .mockReturnValue(isReduced);
+    startSession('session');
+    serveTasks();
+    await openApp();
+    await openPage('Account');
+
+    const animations = screen.container
+      .queryAll(({ props }) => 'stackAnimation' in props)
+      .map(({ props }) => props.stackAnimation);
+    setting.mockRestore();
+    expect(animations).toEqual([animation, animation]);
+  },
+);
 
 describe('task lists', () => {
   beforeEach(() => startSession('session'));

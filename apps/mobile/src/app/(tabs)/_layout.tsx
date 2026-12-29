@@ -4,16 +4,20 @@ import {
   ListTodoIcon,
   StickyNoteIcon,
 } from 'lucide-react-native';
+import { useReducedMotion } from 'react-native-reanimated';
 import { HeaderButtons } from '@/components/header-buttons';
 import { useLoadAhead } from '@/hooks/use-load-ahead';
 import { colors, headerOptions } from '@/lib/theme';
 
 export default function TabsLayout() {
   useLoadAhead();
+  const isMotionReduced = useReducedMotion();
   return (
     <Tabs
       screenOptions={{
         ...headerOptions,
+        // Takes 150 ms. A slide would suggest that one tab leads to another.
+        animation: isMotionReduced ? 'none' : 'fade',
         headerRight: () => <HeaderButtons />,
         sceneStyle: { backgroundColor: colors.background },
         tabBarStyle: {

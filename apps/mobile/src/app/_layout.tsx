@@ -13,6 +13,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
+import { useReducedMotion } from 'react-native-reanimated';
 import { Toaster } from '@/components/toaster';
 import { reportError, startErrorReports } from '@/lib/error-reports';
 import { deleteTemporaryImages, forgetImages } from '@/lib/image-files';
@@ -64,6 +65,7 @@ export default function RootLayout() {
   const [queryClient] = useState(createQueryClient);
   const [persistOptions] = useState(createPersistOptions);
   const isSignedIn = useIsSignedIn();
+  const isMotionReduced = useReducedMotion();
 
   // Refresh when the user returns to the app. This also notices if the phone
   // has been signed out from the web app.
@@ -94,7 +96,15 @@ export default function RootLayout() {
       >
         <StatusBar style="light" />
         <ThemeProvider value={navigationTheme}>
-          <Stack screenOptions={{ headerShown: false }}>
+          <Stack
+            screenOptions={{
+              headerShown: false,
+              // Slides in from the right, and back again, in about 200 ms, which
+              // cannot be changed on Android. Navigation does not follow the
+              // phone's reduced motion setting by itself.
+              animation: isMotionReduced ? 'none' : 'ios_from_right',
+            }}
+          >
             <Stack.Protected guard={isSignedIn}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen
