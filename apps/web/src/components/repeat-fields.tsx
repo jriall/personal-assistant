@@ -2,12 +2,19 @@
 
 import type { PreviewDates, Schedule } from '@personal-assistant/api-client';
 import {
+  changeOften,
   describeDates,
   describeSchedule,
-  REPEAT_MAX,
-  repeatFromLabels,
-  unitLabels,
-  type Option,
+  EVERY_INVALID,
+  FIRST_DATE_NEEDED,
+  newRepeat,
+  NO_REPEAT,
+  oftenOptions,
+  parseEvery,
+  previewedSchedule,
+  repeatFromOptions,
+  unitOptions,
+  type RepeatDraft,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import type { Ref } from 'react';
@@ -16,28 +23,6 @@ import { FormDatePicker } from '@/components/date-picker';
 import { OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { previewDates } from '@/lib/api';
-import {
-  changeOften,
-  newRepeat,
-  parseEvery,
-  type Often,
-  type RepeatDraft,
-} from '@/lib/repeat';
-
-const toList = <Value extends string>(
-  labels: Record<Value, string>,
-): Option<Value>[] =>
-  (Object.entries(labels) as [Value, string][]).map(([value, label]) => ({
-    value,
-    label,
-  }));
-
-const oftenOptions: Option<Often>[] = [
-  { value: 'week', label: 'Every week' },
-  { value: 'month', label: 'Every month' },
-  { value: 'year', label: 'Every year' },
-  { value: 'custom', label: 'Custom…' },
-];
 
 /** Chooses how often something repeats, or that it does not. */
 export function RepeatSelect({
@@ -56,7 +41,7 @@ export function RepeatSelect({
         id="repeat"
         className="w-full"
         value={value?.often ?? null}
-        options={[{ value: null, label: 'Doesn’t repeat' }, ...oftenOptions]}
+        options={[NO_REPEAT, ...oftenOptions]}
         onChange={(often) =>
           onChange(
             often &&
@@ -124,7 +109,7 @@ export function RepeatFields({
               aria-label="Unit"
               className="flex-1"
               value={value.unit}
-              options={toList(unitLabels)}
+              options={unitOptions}
               onChange={(unit) => onChange({ ...value, unit })}
             />
           </div>
@@ -134,7 +119,7 @@ export function RepeatFields({
               role="alert"
               className="text-sm text-destructive"
             >
-              {`Enter a number from 1 to ${REPEAT_MAX}`}
+              {EVERY_INVALID}
             </p>
           )}
         </FormField>
@@ -144,7 +129,7 @@ export function RepeatFields({
           id="repeat-from"
           className="w-full"
           value={value.repeatFrom}
-          options={toList(repeatFromLabels)}
+          options={repeatFromOptions}
           onChange={(repeatFrom) => onChange({ ...value, repeatFrom })}
         />
       </FormField>
@@ -164,7 +149,7 @@ export function RepeatFields({
             role="alert"
             className="text-sm text-destructive"
           >
-            A repeating task needs a first due date
+            {FIRST_DATE_NEEDED}
           </p>
         )}
       </FormField>
@@ -185,13 +170,9 @@ export function RepeatPreview({
     queryKey: ['recurring-tasks', 'dates', query],
     queryFn: () => previewDates(query),
   });
-  // Changing to set dates without a first date counts from one the API chooses.
-  const isStartChosen =
-    query.repeatFrom === 'schedule' && query.startsOn === undefined;
-  const startsOn = (isStartChosen && dates.data?.[0]) || schedule.startsOn;
   return (
     <p role="status" className="text-sm text-muted-foreground">
-      {describeSchedule({ ...schedule, startsOn })}.{' '}
+      {describeSchedule(previewedSchedule(schedule, query, dates.data))}.{' '}
       {dates.data
         ? `${describeDates(dates.data)}.`
         : dates.error

@@ -1,7 +1,11 @@
 'use client';
 
 import type { Task } from '@personal-assistant/api-client';
-import { describeSchedule } from '@personal-assistant/shared';
+import {
+  describeSchedule,
+  newRepeat,
+  toSchedule,
+} from '@personal-assistant/shared';
 import { RepeatIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
@@ -22,7 +26,6 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog';
 import { useCreateRecurringTask } from '@/hooks/use-recurring-task-mutations';
-import { newRepeat, toSchedule } from '@/lib/repeat';
 
 /** How often a task repeats, or a way to make it. */
 export function RepeatProperty({ task }: { task: Task }) {

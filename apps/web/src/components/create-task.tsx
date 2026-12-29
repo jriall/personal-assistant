@@ -15,6 +15,8 @@ import {
   statusColors,
   statusLabels,
   toOptions,
+  toSchedule,
+  type RepeatDraft,
 } from '@personal-assistant/shared';
 import { useRef, useState } from 'react';
 import {
@@ -33,7 +35,6 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useCreateRecurringTask } from '@/hooks/use-recurring-task-mutations';
 import { useCreateTask } from '@/hooks/use-task-mutations';
-import { toSchedule, type RepeatDraft } from '@/lib/repeat';
 
 type FormProps = {
   /** The action a new task starts with. */

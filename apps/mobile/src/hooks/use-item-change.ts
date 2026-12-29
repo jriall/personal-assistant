@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { affectedLists, type ItemChange } from '@/lib/item-changes';
+import { affectedLists, listName, type ItemChange } from '@/lib/item-changes';
 import { hideToast, showFailure, showToast } from '@/lib/toast';
 
 /**
@@ -12,8 +12,8 @@ export function useItemChange() {
     mutationFn: ({ run }: ItemChange) => run(),
     onSuccess: (item, { change, undo }) => {
       // The screens of the others read from the lists instead.
-      if (['task', 'book', 'note'].includes(change.item)) {
-        queryClient.setQueryData([`${change.item}s`, item.id], item);
+      if (['task', 'recurring task', 'book', 'note'].includes(change.item)) {
+        queryClient.setQueryData([listName(change.item), item.id], item);
       }
       if (undo) showToast({ undo });
       // An earlier error or Undo is out of date.

@@ -13,6 +13,7 @@ import {
   openTaskViews,
   projectListQuery,
   projectsQuery,
+  recurringTasksQuery,
   savedBookViews,
   savedNotesQuery,
   tasksQuery,
@@ -28,6 +29,7 @@ function loadLists(queryClient: QueryClient) {
     void queryClient.prefetchQuery({ ...booksQuery({ view }), staleTime });
   }
   void queryClient.prefetchQuery({ ...savedNotesQuery, staleTime });
+  void queryClient.prefetchQuery({ ...recurringTasksQuery, staleTime });
   void queryClient.prefetchQuery({ ...projectsQuery, staleTime });
   void queryClient.prefetchQuery({ ...areasQuery, staleTime });
   void queryClient.prefetchQuery({ ...birthdaysQuery, staleTime });

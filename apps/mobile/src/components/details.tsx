@@ -184,7 +184,7 @@ export function DetailsPlaceholder({
   kind,
   queries,
 }: {
-  kind: Kind | 'birthday';
+  kind: Kind | 'recurring task' | 'birthday';
   queries: UseQueryResult[];
 }) {
   const notFound = `${kind.charAt(0).toUpperCase()}${kind.slice(1)} not found`;

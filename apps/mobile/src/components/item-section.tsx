@@ -11,6 +11,7 @@ import { colors } from '@/lib/theme';
 
 const titles = {
   task: 'Tasks',
+  'recurring task': 'Recurring tasks',
   project: 'Projects',
   book: 'Books',
   note: 'Notes',
@@ -19,6 +20,7 @@ const titles = {
 /** A heading and list within the screen of a project or area. */
 export function ItemSection<Item extends { id: string }>({
   item,
+  title = titles[item],
   list,
   empty,
   note,
@@ -28,16 +30,17 @@ export function ItemSection<Item extends { id: string }>({
 }: {
   /** What the list holds. */
   item: keyof typeof titles;
+  title?: string;
   list: PagedList<Item>;
   empty: string;
   /** Shown beneath the items. */
   note?: string;
-  sortControl: ReactNode;
+  /** Leave out if the order is fixed. */
+  sortControl?: ReactNode;
   /** Leave out if nothing can be added. */
   onAdd?: () => void;
   children: (item: Item) => ReactElement;
 }) {
-  const title = titles[item];
   const { error } = list;
   // Finding none in a partial copy means little until loading fails.
   const items =

@@ -15,7 +15,7 @@ import {
   ProjectFields,
   type ProjectFieldValues,
 } from '@/components/project-fields';
-import { NewDescriptionField, TextField } from '@/components/text-field';
+import { DescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
@@ -77,7 +77,7 @@ function ProjectForm({ areas }: { areas: Area[] }) {
         value={name}
         onChangeText={setName}
       />
-      <NewDescriptionField onChange={setDescription} />
+      <DescriptionField onChange={setDescription} />
       <ProjectFields
         values={fields}
         areas={areas}

@@ -6,20 +6,30 @@ import {
   findView,
   ifActive,
   needsDueDate,
+  newRepeat,
+  toSchedule,
+  type RepeatDraft,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
+import { randomUUID } from 'expo-crypto';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
 import { LoadError } from '@/components/load-error';
+import {
+  RepeatField,
+  RepeatFields,
+  RepeatPreview,
+} from '@/components/repeat-fields';
 import { TaskFields, type TaskFieldValues } from '@/components/task-fields';
-import { NewDescriptionField, TextField } from '@/components/text-field';
+import { DescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
 import { useLeaveForm } from '@/hooks/use-leave-form';
 import { areasQuery, projectsQuery } from '@/lib/api';
+import { createRecurring } from '@/lib/recurring-task-changes';
 import { create } from '@/lib/task-changes';
 
 export function NewTaskScreen() {
@@ -49,6 +59,8 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
     action?: string;
     projectId?: string;
     areaId?: string;
+    /** Starts as a recurring task. */
+    repeats?: string;
   }>();
   const { mutate, isPending, isSuccess } = useItemChange();
   const [title, setTitle] = useState('');
@@ -61,8 +73,14 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
     projectId: ifActive(projects, params.projectId ?? null),
     areaId: ifActive(areas, params.areaId ?? null),
   });
+  const [repeat, setRepeat] = useState<RepeatDraft | null>(() =>
+    params.repeats ? newRepeat('week', null) : null,
+  );
+  // Kept while the form is open, so that trying again cannot create two.
+  const [recurringId] = useState(randomUUID);
   const [showsMissing, setShowsMissing] = useState(false);
-  const isDueDateMissing = needsDueDate(fields);
+  const schedule = repeat && toSchedule(repeat);
+  const isDueDateMissing = !repeat && needsDueDate(fields);
 
   useLeaveForm({
     item: 'task',
@@ -73,17 +91,22 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
   function submit() {
     // It would cover a message about a failure.
     Keyboard.dismiss();
-    if (isDueDateMissing) {
+    if (isDueDateMissing || (repeat && !schedule)) {
       setShowsMissing(true);
       return;
     }
+    const { priority, projectId } = fields;
+    const values = {
+      title,
+      description: description.trim() ? description : null,
+      priority,
+      projectId,
+      areaId: projectId ? null : fields.areaId,
+    };
     mutate(
-      create({
-        ...fields,
-        title,
-        description: description.trim() ? description : null,
-        areaId: fields.projectId ? null : fields.areaId,
-      }),
+      schedule
+        ? createRecurring({ id: recurringId, ...values, schedule })
+        : create({ ...fields, ...values }),
     );
   }
 
@@ -96,17 +119,36 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         value={title}
         onChangeText={setTitle}
       />
-      <NewDescriptionField onChange={setDescription} />
+      <DescriptionField onChange={setDescription} />
       <TaskFields
         values={fields}
         projects={projects}
         areas={areas}
         isOverdue={false}
+        isRepeating={repeat !== null}
         dueDateError={
           showsMissing && isDueDateMissing ? DUE_DATE_NEEDED : undefined
         }
         onChange={(changes) => setFields({ ...fields, ...changes })}
       />
+      <View>
+        <RepeatField
+          value={repeat}
+          startsOn={fields.dueDate}
+          onChange={(next) => {
+            setRepeat(next);
+            setShowsMissing(false);
+          }}
+        />
+        {repeat && (
+          <RepeatFields
+            value={repeat}
+            showsMissing={showsMissing}
+            onChange={setRepeat}
+          />
+        )}
+      </View>
+      {schedule && <RepeatPreview schedule={schedule} query={schedule} />}
       <Button
         disabled={title.trim() === '' || isPending || isSuccess}
         onPress={submit}

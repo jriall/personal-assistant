@@ -1,4 +1,9 @@
-import type { Book, Note, Task } from '@personal-assistant/api-client';
+import type {
+  Book,
+  Note,
+  RecurringTask,
+  Task,
+} from '@personal-assistant/api-client';
 import { createAsyncStoragePersister } from '@tanstack/query-async-storage-persister';
 import type { Page } from '@personal-assistant/shared';
 import type { InfiniteData, Query, QueryClient } from '@tanstack/react-query';
@@ -30,9 +35,15 @@ function itemsOf<Item>(data: unknown): Item[] | undefined {
 }
 
 const isRecentList = ({ queryKey: [name], state }: Query) =>
-  ['tasks', 'projects', 'areas', 'books', 'notes', 'birthdays'].includes(
-    String(name),
-  ) &&
+  [
+    'tasks',
+    'recurring-tasks',
+    'projects',
+    'areas',
+    'books',
+    'notes',
+    'birthdays',
+  ].includes(String(name)) &&
   itemsOf(state.data) !== undefined &&
   // Otherwise every filter ever used would be kept.
   state.dataUpdatedAt > Date.now() - 30 * DAY;
@@ -89,9 +100,14 @@ export function deleteSavedLists() {
   }
 }
 
-type Listed = { tasks: Task; books: Book; notes: Note };
+type Listed = {
+  tasks: Task;
+  'recurring-tasks': RecurringTask;
+  books: Book;
+  notes: Note;
+};
 
-/** The most recent copy of a task, book or note in any list. */
+/** The most recent copy of an item, such as a task, in any list. */
 export function findInLists<Name extends keyof Listed>(
   queryClient: QueryClient,
   name: Name,

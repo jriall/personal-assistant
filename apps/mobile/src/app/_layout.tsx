@@ -105,6 +105,30 @@ export default function RootLayout() {
               options={{ ...headerOptions, headerShown: true, title: 'Task' }}
             />
             <Stack.Screen
+              name="tasks/[id]/repeat"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'Repeat this task',
+              }}
+            />
+            <Stack.Screen
+              name="recurring-tasks/[id]/index"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'Recurring task',
+              }}
+            />
+            <Stack.Screen
+              name="recurring-tasks/[id]/edit"
+              options={{
+                ...headerOptions,
+                headerShown: true,
+                title: 'Edit recurring task',
+              }}
+            />
+            <Stack.Screen
               name="projects/new"
               options={{
                 ...headerOptions,

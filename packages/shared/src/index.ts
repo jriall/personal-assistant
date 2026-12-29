@@ -12,6 +12,7 @@ export * from './options';
 export * from './paging';
 export * from './projects';
 export * from './recurring-tasks';
+export * from './repeat';
 export * from './search';
 export * from './ships';
 export * from './sorts';

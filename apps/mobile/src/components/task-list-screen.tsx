@@ -18,13 +18,25 @@ import {
   SortControl,
 } from '@/components/list-controls';
 import { ListHeader } from '@/components/list-header';
+import { RecurringTaskList } from '@/components/recurring-task-list';
 import { TaskList } from '@/components/task-list';
 import { ViewTabs } from '@/components/view-tabs';
 import { areasQuery, projectsQuery } from '@/lib/api';
 
+const RECURRING = 'recurring';
+type Tab = TaskView | typeof RECURRING;
+
+// Not one of the shared views, because the API lists these separately.
+const firstFinished = views.findIndex(({ view }) => view === 'completed');
+const tabs: { view: Tab; label: string }[] = [
+  ...views.slice(0, firstFinished),
+  { view: RECURRING, label: 'Recurring' },
+  ...views.slice(firstFinished),
+];
+
 export function TaskListScreen() {
   // The web app's Tasks link opens Next too.
-  const [current, setCurrent] = useState<TaskView>('next');
+  const [current, setCurrent] = useState<Tab>('next');
   const [projectId, setProjectId] = useState<string | null>(null);
   const [areaId, setAreaId] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort<TaskSort>>({});
@@ -32,55 +44,64 @@ export function TaskListScreen() {
   const areas = useQuery(areasQuery);
   const router = useRouter();
   const { view, empty } = findView(current);
+  const isRecurring = current === RECURRING;
   const isFiltered = projectId !== null || areaId !== null;
   return (
     <View className="flex-1 bg-background">
       <ListHeader>
         <ViewTabs
-          tabs={views}
-          current={view}
+          tabs={tabs}
+          current={current}
           onChange={(next) => {
             setCurrent(next);
             // Each view opens in its own order, but keeps the filters.
             setSort({});
           }}
         />
-        <ListControls>
-          <PlaceFilterControl
-            name="project"
-            items={projects.data}
-            value={projectId}
-            onChange={setProjectId}
-          />
-          <PlaceFilterControl
-            name="area"
-            items={areas.data}
-            value={areaId}
-            onChange={setAreaId}
-          />
-          <SortControl choices={taskSorts} sort={sort} onChange={setSort} />
-        </ListControls>
+        {!isRecurring && (
+          <ListControls>
+            <PlaceFilterControl
+              name="project"
+              items={projects.data}
+              value={projectId}
+              onChange={setProjectId}
+            />
+            <PlaceFilterControl
+              name="area"
+              items={areas.data}
+              value={areaId}
+              onChange={setAreaId}
+            />
+            <SortControl choices={taskSorts} sort={sort} onChange={setSort} />
+          </ListControls>
+        )}
       </ListHeader>
-      <TaskList
-        key={view}
-        query={{
-          view,
-          projectId: projectId ?? undefined,
-          areaId: areaId ?? undefined,
-          ...sort,
-        }}
-        empty={isFiltered ? NO_MATCHES : empty}
-      />
+      {isRecurring ? (
+        <RecurringTaskList />
+      ) : (
+        <TaskList
+          key={view}
+          query={{
+            view,
+            projectId: projectId ?? undefined,
+            areaId: areaId ?? undefined,
+            ...sort,
+          }}
+          empty={isFiltered ? NO_MATCHES : empty}
+        />
+      )}
       <AddButton
         label="New task"
         onPress={() =>
           router.navigate({
             pathname: '/tasks/new',
-            params: {
-              action: actionForNewTask(view),
-              ...(projectId && { projectId }),
-              ...(areaId && { areaId }),
-            },
+            params: isRecurring
+              ? { repeats: 'true' }
+              : {
+                  action: actionForNewTask(view),
+                  ...(projectId && { projectId }),
+                  ...(areaId && { areaId }),
+                },
           })
         }
       />
