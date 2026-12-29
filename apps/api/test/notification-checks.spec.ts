@@ -66,9 +66,9 @@ it('runs for the scheduler, and says nothing about what it found', async () => {
     204,
   );
   expect(response.text).toBe('');
-  expect(await prisma.event.findMany()).toMatchObject([
-    { name: 'notification.created', source: 'system' },
-  ]);
+  expect(await prisma.event.findMany({ orderBy: { id: 'asc' } })).toMatchObject(
+    [{ name: 'notification.created', source: 'system' }],
+  );
 });
 
 it.each<[string, () => Promise<string> | string | undefined, number]>([

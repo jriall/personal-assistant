@@ -74,7 +74,9 @@ describe('sessions', () => {
     await me().expect(401);
     expect(await list()).toHaveLength(1);
     await app.send('delete', `/sessions/${lost?.id}`).expect(404);
-    expect(await app.prisma.event.findMany()).toMatchObject([
+    expect(
+      await app.prisma.event.findMany({ orderBy: { id: 'asc' } }),
+    ).toMatchObject([
       {
         name: 'session.ended',
         userId: ownerId,
