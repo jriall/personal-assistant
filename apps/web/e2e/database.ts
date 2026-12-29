@@ -1,15 +1,11 @@
 import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import type { BrowserContext } from '@playwright/test';
+import { test, type BrowserContext } from '@playwright/test';
 import { Client } from 'pg';
+import { stack } from './stack';
 
-export const databaseUrl =
-  process.env.E2E_DATABASE_URL ??
-  'postgresql://postgres:postgres@localhost:5432/personal_assistant_e2e_test';
-
-// These tests delete data, so never let them run against another database.
-if (!new URL(databaseUrl).pathname.endsWith('_test')) {
-  throw new Error('The test database name must end in "_test"');
-}
+/** Connects to the database of the worker running the test. */
+const createClient = () =>
+  new Client(stack(test.info().parallelIndex).databaseUrl);
 
 /**
  * Starts with an empty database and a signed-in browser. Google does not allow
@@ -19,7 +15,7 @@ export async function signIn(context: BrowserContext, baseURL: string) {
   const token = randomBytes(32).toString('base64url');
   const tokenHash = createHash('sha256').update(token).digest('hex');
   const userId = randomUUID();
-  const client = new Client(databaseUrl);
+  const client = createClient();
   await client.connect();
   try {
     await client.query('TRUNCATE users CASCADE');
@@ -49,7 +45,7 @@ export async function signIn(context: BrowserContext, baseURL: string) {
 
 /** Signs the same user in on another device. */
 export async function signInElsewhere(deviceName: string) {
-  const client = new Client(databaseUrl);
+  const client = createClient();
   await client.connect();
   try {
     await client.query(
@@ -64,7 +60,7 @@ export async function signInElsewhere(deviceName: string) {
 
 /** Adds tasks to the inbox, called "Task 1", "Task 2" and so on. */
 export async function addInboxTasks(count: number) {
-  const client = new Client(databaseUrl);
+  const client = createClient();
   await client.connect();
   try {
     await client.query(

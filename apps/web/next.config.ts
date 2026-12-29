@@ -9,6 +9,8 @@ export default {
   poweredByHeader: false,
   // Uploaded to Sentry and then deleted. See scripts/upload-source-maps.sh.
   productionBrowserSourceMaps: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN),
+  // The browser tests skip this, because `pnpm typecheck` already covers it.
+  typescript: { ignoreBuildErrors: process.env.SKIP_TYPECHECK === 'true' },
   // The Content Security Policy is in proxy.ts, because it changes each time.
   headers: () => [
     {

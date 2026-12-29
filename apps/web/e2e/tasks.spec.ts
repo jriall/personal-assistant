@@ -1,5 +1,5 @@
-import { expect, test, type Locator } from '@playwright/test';
 import { addInboxTasks, signIn, signInElsewhere } from './database';
+import { expect, test, type Locator } from './test';
 
 test.describe('signed in', () => {
   const blocked: string[] = [];
