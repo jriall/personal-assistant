@@ -197,6 +197,28 @@ it.each(['before', 'during'])(
   },
 );
 
+it('collapses again once there is nothing to expand', async () => {
+  await showAll('Ada', 'Grace');
+  await press('Dismiss all');
+  await hasDismissals(1);
+  await finish(0, true);
+  await settle();
+  mockSaved = ['Alan', 'Mary'].map(notification);
+  await refresh();
+  await showsCards('Alan');
+});
+
+it('does not count what is left after a dismissal as just loaded', async () => {
+  await show('Ada', 'Grace');
+  const loadedAt = client.getQueryState(['notifications'])?.dataUpdatedAt;
+  mockHoldLists = true;
+  await dismiss('Ada');
+  await hasDismissals(1);
+  await finish(0, true);
+  await showsCards('Grace');
+  expect(client.getQueryState(['notifications'])?.dataUpdatedAt).toBe(loadedAt);
+});
+
 describe('with a copy that was already loaded', () => {
   const midnight = new Date().setHours(0, 0, 0, 0);
   async function showCopy(updatedAt: number) {

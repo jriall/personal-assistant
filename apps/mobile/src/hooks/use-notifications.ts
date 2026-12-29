@@ -1,5 +1,6 @@
 import { fromDate } from '@personal-assistant/shared';
 import {
+  useIsMutating,
   useMutation,
   useMutationState,
   useQuery,
@@ -32,6 +33,9 @@ export function useNotifications() {
   };
 }
 
+/** Whether any are being dismissed, and could still come back. */
+export const useIsDismissing = () => useIsMutating({ mutationKey }) > 0;
+
 /**
  * Dismisses notifications by ID. They are hidden while this is pending, so if it
  * fails, only they return, whatever else has been dismissed since.
@@ -44,8 +48,11 @@ export function useDismissNotifications() {
     // A refresh that has already started could still include them.
     onMutate: () => queryClient.cancelQueries({ queryKey }),
     onSuccess: (_, ids) => {
-      queryClient.setQueryData(queryKey, (saved) =>
-        saved?.filter(({ id }) => !ids.includes(id)),
+      queryClient.setQueryData(
+        queryKey,
+        (saved) => saved?.filter(({ id }) => !ids.includes(id)),
+        // The rest are still worded for the day they were loaded.
+        { updatedAt: queryClient.getQueryState(queryKey)?.dataUpdatedAt },
       );
     },
     onError: (error, ids) =>

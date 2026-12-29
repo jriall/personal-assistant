@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import {
   useDismissNotifications,
+  useIsDismissing,
   useNotifications,
 } from '@/hooks/use-notifications';
 import { colors } from '@/lib/theme';
@@ -18,9 +19,12 @@ const EDGES = ['mx-2', 'mx-4'];
 export function NotificationStack() {
   const { notifications, canDismiss } = useNotifications();
   const { mutate: dismiss } = useDismissNotifications();
+  const isDismissing = useIsDismissing();
   const [wasExpanded, setIsExpanded] = useState(false);
   const count = notifications.length;
   const isExpanded = wasExpanded && count > 1;
+  // Otherwise the next ones to arrive would already be expanded.
+  if (wasExpanded && count < 2 && !isDismissing) setIsExpanded(false);
 
   if (count === 0) return null;
   const shown = isExpanded ? notifications : notifications.slice(0, 1);

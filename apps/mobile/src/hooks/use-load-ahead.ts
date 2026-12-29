@@ -60,6 +60,8 @@ export function useLoadAhead() {
       queryClient.getQueryCache().subscribe((event) => {
         if (event.type !== 'updated' || event.action.type !== 'invalidate')
           return;
+        // Dismissing one changes nothing else.
+        if (event.query.queryKey[0] === notificationsQuery.queryKey[0]) return;
         // Waits for a pause, because text saves often while typing.
         clearTimeout(timer);
         timer = setTimeout(load, 3000);
