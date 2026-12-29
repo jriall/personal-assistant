@@ -51,9 +51,9 @@ export class ImagesService {
     readUpload: () => Promise<Buffer>,
   ): Promise<Image> {
     const startedAt = Date.now();
+    await this.checkItem(this.prisma, userId, item);
     const existing = await this.findExisting(this.prisma, userId, id, item);
     if (existing) return existing;
-    await this.checkItem(this.prisma, userId, item);
     await this.checkRoom(this.prisma, userId, item);
 
     if (this.isBusy) {
@@ -95,15 +95,21 @@ export class ImagesService {
   }
 
   async delete(userId: string, id: string): Promise<void> {
+    // An image of a hidden occurrence is as hidden as the task.
+    const where = {
+      id,
+      userId,
+      OR: [{ taskId: null }, { task: { withdrawnAt: null } }],
+    };
     await this.prisma.$transaction(async (db) => {
       // Deleting twice, such as on a retry, keeps the original time.
       const [deleted] = await db.image.updateManyAndReturn({
-        where: { id, userId, deletedAt: null },
+        where: { ...where, deletedAt: null },
         data: { deletedAt: new Date() },
       });
       if (deleted) {
         await this.events.record(db, userId, imageDeletedEvent(deleted));
-      } else if (!(await db.image.findUnique({ where: { id, userId } }))) {
+      } else if (!(await db.image.findUnique({ where }))) {
         // Also used for another user's image, so as not to reveal that it exists.
         throw new NotFoundException('Image not found');
       }
@@ -129,7 +135,8 @@ export class ImagesService {
       });
       const { image, isNew } = await this.prisma.$transaction(async (db) => {
         // Makes uploads to the same item take turns from here.
-        await this.checkItem(db, userId, item, lockItem);
+        await lockItem(db, userId, item.itemType, item.itemId);
+        await this.checkItem(db, userId, item);
         const existing = await this.findExisting(db, userId, id, item);
         if (existing) return { image: existing, isNew: false };
         await this.checkRoom(db, userId, item);
@@ -169,7 +176,7 @@ export class ImagesService {
       const saved = await this.prisma.$transaction(async (db) => {
         // Waits for the attempt if the database is still saving its row, which
         // could not be seen yet.
-        await this.checkItem(db, userId, item, lockItem);
+        await lockItem(db, userId, item.itemType, item.itemId);
         return db.image.findUnique({
           where: { fileKey, userId },
           select: imageSelect,
@@ -239,10 +246,9 @@ export class ImagesService {
     db: Prisma.TransactionClient,
     userId: string,
     { itemType, itemId }: ImageItem,
-    find = itemExists,
   ) {
     // Also used for another user's item, so as not to reveal that it exists.
-    if (!(await find(db, userId, itemType, itemId))) {
+    if (!(await itemExists(db, userId, itemType, itemId))) {
       throw new NotFoundException('Item not found');
     }
   }

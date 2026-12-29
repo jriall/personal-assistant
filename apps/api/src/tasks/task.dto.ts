@@ -7,6 +7,7 @@ import {
 } from '../generated/prisma/enums.js';
 import { Image, ImagesProperty } from '../images/image.dto.js';
 import { IsDateOnly } from '../validation/date.js';
+import { Schedule } from '../recurring-tasks/schedule.dto.js';
 import {
   DescriptionField,
   IsOmittable,
@@ -144,6 +145,16 @@ export class UpdateTask {
   @IsOptional()
   @IsUUID()
   areaId?: string | null;
+
+  @ApiPropertyOptional({
+    type: String,
+    format: 'date',
+    description:
+      'The day that a recurring task was really done or skipped. Today unless given. Only for one that is finished, or that this finishes',
+  })
+  @IsOmittable()
+  @IsDateOnly()
+  finishedOn?: string;
 }
 
 export class ListTasks extends Paging {
@@ -191,6 +202,43 @@ export class ListTasks extends Paging {
   direction?: SortDirection;
 }
 
+/** How a task that repeats relates to its recurring task. */
+export class Recurrence {
+  @ApiProperty({ format: 'uuid' })
+  recurringTaskId: string;
+
+  @ApiProperty({
+    type: 'integer',
+    minimum: 1,
+    description: 'Its number, counting from 1',
+  })
+  occurrence: number;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    description: 'The date the schedule gave. Changing the due date keeps it',
+  })
+  scheduledOn: string;
+
+  @ApiProperty()
+  schedule: Schedule;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description: 'The latest day that an earlier one was done, not skipped',
+  })
+  lastDoneOn: string | null;
+
+  @ApiProperty({
+    description:
+      'Whether it is due unusually soon after the last one was done, so that the user may want to skip it',
+  })
+  isCloseToLast: boolean;
+}
+
 export class Task {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -236,6 +284,22 @@ export class Task {
       'When the task became done or not doing. Null while it is unfinished',
   })
   completedAt: Date | null;
+
+  @ApiProperty({
+    type: String,
+    format: 'date',
+    nullable: true,
+    description:
+      'The day that a recurring task was really done or skipped. Null for other tasks',
+  })
+  finishedOn: string | null;
+
+  @ApiProperty({
+    type: Recurrence,
+    nullable: true,
+    description: 'Null unless the task belongs to a recurring task',
+  })
+  recurrence: Recurrence | null;
 
   @ApiProperty({
     type: String,

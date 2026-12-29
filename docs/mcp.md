@@ -2,9 +2,9 @@
 
 Claude can read and create tasks, notes, books and birthdays, change the status of books, and read projects and areas, through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is on in production, where Terraform sets `MCP_ENABLED`. Locally, it is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has these tools:
 
-- `list_tasks`: lists tasks, without their descriptions. It can list only those in a project or area
+- `list_tasks`: lists tasks, without their descriptions. It can list only those in a project or area. `repeats` says how often a task repeats, if it does
 - `get_task`: gets one task in full
-- `create_task`: creates a task, in the inbox unless told otherwise. It can go in a project or an area
+- `create_task`: creates a task, in the inbox unless told otherwise. It can go in a project or an area. It cannot make a task repeat
 - `list_projects` and `list_areas`: list projects or areas, with their descriptions
 - `get_project` and `get_area`: get one project or area
 - `list_notes`: lists notes, with the first 500 characters of each. It can list only those in a project or area

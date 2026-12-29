@@ -5,9 +5,9 @@ import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
-import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
+import { OccurrencesService } from '../recurring-tasks/occurrences.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { anyOfSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
@@ -15,6 +15,7 @@ import { today } from '../validation/today.js';
 import type {
   CreateTask,
   ListTasks,
+  Recurrence,
   Task,
   TaskList,
   UpdateTask,
@@ -52,21 +53,16 @@ const select = {
 
 type TaskRow = Prisma.TaskGetPayload<{ select: typeof select }>;
 
-/** What only events need to know, for now. */
-type OccurrenceFields =
-  | 'recurringTaskId'
-  | 'occurrence'
-  | 'scheduledOn'
-  | 'finishedOn'
-  | 'withdrawnAt';
-
 /** A row of a list, whose area is already the one that applies. */
-type ListedTask = Omit<TaskRow, 'project' | OccurrenceFields>;
+type ListedTask = Omit<
+  TaskRow,
+  'project' | 'occurrence' | 'scheduledOn' | 'withdrawnAt'
+>;
 
-const toTask = ({
-  project,
-  ...task
-}: ListedTask & Pick<TaskRow, 'project'>): Task => ({
+const toTask = (
+  { project, ...task }: ListedTask & Pick<TaskRow, 'project'>,
+  recurrence: Recurrence | undefined,
+): Task => ({
   id: task.id,
   title: task.title,
   description: task.description,
@@ -74,13 +70,15 @@ const toTask = ({
   status: task.status,
   priority: task.priority,
   projectId: task.projectId,
+  areaId: project ? project.areaId : task.areaId,
+  dueDate: task.dueDate && fromDatabaseDate(task.dueDate),
   completedAt: task.completedAt,
+  finishedOn: task.finishedOn && fromDatabaseDate(task.finishedOn),
+  recurrence: recurrence ?? null,
   images: task.images,
   archivedAt: task.archivedAt,
   createdAt: task.createdAt,
   updatedAt: task.updatedAt,
-  areaId: project ? project.areaId : task.areaId,
-  dueDate: task.dueDate && fromDatabaseDate(task.dueDate),
 });
 
 /** The fields that rules depend on, as they are before a change. */
@@ -104,6 +102,7 @@ export class TasksService {
     private readonly prisma: PrismaService,
     private readonly events: EventsService,
     private readonly places: PlaceService,
+    private readonly occurrences: OccurrencesService,
   ) {}
 
   create(userId: string, input: CreateTask): Promise<Task> {
@@ -114,7 +113,7 @@ export class TasksService {
         select,
       });
       await this.events.record(db, userId, taskCreatedEvent(task));
-      return toTask(task);
+      return toTask(task, undefined);
     });
   }
 
@@ -138,6 +137,7 @@ export class TasksService {
       : { where: Prisma.sql`TRUE` };
     const filters = [
       Prisma.sql`t.user_id = ${userId}::uuid`,
+      Prisma.sql`t.withdrawn_at IS NULL`,
       where,
       ...(projectId ? [Prisma.sql`t.project_id = ${projectId}::uuid`] : []),
       ...(areaId ? [Prisma.sql`a.id = ${areaId}::uuid`] : []),
@@ -169,7 +169,8 @@ export class TasksService {
         a.id AS "areaId", t.completed_at AS "completedAt",
         ${imagesSql(Prisma.sql`i.task_id`, Prisma.sql`t.id`)},
         t.archived_at AS "archivedAt", t.created_at AS "createdAt",
-        t.updated_at AS "updatedAt"
+        t.updated_at AS "updatedAt", t.finished_on AS "finishedOn",
+        t.recurring_task_id AS "recurringTaskId"
       ${matches}
       ORDER BY ${Prisma.join(order)}
       ${pageSql(paging)}`;
@@ -178,75 +179,133 @@ export class TasksService {
         await this.prisma.$queryRaw`SELECT count(*)::int AS total ${matches}`,
       ),
     );
+    const recurrences = await this.occurrences.describe(
+      this.prisma,
+      userId,
+      items,
+    );
     return {
-      items: items.map((task) => toTask({ ...task, project: null })),
+      items: items.map((task) =>
+        toTask({ ...task, project: null }, recurrences.get(task.id)),
+      ),
       total,
     };
   }
 
   /** Also returns archived tasks. */
   async get(userId: string, id: string): Promise<Task> {
-    const task = await this.prisma.task.findUnique({
-      where: { id, userId },
-      select,
-    });
-    if (!task) throw notFound();
-    return toTask(task);
+    return this.describe(
+      this.prisma,
+      userId,
+      await this.find(this.prisma, userId, id),
+    );
   }
 
-  update(userId: string, id: string, input: UpdateTask): Promise<Task> {
-    return this.prisma.$transaction(async (db) => {
-      const before = await this.lock(db, userId, id);
+  update(
+    userId: string,
+    timeZone: string,
+    id: string,
+    { finishedOn, ...input }: UpdateTask,
+  ): Promise<Task> {
+    return this.occurrences.changeTask(userId, id, async (db, recurring) => {
+      let before = await this.find(db, userId, id);
+      const changes = await this.applyRules(db, userId, before, input);
+      const { completedAt = before.completedAt } = changes;
+      const currentDate = today(timeZone);
+      if (finishedOn) {
+        checkFinishedOn(finishedOn, currentDate, before, completedAt);
+      }
+      const isFinishing = !before.completedAt && completedAt !== null;
+      const isReopening = before.completedAt !== null && !completedAt;
+      if (recurring && isReopening) {
+        await this.occurrences.prepareToReopen(db, recurring, id);
+        before = await this.find(db, userId, id);
+      }
+      const day = finishedOn ?? (isFinishing ? currentDate : undefined);
       const after = await db.task.update({
         where: { id, userId },
-        data: await this.applyRules(db, userId, before, input),
+        data: {
+          ...changes,
+          ...(recurring && {
+            finishedOn: isReopening ? null : day && toDatabaseDate(day),
+          }),
+        },
         select,
       });
       const event = taskUpdatedEvent(before, after);
       if (hasChanges(event)) await this.events.record(db, userId, event);
-      return toTask(after);
+      if (recurring && isFinishing) {
+        await this.occurrences.showNext(db, recurring);
+      } else if (
+        recurring &&
+        after.finishedOn &&
+        after.finishedOn.getTime() !== before.finishedOn?.getTime()
+      ) {
+        await this.occurrences.moveNext(db, recurring, id);
+      }
+      return this.describe(db, userId, after);
     });
   }
 
-  archive(userId: string, id: string): Promise<Task> {
-    return this.prisma.$transaction(async (db) => {
-      const before = await this.lock(db, userId, id);
+  archive(userId: string, timeZone: string, id: string): Promise<Task> {
+    return this.occurrences.changeTask(userId, id, async (db, recurring) => {
+      const before = await this.find(db, userId, id);
       // Archiving twice, such as on a retry, keeps the original time.
-      if (before.archivedAt) return toTask(before);
+      if (before.archivedAt) return this.describe(db, userId, before);
+      if (recurring && !before.completedAt) {
+        const currentDate = today(timeZone);
+        await this.occurrences.skipAndArchive(db, recurring, id, currentDate);
+        return this.describe(db, userId, await this.find(db, userId, id));
+      }
       const after = await db.task.update({
         where: { id, userId },
         data: { archivedAt: new Date() },
         select,
       });
       await this.events.record(db, userId, taskArchivedEvent(after));
-      return toTask(after);
+      return this.describe(db, userId, after);
     });
   }
 
   restore(userId: string, id: string): Promise<Task> {
-    return this.prisma.$transaction(async (db) => {
-      const before = await this.lock(db, userId, id);
-      if (!before.archivedAt) return toTask(before);
+    return this.occurrences.changeTask(userId, id, async (db, recurring) => {
+      const before = await this.find(db, userId, id);
+      if (!before.archivedAt) return this.describe(db, userId, before);
+      if (recurring) {
+        await this.occurrences.restore(db, recurring, id);
+        return this.describe(db, userId, await this.find(db, userId, id));
+      }
       const after = await db.task.update({
         where: { id, userId },
         data: { archivedAt: null },
         select,
       });
       await this.events.record(db, userId, taskRestoredEvent(before, after));
-      return toTask(after);
+      return this.describe(db, userId, after);
     });
   }
 
-  /** Makes simultaneous changes to the same task take turns, and returns it. */
-  private async lock(
+  /** A hidden occurrence is not found, as if it did not exist yet. */
+  private async find(
     db: Prisma.TransactionClient,
     userId: string,
     id: string,
   ): Promise<TaskRow> {
-    await lockItem(db, userId, 'task', id);
-    const task = await db.task.findUnique({ where: { id, userId }, select });
+    const task = await db.task.findUnique({
+      where: { id, userId, withdrawnAt: null },
+      select,
+    });
     if (!task) throw notFound();
     return task;
+  }
+
+  private async describe(
+    db: Prisma.TransactionClient,
+    userId: string,
+    task: TaskRow,
+  ): Promise<Task> {
+    const recurrences = await this.occurrences.describe(db, userId, [task]);
+    return toTask(task, recurrences.get(task.id));
   }
 
   /** Returns what to save, or throws if the result would break a rule. */
@@ -280,6 +339,22 @@ function checkDueDate(action: TaskAction, dueDate: Date | null) {
   if (action === 'scheduled' && !dueDate) {
     throw invalid('dueDate', 'A scheduled task must have a due date');
   }
+}
+
+function checkFinishedOn(
+  finishedOn: string,
+  currentDate: string,
+  { recurringTaskId }: TaskRow,
+  completedAt: Date | null,
+) {
+  const message = !recurringTaskId
+    ? 'Only a recurring task has the day it was finished'
+    : !completedAt
+      ? 'Only a finished task has the day it was finished'
+      : finishedOn > currentDate
+        ? 'The day it was finished cannot be in the future'
+        : null;
+  if (message) throw invalid('finishedOn', message);
 }
 
 /** Moving between the two finished statuses keeps the original time. */
