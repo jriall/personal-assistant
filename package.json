@@ -23,7 +23,8 @@
     "test": "pnpm -r --if-present run test",
     "build": "pnpm -r --if-present run build",
     "e2e": "SKIP_TYPECHECK=true pnpm --filter @personal-assistant/api --filter @personal-assistant/web run build && pnpm --filter @personal-assistant/web e2e",
-    "release:android": "pnpm --filter @personal-assistant/mobile run release"
+    "build:android": "pnpm --filter @personal-assistant/mobile run build:android development",
+    "release:android": "pnpm --filter @personal-assistant/mobile run build:android everyday"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

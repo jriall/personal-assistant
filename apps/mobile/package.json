@@ -6,7 +6,7 @@
   "scripts": {
     "start": "expo start --dev-client",
     "build": "expo export --platform android",
-    "release": "sh release.sh",
+    "build:android": "sh build.sh",
     "typecheck": "tsc --noEmit",
     "test": "jest"
   },
