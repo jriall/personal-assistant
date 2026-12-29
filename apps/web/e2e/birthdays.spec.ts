@@ -56,20 +56,38 @@ test('add, change and archive a birthday, and dismiss alerts', async ({
     .click({ position: { x: 2, y: 2 } });
   await expect(page).toHaveTitle('Birthday - Ada');
   const details = page.getByRole('article');
-  const save = details.getByRole('button', { name: 'Save' });
-  await expect(save).toBeDisabled();
-  await expect(details.getByLabel('Day')).toHaveValue('29');
-  await expect(details.getByRole('combobox', { name: 'Month' })).toContainText(
+  const date = page.getByRole('dialog', { name: 'Birthday', exact: true });
+  await details.getByRole('button', { name: 'Birthday: 29 Feb' }).click();
+  await expect(date.getByLabel('Day')).toHaveValue('29');
+  await expect(date.getByRole('combobox', { name: 'Month' })).toContainText(
     'February',
   );
-  await details.getByLabel('Year').fill('1990');
-  await details.getByRole('button', { name: 'Discard changes' }).click();
-  await expect(details.getByLabel('Year')).toHaveValue('');
-  await details.getByLabel('Year').fill('1992');
-  await save.click();
+  // Closing it without saving changes nothing.
+  await date.getByLabel('Year').fill('1990');
+  await page.keyboard.press('Escape');
+  await expect(date).toBeHidden();
+  await details.getByRole('button', { name: 'Birthday: 29 Feb' }).click();
+  await expect(date.getByLabel('Year')).toHaveValue('');
+  // The day and month are saved together, and choosing a month keeps it open.
+  await date.getByLabel('Day').fill('31');
+  await date.getByRole('combobox', { name: 'Month' }).click();
+  await page.getByRole('option', { name: 'January' }).click();
+  await date.getByRole('button', { name: 'Save' }).click();
+  await expect(date).toBeHidden();
+  await details.getByRole('button', { name: 'Birthday: 31 Jan' }).click();
+  await date.getByLabel('Day').fill('29');
+  await date.getByRole('combobox', { name: 'Month' }).click();
+  await page.getByRole('option', { name: 'February' }).click();
+  await date.getByLabel('Year').fill('1992');
+  await date.getByRole('button', { name: 'Save' }).click();
+  await expect(date).toBeHidden();
   await expect(details).toContainText('29 Feb 1992');
   await expect(details).toContainText(/turning \d+/);
-  await expect(save).toBeDisabled();
+
+  await details.getByRole('button', { name: 'Name: Ada' }).click();
+  await details.getByLabel('Name').fill('Ada Lovelace');
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveTitle('Birthday - Ada Lovelace');
 
   await page.getByRole('link', { name: 'Search' }).click();
   await page.getByRole('searchbox', { name: 'Search' }).fill('ada');
@@ -78,16 +96,16 @@ test('add, change and archive a birthday, and dismiss alerts', async ({
     .getByRole('list', { name: 'Results' })
     .getByRole('link', { name: /Birthday.*Ada.*29 Feb 1992/ })
     .click();
-  await expect(page).toHaveTitle('Birthday - Ada');
+  await expect(page).toHaveTitle('Birthday - Ada Lovelace');
 
   await page.getByRole('link', { name: 'Birthdays' }).click();
   await expect(row).toContainText('29 Feb 1992');
-  await row.getByRole('button', { name: 'Archive Ada' }).click();
+  await row.getByRole('button', { name: 'Archive Ada Lovelace' }).click();
   await expect(page.getByText('No birthdays yet.')).toBeVisible();
   await page
     .getByRole('navigation', { name: 'Birthdays lists' })
     .getByRole('link', { name: 'Archived' })
     .click();
-  await row.getByRole('button', { name: 'Restore Ada' }).click();
+  await row.getByRole('button', { name: 'Restore Ada Lovelace' }).click();
   await expect(page.getByText('Nothing is archived.')).toBeVisible();
 });

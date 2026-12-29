@@ -14,9 +14,10 @@ export const useCreateBirthday = () =>
     createBirthday,
   );
 
-export const useUpdateBirthday = (birthday: Birthday) =>
+/** `property` names what is being changed, for the toast. */
+export const useUpdateBirthday = (birthday: Birthday, property: string) =>
   useChange(
-    { verb: 'update', item: 'birthday' },
+    { verb: 'update', item: 'birthday', property },
     ['birthdays'],
     (body: UpdateBirthday) => updateBirthday(birthday.id, body),
   );

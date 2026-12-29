@@ -3,6 +3,7 @@
 import type { Birthday } from '@personal-assistant/api-client';
 import {
   EMPTY,
+  formatBirthday,
   monthOptions,
   NAME_MAX,
   NONE,
@@ -16,13 +17,20 @@ import {
   CreateForm,
   FormField,
 } from '@/components/create-dialog';
+import { valueButton } from '@/components/editable-cells';
 import { OptionSelect } from '@/components/option-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
   useCreateBirthday,
   useUpdateBirthday,
 } from '@/hooks/use-birthday-mutations';
+import { cn } from '@/lib/utils';
 
 export const CreateBirthday = () => (
   <CreateDialog title="New birthday">
@@ -48,51 +56,81 @@ function CreateBirthdayForm({ onCreated }: { onCreated: () => void }) {
 }
 
 /**
- * Changes a saved birthday. Saved with a button, unlike other items, because
+ * Changes the date of a saved birthday. Its parts are saved together, because
  * the date on the way from 31 January to 28 February does not exist.
  */
-export function EditBirthdayForm({ birthday }: { birthday: Birthday }) {
-  // Only what has been edited, so that the rest stays up to date.
-  const [edits, setEdits] = useState<Partial<BirthdayInput>>({});
-  const update = useUpdateBirthday(birthday);
-  const saved = toBirthdayInput(birthday);
-  const input = { ...saved, ...edits };
+export function BirthDateCell({ birthday }: { birthday: Birthday }) {
+  const [open, setOpen] = useState(false);
+  const date = formatBirthday(birthday);
+  return (
+    <Popover modal open={open} onOpenChange={setOpen}>
+      <PopoverTrigger
+        type="button"
+        aria-label={`Birthday: ${date}`}
+        className={cn(valueButton, 'whitespace-nowrap')}
+      >
+        {date}
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        aria-label="Birthday"
+        className="w-80"
+        sticky
+      >
+        <BirthDateForm birthday={birthday} onClose={() => setOpen(false)} />
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+/** Starts afresh each time the pop-up opens, because closing it removes this. */
+function BirthDateForm({
+  birthday,
+  onClose,
+}: {
+  birthday: Birthday;
+  onClose: () => void;
+}) {
+  const [initial] = useState(() => toBirthdayInput(birthday));
+  const [input, setInput] = useState(initial);
+  const update = useUpdateBirthday(birthday, 'date');
   const values = readBirthdayInput(input);
-  const isChanged = JSON.stringify(input) !== JSON.stringify(saved);
-  const canSave = isChanged && values !== undefined && !update.isPending;
 
   function submit(event: FormEvent) {
     event.preventDefault();
-    if (canSave) update.mutate(values, { onSuccess: () => setEdits({}) });
+    if (!values || update.isPending) return;
+    if (JSON.stringify(input) === JSON.stringify(initial)) {
+      onClose();
+      return;
+    }
+    const { day, month, year } = values;
+    update.mutate({ day, month, year }, { onSuccess: onClose });
   }
 
   return (
-    <form onSubmit={submit} className="flex max-w-2xl flex-col gap-4">
-      <BirthdayFields
+    <form onSubmit={submit} className="flex flex-col gap-4">
+      <BirthDateFields
+        className="grid-cols-[3.5rem_1fr_6rem] gap-3"
         input={input}
-        onChange={(changes) => setEdits({ ...edits, ...changes })}
+        onChange={(changes) => setInput({ ...input, ...changes })}
       />
-      <div className="flex gap-2">
-        <Button type="submit" disabled={!canSave}>
-          Save
-        </Button>
-        {isChanged && (
-          <Button type="button" variant="ghost" onClick={() => setEdits({})}>
-            Discard changes
-          </Button>
-        )}
-      </div>
+      <Button
+        type="submit"
+        className="self-end"
+        disabled={!values || update.isPending}
+      >
+        Save
+      </Button>
     </form>
   );
 }
 
-const BirthdayFields = ({
-  input,
-  onChange,
-}: {
+type FieldsProps = {
   input: BirthdayInput;
   onChange: (changes: Partial<BirthdayInput>) => void;
-}) => (
+};
+
+const BirthdayFields = ({ input, onChange }: FieldsProps) => (
   <>
     <FormField id="name" label="Name">
       <Input
@@ -105,41 +143,51 @@ const BirthdayFields = ({
       />
     </FormField>
     {/* On a phone, the month needs more room than the numbers. */}
-    <div className="grid grid-cols-3 gap-4 max-sm:grid-cols-[3.5rem_1fr_6rem] max-sm:gap-3">
-      <FormField id="day" label="Day">
-        <Input
-          id="day"
-          required
-          autoComplete="off"
-          inputMode="numeric"
-          maxLength={2}
-          value={input.day}
-          onChange={(event) => onChange({ day: event.target.value })}
-        />
-      </FormField>
-      <FormField id="month" label="Month">
-        <OptionSelect<number | null>
-          id="month"
-          className="w-full"
-          value={input.month}
-          // There is no way back to no month once one is chosen.
-          options={
-            input.month === null ? [NONE, ...monthOptions] : monthOptions
-          }
-          onChange={(month) => onChange({ month })}
-        />
-      </FormField>
-      <FormField id="year" label="Year (optional)">
-        <Input
-          id="year"
-          autoComplete="off"
-          inputMode="numeric"
-          maxLength={4}
-          placeholder={EMPTY}
-          value={input.year}
-          onChange={(event) => onChange({ year: event.target.value })}
-        />
-      </FormField>
-    </div>
+    <BirthDateFields
+      className="grid-cols-3 gap-4 max-sm:grid-cols-[3.5rem_1fr_6rem] max-sm:gap-3"
+      input={input}
+      onChange={onChange}
+    />
   </>
+);
+
+const BirthDateFields = ({
+  input,
+  onChange,
+  className,
+}: FieldsProps & { className: string }) => (
+  <div className={cn('grid', className)}>
+    <FormField id="day" label="Day">
+      <Input
+        id="day"
+        required
+        autoComplete="off"
+        inputMode="numeric"
+        maxLength={2}
+        value={input.day}
+        onChange={(event) => onChange({ day: event.target.value })}
+      />
+    </FormField>
+    <FormField id="month" label="Month">
+      <OptionSelect<number | null>
+        id="month"
+        className="w-full"
+        value={input.month}
+        // There is no way back to no month once one is chosen.
+        options={input.month === null ? [NONE, ...monthOptions] : monthOptions}
+        onChange={(month) => onChange({ month })}
+      />
+    </FormField>
+    <FormField id="year" label="Year (optional)">
+      <Input
+        id="year"
+        autoComplete="off"
+        inputMode="numeric"
+        maxLength={4}
+        placeholder={EMPTY}
+        value={input.year}
+        onChange={(event) => onChange({ year: event.target.value })}
+      />
+    </FormField>
+  </div>
 );
