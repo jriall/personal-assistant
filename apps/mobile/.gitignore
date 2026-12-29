@@ -8,3 +8,6 @@ expo-env.d.ts
 *.jks
 *.keystore
 credentials.json
+
+# Apps built on this computer
+/builds/

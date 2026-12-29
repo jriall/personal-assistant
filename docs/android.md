@@ -7,22 +7,37 @@
 | Assistant Dev      | The local API | `development` |
 | Personal Assistant | The live API  | `everyday`    |
 
-EAS builds them in the cloud, so Android Studio is not needed. EAS needs the pnpm version in `eas.json`, so keep it the same as `packageManager` in `package.json`. Install its command-line tool with `npm install -g eas-cli`, then run `eas login`.
+They are built on your computer. EAS, Expo's service, keeps the signing keys, the settings and the version number, and gives each finished app a link to install it from.
+
+## Setting up the build tools
+
+This is for Linux, or WSL on Windows. It needs about 5 GB, but not Android Studio.
+
+1. Install EAS's command-line tool with `npm install -g eas-cli`, then run `eas login`.
+2. Unpack [JDK 17](https://adoptium.net/temurin/releases/?version=17) into `~/.local/share/jdk-17`, or set `JAVA_HOME` to another copy.
+3. Unpack Android's [command-line tools](https://developer.android.com/studio#command-line-tools-only) into `~/Android/Sdk/cmdline-tools/latest`, or set `ANDROID_HOME` to another SDK.
+4. Install the versions that React Native uses, which are in its `gradle/libs.versions.toml`. This accepts Google's licences:
+
+   ```sh
+   export JAVA_HOME=~/.local/share/jdk-17
+   ~/Android/Sdk/cmdline-tools/latest/bin/sdkmanager "platform-tools" "platforms;android-37.0" "build-tools;37.0.0" "ndk;27.1.12297006"
+   ```
 
 ## Installing the development app
 
 ```sh
-cd apps/mobile
-eas build --platform android --profile development
+pnpm build:android
 ```
 
-EAS builds what is committed. When it finishes, open its link on the phone to install the app. Without a browser on the phone, download the APK on the computer and copy it across by USB or Google Drive. Build again only after changing `app.config.ts`, the icons or a package with native code: everything else is loaded from the computer.
+This builds what is committed on the current branch, then uploads it. Open the link it prints on the phone to install the app. Without a browser on the phone, copy `apps/mobile/builds/development.apk` across by USB or Google Drive. Build again only after changing `app.config.ts`, the icons or a package with native code: everything else is loaded from the computer.
+
+The app is only built for phones' processors. For an emulator on a PC, run `ANDROID_ARCHITECTURES=x86_64 pnpm build:android`.
 
 ## Google sign-in on Android
 
 The app needs the web client from [Google sign-in](development.md#google-sign-in), and an Android client in the same Google Cloud project. No code uses the Android client's ID, but Google refuses to sign in without it.
 
-1. After the first EAS build, run `eas credentials --platform android` in `apps/mobile`, choose `development` and copy the SHA-1 fingerprint.
+1. After the first build, run `eas credentials --platform android` in `apps/mobile`, choose `development` and copy the SHA-1 fingerprint.
 2. Under **Clients** in Google Auth Platform, create a client of type **Android** with that fingerprint and the package name `com.jriall.personalassistant.dev`.
 3. Run `cp apps/mobile/.env.example apps/mobile/.env`, and set the **web** client's ID in it.
 
@@ -52,9 +67,9 @@ pnpm install
 pnpm release:android
 ```
 
-It stops if there are uncommitted changes or this is not the latest `master`, because every build counts towards EAS's monthly limit. If the app needs something new from the API, wait until that has been released.
+It builds and uploads the app in the same way as the development app. It stops if there are uncommitted changes or this is not the latest `master`, so that the app only holds what has been merged. If the app needs something new from the API, wait until that has been released.
 
-When the build finishes, open its link on the phone and install the APK over the old one, which keeps the app signed in.
+When it finishes, open its link on the phone and install the APK over the old one, which keeps the app signed in.
 
 ## Error reports
 
