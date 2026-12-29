@@ -10,6 +10,7 @@ import {
   areasQuery,
   birthdaysQuery,
   booksQuery,
+  notificationsQuery,
   openTaskViews,
   projectListQuery,
   projectsQuery,
@@ -33,6 +34,7 @@ function loadLists(queryClient: QueryClient) {
   void queryClient.prefetchQuery({ ...projectsQuery, staleTime });
   void queryClient.prefetchQuery({ ...areasQuery, staleTime });
   void queryClient.prefetchQuery({ ...birthdaysQuery, staleTime });
+  void queryClient.prefetchQuery({ ...notificationsQuery, staleTime });
   const active = { view: 'active' } as const;
   void queryClient.prefetchQuery({ ...projectListQuery(active), staleTime });
   void queryClient.prefetchQuery({ ...areaListQuery(active), staleTime });
@@ -58,6 +60,8 @@ export function useLoadAhead() {
       queryClient.getQueryCache().subscribe((event) => {
         if (event.type !== 'updated' || event.action.type !== 'invalidate')
           return;
+        // Dismissing one changes nothing else.
+        if (event.query.queryKey[0] === notificationsQuery.queryKey[0]) return;
         // Waits for a pause, because text saves often while typing.
         clearTimeout(timer);
         timer = setTimeout(load, 3000);

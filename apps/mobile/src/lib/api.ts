@@ -487,6 +487,20 @@ export const restoreBirthday = async (id: string) =>
     await client.POST('/birthdays/{id}/restore', { params: { path: { id } } }),
   );
 
+/** Every one not yet dismissed, the newest first. Never a page. */
+export const notificationsQuery = queryOptions({
+  queryKey: ['notifications'],
+  queryFn: async () => unwrap(await client.GET('/notifications')).items,
+});
+
+/** Dismisses them for good. Trying again changes nothing. */
+export async function dismissNotifications(ids: string[]) {
+  const { response, error } = await client.POST('/notifications/dismiss', {
+    body: { ids },
+  });
+  if (!response.ok) throw toRequestError(response.status, error);
+}
+
 /** Uploads can be slow, but the API stops any request after 30 seconds. */
 const UPLOAD_TIMEOUT = 30_000;
 

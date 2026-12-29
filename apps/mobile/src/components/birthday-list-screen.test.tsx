@@ -8,6 +8,7 @@ jest.mock('react-native-safe-area-context', () => ({
 jest.mock('expo-router', () => ({ useRouter: jest.fn() }));
 jest.mock('@/lib/api', () => ({
   birthdaysQuery: { queryKey: ['birthdays'] },
+  notificationsQuery: { queryKey: ['notifications'], queryFn: () => [] },
   birthdayPages: () => ({ queryKey: ['birthdays', 'pages'] }),
 }));
 jest.mock('@/hooks/use-paged-list', () => ({
@@ -16,8 +17,12 @@ jest.mock('@/hooks/use-paged-list', () => ({
 }));
 
 it("keeps the list and the + button above Android's navigation bar", async () => {
+  // As in the app. Otherwise a timer would keep the test running.
+  const client = new QueryClient({
+    defaultOptions: { queries: { gcTime: Infinity } },
+  });
   await render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={client}>
       <BirthdayListScreen />
     </QueryClientProvider>,
   );

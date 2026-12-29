@@ -1,4 +1,4 @@
-import type { UseQueryResult } from '@tanstack/react-query';
+import { useQueryClient, type UseQueryResult } from '@tanstack/react-query';
 import { useState, type ReactElement } from 'react';
 import { RefreshControl, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
@@ -6,9 +6,11 @@ import { Ship } from '@/components/ship';
 import { ListFooter } from '@/components/list-footer';
 import { ListRow, slide } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
+import { NotificationStack } from '@/components/notification-stack';
 import { RefreshError } from '@/components/refresh-error';
 import { Text } from '@/components/ui/text';
 import type { PagedList } from '@/hooks/use-paged-list';
+import { notificationsQuery } from '@/lib/api';
 import { colors } from '@/lib/theme';
 
 /** A list of items, such as tasks, and what to show when there is none. */
@@ -41,6 +43,8 @@ export function ItemList<Item extends { id: string }>({
   onRefresh?: () => Promise<unknown>;
   children: (item: Item) => ReactElement;
 }) {
+  const queryClient = useQueryClient();
+  const showsNotifications = item !== 'result';
   // Only for a refresh that the user asked for.
   const [isRefreshing, setIsRefreshing] = useState(false);
   const queries = [list, ...others];
@@ -54,6 +58,9 @@ export function ItemList<Item extends { id: string }>({
     await Promise.all([
       ...queries.map((query) => query.refetch()),
       onRefresh?.(),
+      // Not one of `queries`, because the list does not wait for these.
+      showsNotifications &&
+        queryClient.refetchQueries({ queryKey: notificationsQuery.queryKey }),
     ]);
     setIsRefreshing(false);
   }
@@ -77,13 +84,16 @@ export function ItemList<Item extends { id: string }>({
           />
         }
         ListHeaderComponent={
-          loaded && error ? (
-            <RefreshError
-              name={`your ${item}s`}
-              queries={queries}
-              className="px-4 py-3"
-            />
-          ) : undefined
+          <>
+            {showsNotifications && <NotificationStack />}
+            {loaded && error && (
+              <RefreshError
+                name={`your ${item}s`}
+                queries={queries}
+                className="px-4 py-3"
+              />
+            )}
+          </>
         }
         ListEmptyComponent={
           loaded ? (

@@ -3,6 +3,7 @@ import type {
   Birthday,
   Book,
   Note,
+  Notification,
   Project,
   RecurringTask,
   SearchResult,
@@ -241,6 +242,14 @@ const ada: Birthday = {
   updatedAt: time,
 };
 
+const adaTurns: Notification = {
+  id: 'e1',
+  type: 'birthday_today',
+  emoji: '🎂',
+  text: 'Ada turns 36 today',
+  createdAt: time,
+};
+
 type Items = {
   projects?: Project[];
   areas?: Area[];
@@ -248,6 +257,7 @@ type Items = {
   books?: Book[];
   notes?: Note[];
   birthdays?: Birthday[];
+  notifications?: Notification[];
 };
 
 /** Answers like the API, keeping changes to these items. */
@@ -258,12 +268,19 @@ function serve({
   books = [],
   notes = [],
   birthdays = [],
+  notifications = [],
 }: Items) {
   const isIn = (view: string | null, item: { archivedAt: string | null }) =>
     !view || (view === 'archived') === (item.archivedAt !== null);
   mockApi.mockImplementation(async (request) => {
     const { pathname, searchParams } = new URL(request.url);
     const [, collection, id, step] = pathname.split('/');
+    if (collection === 'notifications') {
+      if (request.method === 'GET') return reply(200, { items: notifications });
+      const { ids } = (await request.json()) as { ids: string[] };
+      notifications = notifications.filter((item) => !ids.includes(item.id));
+      return reply(204);
+    }
     if (collection === 'books' && !id && request.method === 'POST') {
       const body = (await request.json()) as Book;
       createdBodies.push(body);
@@ -344,9 +361,13 @@ function serveTasks(...tasks: Task[]) {
       return reply(200, { items: [home], total: 1 });
     }
     if (
-      ['books', 'notes', 'birthdays', 'recurring-tasks'].includes(
-        collection ?? '',
-      )
+      [
+        'books',
+        'notes',
+        'birthdays',
+        'recurring-tasks',
+        'notifications',
+      ].includes(collection ?? '')
     ) {
       return reply(200, { items: [], total: 0 });
     }
@@ -518,10 +539,18 @@ it('reports mistakes in the app, but not problems the user is told about', async
 it('ignores a late reply about an earlier session', async () => {
   startSession('old');
   let answer: (response: Response) => void = () => {};
+  let isHeld = false;
   serveTasks(task);
-  mockApi.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+  const serveOthers = mockApi.getMockImplementation();
+  mockApi.mockImplementation((request) => {
+    // Only the first page of the list on screen, not the copy loaded ahead.
+    const isPage = /\/tasks\?.*limit=/.test(request.url);
+    if (serveOthers && (isHeld || !isPage)) return serveOthers(request);
+    isHeld = true;
+    return new Promise((resolve) => (answer = resolve));
+  });
   await openApp();
-  await waitFor(() => expect(mockApi).toHaveBeenCalled());
+  await waitFor(() => expect(isHeld).toBe(true));
 
   await act(() => startSession('new'));
   await act(async () => answer(reply(401, { message: 'Not signed in' })));
@@ -677,6 +706,98 @@ describe('task lists', () => {
     ).toBeOnTheScreen();
     expect(screen.getByText('Buy milk')).toBeOnTheScreen();
   });
+});
+
+describe('notifications', () => {
+  beforeEach(() => startSession('session'));
+
+  const pullToRefresh = () =>
+    act(async () =>
+      screen.getByTestId('task-list').props.refreshControl?.props.onRefresh(),
+    );
+
+  it('shows them above lists, and dismisses them everywhere', async () => {
+    serve({ notifications: [adaTurns], notes: [paint] });
+    await openApp();
+    expect(await screen.findByText(adaTurns.text)).toBeOnTheScreen();
+    await openTab('Notes');
+    await screen.findByText('Paint colours');
+    await press(`Dismiss: ${adaTurns.text}`);
+    await waitFor(() =>
+      expect(
+        screen.queryByText(adaTurns.text, { includeHiddenElements: true }),
+      ).toBeNull(),
+    );
+    expect(screen.getByText('Paint colours')).toBeOnTheScreen();
+  });
+
+  it('loads them again on pulling to refresh', async () => {
+    const notifications: Notification[] = [];
+    serve({ notifications });
+    await openApp();
+    await screen.findByText('Nothing to do next.');
+    notifications.push(adaTurns);
+    await pullToRefresh();
+    expect(await screen.findByText(adaTurns.text)).toBeOnTheScreen();
+  });
+
+  it('shows the list even when they cannot be loaded', async () => {
+    serveTasks(task);
+    const serveOthers = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) =>
+      request.url.endsWith('/notifications') || !serveOthers
+        ? reply(500)
+        : serveOthers(request),
+    );
+    await openApp();
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    expect(screen.queryByText(/^Could not refresh/)).toBeNull();
+  });
+
+  it('leaves them out of search', async () => {
+    serve({ notifications: [adaTurns] });
+    await openApp();
+    await screen.findByText(adaTurns.text);
+    await press('Search');
+    const input = await screen.findByLabelText('Search', { exact: true });
+    await fireEvent.changeText(input, 'milk');
+    await fireEvent(input, 'submitEditing');
+    expect(await screen.findByTestId('result-list')).toBeOnTheScreen();
+    expect(screen.queryByText(adaTurns.text)).toBeNull();
+  });
+
+  it.each([
+    ['earlier today', 0, true],
+    ['yesterday', -1, false],
+  ])(
+    'without a connection, uses a copy from %s only that day',
+    async (_, offset, isShown) => {
+      serve({ notifications: [adaTurns], notes: [paint] });
+      const app = await openApp();
+      await waitFor(
+        () => {
+          expect(mockSaved).toContain(adaTurns.text);
+          expect(mockSaved).toContain('Paint colours');
+        },
+        { timeout: 5000 },
+      );
+      await app.unmount();
+      const loadedAt = new Date().setHours(0, 0, 0, 0) + offset;
+      mockSaved = (mockSaved ?? '').replace(
+        /"dataUpdatedAt":\d+/g,
+        `"dataUpdatedAt":${loadedAt}`,
+      );
+      mockApi.mockRejectedValue(new TypeError('Network request failed'));
+
+      await openApp();
+      await openTab('Notes');
+      expect(await screen.findByText('Paint colours')).toBeOnTheScreen();
+      expect(screen.queryAllByText(adaTurns.text)).toHaveLength(
+        isShown ? 1 : 0,
+      );
+      expect(screen.queryByRole('button', { name: /^Dismiss/ })).toBeNull();
+    },
+  );
 });
 
 describe('without a connection', () => {

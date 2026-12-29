@@ -51,9 +51,27 @@ Emails warn the owner about:
 
 - **API errors**: more than 4 requests to the API failed with a 5xx status within 10 minutes. The database may be unreachable, or a [release may be faulty](deployment.md#rolling-back-a-release).
 - **Backups**: one [failed, is missing, or found missing data or events](backups.md).
+- **Notifications**: there has been no successful [check](#notification-checks) for 3 hours.
 - **Traffic and spending**: see [below](#unexpected-traffic-or-costs).
 
 They are defined in `infra/monitoring.tf`, apart from the budget, which is in `infra/project.tf`.
+
+## Notification checks
+
+A Cloud Scheduler job, `personal-assistant-notification-checks`, asks the API at two minutes past every hour to create any notifications that are due. A failed check is not retried, because the next one does the same work. If every check fails for a whole day, that day's birthdays are never notified, so look into an alert the same day.
+
+It is defined in `infra/notifications.tf`. To run it now, then see what the API replied:
+
+```sh
+gcloud scheduler jobs run personal-assistant-notification-checks --project personal-assistant-518815 --location europe-west2
+gcloud logging read 'httpRequest.requestUrl:"/notification-checks"' --project personal-assistant-518815 --freshness 1h --format 'table(timestamp, httpRequest.status)'
+```
+
+- **204**: it worked.
+- **401**: the token was refused. The API's log says why, starting with `Authentication rejected`.
+- **403**: the token was for another account than the one in `NOTIFICATION_CHECKS_ACCOUNT`.
+- **404**: the API has no such endpoint, because that variable is not set or its version is from before notifications.
+- **500**: a kind of notification could not be checked. The API's log says which.
 
 ## Unexpected traffic or costs
 

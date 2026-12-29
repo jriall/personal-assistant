@@ -41,7 +41,7 @@ resource "google_cloud_run_v2_service" "api" {
       }
       env {
         name  = "PUBLIC_API_URL"
-        value = "${local.web_url}/api"
+        value = local.public_api_url
       }
       env {
         name  = "GOOGLE_CLIENT_ID"
@@ -60,6 +60,13 @@ resource "google_cloud_run_v2_service" "api" {
       env {
         name  = "MCP_ENABLED"
         value = "true"
+      }
+
+      # The only account that may ask for notifications to be checked. Without this,
+      # the API has no endpoint for that.
+      env {
+        name  = "NOTIFICATION_CHECKS_ACCOUNT"
+        value = google_service_account.notification_scheduler.email
       }
 
       dynamic "env" {
