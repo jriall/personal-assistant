@@ -1,15 +1,18 @@
 import {
   createApiClient,
   type Area,
+  type Birthday,
   type Book,
   type ConnectionRequest,
   type CreateArea,
+  type CreateBirthday,
   type CreateBook,
   type CreateNote,
   type CreateProject,
   type CreateTask,
   type ImageItemType,
   type ListAreas,
+  type ListBirthdays,
   type ListBooks,
   type ListNotes,
   type ListProjects,
@@ -20,6 +23,7 @@ import {
   type Session,
   type Task,
   type UpdateArea,
+  type UpdateBirthday,
   type UpdateBook,
   type UpdateNote,
   type UpdateProject,
@@ -299,4 +303,32 @@ export async function deleteImage(id: string) {
 /** Finds anything the user has, including what is finished or archived. */
 export async function search(body: Search & Paging): Promise<Page<FoundItem>> {
   return toFoundItems(unwrap(await client.POST('/search', { body })));
+}
+
+export async function listBirthdays(
+  query: ListBirthdays & Paging,
+): Promise<Page<Birthday>> {
+  return unwrap(await client.GET('/birthdays', { params: { query } }));
+}
+
+export async function createBirthday(body: CreateBirthday) {
+  return unwrap(await client.POST('/birthdays', { body }));
+}
+
+export async function updateBirthday(id: string, body: UpdateBirthday) {
+  return unwrap(
+    await client.PATCH('/birthdays/{id}', { params: { path: { id } }, body }),
+  );
+}
+
+export async function archiveBirthday(id: string) {
+  return unwrap(
+    await client.POST('/birthdays/{id}/archive', { params: { path: { id } } }),
+  );
+}
+
+export async function restoreBirthday(id: string) {
+  return unwrap(
+    await client.POST('/birthdays/{id}/restore', { params: { path: { id } } }),
+  );
 }
