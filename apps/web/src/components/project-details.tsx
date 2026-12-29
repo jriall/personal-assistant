@@ -9,7 +9,6 @@ import {
   Property,
   Section,
   TabTitle,
-  Times,
 } from '@/components/details-page';
 import { FilteredTaskTable } from '@/components/filtered-task-table';
 import { LoadError } from '@/components/load-error';
@@ -37,6 +36,8 @@ export function ProjectDetails({ id }: { id: string }) {
         item="project"
         name={project.name}
         title={<ProjectNameCell project={project} className="font-semibold" />}
+        times={project}
+        hasLists
         archiveButton={<ArchiveProjectButton project={project} />}
         properties={
           <>
@@ -50,7 +51,6 @@ export function ProjectDetails({ id }: { id: string }) {
               <ProjectAreaCell project={project} areas={areas.data} />
               <PlaceLink kind="areas" id={project.areaId} items={areas.data} />
             </Property>
-            <Times item={project} />
           </>
         }
       >

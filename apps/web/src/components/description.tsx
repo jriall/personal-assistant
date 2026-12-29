@@ -44,7 +44,8 @@ export const Description = (props: {
   kind: DescribedKind;
   item: DescribedItem & { images: Image[] };
 }) => (
-  <div className="flex flex-col gap-6">
+  // Wider lines would be hard to read.
+  <div className="flex max-w-2xl flex-col gap-6">
     <Images key={props.item.id} {...props} />
     <DescriptionEditor key={`${props.item.id} text`} {...props} />
   </div>

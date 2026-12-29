@@ -29,8 +29,8 @@ export function ArchiveTaskButton({ task }: { task: Task }) {
         disabled={isPending}
         onPress={() => setIsAsking(true)}
       >
-        <ArchiveIcon size={18} color={colors.destructive} />
-        <Text className="text-destructive">Archive</Text>
+        <ArchiveIcon size={18} color={colors.foreground} />
+        <Text>Archive</Text>
       </Button>
       <Sheet
         title="Archive this task"

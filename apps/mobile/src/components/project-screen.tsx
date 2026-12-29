@@ -95,7 +95,6 @@ function ProjectEditor({
         canOpenArea
         onChange={change}
       />
-      <Times item={project} />
       <TaskSection
         tasks={tasks}
         parent={parent}
@@ -117,6 +116,7 @@ function ProjectEditor({
         editable={canEditText}
       />
       <ArchiveButton kind="project" item={project} />
+      <Times item={project} />
     </FormScreen>
   );
 }

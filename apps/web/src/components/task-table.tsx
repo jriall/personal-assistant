@@ -6,7 +6,12 @@ import type {
 } from '@personal-assistant/api-client';
 import { describeSchedule } from '@personal-assistant/shared';
 import { DoneButton } from '@/components/done-button';
-import { ItemRow, ItemTable, type Column } from '@/components/item-table';
+import {
+  ItemRow,
+  ItemTable,
+  shownWithin,
+  type Column,
+} from '@/components/item-table';
 import {
   ActionCell,
   ArchiveTaskButton,
@@ -33,19 +38,23 @@ export const TaskTable = ({
   query,
   projects,
   areas,
+  within,
   empty,
 }: {
   /** Which tasks to list. */
   query: ListTasks;
   projects: Project[];
   areas: Area[];
+  /** What its page is about, which the list does not repeat. */
+  within?: 'project' | 'area';
   empty: string;
 }) => (
   <ItemTable
     name="tasks"
     queryKey={['tasks', query]}
     list={(options) => listTasks({ ...query, ...options })}
-    columns={columns}
+    columns={shownWithin(within, columns)}
+    isPlainWhenEmpty={within !== undefined}
     lead="Done"
     empty={empty}
   >
@@ -67,9 +76,11 @@ export const TaskTable = ({
           <StatusCell key="status" task={task} quiet="not_started" />,
           <DueDateCell key="due-date" task={task} />,
           <PriorityCell key="priority" task={task} />,
-          <ProjectCell key="project" task={task} projects={projects} />,
-          <AreaCell key="area" task={task} areas={areas} />,
-        ]}
+          within !== 'project' && (
+            <ProjectCell key="project" task={task} projects={projects} />
+          ),
+          !within && <AreaCell key="area" task={task} areas={areas} />,
+        ].filter(Boolean)}
         archiveButton={<ArchiveTaskButton task={task} isIcon />}
       />
     )}

@@ -16,7 +16,6 @@ import {
   NotFound,
   Property,
   TabTitle,
-  Times,
 } from '@/components/details-page';
 import { LoadError } from '@/components/load-error';
 import { PlaceLink } from '@/components/place-link';
@@ -87,6 +86,7 @@ function Details({
       item="task"
       name={task.title}
       title={<TitleCell task={task} className="font-semibold" />}
+      times={task}
       archiveButton={
         <div className="flex gap-2">
           {openRecurrence && <SkipButton task={task} />}
@@ -128,7 +128,6 @@ function Details({
             <AreaCell task={task} areas={areas} />
             <PlaceLink kind="areas" id={task.areaId} items={areas} />
           </Property>
-          <Times item={task} />
         </>
       }
     >

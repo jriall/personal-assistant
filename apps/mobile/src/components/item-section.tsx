@@ -57,13 +57,15 @@ export function ItemSection<Item extends { id: string }>({
           </Text>
           {sortControl}
           {onAdd && (
+            // Quieter than the button of a main list, because a page has
+            // several.
             <Pressable
               role="button"
               accessibilityLabel={`New ${item}`}
-              className="size-12 items-center justify-center rounded-full bg-primary active:bg-primary/90"
+              className="size-12 items-center justify-center rounded-full border border-border active:bg-accent"
               onPress={onAdd}
             >
-              <PlusIcon size={24} color={colors.primaryForeground} />
+              <PlusIcon size={24} color={colors.primary} />
             </Pressable>
           )}
         </View>

@@ -10,7 +10,6 @@ import {
   NotFound,
   Property,
   TabTitle,
-  Times,
 } from '@/components/details-page';
 import { LoadError } from '@/components/load-error';
 import {
@@ -69,6 +68,7 @@ function Details({
       item="note"
       name={note.title}
       title={<NoteTitleCell note={note} className="font-semibold" />}
+      times={note}
       archiveButton={<ArchiveNoteButton note={note} />}
       properties={
         <>
@@ -80,7 +80,6 @@ function Details({
             <NoteAreaCell note={note} areas={areas} />
             <PlaceLink kind="areas" id={note.areaId} items={areas} />
           </Property>
-          <Times item={note} />
         </>
       }
     >

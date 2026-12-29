@@ -12,7 +12,6 @@ import {
   NotFound,
   Section,
   TabTitle,
-  Times,
 } from '@/components/details-page';
 import { FilteredTaskTable } from '@/components/filtered-task-table';
 import { LoadError } from '@/components/load-error';
@@ -37,7 +36,8 @@ export function AreaDetails({ id }: { id: string }) {
         name={area.name}
         title={<AreaNameCell area={area} className="font-semibold" />}
         archiveButton={<ArchiveAreaButton area={area} />}
-        properties={<Times item={area} />}
+        times={area}
+        hasLists
       >
         <Section
           title="Projects"
@@ -48,6 +48,7 @@ export function AreaDetails({ id }: { id: string }) {
           <ProjectTable
             query={{ view: 'active', areaId: id }}
             areas={lists.areas}
+            isInArea
             // Each list on the page is sorted separately.
             sortParams={{ sort: 'projectSort', direction: 'projectDirection' }}
             empty="No projects in this area."
@@ -83,6 +84,7 @@ export function AreaDetails({ id }: { id: string }) {
             query={{ view: 'active', areaId: id }}
             areas={lists.areas}
             sortParams={{ sort: 'bookSort', direction: 'bookDirection' }}
+            isPlainWhenEmpty
             empty="No books in this area."
           />
         </Section>

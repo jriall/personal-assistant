@@ -186,7 +186,6 @@ function TaskEditor({
         <RepeatsField task={task} />
       </View>
       {dueDateSheet}
-      <Times item={task} />
       <DescriptionInput
         kind="task"
         item={task}
@@ -194,6 +193,7 @@ function TaskEditor({
         editable={canEditText}
       />
       <ArchiveTaskButton task={task} />
+      <Times item={task} />
     </FormScreen>
   );
 }

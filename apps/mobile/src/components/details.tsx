@@ -137,7 +137,7 @@ export const Times = ({
     archivedAt: string | null;
   };
 }) => (
-  <View className="gap-1">
+  <View className="gap-1 border-t border-border pt-4">
     <Time label="Created" time={item.createdAt} />
     <Time label="Updated" time={item.updatedAt} />
     <Time label="Completed" time={item.completedAt} />
@@ -152,6 +152,7 @@ const Time = ({ label, time }: { label: string; time?: string | null }) =>
     </Text>
   );
 
+/** Not red, because nothing is lost. */
 export function ArchiveButton({
   kind,
   item,
@@ -168,13 +169,8 @@ export function ArchiveButton({
       disabled={isPending}
       onPress={() => mutate(archiveOrRestore(kind, item))}
     >
-      <Icon
-        size={18}
-        color={isArchived ? colors.foreground : colors.destructive}
-      />
-      <Text className={isArchived ? undefined : 'text-destructive'}>
-        {isArchived ? 'Restore' : 'Archive'}
-      </Text>
+      <Icon size={18} color={colors.foreground} />
+      <Text>{isArchived ? 'Restore' : 'Archive'}</Text>
     </Button>
   );
 }

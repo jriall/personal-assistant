@@ -55,6 +55,20 @@ export type Column<Key> = {
   isNamedOnCard?: boolean;
 };
 
+/**
+ * Leaves out the columns that would say the same in every row, on the page of
+ * a project or area. Everything in a project is also in the project's area.
+ */
+export const shownWithin = <Key,>(
+  within: 'project' | 'area' | undefined,
+  columns: Column<Key>[],
+) =>
+  columns.filter(
+    ({ label }) =>
+      !(within && label === 'Area') &&
+      !(within === 'project' && label === 'Project'),
+  );
+
 const ColumnsContext = createContext<Column<unknown>[]>([]);
 
 /**

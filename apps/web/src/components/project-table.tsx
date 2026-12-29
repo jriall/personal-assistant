@@ -3,7 +3,12 @@ import type {
   ListProjects,
   ProjectSort,
 } from '@personal-assistant/api-client';
-import { ItemRow, ItemTable, type Column } from '@/components/item-table';
+import {
+  ItemRow,
+  ItemTable,
+  shownWithin,
+  type Column,
+} from '@/components/item-table';
 import {
   ArchiveProjectButton,
   ProjectAreaCell,
@@ -25,19 +30,23 @@ export const ProjectTable = ({
   query,
   areas,
   sortParams,
+  isInArea = false,
   empty,
 }: {
   /** Which projects to list. */
   query: ListProjects;
   areas: Area[];
   sortParams?: SortParams;
+  /** For the section of an area's page, which does not repeat the area. */
+  isInArea?: boolean;
   empty: string;
 }) => (
   <ItemTable
     name="projects"
     queryKey={['projects', query]}
     list={(options) => listProjects({ ...query, ...options })}
-    columns={columns}
+    columns={shownWithin(isInArea ? 'area' : undefined, columns)}
+    isPlainWhenEmpty={isInArea}
     sortParams={sortParams}
     empty={empty}
   >
@@ -55,8 +64,10 @@ export const ProjectTable = ({
             quiet="not_started"
           />,
           <ProjectDueDateCell key="due-date" project={project} />,
-          <ProjectAreaCell key="area" project={project} areas={areas} />,
-        ]}
+          !isInArea && (
+            <ProjectAreaCell key="area" project={project} areas={areas} />
+          ),
+        ].filter(Boolean)}
         archiveButton={<ArchiveProjectButton project={project} isIcon />}
       />
     )}

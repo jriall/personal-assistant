@@ -1,7 +1,13 @@
 'use client';
 
 import { PlusIcon } from 'lucide-react';
-import { useState, type FormEvent, type ReactNode } from 'react';
+import {
+  createContext,
+  use,
+  useState,
+  type FormEvent,
+  type ReactNode,
+} from 'react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -13,6 +19,9 @@ import {
 } from '@/components/ui/dialog';
 import { Label } from '@/components/ui/label';
 
+/** Makes a + button quieter, on a page that can have several. */
+export const InSection = createContext(false);
+
 /** A + button that opens a form. The form starts afresh each time. */
 export function CreateDialog({
   title,
@@ -21,13 +30,23 @@ export function CreateDialog({
   title: string;
   children: (close: () => void) => ReactNode;
 }) {
+  const isInSection = use(InSection);
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger
-        render={<Button className="size-11" aria-label={title} title={title} />}
+        render={
+          <Button
+            variant={isInSection ? 'outline' : 'default'}
+            className={
+              isInSection ? 'size-9 pointer-coarse:size-11' : 'size-11'
+            }
+            aria-label={title}
+            title={title}
+          />
+        }
       >
-        <PlusIcon className="size-6" />
+        <PlusIcon className={isInSection ? 'size-5' : 'size-6'} />
       </DialogTrigger>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>

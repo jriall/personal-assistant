@@ -1,8 +1,10 @@
 import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { cn } from '@/lib/utils';
 
-/** One button for both, so that it keeps focus when it changes. */
+/**
+ * One button for both, so that it keeps focus when it changes. It is not red,
+ * because nothing is lost.
+ */
 export function ArchiveButton({
   name,
   isArchived,
@@ -20,12 +22,7 @@ export function ArchiveButton({
     <Button
       variant={isIcon ? 'ghost' : 'outline'}
       size={isIcon ? 'icon' : 'default'}
-      className={cn(
-        isIcon && 'text-muted-foreground',
-        !isArchived && 'hover:text-destructive focus-visible:text-destructive',
-        // In a table, a red icon on every row would be too prominent.
-        !isArchived && !isIcon && 'text-destructive',
-      )}
+      className={isIcon ? 'text-muted-foreground' : undefined}
       aria-label={isIcon ? `${label} ${name}` : undefined}
       title={isIcon ? label : undefined}
       // Disabling it would lose keyboard focus.

@@ -95,7 +95,6 @@ function NoteEditor({
           onChange={change}
         />
       </View>
-      <Times item={note} />
       <DescriptionInput
         kind="note"
         item={note}
@@ -103,6 +102,7 @@ function NoteEditor({
         editable={canEditText}
       />
       <ArchiveButton kind="note" item={note} />
+      <Times item={note} />
     </FormScreen>
   );
 }

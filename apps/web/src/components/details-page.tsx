@@ -1,6 +1,7 @@
 import { formatTime } from '@personal-assistant/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { InSection } from '@/components/create-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
@@ -20,20 +21,29 @@ export const TabTitle = ({ item, name }: { item: Item; name?: string }) => (
   <title>{name ? `${capitalise(item)} - ${name}` : capitalise(item)}</title>
 );
 
-/** The layout shared by the pages of a single item, such as a task. */
+/**
+ * The layout shared by the pages of a single item, such as a task. On a wide
+ * screen the properties are beside the text, or in a line above the lists of an
+ * item that has them, because tables need the whole width.
+ */
 export const DetailsPage = ({
   item,
   name,
   title,
   archiveButton,
   properties,
+  times,
+  hasLists = false,
   children,
 }: {
   item: Item;
   name: string;
   title: ReactNode;
   archiveButton: ReactNode;
-  properties: ReactNode;
+  /** Leave out if there are none. */
+  properties?: ReactNode;
+  times: ItemTimes;
+  hasLists?: boolean;
   children: ReactNode;
 }) => (
   <article className="flex flex-col gap-8">
@@ -44,62 +54,78 @@ export const DetailsPage = ({
       </h1>
       {archiveButton}
     </div>
-    <dl className="grid grid-cols-[6.5rem_1fr] items-center gap-y-1 border-b pb-8 text-sm sm:grid-cols-[8rem_1fr]">
-      {properties}
-    </dl>
-    {children}
+    <div
+      className={cn(
+        'flex flex-col gap-8',
+        !hasLists &&
+          'wide:grid wide:grid-cols-[minmax(0,42rem)_21rem] wide:items-start wide:justify-between wide:gap-12',
+      )}
+    >
+      {properties && (
+        <dl
+          className={cn(
+            'grid grid-cols-[6.5rem_1fr] items-center gap-y-1 border-b pb-8 text-sm sm:grid-cols-[8rem_1fr]',
+            hasLists
+              ? // Each name is above its value.
+                'wide:flex wide:items-start wide:gap-12 wide:pb-6 wide:*:block wide:*:min-w-0'
+              : 'wide:order-last wide:grid-cols-[6rem_1fr] wide:rounded-lg wide:border wide:bg-card wide:px-5 wide:py-4',
+          )}
+        >
+          {properties}
+        </dl>
+      )}
+      <div
+        className={cn('flex min-w-0 flex-col', hasLists ? 'gap-10' : 'gap-8')}
+      >
+        {children}
+      </div>
+    </div>
+    <Times item={times} />
   </article>
 );
 
 export const Property = ({
   name,
-  className,
   children,
 }: {
   name: string;
-  className?: string;
   children: ReactNode;
 }) => (
-  <>
+  <div className="col-span-full grid grid-cols-subgrid items-center">
     <dt className="text-muted-foreground">{name}</dt>
-    <dd className={cn('flex min-h-8 min-w-0 items-center', className)}>
-      {children}
-    </dd>
-  </>
+    <dd className="flex min-h-8 min-w-0 items-center">{children}</dd>
+  </div>
 );
 
-/**
- * When things happened to the item, leaving out what has not happened. Fainter
- * than the other properties, because they cannot be edited.
- */
-export const Times = ({
-  item,
+type ItemTimes = {
+  createdAt: string;
+  updatedAt: string;
+  completedAt?: string | null;
+  archivedAt: string | null;
+};
+
+/** When things happened to the item, leaving out what has not happened. */
+const Times = ({
+  item: { createdAt, updatedAt, completedAt, archivedAt },
 }: {
-  item: {
-    createdAt: string;
-    updatedAt: string;
-    completedAt?: string | null;
-    archivedAt: string | null;
-  };
+  item: ItemTimes;
 }) => (
-  <>
-    <Property name="Created" className="text-muted-foreground">
-      {formatTime(item.createdAt)}
-    </Property>
-    <Property name="Updated" className="text-muted-foreground">
-      {formatTime(item.updatedAt)}
-    </Property>
-    {item.completedAt && (
-      <Property name="Completed" className="text-muted-foreground">
-        {formatTime(item.completedAt)}
-      </Property>
+  <dl className="flex flex-wrap gap-x-6 gap-y-1 border-t pt-4 text-sm text-muted-foreground">
+    {Object.entries({
+      Created: createdAt,
+      Updated: updatedAt,
+      Completed: completedAt,
+      Archived: archivedAt,
+    }).map(
+      ([name, time]) =>
+        time && (
+          <div key={name} className="flex gap-1.5">
+            <dt>{name}</dt>
+            <dd>{formatTime(time)}</dd>
+          </div>
+        ),
     )}
-    {item.archivedAt && (
-      <Property name="Archived" className="text-muted-foreground">
-        {formatTime(item.archivedAt)}
-      </Property>
-    )}
-  </>
+  </dl>
 );
 
 /** A part of the page with a heading, such as a list of what is in the item. */
@@ -115,7 +141,7 @@ export const Section = ({
   <section aria-label={title} className="flex flex-col gap-2">
     <div className="flex items-center justify-between gap-4">
       <h2 className="text-2xl font-semibold">{title}</h2>
-      {createButton}
+      <InSection value>{createButton}</InSection>
     </div>
     {children}
   </section>

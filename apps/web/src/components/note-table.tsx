@@ -5,7 +5,12 @@ import type {
   Project,
 } from '@personal-assistant/api-client';
 import { formatTime } from '@personal-assistant/shared';
-import { ItemRow, ItemTable, type Column } from '@/components/item-table';
+import {
+  ItemRow,
+  ItemTable,
+  shownWithin,
+  type Column,
+} from '@/components/item-table';
 import {
   ArchiveNoteButton,
   NoteAreaCell,
@@ -38,6 +43,7 @@ export const NoteTable = ({
   projects,
   areas,
   sortParams,
+  within,
   empty,
 }: {
   /** Which notes to list. */
@@ -45,13 +51,16 @@ export const NoteTable = ({
   projects: Project[];
   areas: Area[];
   sortParams?: SortParams;
+  /** What its page is about, which the list does not repeat. */
+  within?: 'project' | 'area';
   empty: string;
 }) => (
   <ItemTable
     name="notes"
     queryKey={['notes', query]}
     list={(options) => listNotes({ ...query, ...options })}
-    columns={columns}
+    columns={shownWithin(within, columns)}
+    isPlainWhenEmpty={within !== undefined}
     sortParams={sortParams}
     empty={empty}
   >
@@ -63,11 +72,13 @@ export const NoteTable = ({
         address={`/notes/${note.id}`}
         cells={[
           <NoteTitleCell key="title" note={note} />,
-          <NoteProjectCell key="project" note={note} projects={projects} />,
-          <NoteAreaCell key="area" note={note} areas={areas} />,
+          within !== 'project' && (
+            <NoteProjectCell key="project" note={note} projects={projects} />
+          ),
+          !within && <NoteAreaCell key="area" note={note} areas={areas} />,
           formatTime(note.createdAt),
           formatTime(note.updatedAt),
-        ]}
+        ].filter(Boolean)}
         archiveButton={<ArchiveNoteButton note={note} isIcon />}
       />
     )}

@@ -38,12 +38,14 @@ export const BookTable = ({
   query,
   areas,
   sortParams,
+  isPlainWhenEmpty,
   empty,
 }: {
   /** Which books to list. */
   query: ListBooks;
   areas: Area[];
   sortParams?: SortParams;
+  isPlainWhenEmpty?: boolean;
   empty: string;
 }) => (
   <ItemTable
@@ -53,6 +55,7 @@ export const BookTable = ({
     columns={columns}
     sortParams={sortParams}
     empty={empty}
+    isPlainWhenEmpty={isPlainWhenEmpty}
   >
     {(book) => (
       <ItemRow

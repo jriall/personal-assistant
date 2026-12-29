@@ -91,7 +91,6 @@ function BookEditor({
         areas={areas}
         onChange={change}
       />
-      <Times item={book} />
       <DescriptionInput
         kind="book"
         item={book}
@@ -99,6 +98,7 @@ function BookEditor({
         editable={canEditText}
       />
       <ArchiveButton kind="book" item={book} />
+      <Times item={book} />
     </FormScreen>
   );
 }

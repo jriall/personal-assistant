@@ -113,7 +113,6 @@ function AreaEditor({
         maxLength={NAME_MAX}
         editable={canEditText}
       />
-      <Times item={area} />
       <ItemSection
         item="project"
         list={active}
@@ -153,6 +152,7 @@ function AreaEditor({
         editable={canEditText}
       />
       <ArchiveButton kind="area" item={area} />
+      <Times item={area} />
     </FormScreen>
   );
 }
