@@ -9,7 +9,7 @@ import {
   unitLabels,
   type Option,
 } from '@personal-assistant/shared';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import type { Ref } from 'react';
 import { FormField } from '@/components/create-dialog';
 import { FormDatePicker } from '@/components/date-picker';
@@ -184,8 +184,6 @@ export function RepeatPreview({
   const dates = useQuery({
     queryKey: ['recurring-tasks', 'dates', query],
     queryFn: () => previewDates(query),
-    // Keeps the line in place while typing.
-    placeholderData: keepPreviousData,
   });
   // Changing to set dates without a first date counts from one the API chooses.
   const isStartChosen =
@@ -196,7 +194,10 @@ export function RepeatPreview({
       {describeSchedule({ ...schedule, startsOn })}.{' '}
       {dates.data
         ? `${describeDates(dates.data)}.`
-        : dates.error && 'Could not load the next dates.'}
+        : dates.error
+          ? 'Could not load the next dates.'
+          : // The dates before a change would not match the new words.
+            'Next: …'}
     </p>
   );
 }
