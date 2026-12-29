@@ -437,6 +437,11 @@ export async function listBirthdays(
   return unwrap(await client.GET('/birthdays', { params: { query } }));
 }
 
+/** Every birthday, including archived ones. */
+export async function listAllBirthdays(): Promise<Birthday[]> {
+  return unwrap(await client.GET('/birthdays')).items;
+}
+
 export async function createBirthday(body: CreateBirthday) {
   return unwrap(await client.POST('/birthdays', { body }));
 }
