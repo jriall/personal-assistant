@@ -20,6 +20,7 @@ UNION ALL SELECT 'books', count(*) FROM books
 UNION ALL SELECT 'notes', count(*) FROM notes
 UNION ALL SELECT 'images', count(*) FROM images
 UNION ALL SELECT 'events', count(*) FROM events
+UNION ALL SELECT 'event_mismatches', count(*) FROM event_mismatches
 ORDER BY 1;
 SQL
 
@@ -35,10 +36,15 @@ echo "Saved $name.dump"
 # These records are never deleted, so a fall means lost data. Deleted
 # images keep their rows too, but their files are not in this backup. The
 # backup is kept either way, and the next one is compared with this one.
-if [ -n "$previous" ]; then
-  awk '
-    NR == FNR { before[$1] = $2; next }
-    $2 < before[$1] { print "Fewer " $1 ": " before[$1] " before, " $2 " now"; lost = 1 }
-    END { exit lost }
-  ' "$previous" "$work/counts" >&2
-fi
+#
+# Mismatches are items with a change that was not recorded in events. Only a
+# rise fails, because failing until they are fixed would look like no backups.
+awk '
+  FILENAME != ARGV[ARGC - 1] { before[$1] = $2; next }
+  $1 == "event_mismatches" {
+    if ($2 > before[$1] + 0) { print "More " $1 ": " before[$1] + 0 " before, " $2 " now"; failed = 1 }
+    next
+  }
+  $2 < before[$1] { print "Fewer " $1 ": " before[$1] " before, " $2 " now"; failed = 1 }
+  END { exit failed }
+' ${previous:+"$previous"} "$work/counts" >&2

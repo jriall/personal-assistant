@@ -26,7 +26,8 @@ createdb app
 psql -qX app -c 'CREATE TABLE users (id int); CREATE TABLE areas (id int);
   CREATE TABLE projects (id int); CREATE TABLE tasks (id int, title text);
   CREATE TABLE books (id int); CREATE TABLE notes (id int);
-  CREATE TABLE images (id int); CREATE TABLE events (id int);'
+  CREATE TABLE images (id int); CREATE TABLE events (id int);
+  CREATE TABLE event_mismatches (id int);'
 psql -qX app -c "INSERT INTO tasks SELECT n, 'Task ' || n FROM generate_series(1, 10) n"
 
 backup || fail 'the first backup should succeed'
@@ -43,10 +44,26 @@ if backup; then fail 'a backup with fewer tasks should fail'; fi
 [ "$(saved)" = 3 ] || fail 'a backup with fewer tasks should still be saved'
 backup || fail 'the backup after that should succeed'
 
+psql -qX app -c 'INSERT INTO event_mismatches VALUES (1)'
+if backup; then fail 'a backup with a new mismatch should fail'; fi
+[ "$(saved)" = 5 ] || fail 'a backup with a new mismatch should still be saved'
+backup || fail 'a backup with the same mismatch should succeed'
+psql -qX app -c 'INSERT INTO event_mismatches VALUES (2)'
+if backup; then fail 'a backup with another mismatch should fail'; fi
+psql -qX app -c 'DELETE FROM event_mismatches'
+backup || fail 'a backup with fewer mismatches should succeed'
+
+# A mismatch is noticed even when no earlier backup counted them.
+sed -i '/^event_mismatches /d' "$BACKUP_DIR"/*.counts
+psql -qX app -c 'INSERT INTO event_mismatches VALUES (3)'
+if backup; then fail 'a mismatch should fail when none were counted before'; fi
+rm "$BACKUP_DIR"/*.counts
+if backup; then fail 'a mismatch should fail the first backup'; fi
+
 psql -qX app -c 'DROP TABLE tasks'
 if backup; then fail 'a backup with a missing table should fail'; fi
 DATABASE_URL='postgresql:///missing?sslaccept=strict'
 if backup; then fail 'a backup of a missing database should fail'; fi
-[ "$(saved)" = 4 ] || fail 'failed backups should not be saved'
+[ "$(saved)" = 10 ] || fail 'failed backups should not be saved'
 
 echo 'All backup tests passed'
