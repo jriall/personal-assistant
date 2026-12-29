@@ -6,6 +6,7 @@ import { Text } from '@/components/ui/text';
 export const ConfirmDialog = ({
   title,
   description,
+  cancelLabel = 'Cancel',
   confirmLabel,
   isOpen,
   onConfirm,
@@ -13,6 +14,7 @@ export const ConfirmDialog = ({
 }: {
   title: string;
   description: string;
+  cancelLabel?: string;
   confirmLabel: string;
   isOpen: boolean;
   onConfirm: () => void;
@@ -43,7 +45,7 @@ export const ConfirmDialog = ({
         </View>
         <View className="flex-row flex-wrap justify-end gap-2">
           <Button variant="outline" onPress={onClose}>
-            <Text>Cancel</Text>
+            <Text>{cancelLabel}</Text>
           </Button>
           <Button
             className="bg-destructive/15 active:bg-destructive/25"

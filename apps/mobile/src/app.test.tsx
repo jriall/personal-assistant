@@ -22,7 +22,7 @@ import {
   requestCameraPermissionsAsync,
 } from 'expo-image-picker';
 import * as SecureStore from 'expo-secure-store';
-import { AccessibilityInfo, Alert } from 'react-native';
+import { AccessibilityInfo } from 'react-native';
 import Account from '@/app/account';
 import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
@@ -1383,7 +1383,6 @@ describe('adding a task', () => {
   });
 
   it('asks before discarding what was typed', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
     serveTasks();
     await openApp();
     await press('New task');
@@ -1392,10 +1391,13 @@ describe('adding a task', () => {
       'Dentist',
     );
     await act(() => router.back());
+    expect(await screen.findByText('Discard this task?')).toBeOnTheScreen();
+    await press('Keep editing');
+    expect(screen.queryByText('Discard this task?')).toBeNull();
     expect(screen.getByDisplayValue('Dentist')).toBeOnTheScreen();
 
-    const discard = alert.mock.calls[0]?.[2]?.[1];
-    await act(() => discard?.onPress?.());
+    await act(() => router.back());
+    await press('Discard');
     expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
     expect(screen.queryByDisplayValue('Dentist')).toBeNull();
   });
@@ -2183,19 +2185,13 @@ describe('birthdays', () => {
   });
 
   it('asks before discarding changes', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation();
     serve({ birthdays: [{ ...ada }] });
     await openApp();
     await press('Birthdays');
     await fireEvent.press(await screen.findByLabelText(/^Ada/));
     await fireEvent.changeText(await screen.findByDisplayValue('Ada'), 'Eve');
     await act(() => router.back());
-    expect(alert).toHaveBeenCalledWith(
-      'Discard your changes?',
-      'They have not been saved.',
-      expect.anything(),
-    );
-    alert.mockRestore();
+    expect(await screen.findByText('Discard your changes?')).toBeOnTheScreen();
   });
 
   it('archives and restores', async () => {
@@ -2572,7 +2568,6 @@ describe('recurring tasks', () => {
   });
 
   it('keeps what was typed when saving fails, and asks before discarding it', async () => {
-    const alert = jest.spyOn(Alert, 'alert').mockImplementation();
     serveRecurring([{ ...plants }]);
     await openRecurring(/^Water the plants/);
     await press('Edit');
@@ -2584,12 +2579,7 @@ describe('recurring tasks', () => {
     ).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Feed')).toBeOnTheScreen();
     await act(() => router.back());
-    expect(alert).toHaveBeenCalledWith(
-      'Discard your changes?',
-      'They have not been saved.',
-      expect.anything(),
-    );
-    alert.mockRestore();
+    expect(await screen.findByText('Discard your changes?')).toBeOnTheScreen();
   });
 
   it('pauses, and resumes on the date that was suggested', async () => {

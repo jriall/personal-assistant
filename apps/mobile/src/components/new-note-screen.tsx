@@ -5,13 +5,13 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
+import { LeaveForm } from '@/components/leave-form';
 import { LoadError } from '@/components/load-error';
 import { PlaceFields, type Place } from '@/components/place-fields';
 import { DescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
-import { useLeaveForm } from '@/hooks/use-leave-form';
 import { areasQuery, projectsQuery } from '@/lib/api';
 import { create } from '@/lib/note-changes';
 
@@ -48,12 +48,6 @@ function NoteForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
   const [fields, setFields] = useState<Place>({
     projectId: ifActive(projects, params.projectId ?? null),
     areaId: ifActive(areas, params.areaId ?? null),
-  });
-
-  useLeaveForm({
-    item: 'note',
-    hasText: title.trim() !== '' || description.trim() !== '',
-    isSaved: isSuccess,
   });
 
   function submit() {
@@ -93,6 +87,11 @@ function NoteForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
       >
         <Text>{isPending ? 'Creating…' : 'Create'}</Text>
       </Button>
+      <LeaveForm
+        item="note"
+        hasText={title.trim() !== '' || description.trim() !== ''}
+        isSaved={isSuccess}
+      />
     </FormScreen>
   );
 }
