@@ -46,6 +46,16 @@ const create = {
         updatedAt: createdAt,
       })),
     }),
+  birthdays: (count: number) =>
+    app.prisma.birthday.createMany({
+      data: rows(count).map(() => ({
+        userId,
+        name: 'Same',
+        day: 3,
+        month: 7,
+        createdAt,
+      })),
+    }),
   // The owner is already signed in once.
   sessions: (count: number) =>
     app.prisma.session.createMany({

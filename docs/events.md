@@ -1,6 +1,6 @@
 # Events
 
-The `events` table is a history for analytics: every change to tasks, projects, areas, books, notes and images, and also searches, what Claude reads, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
+The `events` table is a history for analytics: every change to tasks, projects, areas, books, notes, birthdays and images, and also searches, what Claude reads, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
 
 ## What an event holds
 

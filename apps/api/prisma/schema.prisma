@@ -18,14 +18,15 @@ model User {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  sessions Session[]
-  areas    Area[]
-  projects Project[]
-  tasks    Task[]
-  books    Book[]
-  notes    Note[]
-  images   Image[]
-  events   Event[]
+  sessions  Session[]
+  areas     Area[]
+  projects  Project[]
+  tasks     Task[]
+  books     Book[]
+  notes     Note[]
+  birthdays Birthday[]
+  images    Image[]
+  events    Event[]
 
   @@map("users")
 }
@@ -247,6 +248,25 @@ model Note {
 
   @@index([userId, updatedAt])
   @@map("notes")
+}
+
+/// Someone's birthday. The parts are separate because the year may not be
+/// known. The migration also adds a check that Prisma cannot express: see
+/// `create_birthdays`.
+model Birthday {
+  id         String    @id @default(uuid(7)) @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  name       String
+  day        Int       @db.SmallInt
+  month      Int       @db.SmallInt
+  year       Int?      @db.SmallInt
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("birthdays")
 }
 
 /// An image added to a task, project, area, book or note. Its two files are in

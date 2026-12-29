@@ -41,6 +41,12 @@ export type NoteSort = components['schemas']['NoteSort'];
 export type ListNotes = NonNullable<
   paths['/notes']['get']['parameters']['query']
 >;
+export type Birthday = components['schemas']['Birthday'];
+export type CreateBirthday = components['schemas']['CreateBirthday'];
+export type UpdateBirthday = components['schemas']['UpdateBirthday'];
+export type ListBirthdays = NonNullable<
+  paths['/birthdays']['get']['parameters']['query']
+>;
 export type Image = components['schemas']['Image'];
 export type ImageItemType = components['schemas']['ImageItemType'];
 export type ImageLinks = components['schemas']['ImageLinks'];
