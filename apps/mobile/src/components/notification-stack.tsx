@@ -1,0 +1,131 @@
+import type { Notification } from '@personal-assistant/api-client';
+import { ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react-native';
+import { useState } from 'react';
+import { Pressable, View } from 'react-native';
+import { Button } from '@/components/ui/button';
+import { Text } from '@/components/ui/text';
+import {
+  useDismissNotifications,
+  useNotifications,
+} from '@/hooks/use-notifications';
+import { colors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
+
+/** The edges of the cards behind the first, the nearest first. */
+const EDGES = ['mx-2', 'mx-4'];
+
+/** Notifications, as a stack of cards that expands to show them all. */
+export function NotificationStack() {
+  const { notifications, canDismiss } = useNotifications();
+  const { mutate: dismiss } = useDismissNotifications();
+  const [wasExpanded, setIsExpanded] = useState(false);
+  const count = notifications.length;
+  const isExpanded = wasExpanded && count > 1;
+
+  if (count === 0) return null;
+  const shown = isExpanded ? notifications : notifications.slice(0, 1);
+  return (
+    <View role="region" aria-label="Alerts" className="gap-2 px-4 py-3">
+      {isExpanded && (
+        <View className="flex-row flex-wrap justify-end gap-2">
+          {canDismiss && (
+            <Button
+              variant="outline"
+              onPress={() => dismiss(notifications.map(({ id }) => id))}
+            >
+              <Text>Dismiss all</Text>
+            </Button>
+          )}
+          <Button
+            variant="outline"
+            aria-expanded
+            onPress={() => setIsExpanded(false)}
+          >
+            <Text>Show less</Text>
+            <ChevronUpIcon size={18} color={colors.foreground} />
+          </Button>
+        </View>
+      )}
+      <View>
+        <View className="gap-2">
+          {shown.map((notification) => (
+            <Card
+              key={notification.id}
+              notification={notification}
+              count={isExpanded ? 1 : count}
+              onExpand={() => setIsExpanded(true)}
+              onDismiss={
+                canDismiss ? () => dismiss([notification.id]) : undefined
+              }
+            />
+          ))}
+        </View>
+        {!isExpanded &&
+          EDGES.slice(0, count - 1).map((margin) => (
+            <View
+              key={margin}
+              testID="card-edge"
+              className={cn(
+                'h-2 rounded-b-xl border border-t-0 border-border bg-card',
+                margin,
+              )}
+            />
+          ))}
+      </View>
+    </View>
+  );
+}
+
+function Card({
+  notification: { emoji, text },
+  count,
+  onExpand,
+  onDismiss,
+}: {
+  notification: Notification;
+  /** How many the card stands for. More than one can be expanded. */
+  count: number;
+  onExpand: () => void;
+  /** Leave out if it cannot be dismissed. */
+  onDismiss?: () => void;
+}) {
+  const content = (
+    <>
+      <Text aria-hidden className="text-xl">
+        {emoji}
+      </Text>
+      <Text className="flex-1">{text}</Text>
+    </>
+  );
+  const className =
+    'min-h-14 flex-1 flex-row items-center gap-3 py-3 pr-3 pl-4';
+  return (
+    <View className="flex-row items-center rounded-xl border border-border bg-card">
+      {count > 1 ? (
+        <Pressable
+          role="button"
+          accessibilityLabel={`${text}. Show all ${count}`}
+          aria-expanded={false}
+          className={className}
+          onPress={onExpand}
+        >
+          {content}
+          <Text className="text-sm text-muted-foreground">{count}</Text>
+          <ChevronDownIcon size={18} color={colors.mutedForeground} />
+        </Pressable>
+      ) : (
+        <View className={className}>{content}</View>
+      )}
+      {onDismiss && (
+        <Pressable
+          role="button"
+          accessibilityLabel={`Dismiss: ${text}`}
+          className="size-12 items-center justify-center"
+          onPress={onDismiss}
+        >
+          <XIcon size={18} color={colors.mutedForeground} />
+        </Pressable>
+      )}
+    </View>
+  );
+}
