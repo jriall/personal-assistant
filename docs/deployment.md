@@ -4,7 +4,9 @@ The app runs on Google Cloud Run in London (`europe-west2`), with its database o
 
 ## Releases
 
-Merging to `master` releases the API and web app. The Android app is [released by hand](android.md#releasing-the-everyday-app). Once the checks pass, the `deploy` job in `.github/workflows/ci.yml` builds the images, applies database migrations, updates the API and then the web app, and checks that the live app responds. If a step fails, the later ones do not run and whatever was already live stays live.
+Merging to `master` releases the API and web app. The Android app is [released by hand](android.md#releasing-the-everyday-app). In `.github/workflows/ci.yml`, `release-images` builds and uploads the images while the checks run. Once both have finished, the `deploy` job applies database migrations, updates the API and then the web app, and checks that the live app responds. If a step fails, the later ones do not run and whatever was already live stays live.
+
+Several commits can be checked at once, but their releases take turns. A commit is not released if a newer one is already live, so running an old release again does nothing: [roll back](#rolling-back-a-release) instead.
 
 GitHub signs in to Google Cloud with a short-lived token that is only issued for pushes to `master`, so no Google credentials are stored in GitHub.
 

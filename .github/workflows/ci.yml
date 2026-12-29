@@ -10,8 +10,10 @@ on:
 permissions:
   contents: read
 
+# A new push to a pull request replaces the checks already running. Commits on
+# master are checked side by side, and only their releases take turns.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
+  group: ci-${{ github.event_name == 'push' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -140,7 +142,7 @@ jobs:
       - name: Test the backup script
         run: docker run --rm --user postgres -v "$PWD:/infra:ro" postgres:18-alpine sh /infra/backup.test.sh
 
-  # On master, the deploy job builds the images instead.
+  # On master, release-images builds them instead.
   images:
     name: image (${{ matrix.target }})
     if: github.event_name == 'pull_request'
@@ -156,38 +158,36 @@ jobs:
           persist-credentials: false
       - run: docker build --target ${{ matrix.target }} .
 
-  deploy:
+  # Runs alongside the tests, to save time. Nothing uses the images until the
+  # deploy job, which waits for every check.
+  release-images:
+    name: release image (${{ matrix.target }})
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: [check, test, test-android, e2e, terraform]
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    # Never run two releases at once, or stop one part-way.
-    concurrency:
-      group: deploy
-      cancel-in-progress: false
+    timeout-minutes: 10
+    strategy:
+      matrix:
+        target: [api, migrate, web]
     permissions:
       contents: read
       id-token: write # to sign in to Google Cloud without stored credentials
     env:
-      CLOUDSDK_CORE_PROJECT: personal-assistant-518815
-      CLOUDSDK_RUN_REGION: europe-west2
-      IMAGES: europe-west2-docker.pkg.dev/personal-assistant-518815/app
-      TAG: ${{ github.sha }}
-      WEB_URL: https://personal-assistant-web-931112818529.europe-west2.run.app
+      IMAGE: europe-west2-docker.pkg.dev/personal-assistant-518815/app/${{ matrix.target }}:${{ github.sha }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
       # Built before signing in, so that dependencies' install scripts never run
       # with access to Google Cloud.
-      - name: Build images
+      - name: Build the image
+        if: matrix.target != 'web'
+        run: docker build --target ${{ matrix.target }} -t "$IMAGE" .
+      - name: Build the web image
+        if: matrix.target == 'web'
         run: |
-          for target in api migrate; do
-            docker build --target "$target" -t "$IMAGES/$target:$TAG" .
-          done
-          docker build --target web -t "$IMAGES/web:$TAG" \
+          docker build --target web -t "$IMAGE" \
             --build-arg NEXT_PUBLIC_SENTRY_DSN \
-            --build-arg NEXT_PUBLIC_RELEASE="$TAG" \
+            --build-arg NEXT_PUBLIC_RELEASE="$GITHUB_SHA" \
             --build-arg SENTRY_ORG \
             --build-arg SENTRY_PROJECT \
             --secret id=sentry-auth-token,env=SENTRY_AUTH_TOKEN .
@@ -202,23 +202,70 @@ jobs:
           workload_identity_provider: projects/931112818529/locations/global/workloadIdentityPools/github/providers/github
           service_account: deployer@personal-assistant-518815.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
-      - name: Push images
+      - name: Push the image
         run: |
           gcloud auth configure-docker europe-west2-docker.pkg.dev --quiet
-          for target in api migrate web; do
-            docker push --quiet "$IMAGES/$target:$TAG"
-          done
+          docker push --quiet "$IMAGE"
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    needs: [check, test, test-android, e2e, terraform, release-images]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    # Never run two releases at once, or stop one part-way. By default only one
+    # can wait, and an older commit could take the place of a newer one.
+    concurrency:
+      group: deploy
+      cancel-in-progress: false
+      queue: max
+    permissions:
+      contents: read # to compare commits
+      id-token: write # to sign in to Google Cloud without stored credentials
+    env:
+      CLOUDSDK_CORE_PROJECT: personal-assistant-518815
+      CLOUDSDK_RUN_REGION: europe-west2
+      IMAGES: europe-west2-docker.pkg.dev/personal-assistant-518815/app
+      TAG: ${{ github.sha }}
+      WEB_URL: https://personal-assistant-web-931112818529.europe-west2.run.app
+    steps:
+      - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        with:
+          workload_identity_provider: projects/931112818529/locations/global/workloadIdentityPools/github/providers/github
+          service_account: deployer@personal-assistant-518815.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      # Checks can finish in a different order from the commits.
+      - name: Check that nothing newer is live
+        id: live
+        run: |
+          image=$(gcloud run services describe personal-assistant-api \
+            --format 'value(spec.template.spec.containers[0].image)')
+          status=ahead
+          # A new service starts with an image that is not ours.
+          if [[ "$image" == "$IMAGES/api:"* ]]; then
+            status=$(gh api "repos/$GITHUB_REPOSITORY/compare/${image##*:}...$TAG" --jq .status)
+          fi
+          echo "This commit compared with the live one: $status"
+          if [[ "$status" == behind ]]; then
+            echo "::notice::Not released, because a newer commit is already live."
+          fi
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+        env:
+          GH_TOKEN: ${{ github.token }}
       # If this fails, the job stops and the current version keeps running.
       - name: Migrate the database
+        if: steps.live.outputs.status != 'behind'
         run: |
           gcloud run jobs update personal-assistant-migrate --image "$IMAGES/migrate:$TAG"
           gcloud run jobs execute personal-assistant-migrate --wait
       # Cloud Run moves traffic only once the new version has started.
       - name: Release the API
+        if: steps.live.outputs.status != 'behind'
         run: gcloud run services update personal-assistant-api --image "$IMAGES/api:$TAG"
       - name: Release the web app
+        if: steps.live.outputs.status != 'behind'
         run: gcloud run services update personal-assistant-web --image "$IMAGES/web:$TAG"
       - name: Check the live app
+        if: steps.live.outputs.status != 'behind'
         run: |
           curl --fail --silent --show-error --retry 5 --retry-all-errors "$WEB_URL/api/health/ready"
           curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$WEB_URL/sign-in"
