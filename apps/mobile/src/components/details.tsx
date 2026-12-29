@@ -18,7 +18,6 @@ import { useItemChange } from '@/hooks/use-item-change';
 import type { useItemText } from '@/hooks/use-item-text';
 import { archiveOrRestore } from '@/lib/item-changes';
 import { colors } from '@/lib/theme';
-import { cn } from '@/lib/utils';
 
 // What the screens of a single item, such as a task, have in common.
 
@@ -88,10 +87,10 @@ export const DescriptionInput = ({
 }: Omit<TextProps, 'maxLength'> & {
   kind: Kind;
   item: { id: string; images: Image[] };
-  /** For when it follows lists that have one. Otherwise a line is above it. */
+  /** For when it follows lists that have one. */
   hasHeading?: boolean;
 }) => (
-  <View className={cn('gap-2', !hasHeading && 'border-t border-border pt-6')}>
+  <View className="gap-2">
     {hasHeading && (
       <Text role="heading" className="text-lg font-semibold">
         Description
