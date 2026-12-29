@@ -11,7 +11,8 @@ import { signOut } from '@/lib/api';
 import { HOME } from '@/lib/home';
 
 const pages = [
-  { path: '/tasks', href: HOME, label: 'Tasks' },
+  // A recurring task opens from a tab of the tasks.
+  { path: '/tasks', also: '/recurring-tasks', href: HOME, label: 'Tasks' },
   { path: '/projects', href: '/projects', label: 'Projects' },
   { path: '/areas', href: '/areas', label: 'Areas' },
   { path: '/notes', href: '/notes', label: 'Notes' },
@@ -34,7 +35,7 @@ export function Header() {
             Personal Assistant
           </Link>
           <nav aria-label="Main" className="flex gap-6">
-            {pages.map(({ path, href, label }) => (
+            {pages.map(({ path, also, href, label }) => (
               <Link
                 key={path}
                 href={href}
@@ -42,7 +43,9 @@ export function Header() {
                   pathname === path
                     ? 'page'
                     : // On the page of one item from the list.
-                      pathname.startsWith(`${path}/`) || undefined
+                      [path, also].some(
+                        (parent) => parent && pathname.startsWith(`${parent}/`),
+                      ) || undefined
                 }
                 className="text-lg underline-offset-4 hover:underline aria-[current]:underline"
               >

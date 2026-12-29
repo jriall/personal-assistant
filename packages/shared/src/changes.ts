@@ -5,6 +5,9 @@ const pastTense = {
   restore: 'restored',
   add: 'added',
   delete: 'deleted',
+  pause: 'paused',
+  resume: 'resumed',
+  stop: 'stopped',
   'sign out': 'signed out',
 };
 
@@ -12,6 +15,7 @@ export type Change = {
   verb: keyof typeof pastTense;
   item:
     | 'task'
+    | 'recurring task'
     | 'project'
     | 'area'
     | 'book'

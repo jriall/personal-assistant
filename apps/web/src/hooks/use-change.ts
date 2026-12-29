@@ -7,6 +7,7 @@ export function useChange<Result, Variables = void>(
   change: Change,
   affects: (
     | 'tasks'
+    | 'recurring-tasks'
     | 'projects'
     | 'areas'
     | 'books'
