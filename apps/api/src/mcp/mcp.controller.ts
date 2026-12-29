@@ -17,7 +17,9 @@ import { CurrentSession } from '../auth/current-session.decorator.js';
 import { Public } from '../auth/public.decorator.js';
 import type { Env } from '../config/env.js';
 import type { Permission } from '../oauth/permissions.js';
+import { AreaTools } from './area-tools.service.js';
 import { McpAuthGuard, Permissions } from './mcp-auth.guard.js';
+import { ProjectTools } from './project-tools.service.js';
 import { TaskTools } from './task-tools.service.js';
 
 /**
@@ -35,6 +37,8 @@ export class McpController {
 
   constructor(
     private readonly taskTools: TaskTools,
+    private readonly projectTools: ProjectTools,
+    private readonly areaTools: AreaTools,
     config: ConfigService<Env, true>,
   ) {
     this.origin = new URL(config.get('PUBLIC_API_URL', { infer: true })).origin;
@@ -83,7 +87,9 @@ export class McpController {
         openTelemetry: true,
       },
     );
-    this.taskTools.register(server, session, permissions);
+    for (const tools of [this.taskTools, this.projectTools, this.areaTools]) {
+      tools.register(server, session, permissions);
+    }
     return server;
   }
 }

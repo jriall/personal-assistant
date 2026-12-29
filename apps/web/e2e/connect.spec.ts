@@ -39,7 +39,8 @@ test('connect Claude Code, then disconnect it', async ({
         `${authorization_endpoint}?${new URLSearchParams({
           ...app,
           response_type: 'code',
-          scope: 'tasks:read tasks:create offline_access',
+          scope:
+            'tasks:read tasks:create projects:read areas:read offline_access',
           code_challenge: createHash('sha256')
             .update(verifier)
             .digest('base64url'),
@@ -68,7 +69,9 @@ test('connect Claude Code, then disconnect it', async ({
     ).toBeVisible();
     await expect(page.getByRole('listitem')).toHaveText([
       /^See all your tasks/,
-      'Create tasks',
+      /^Create tasks/,
+      /^See all your projects/,
+      /^See all your areas/,
     ]);
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page).toHaveURL(/\/callback\?error=access_denied/);

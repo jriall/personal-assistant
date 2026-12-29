@@ -8,6 +8,6 @@ import { ProjectsService } from './projects.service.js';
   imports: [AreasModule],
   controllers: [ProjectsController],
   providers: [ProjectsService, PlaceService],
-  exports: [PlaceService],
+  exports: [ProjectsService, PlaceService],
 })
 export class ProjectsModule {}

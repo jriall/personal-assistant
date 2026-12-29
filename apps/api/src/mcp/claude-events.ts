@@ -4,13 +4,23 @@ import type { BaseEvent } from '../events/event.js';
 // changes something needs none here, because the service records the change.
 
 /** Which part of a list Claude asked for, and what it was given. */
-interface ListedTasks {
+interface ListedPage {
   view: string;
   limit: number;
   offset: number;
   returnedCount: number;
-  /** How many tasks match, on every page. */
+  /** How many items match, on every page. */
   totalCount: number;
+}
+
+interface ListedTasks extends ListedPage {
+  projectId: string | null;
+  areaId: string | null;
+}
+
+interface ListedProjects extends ListedPage {
+  status: string | null;
+  areaId: string | null;
 }
 
 export interface ClaudeTasksListedEvent extends BaseEvent {
@@ -25,17 +35,77 @@ export interface ClaudeTaskOpenedEvent extends BaseEvent {
 
 export const claudeTasksListedEvent = ({
   view,
+  projectId,
+  areaId,
   limit,
   offset,
   returnedCount,
   totalCount,
 }: ListedTasks): ClaudeTasksListedEvent => ({
   name: 'claude.tasks_listed',
-  data: { view, limit, offset, returnedCount, totalCount },
+  data: { view, projectId, areaId, limit, offset, returnedCount, totalCount },
 });
 
 export const claudeTaskOpenedEvent = (id: string): ClaudeTaskOpenedEvent => ({
   name: 'claude.task_opened',
   item: { type: 'task', id },
+  data: {},
+});
+
+export interface ClaudeProjectsListedEvent extends BaseEvent {
+  name: 'claude.projects_listed';
+  data: ListedProjects;
+}
+
+export interface ClaudeProjectOpenedEvent extends BaseEvent {
+  name: 'claude.project_opened';
+  data: Record<string, never>;
+}
+
+export const claudeProjectsListedEvent = ({
+  view,
+  status,
+  areaId,
+  limit,
+  offset,
+  returnedCount,
+  totalCount,
+}: ListedProjects): ClaudeProjectsListedEvent => ({
+  name: 'claude.projects_listed',
+  data: { view, status, areaId, limit, offset, returnedCount, totalCount },
+});
+
+export const claudeProjectOpenedEvent = (
+  id: string,
+): ClaudeProjectOpenedEvent => ({
+  name: 'claude.project_opened',
+  item: { type: 'project', id },
+  data: {},
+});
+
+export interface ClaudeAreasListedEvent extends BaseEvent {
+  name: 'claude.areas_listed';
+  data: ListedPage;
+}
+
+export interface ClaudeAreaOpenedEvent extends BaseEvent {
+  name: 'claude.area_opened';
+  data: Record<string, never>;
+}
+
+export const claudeAreasListedEvent = ({
+  view,
+  limit,
+  offset,
+  returnedCount,
+  totalCount,
+}: ListedPage): ClaudeAreasListedEvent => ({
+  name: 'claude.areas_listed',
+  data: { view, limit, offset, returnedCount, totalCount },
+});
+
+export const claudeAreaOpenedEvent = (id: string): ClaudeAreaOpenedEvent => ({
+  name: 'claude.area_opened',
+  item: { type: 'area', id },
   data: {},
 });

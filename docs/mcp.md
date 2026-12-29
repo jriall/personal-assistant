@@ -1,10 +1,12 @@
 # Claude
 
-Claude can read and create tasks through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is on in production, where Terraform sets `MCP_ENABLED`. Locally, it is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has three tools:
+Claude can read and create tasks, and read projects and areas, through an [MCP](https://modelcontextprotocol.io) server, which is part of the API. It is on in production, where Terraform sets `MCP_ENABLED`. Locally, it is off unless `MCP_ENABLED=true` is in `apps/api/.env`. It has these tools:
 
-- `list_tasks`: lists tasks, without their descriptions
+- `list_tasks`: lists tasks, without their descriptions. It can list only those in a project or area
 - `get_task`: gets one task in full
-- `create_task`: creates a task, in the inbox unless told otherwise. It cannot choose a project or area
+- `create_task`: creates a task, in the inbox unless told otherwise. It can go in a project or an area
+- `list_projects` and `list_areas`: list projects or areas, with their descriptions
+- `get_project` and `get_area`: get one project or area
 
 Whatever a tool returns is sent to Anthropic, including from the local database.
 
@@ -16,6 +18,8 @@ To connect Claude on the web, desktop and phone:
 2. For the sign-in method, choose **OAuth** with **Claude's OAuth client (CIMD)**, which needs no client ID or secret.
 3. Select **Connect**, then **Allow** on the page that opens.
 4. On the connector's own page, under **Tool permissions**, choose whether Claude asks before using each tool. Set `create_task` to **Always allow** to create tasks without approving each one.
+
+When Claude is given a new kind of permission, connections from before then keep working, but without it. To add it, disconnect Claude and connect it again.
 
 Claude's Research mode can use tools without asking, whatever they are set to. Turn the connector off in a conversation before using it there.
 

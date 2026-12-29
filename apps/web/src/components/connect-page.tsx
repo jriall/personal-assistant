@@ -13,7 +13,12 @@ const PERMISSIONS = new Map<string, string>([
     'tasks:read',
     'See all your tasks, with their descriptions and the names of their projects and areas',
   ],
-  ['tasks:create', 'Create tasks'],
+  ['tasks:create', 'Create tasks, including in your projects and areas'],
+  [
+    'projects:read',
+    'See all your projects, with their descriptions and the names of their areas',
+  ],
+  ['areas:read', 'See all your areas, with their descriptions'],
 ]);
 
 /** Lets the user decide whether an app, such as Claude, can connect. */
@@ -60,7 +65,7 @@ export function ConnectPage({ id }: { id: string }) {
               Only allow this if you just started connecting {query.data.app}{' '}
               yourself.
             </strong>{' '}
-            Otherwise, someone else may be trying to see your tasks.
+            Otherwise, someone else may be trying to see your data.
           </p>
           <p className="text-sm text-muted-foreground">
             What it sees is sent to Anthropic. You can disconnect it at any time
