@@ -176,6 +176,22 @@ export const claudeBookOpenedEvent = (id: string): ClaudeBookOpenedEvent => ({
   data: {},
 });
 
+export interface ClaudeBirthdaysListedEvent extends BaseEvent {
+  name: 'claude.birthdays_listed';
+  data: ListedPage;
+}
+
+export const claudeBirthdaysListedEvent = ({
+  view,
+  limit,
+  offset,
+  returnedCount,
+  totalCount,
+}: ListedPage): ClaudeBirthdaysListedEvent => ({
+  name: 'claude.birthdays_listed',
+  data: { view, limit, offset, returnedCount, totalCount },
+});
+
 /** The search itself is `search.performed`, but only for its first page. */
 export interface ClaudeSearchResultsListedEvent extends BaseEvent {
   name: 'claude.search_results_listed';

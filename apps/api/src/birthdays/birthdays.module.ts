@@ -5,5 +5,6 @@ import { BirthdaysService } from './birthdays.service.js';
 @Module({
   controllers: [BirthdaysController],
   providers: [BirthdaysService],
+  exports: [BirthdaysService],
 })
 export class BirthdaysModule {}

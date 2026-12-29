@@ -111,7 +111,7 @@ export class Attempt {
       redirect_uri: this.redirectUri,
       response_type: 'code',
       scope:
-        'tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create books:update_status offline_access',
+        'tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create offline_access',
       state: 'claude-state',
       resource: MCP,
       code_challenge: createHash('sha256')

@@ -9,6 +9,8 @@ export const Permission = {
   readBooks: 'books:read',
   createBooks: 'books:create',
   updateBookStatus: 'books:update_status',
+  readBirthdays: 'birthdays:read',
+  createBirthdays: 'birthdays:create',
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 

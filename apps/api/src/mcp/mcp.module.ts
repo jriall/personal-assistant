@@ -1,6 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AreasModule } from '../areas/areas.module.js';
 import { AuthModule } from '../auth/auth.module.js';
+import { BirthdaysModule } from '../birthdays/birthdays.module.js';
 import { BooksModule } from '../books/books.module.js';
 import { NotesModule } from '../notes/notes.module.js';
 import { OAuthModule } from '../oauth/oauth.module.js';
@@ -8,6 +9,7 @@ import { ProjectsModule } from '../projects/projects.module.js';
 import { SearchModule } from '../search/search.module.js';
 import { TasksModule } from '../tasks/tasks.module.js';
 import { AreaTools } from './area-tools.service.js';
+import { BirthdayTools } from './birthday-tools.service.js';
 import { BookTools } from './book-tools.service.js';
 import { McpMetadataController } from './mcp-metadata.controller.js';
 import { McpController } from './mcp.controller.js';
@@ -26,6 +28,7 @@ import { TaskTools } from './task-tools.service.js';
     AreasModule,
     NotesModule,
     BooksModule,
+    BirthdaysModule,
     SearchModule,
   ],
   controllers: [McpController, McpMetadataController],
@@ -35,6 +38,7 @@ import { TaskTools } from './task-tools.service.js';
     AreaTools,
     NoteTools,
     BookTools,
+    BirthdayTools,
     SearchTools,
     NamesService,
   ],

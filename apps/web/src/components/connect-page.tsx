@@ -33,6 +33,11 @@ const PERMISSIONS = new Map<string, string>([
     'books:update_status',
     'Change the status, start date and finish date of your books',
   ],
+  [
+    'birthdays:read',
+    'See all your birthdays, with the name, date and age of each person',
+  ],
+  ['birthdays:create', 'Create birthdays'],
 ]);
 
 /** Lets the user decide whether an app, such as Claude, can connect. */
