@@ -3,7 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { CurrentSession } from '../auth/auth.guard.js';
 import { BookView } from '../books/book-views.js';
-import { CreateBook, type Book } from '../books/book.dto.js';
+import { CreateBook, UpdateBook, type Book } from '../books/book.dto.js';
 import { BooksService } from '../books/books.service.js';
 import { EventsService } from '../events/events.service.js';
 import { BookStatus } from '../generated/prisma/enums.js';
@@ -17,15 +17,15 @@ import {
 import { MARKDOWN_FORMATS } from './markdown-input.js';
 import {
   bookSchema,
-  createdBookSchema,
+  bookSummarySchema,
   toClaudeBook,
-  toCreatedBook,
+  toBookSummary,
 } from './mcp-book.js';
 import { NamesService } from './names.service.js';
 import { pageInput } from './page-input.js';
 import { validateInput } from './validate-input.js';
 
-/** The tools that let Claude read and create books. */
+/** The tools that let Claude read and create books, and change their status. */
 @Injectable()
 export class BookTools {
   constructor(
@@ -46,6 +46,13 @@ export class BookTools {
     }
     if (permissions.includes(Permission.createBooks)) {
       this.registerCreating(server, session);
+    }
+    // It returns the book, so Claude must also be able to read it.
+    if (
+      permissions.includes(Permission.updateBookStatus) &&
+      permissions.includes(Permission.readBooks)
+    ) {
+      this.registerUpdatingStatus(server, session);
     }
   }
 
@@ -134,7 +141,7 @@ export class BookTools {
       {
         title: 'Create a book',
         description:
-          "Adds a book to the user's list, and returns it without its description.",
+          "Adds a book to the user's list, and returns it without its description. If the book may already be in the list, look for it first, so that it is not added twice.",
         // Only the shape. `CreateBook` has the limits, as for other clients.
         inputSchema: z.strictObject({
           title: z.string().describe('Up to 500 characters of plain text'),
@@ -176,7 +183,7 @@ export class BookTools {
               'The areas to put it in. IDs from list_areas. Only if the user names them',
             ),
         }),
-        outputSchema: createdBookSchema,
+        outputSchema: bookSummarySchema,
         annotations: {
           readOnlyHint: false,
           destructiveHint: false,
@@ -191,7 +198,66 @@ export class BookTools {
             user.timeZone,
             await validateInput(CreateBook, input),
           );
-          return toCreatedBook(book, await this.findNames(userId, [book]));
+          return toBookSummary(book, await this.findNames(userId, [book]));
+        }),
+    );
+  }
+
+  private registerUpdatingStatus(
+    server: McpServer,
+    { userId, user }: CurrentSession,
+  ) {
+    server.registerTool(
+      'update_book_status',
+      {
+        title: "Change a book's status",
+        description:
+          "Changes the status of a book that is already in the user's list, such as when they start or finish it, and returns the book without its description. It can also correct the dates, by giving the status that the book already has. It cannot change anything else.",
+        // Only the shape. `UpdateBook` has the limits, as for other clients.
+        inputSchema: z.strictObject({
+          id: z
+            .guid()
+            .describe(
+              'The ID from list_books or search. If more than one book could be meant, ask the user which',
+            ),
+          status: z
+            .enum(BookStatus)
+            .describe(
+              'Changing it from read removes the finish date, so if the user is reading the book again, tell them that first',
+            ),
+          startDate: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              'YYYY-MM-DD. Leave it out to keep the one that is saved. If there is none when the book becomes reading, it becomes today, so use null if the user started it earlier but did not say when. Null removes one that is saved',
+            ),
+          finishDate: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              'YYYY-MM-DD. Only for the status read. If left out when the book becomes read, it becomes today, so use null if the user finished it earlier but did not say when. Null removes one that is saved',
+            ),
+        }),
+        outputSchema: bookSummarySchema,
+        annotations: {
+          readOnlyHint: false,
+          // It can replace or remove dates.
+          destructiveHint: true,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
+      },
+      ({ id, ...input }) =>
+        answer(async () => {
+          const book = await this.books.update(
+            userId,
+            user.timeZone,
+            id,
+            await validateInput(UpdateBook, input),
+          );
+          return toBookSummary(book, await this.findNames(userId, [book]));
         }),
     );
   }

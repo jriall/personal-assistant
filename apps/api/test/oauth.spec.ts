@@ -112,7 +112,7 @@ describe('oauth', () => {
       fetchFn: throughWebApp,
     });
     const client = await connect();
-    expect((await client.listTools()).tools).toHaveLength(14);
+    expect((await client.listTools()).tools).toHaveLength(15);
     await client.close();
   });
 
@@ -136,8 +136,22 @@ describe('oauth', () => {
       'create_note',
       'list_books',
       'create_book',
+      'update_book_status',
     ]) {
       expect(text).not.toContain(`"name":"${tool}"`);
+    }
+  });
+
+  it('only allows changing books with permission to read them', async () => {
+    for (const [scope, isAllowed] of [
+      ['books:read books:update_status', true],
+      ['books:read books:create', false],
+      ['books:create books:update_status', false],
+    ] as const) {
+      const claude = new Attempt(address, { token: app.token });
+      const { access_token } = await claude.connect({ scope });
+      const { text } = await useToken(access_token);
+      expect(text.includes('"name":"update_book_status"')).toBe(isAllowed);
     }
   });
 
@@ -387,6 +401,7 @@ describe('oauth', () => {
         'notes:create',
         'books:read',
         'books:create',
+        'books:update_status',
         'offline_access',
       ],
     });

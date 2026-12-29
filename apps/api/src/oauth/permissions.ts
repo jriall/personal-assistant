@@ -8,6 +8,7 @@ export const Permission = {
   createNotes: 'notes:create',
   readBooks: 'books:read',
   createBooks: 'books:create',
+  updateBookStatus: 'books:update_status',
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 

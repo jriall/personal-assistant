@@ -4,10 +4,10 @@ import { BookStatus } from '../generated/prisma/enums.js';
 import { nameOf, type Names } from './names.service.js';
 
 /**
- * Everything that Claude can see about a book that it has just created. It
- * leaves out the description, because Claude has just written it.
+ * What Claude is told about a book that it has just created or changed. It
+ * leaves out the description, because Claude has written it or does not need it.
  */
-export const createdBookSchema = z.strictObject({
+export const bookSummarySchema = z.strictObject({
   id: z.string(),
   title: z.string(),
   author: z.string().nullable(),
@@ -25,16 +25,16 @@ export const createdBookSchema = z.strictObject({
  * Everything that Claude can see about a book. Whatever is here is sent to
  * Anthropic, so the owner must approve each field before it is added.
  */
-export const bookSchema = createdBookSchema.extend({
+export const bookSchema = bookSummarySchema.extend({
   description: z.string().nullable().describe('Markdown'),
 });
 
 // Both copy each field by name, so that a new one is not included by default.
 
-export const toCreatedBook = (
+export const toBookSummary = (
   book: Book,
   names: Names,
-): z.infer<typeof createdBookSchema> => ({
+): z.infer<typeof bookSummarySchema> => ({
   id: book.id,
   title: book.title,
   author: book.author,
@@ -52,6 +52,6 @@ export const toClaudeBook = (
   book: Book,
   names: Names,
 ): z.infer<typeof bookSchema> => ({
-  ...toCreatedBook(book, names),
+  ...toBookSummary(book, names),
   description: book.description,
 });

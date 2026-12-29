@@ -29,6 +29,10 @@ const PERMISSIONS = new Map<string, string>([
     'See all your books, with their descriptions, ratings, dates and the names of their areas',
   ],
   ['books:create', 'Create books, including in your areas'],
+  [
+    'books:update_status',
+    'Change the status, start date and finish date of your books',
+  ],
 ]);
 
 /** Lets the user decide whether an app, such as Claude, can connect. */
