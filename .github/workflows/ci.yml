@@ -59,8 +59,32 @@ jobs:
           node-version-file: .nvmrc
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      # Creates the test database and applies all migrations first.
-      - run: pnpm test
+      # Creates the test databases and applies all migrations first.
+      - run: pnpm --filter '!@personal-assistant/mobile' -r --if-present run test
+
+  # On its own runner, because it needs as much processing as all the others.
+  test-android:
+    name: test (android)
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # Compiling React Native takes about half of the time. Jest checks each
+      # file it reuses, so an old cache is slower but never wrong.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/jest
+          key: jest-${{ hashFiles('pnpm-lock.yaml') }}
+          restore-keys: jest-
+      - run: pnpm --filter @personal-assistant/mobile test --cacheDirectory="$RUNNER_TEMP/jest"
 
   e2e:
     runs-on: ubuntu-latest
@@ -134,7 +158,7 @@ jobs:
 
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
-    needs: [check, test, e2e, terraform]
+    needs: [check, test, test-android, e2e, terraform]
     runs-on: ubuntu-latest
     timeout-minutes: 20
     # Never run two releases at once, or stop one part-way.

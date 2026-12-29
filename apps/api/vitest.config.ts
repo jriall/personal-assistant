@@ -1,14 +1,14 @@
 import { defineConfig } from 'vitest/config';
-import { testDatabaseUrl } from './test/database.js';
+import { WORKERS } from './test/database.js';
 
 export default defineConfig({
   test: {
     include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
     globalSetup: ['test/global-setup.ts'],
-    // Test files share one database.
-    fileParallelism: false,
+    // Each worker has its own database.
+    setupFiles: ['test/use-worker-database.ts'],
+    maxWorkers: WORKERS,
     env: {
-      DATABASE_URL: testDatabaseUrl,
       PUBLIC_API_URL: 'http://localhost:3000/api',
       GOOGLE_CLIENT_ID: 'test-client',
       GOOGLE_CLIENT_SECRET: 'test-client-secret',

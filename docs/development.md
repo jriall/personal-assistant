@@ -46,7 +46,7 @@ node scripts/draw-still-ships.ts hms-beagle
 
 ## Checks
 
-CI runs each of these on every pull request, and also checks the Terraform files and tests the backup script:
+CI runs each of these on every pull request, with the Android app's tests in a job of their own, and also checks the Terraform files and tests the backup script:
 
 ```sh
 pnpm format:check
@@ -58,7 +58,7 @@ pnpm build
 
 GitHub blocks merging to `master` until they pass. The "Protect master" ruleset in the repository's settings lists the required checks by name, so update it when adding, renaming or removing a CI job. A required check that no longer runs blocks every pull request.
 
-The tests need the database running. They use a separate `personal_assistant_test` database, which is created automatically.
+The tests need the database running. The API's test files run four at a time, each with its own database: `personal_assistant_test`, `personal_assistant_2_test` and so on. These are created automatically.
 
 The browser tests build the apps and run them on their own ports and database, so they can run alongside `pnpm dev`. Two tests run at a time, each against its own copy of the apps and its own database. Install the browser once, which asks for your password to add system libraries:
 
