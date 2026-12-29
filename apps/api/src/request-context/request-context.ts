@@ -3,8 +3,8 @@ import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 
 /**
- * Which app sent a request, judged by how it signed in. Events for changes made
- * by hand in the database say `system` instead: see docs/images.md.
+ * Which app sent a request, judged by how it signed in. Events that come
+ * from the database itself say `system` instead, such as `task.snapshot`.
  */
 export type RequestSource = 'web' | 'android' | 'claude';
 
