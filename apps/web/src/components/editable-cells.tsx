@@ -111,12 +111,15 @@ export function DateCell({
   value,
   isOverdue,
   shortcuts,
+  isRequired,
   onSave,
 }: {
   label: string;
   value: string | null;
   isOverdue?: boolean;
   shortcuts?: DateShortcut[];
+  /** Whether the date can be changed but not removed. */
+  isRequired?: boolean;
   onSave: (value: string | null) => void;
 }) {
   return (
@@ -124,6 +127,7 @@ export function DateCell({
       label={label}
       value={value}
       shortcuts={shortcuts}
+      isRequired={isRequired}
       onChange={onSave}
       aria-label={`${label}: ${value ? formatDate(value) : 'none'}`}
       className={cn(

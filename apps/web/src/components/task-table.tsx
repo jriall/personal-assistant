@@ -4,6 +4,7 @@ import type {
   Project,
   TaskSort,
 } from '@personal-assistant/api-client';
+import { describeSchedule } from '@personal-assistant/shared';
 import { ItemRow, ItemTable, type Column } from '@/components/item-table';
 import {
   ActionCell,
@@ -51,6 +52,11 @@ export const TaskTable = ({
         key={task.id}
         name={task.title}
         description={task.description}
+        repeats={
+          task.recurrence
+            ? describeSchedule(task.recurrence.schedule)
+            : undefined
+        }
         address={`/tasks/${task.id}`}
         cells={[
           <TitleCell key="title" task={task} />,

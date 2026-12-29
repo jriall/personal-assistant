@@ -8,6 +8,7 @@ const pastTense = {
   pause: 'paused',
   resume: 'resumed',
   stop: 'stopped',
+  skip: 'skipped',
   'sign out': 'signed out',
 };
 

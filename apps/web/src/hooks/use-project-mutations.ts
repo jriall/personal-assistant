@@ -6,6 +6,7 @@ import {
   restoreProject,
   updateProject,
 } from '@/lib/api';
+import { addRepeatsToToast } from '@/lib/active-repeats';
 
 export const useCreateProject = () =>
   useChange({ verb: 'create', item: 'project' }, ['projects'], createProject);
@@ -26,5 +27,12 @@ export function useArchiveOrRestoreProject(project: Project) {
     { verb: isActive ? 'archive' : 'restore', item: 'project' },
     ['projects'],
     () => (isActive ? archiveProject : restoreProject)(project.id),
+    async (toastId) => {
+      if (!isActive) return;
+      await addRepeatsToToast(
+        toastId,
+        ({ projectId }) => projectId === project.id,
+      );
+    },
   );
 }

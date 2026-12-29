@@ -6,7 +6,12 @@ import {
   type Paging,
   type Sort,
 } from '@personal-assistant/shared';
-import { ArrowDownIcon, ArrowUpIcon, FileTextIcon } from 'lucide-react';
+import {
+  ArrowDownIcon,
+  ArrowUpIcon,
+  FileTextIcon,
+  RepeatIcon,
+} from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useRef, type MouseEvent, type ReactNode } from 'react';
@@ -166,6 +171,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
 export function ItemRow({
   name,
   description,
+  repeats,
   address,
   cells,
   archiveButton,
@@ -173,6 +179,8 @@ export function ItemRow({
   name: string;
   /** Marked with an icon in the first cell, if there is one. */
   description: string | null;
+  /** How often it repeats, which also has an icon. */
+  repeats?: string;
   address: string;
   /** In the same order as the table's columns. */
   cells: ReactNode[];
@@ -201,15 +209,22 @@ export function ItemRow({
     >
       {cells.map((cell, index) => (
         <TableCell key={index} className="py-3 first:whitespace-normal">
-          {index === 0 && hasDescription ? (
+          {index === 0 && (hasDescription || repeats) ? (
             <div className="flex gap-2">
               {/* Level with the first line of a long title. */}
-              <span className="mt-1 flex h-lh shrink-0 items-center">
-                <FileTextIcon
-                  role="img"
-                  aria-label="Has a description"
-                  className="size-4 text-muted-foreground"
-                />
+              <span className="mt-1 flex h-lh shrink-0 items-center gap-1 text-muted-foreground">
+                {hasDescription && (
+                  <FileTextIcon
+                    role="img"
+                    aria-label="Has a description"
+                    className="size-4"
+                  />
+                )}
+                {repeats && (
+                  <span role="img" aria-label={repeats} title={repeats}>
+                    <RepeatIcon aria-hidden className="size-4" />
+                  </span>
+                )}
               </span>
               <div className="min-w-0 flex-1">{cell}</div>
             </div>
