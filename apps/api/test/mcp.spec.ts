@@ -220,7 +220,7 @@ describe('mcp', () => {
       { title: 'Call the bank' },
     ]);
     expect(await app.prisma.event.findMany()).toMatchObject([
-      { name: 'task.created', source: 'claude', timeZone: null },
+      { name: 'task.created', source: 'claude', deviceTimeZone: null },
     ]);
   });
 

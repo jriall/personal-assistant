@@ -59,7 +59,9 @@ const toText = (note: NoteRow) => ({
   descriptionLength: note.description,
 });
 
-const about = (note: NoteRow) => ({ itemType: 'note', itemId: note.id });
+const about = (note: NoteRow) => ({
+  item: { type: 'note' as const, id: note.id },
+});
 
 export const noteCreatedEvent = (note: NoteRow): NoteCreatedEvent => ({
   name: 'note.created',

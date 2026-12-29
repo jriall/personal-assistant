@@ -4,7 +4,8 @@ import {
   type BaseEvent,
   type Changes,
 } from '../events/event.js';
-import type { Project } from './project.dto.js';
+import type { Project } from '../generated/prisma/client.js';
+import { fromDatabaseDate } from '../validation/date.js';
 
 /** What events say about a project. */
 interface ProjectState {
@@ -43,36 +44,39 @@ export interface ProjectRestoredEvent extends BaseEvent {
   };
 }
 
-const toState = (project: Project): ProjectState => ({
+type ProjectRow = Omit<Project, 'userId'>;
+
+const toState = (project: ProjectRow): ProjectState => ({
   nameLength: lengthOf(project.name),
   descriptionLength: lengthOf(project.description),
   status: project.status,
-  dueDate: project.dueDate,
+  dueDate: project.dueDate && fromDatabaseDate(project.dueDate),
   areaId: project.areaId,
   archivedAt: project.archivedAt,
   createdAt: project.createdAt,
 });
 
 /** The text behind each length, which is only compared and never recorded. */
-const toText = (project: Project) => ({
+const toText = (project: ProjectRow) => ({
   nameLength: project.name,
   descriptionLength: project.description,
 });
 
-const about = (project: Project) => ({
-  itemType: 'project',
-  itemId: project.id,
+const about = (project: ProjectRow) => ({
+  item: { type: 'project' as const, id: project.id },
 });
 
-export const projectCreatedEvent = (project: Project): ProjectCreatedEvent => ({
+export const projectCreatedEvent = (
+  project: ProjectRow,
+): ProjectCreatedEvent => ({
   name: 'project.created',
   ...about(project),
   data: { state: toState(project) },
 });
 
 export const projectUpdatedEvent = (
-  before: Project,
-  after: Project,
+  before: ProjectRow,
+  after: ProjectRow,
 ): ProjectUpdatedEvent => ({
   name: 'project.updated',
   ...about(after),
@@ -83,7 +87,7 @@ export const projectUpdatedEvent = (
 });
 
 export const projectArchivedEvent = (
-  project: Project,
+  project: ProjectRow,
 ): ProjectArchivedEvent => ({
   name: 'project.archived',
   ...about(project),
@@ -94,8 +98,8 @@ export const projectArchivedEvent = (
 });
 
 export const projectRestoredEvent = (
-  before: Project,
-  after: Project,
+  before: ProjectRow,
+  after: ProjectRow,
 ): ProjectRestoredEvent => ({
   name: 'project.restored',
   ...about(after),

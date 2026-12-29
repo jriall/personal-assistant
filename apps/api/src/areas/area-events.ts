@@ -53,7 +53,9 @@ const toText = (area: Area) => ({
   descriptionLength: area.description,
 });
 
-const about = (area: Area) => ({ itemType: 'area', itemId: area.id });
+const about = (area: Area) => ({
+  item: { type: 'area' as const, id: area.id },
+});
 
 export const areaCreatedEvent = (area: Area): AreaCreatedEvent => ({
   name: 'area.created',

@@ -92,7 +92,7 @@ export class ProjectsService {
   ): Promise<Project> {
     return this.prisma.$transaction(async (db) => {
       if (areaId) await this.areas.checkCanAddTo(userId, areaId, db);
-      const row = await db.project.create({
+      const project = await db.project.create({
         data: {
           userId,
           name,
@@ -103,9 +103,8 @@ export class ProjectsService {
         },
         select,
       });
-      const project = toProject(row);
       await this.events.record(db, userId, projectCreatedEvent(project));
-      return project;
+      return toProject(project);
     });
   }
 
@@ -150,17 +149,12 @@ export class ProjectsService {
   }
 
   /** Also returns archived projects. */
-  async get(
-    userId: string,
-    id: string,
-    db: Prisma.TransactionClient = this.prisma,
-  ): Promise<Project> {
-    const project = await db.project.findUnique({
+  async get(userId: string, id: string): Promise<Project> {
+    const project = await this.prisma.project.findUnique({
       where: { id, userId },
       select,
     });
-    // Also used for another user's project, so as not to reveal that it exists.
-    if (!project) throw new NotFoundException('Project not found');
+    if (!project) throw notFound();
     return toProject(project);
   }
 
@@ -175,7 +169,7 @@ export class ProjectsService {
       if (areaId && areaId !== before.areaId) {
         await this.areas.checkCanAddTo(userId, areaId, db);
       }
-      const row = await db.project.update({
+      const after = await db.project.update({
         where: { id, userId },
         data: {
           name,
@@ -186,10 +180,9 @@ export class ProjectsService {
         },
         select,
       });
-      const after = toProject(row);
       const event = projectUpdatedEvent(before, after);
       if (hasChanges(event)) await this.events.record(db, userId, event);
-      return after;
+      return toProject(after);
     });
   }
 
@@ -197,30 +190,28 @@ export class ProjectsService {
     return this.prisma.$transaction(async (db) => {
       const before = await this.lock(db, userId, id);
       // Archiving twice, such as on a retry, keeps the original time.
-      if (before.archivedAt) return before;
-      const row = await db.project.update({
+      if (before.archivedAt) return toProject(before);
+      const after = await db.project.update({
         where: { id, userId },
         data: { archivedAt: new Date() },
         select,
       });
-      const after = toProject(row);
       await this.events.record(db, userId, projectArchivedEvent(after));
-      return after;
+      return toProject(after);
     });
   }
 
   restore(userId: string, id: string): Promise<Project> {
     return this.prisma.$transaction(async (db) => {
       const before = await this.lock(db, userId, id);
-      if (!before.archivedAt) return before;
-      const row = await db.project.update({
+      if (!before.archivedAt) return toProject(before);
+      const after = await db.project.update({
         where: { id, userId },
         data: { archivedAt: null },
         select,
       });
-      const after = toProject(row);
       await this.events.record(db, userId, projectRestoredEvent(before, after));
-      return after;
+      return toProject(after);
     });
   }
 
@@ -229,9 +220,14 @@ export class ProjectsService {
     db: Prisma.TransactionClient,
     userId: string,
     id: string,
-  ): Promise<Project> {
+  ): Promise<ProjectRow> {
     await lockItem(db, userId, 'project', id);
-    return this.get(userId, id, db);
+    const project = await db.project.findUnique({
+      where: { id, userId },
+      select,
+    });
+    if (!project) throw notFound();
+    return project;
   }
 
   /**
@@ -255,3 +251,6 @@ export class ProjectsService {
     ]);
   }
 }
+
+// Also used for another user's project, so as not to reveal that it exists.
+const notFound = () => new NotFoundException('Project not found');

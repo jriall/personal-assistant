@@ -28,9 +28,11 @@ export function rememberRequest(
   current.run({ requestId: randomUUID(), sentTimeZone }, next);
 }
 
+/** Throws outside a request, so that the tests find the mistake. */
 export function rememberSource(source: RequestSource) {
   const context = current.getStore();
-  if (context) context.source = source;
+  if (!context) throw new Error('There is no request to remember');
+  context.source = source;
 }
 
 /**
@@ -43,7 +45,7 @@ export function requestContext() {
     throw new Error('The source of this request is not known');
   const { requestId, sentTimeZone, source } = context;
   // Only checked here, because most requests do not need it.
-  return { requestId, source, timeZone: toTimeZone(sentTimeZone) };
+  return { requestId, source, deviceTimeZone: toTimeZone(sentTimeZone) };
 }
 
 /**

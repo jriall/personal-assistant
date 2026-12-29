@@ -13,15 +13,15 @@ export class EventsService {
   async record(
     db: Prisma.TransactionClient,
     userId: string,
-    { name, itemType, itemId, data }: BaseEvent,
+    { name, item, data }: BaseEvent,
   ): Promise<void> {
     await db.event.create({
       data: {
         ...requestContext(),
         userId,
         name,
-        itemType,
-        itemId,
+        itemType: item?.type,
+        itemId: item?.id,
         data: data as Prisma.InputJsonObject,
       },
     });

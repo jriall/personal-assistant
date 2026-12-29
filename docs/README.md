@@ -8,6 +8,7 @@ Start with [Get started](../README.md#get-started) in the main README. The long-
 - [Android app](android.md): installing, releasing and updating it
 - [Claude](mcp.md): the MCP server, and connecting Claude to it
 - [Images](images.md): how images are stored, and recovering them
+- [Events](events.md): the history of changes, and how to read it
 
 ## Running it
 

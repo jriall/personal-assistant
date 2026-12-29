@@ -97,15 +97,16 @@ export class ImagesService {
   async delete(userId: string, id: string): Promise<void> {
     await this.prisma.$transaction(async (db) => {
       // Deleting twice, such as on a retry, keeps the original time.
-      const { count } = await db.image.updateMany({
+      const [deleted] = await db.image.updateManyAndReturn({
         where: { id, userId, deletedAt: null },
         data: { deletedAt: new Date() },
       });
-      const image = await db.image.findUnique({ where: { id, userId } });
-      // Also used for another user's image, so as not to reveal that it exists.
-      if (!image) throw new NotFoundException('Image not found');
-      if (count > 0)
-        await this.events.record(db, userId, imageDeletedEvent(image));
+      if (deleted) {
+        await this.events.record(db, userId, imageDeletedEvent(deleted));
+      } else if (!(await db.image.findUnique({ where: { id, userId } }))) {
+        // Also used for another user's image, so as not to reveal that it exists.
+        throw new NotFoundException('Image not found');
+      }
     });
     await this.removeDeletedFiles(userId);
   }
