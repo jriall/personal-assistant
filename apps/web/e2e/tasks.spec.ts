@@ -229,6 +229,22 @@ test.describe('signed in', () => {
       page.getByText('Recurring task stopped successfully'),
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible();
+
+    // It moves below the ones that still repeat, and can be restored there.
+    await page.getByRole('link', { name: 'Tasks', exact: true }).click();
+    await page.getByRole('link', { name: 'Recurring' }).click();
+    await expect(page.getByText('Nothing is repeating.')).toBeVisible();
+    const stopped = page.getByRole('region', { name: 'Stopped (1)' });
+    await expect(row).toHaveCount(1);
+    await stopped
+      .getByRole('button', { name: 'Restore Water the plants' })
+      .click();
+    await page
+      .getByRole('dialog', { name: 'Restore' })
+      .getByRole('button', { name: 'Restore' })
+      .click();
+    await expect(stopped).toBeHidden();
+    await expect(row).toContainText('Scheduled');
   });
 
   test('change properties in the row', async ({ page, baseURL }) => {
