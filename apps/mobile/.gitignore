@@ -11,3 +11,6 @@ credentials.json
 
 # Apps built on this computer
 /builds/
+
+# Logs and a screenshot, from smoke-test.sh
+/smoke-test/

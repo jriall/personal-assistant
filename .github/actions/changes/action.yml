@@ -7,6 +7,9 @@ outputs:
   code:
     description: "'false' if only documentation changed, otherwise 'true'."
     value: ${{ steps.compare.outputs.code }}
+  android:
+    description: "'true' if anything that the Android app is made from changed."
+    value: ${{ steps.compare.outputs.android }}
 
 runs:
   using: composite

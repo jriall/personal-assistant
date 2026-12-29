@@ -69,4 +69,12 @@ pnpm --filter @personal-assistant/web exec playwright install --with-deps chromi
 pnpm e2e
 ```
 
+CI also opens the Android app on an emulator with Android 17, in the `smoke test (android)` job, when a pull request changes the app or anything it is made from. It fails if the app reports an error, crashes or does not reach the sign-in screen, and then keeps a screenshot and logs with the run. It cannot go further, because nothing may bypass signing in. It uses the development app, which it only builds again when native code or `app.config.ts` changes, so most runs are quick. It does not block merging or releases of the API and web app. When it fails, it mentions the owner in a comment on the pull request, which GitHub sends by email. Do not release the Android app until it passes.
+
+To run it against a phone or emulator connected with `adb`, stop the app's development server first, then use an APK of the development app that suits its processor:
+
+```sh
+bash apps/mobile/smoke-test.sh apps/mobile/builds/development.apk
+```
+
 `pnpm format` fixes formatting.
