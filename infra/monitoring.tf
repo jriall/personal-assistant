@@ -84,6 +84,16 @@ locals {
       query        = "(sum(increase(logging_googleapis_com:user_${google_logging_metric.notification_checks.name}{monitored_resource=\"cloud_run_revision\"}[3h])) or vector(0)) < 1"
       advice       = "A birthday today is missed if every check fails until midnight. Check the schedule and the API's log. See \"Notification checks\" in docs/monitoring.md."
     }
+    # The scheduled request runs every 10 minutes, so one or two failures are
+    # ignored. Three in a row leave none that worked in the last 15 minutes, for
+    # 20 minutes. Waiting also gives a new metric time to get its first data,
+    # which would otherwise send an email as soon as this is applied.
+    web-down = {
+      display_name = "The web app has not responded for over 30 minutes"
+      query        = "(sum(increase(logging_googleapis_com:user_${google_logging_metric.web_checks.name}{monitored_resource=\"cloud_scheduler_job\"}[15m])) or vector(0)) < 1"
+      duration     = "1200s"
+      advice       = "Open the web app. If it does not load, a release may be faulty. If it does, the scheduled request may have stopped. If you removed public access, this is expected. See \"When the web app is down\" in docs/monitoring.md."
+    }
   }
 }
 
@@ -97,11 +107,11 @@ resource "google_monitoring_alert_policy" "health" {
 
     condition_prometheus_query_language {
       query               = each.value.query
-      duration            = "0s"
+      duration            = try(each.value.duration, "0s")
       evaluation_interval = "60s"
       # Google otherwise refuses an alert whose metric it does not know yet, and a
       # new metric from logs can take minutes to appear.
-      disable_metric_validation = each.key == "notifications-missing" ? true : null
+      disable_metric_validation = contains(["notifications-missing", "web-down"], each.key) ? true : null
     }
   }
 

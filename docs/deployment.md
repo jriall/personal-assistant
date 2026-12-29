@@ -79,4 +79,4 @@ Secret Manager holds two secrets. Add a new version by hand, then restart the AP
 
 ## Staying awake
 
-Cloud Run stops a service that has had no requests for about 15 minutes, and the next visitor then waits for it to start. A Cloud Scheduler job, `personal-assistant-keep-awake`, sends a request through the web app to the API every 10 minutes to prevent this. Google can still stop them at any time, so an occasional slow start is normal. The job is defined in `infra/keep-awake.tf`.
+Cloud Run stops a service that has had no requests for about 15 minutes, and the next visitor then waits for it to start. A Cloud Scheduler job, `personal-assistant-keep-awake`, sends a request through the web app to the API every 10 minutes to prevent this. Google can still stop them at any time, so an occasional slow start is normal. An [alert](monitoring.md#when-the-web-app-is-down) uses the results of these requests to notice when the web app is down. The job is defined in `infra/keep-awake.tf`.
