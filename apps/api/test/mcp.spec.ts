@@ -716,7 +716,9 @@ describe('mcp', () => {
       area: 'Home',
     });
     const created = { name: 'note.created', source: 'claude' };
-    expect(await app.prisma.event.findMany()).toMatchObject([created, created]);
+    expect(
+      await app.prisma.event.findMany({ orderBy: { id: 'asc' } }),
+    ).toMatchObject([created, created]);
   });
 
   it.each([
@@ -1111,7 +1113,9 @@ describe('mcp', () => {
       { id, name: 'Ada Lovelace', day: 3, month: 7, year: null },
     ]);
     const updated = { name: 'birthday.updated', source: 'claude', itemId: id };
-    expect(await app.prisma.event.findMany()).toMatchObject([
+    expect(
+      await app.prisma.event.findMany({ orderBy: { id: 'asc' } }),
+    ).toMatchObject([
       updated,
       updated,
       updated,
