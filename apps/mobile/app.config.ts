@@ -62,6 +62,8 @@ export default {
   icon: `./assets/${variant.icon}.png`,
   android: {
     package: variant.id,
+    // expo-haptics adds it, but only needs it for methods that are not used.
+    blockedPermissions: ['android.permission.VIBRATE'],
     adaptiveIcon: {
       backgroundColor: variant.background,
       foregroundImage: `./assets/${variant.icon}-foreground.png`,
