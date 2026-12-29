@@ -5332,7 +5332,8 @@
           "project",
           "area",
           "book",
-          "note"
+          "note",
+          "birthday"
         ]
       },
       "SearchResultOutcome": {
@@ -5342,6 +5343,27 @@
           "not_doing"
         ],
         "description": "Null unless it is a task or project that has ended"
+      },
+      "FoundBirthday": {
+        "type": "object",
+        "properties": {
+          "day": {
+            "type": "integer"
+          },
+          "month": {
+            "type": "integer"
+          },
+          "year": {
+            "type": "integer",
+            "nullable": true,
+            "description": "Null when it is not known"
+          }
+        },
+        "required": [
+          "day",
+          "month",
+          "year"
+        ]
       },
       "SearchResult": {
         "type": "object",
@@ -5359,7 +5381,7 @@
           },
           "title": {
             "type": "string",
-            "description": "The name, for a project or area"
+            "description": "The name, for a project, area or birthday"
           },
           "author": {
             "type": "string",
@@ -5387,6 +5409,16 @@
               }
             ]
           },
+          "birthday": {
+            "nullable": true,
+            "description": "Only for a birthday",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/FoundBirthday"
+              }
+            ]
+          },
           "archivedAt": {
             "type": "string",
             "format": "date-time",
@@ -5407,6 +5439,7 @@
           "project",
           "areas",
           "outcome",
+          "birthday",
           "archivedAt",
           "excerpt"
         ]

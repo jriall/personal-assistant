@@ -56,17 +56,30 @@ it('finds every type of item, and describes it', async () => {
     author: 'A Painter',
     areaIds: [areaId, homeId],
   });
+  const birthday = await add('/birthdays', {
+    name: 'Paint fan',
+    day: 29,
+    month: 2,
+  });
   const plain = {
     author: null,
     project: null,
     areas: [],
     outcome: null,
+    birthday: null,
     archivedAt: null,
     excerpt: null,
   };
   const inArea = { ...plain, areas: ['Paint area'] };
   expect(await search('paint')).toEqual({
     items: [
+      {
+        ...plain,
+        type: 'birthday',
+        id: birthday,
+        title: 'Paint fan',
+        birthday: { day: 29, month: 2, year: null },
+      },
       {
         ...plain,
         type: 'book',
@@ -93,7 +106,7 @@ it('finds every type of item, and describes it', async () => {
       },
       { ...plain, type: 'area', id: areaId, title: 'Paint area' },
     ],
-    total: 5,
+    total: 6,
     isFuzzy: false,
   });
 });

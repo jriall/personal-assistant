@@ -2090,6 +2090,7 @@ describe('search', () => {
     project: 'House',
     areas: ['Home'],
     outcome: null,
+    birthday: null,
     archivedAt: null,
     excerpt: 'Blue walls',
   };
@@ -2161,6 +2162,33 @@ describe('search', () => {
     await fireEvent(title, 'blur');
     await waitFor(() => expect(searches.length).toBeGreaterThan(before));
     expect(searches.at(-1)).toMatchObject({ text: 'paint', isRefresh: true });
+  });
+
+  it('opens a birthday that is archived', async () => {
+    const { id, name, day, month } = ada;
+    serveResults([
+      {
+        ...found,
+        type: 'birthday',
+        id,
+        title: name,
+        project: null,
+        areas: [],
+        birthday: { day, month, year: null },
+        archivedAt: time,
+        excerpt: null,
+      },
+    ]);
+    const others = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) =>
+      new URL(request.url).pathname === '/birthdays'
+        ? reply(200, { items: [{ ...ada, archivedAt: time }], total: 1 })
+        : (others?.(request) ?? reply(500)),
+    );
+    await openSearch();
+    await searchFor('ada');
+    await press('Birthday, Ada, 3 Jul, Archived');
+    expect(await screen.findByDisplayValue('1990')).toBeOnTheScreen();
   });
 
   it('loads more results, and says when they are only similar', async () => {

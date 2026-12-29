@@ -1113,17 +1113,23 @@ export interface components {
             isRefresh?: boolean;
         };
         /** @enum {string} */
-        SearchResultType: "task" | "project" | "area" | "book" | "note";
+        SearchResultType: "task" | "project" | "area" | "book" | "note" | "birthday";
         /**
          * @description Null unless it is a task or project that has ended
          * @enum {string}
          */
         SearchResultOutcome: "done" | "not_doing";
+        FoundBirthday: {
+            day: number;
+            month: number;
+            /** @description Null when it is not known */
+            year: number | null;
+        };
         SearchResult: {
             type: components["schemas"]["SearchResultType"];
             /** Format: uuid */
             id: string;
-            /** @description The name, for a project or area */
+            /** @description The name, for a project, area or birthday */
             title: string;
             /** @description Only for a book */
             author: string | null;
@@ -1133,6 +1139,8 @@ export interface components {
             areas: string[];
             /** @description Null unless it is a task or project that has ended */
             outcome: components["schemas"]["SearchResultOutcome"] | null;
+            /** @description Only for a birthday */
+            birthday: components["schemas"]["FoundBirthday"] | null;
             /**
              * Format: date-time
              * @description Null while it is active

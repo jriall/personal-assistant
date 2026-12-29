@@ -1,7 +1,12 @@
 import type { SearchResult } from '@personal-assistant/api-client';
-import { resultLabels, resultStates } from '@personal-assistant/shared';
+import {
+  formatBirthday,
+  resultLabels,
+  resultStates,
+} from '@personal-assistant/shared';
 import {
   BookOpenIcon,
+  CakeIcon,
   FolderIcon,
   LayersIcon,
   ListTodoIcon,
@@ -17,17 +22,29 @@ const icons: Record<SearchResult['type'], LucideIcon> = {
   area: LayersIcon,
   book: BookOpenIcon,
   note: StickyNoteIcon,
+  birthday: CakeIcon,
 };
+
+/** A birthday has no page of its own, so it opens the list that it is in. */
+const addressOf = ({ type, id, archivedAt }: SearchResult) =>
+  type === 'birthday'
+    ? `/birthdays${archivedAt ? '?view=archived' : ''}`
+    : `/${type}s/${id}`;
 
 /** Something that was found, which opens when clicked. */
 export function SearchResultRow({ result }: { result: SearchResult }) {
-  const { type, id, title, author, project, areas, excerpt } = result;
+  const { type, title, author, project, areas, birthday, excerpt } = result;
   const Icon = icons[type];
-  const places = [author, project, ...areas].filter((name) => name !== null);
+  const details = [
+    birthday && formatBirthday(birthday),
+    author,
+    project,
+    ...areas,
+  ].filter((detail) => detail !== null);
   return (
     <li className="border-b">
       <Link
-        href={`/${type}s/${id}`}
+        href={addressOf(result)}
         className="flex gap-4 px-2 py-3 outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="flex h-6 w-24 shrink-0 items-center gap-2 text-sm text-muted-foreground">
@@ -43,9 +60,9 @@ export function SearchResultRow({ result }: { result: SearchResult }) {
               </Pill>
             ))}
           </span>
-          {places.length > 0 && (
+          {details.length > 0 && (
             <span className="text-sm text-muted-foreground">
-              {places.join(' · ')}
+              {details.join(' · ')}
             </span>
           )}
           {excerpt && <span className="text-sm break-words">{excerpt}</span>}

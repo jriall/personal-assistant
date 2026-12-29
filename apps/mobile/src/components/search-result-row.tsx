@@ -1,8 +1,13 @@
 import type { SearchResult } from '@personal-assistant/api-client';
-import { resultLabels, resultStates } from '@personal-assistant/shared';
+import {
+  formatBirthday,
+  resultLabels,
+  resultStates,
+} from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
 import {
   BookOpenIcon,
+  CakeIcon,
   FolderIcon,
   LayersIcon,
   ListTodoIcon,
@@ -19,6 +24,7 @@ const types = {
   area: { icon: LayersIcon, pathname: '/areas/[id]' },
   book: { icon: BookOpenIcon, pathname: '/books/[id]' },
   note: { icon: StickyNoteIcon, pathname: '/notes/[id]' },
+  birthday: { icon: CakeIcon, pathname: '/birthdays/[id]' },
 } as const;
 
 /** Something that was found, which opens when tapped. */
@@ -30,6 +36,7 @@ export function SearchResultRow({ result }: { result: SearchResult }) {
   const type: (typeof types)[keyof typeof types] | undefined =
     types[result.type];
   const label: string | undefined = resultLabels[result.type];
+  const date = result.birthday && formatBirthday(result.birthday);
   const states = resultStates(result);
   return (
     <Pressable
@@ -38,6 +45,7 @@ export function SearchResultRow({ result }: { result: SearchResult }) {
       accessibilityLabel={[
         label,
         title,
+        date,
         author && `by ${author}`,
         ...states.map((state) => state.label),
         project && `project ${project}`,
@@ -57,6 +65,7 @@ export function SearchResultRow({ result }: { result: SearchResult }) {
         {states.map((state) => (
           <Pill key={state.label} color={state.color} label={state.label} />
         ))}
+        {date && <Text className="text-sm text-muted-foreground">{date}</Text>}
         {author && (
           <Text className="text-sm text-muted-foreground">{author}</Text>
         )}

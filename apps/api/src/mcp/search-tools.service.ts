@@ -23,6 +23,7 @@ const REQUIRED = [
   Permission.readAreas,
   Permission.readNotes,
   Permission.readBooks,
+  Permission.readBirthdays,
 ];
 
 /** The tool that lets Claude search. */
@@ -49,7 +50,7 @@ export class SearchTools {
       {
         title: 'Search',
         description:
-          "Searches the user's tasks, projects, areas, notes and books, including completed and archived ones, with the best matches first. Finds items that have every word in their title, author or description. To read one in full, use its ID with get_task, get_project, get_area, get_note or get_book. Returns one page at a time, with the total number that match.",
+          "Searches the user's tasks, projects, areas, notes, books and birthdays, including completed and archived ones, with the best matches first. Finds items that have every word in their title, name, author or description. To read one in full, use its ID with get_task, get_project, get_area, get_note or get_book. A birthday has no more to read, except when it is next, which is in list_birthdays. Returns one page at a time, with the total number that match.",
         // Only the shape. `Search` has the limits, as for other clients.
         inputSchema: z.strictObject({
           text: z

@@ -16,7 +16,7 @@ Claude can read and create tasks, notes, books and birthdays, change the status 
 - `update_book_status`: changes a book's status, start date and finish date, and nothing else. Changing the status from read removes the finish date
 - `list_birthdays`: lists birthdays, the soonest first
 - `create_birthday`: creates a birthday, with or without the year
-- `search`: finds items of every kind except birthdays, including completed and archived ones, with a short part of the text that matched. It works like the app's own search, and is only there if Claude may read every kind of item that it finds
+- `search`: finds items of every kind, including completed and archived ones, with a short part of the text that matched. It works like the app's own search, and is only there if Claude may read every kind of item
 
 Whatever a tool returns is sent to Anthropic, including from the local database.
 

@@ -158,10 +158,12 @@ describe('oauth', () => {
   });
 
   it('only allows searching with permission to read everything', async () => {
-    const all = 'tasks:read projects:read areas:read notes:read books:read';
+    const all =
+      'tasks:read projects:read areas:read notes:read books:read birthdays:read';
     for (const [scope, isAllowed] of [
       [all, true],
       [all.replace('notes:read', 'notes:create'), false],
+      [all.replace('birthdays:read', 'birthdays:create'), false],
     ] as const) {
       const claude = new Attempt(address, { token: app.token });
       const { access_token } = await claude.connect({ scope });
