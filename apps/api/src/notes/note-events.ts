@@ -16,13 +16,23 @@ interface NoteState {
   createdAt: Date;
 }
 
-export interface NoteCreated extends BaseEvent {
+export interface NoteCreatedEvent extends BaseEvent {
   name: 'note.created';
   data: { state: NoteState };
 }
 
-export interface NoteChanged extends BaseEvent {
-  name: 'note.updated' | 'note.archived' | 'note.restored';
+export interface NoteUpdatedEvent extends BaseEvent {
+  name: 'note.updated';
+  data: { changes: Changes<NoteState>; state: NoteState };
+}
+
+export interface NoteArchivedEvent extends BaseEvent {
+  name: 'note.archived';
+  data: { changes: Changes<NoteState>; state: NoteState };
+}
+
+export interface NoteRestoredEvent extends BaseEvent {
+  name: 'note.restored';
   data: { changes: Changes<NoteState>; state: NoteState };
 }
 
@@ -37,19 +47,38 @@ const toState = (note: NoteRow): NoteState => ({
   createdAt: note.createdAt,
 });
 
-export const noteCreated = (note: NoteRow): NoteCreated => ({
+export const noteCreatedEvent = (note: NoteRow): NoteCreatedEvent => ({
   name: 'note.created',
   itemType: 'note',
   itemId: note.id,
   data: { state: toState(note) },
 });
 
-export const noteChanged = (
-  name: NoteChanged['name'],
+export const noteUpdatedEvent = (
   before: NoteRow,
   after: NoteRow,
-): NoteChanged => ({
-  name,
+): NoteUpdatedEvent => ({
+  name: 'note.updated',
+  itemType: 'note',
+  itemId: after.id,
+  data: { changes: findChanges(before, after, toState), state: toState(after) },
+});
+
+export const noteArchivedEvent = (
+  before: NoteRow,
+  after: NoteRow,
+): NoteArchivedEvent => ({
+  name: 'note.archived',
+  itemType: 'note',
+  itemId: after.id,
+  data: { changes: findChanges(before, after, toState), state: toState(after) },
+});
+
+export const noteRestoredEvent = (
+  before: NoteRow,
+  after: NoteRow,
+): NoteRestoredEvent => ({
+  name: 'note.restored',
   itemType: 'note',
   itemId: after.id,
   data: { changes: findChanges(before, after, toState), state: toState(after) },

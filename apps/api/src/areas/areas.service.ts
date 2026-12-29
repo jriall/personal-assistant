@@ -14,7 +14,12 @@ import type {
   UpdateArea,
   ListAreas,
 } from './area.dto.js';
-import { areaChanged, areaCreated } from './area-events.js';
+import {
+  areaArchivedEvent,
+  areaCreatedEvent,
+  areaRestoredEvent,
+  areaUpdatedEvent,
+} from './area-events.js';
 
 const select = {
   id: true,
@@ -40,7 +45,7 @@ export class AreasService {
         data: { userId, name, description },
         select,
       });
-      await this.events.record(db, userId, areaCreated(area));
+      await this.events.record(db, userId, areaCreatedEvent(area));
       return area;
     });
   }
@@ -104,11 +109,7 @@ export class AreasService {
         data: { name, description },
         select,
       });
-      await this.events.record(
-        db,
-        userId,
-        areaChanged('area.updated', before, after),
-      );
+      await this.events.record(db, userId, areaUpdatedEvent(before, after));
       return after;
     });
   }
@@ -123,11 +124,7 @@ export class AreasService {
         data: { archivedAt: new Date() },
         select,
       });
-      await this.events.record(
-        db,
-        userId,
-        areaChanged('area.archived', before, after),
-      );
+      await this.events.record(db, userId, areaArchivedEvent(before, after));
       return after;
     });
   }
@@ -141,11 +138,7 @@ export class AreasService {
         data: { archivedAt: null },
         select,
       });
-      await this.events.record(
-        db,
-        userId,
-        areaChanged('area.restored', before, after),
-      );
+      await this.events.record(db, userId, areaRestoredEvent(before, after));
       return after;
     });
   }

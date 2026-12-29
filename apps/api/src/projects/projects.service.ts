@@ -19,7 +19,12 @@ import type {
   ProjectList,
   ProjectSort,
 } from './project.dto.js';
-import { projectChanged, projectCreated } from './project-events.js';
+import {
+  projectArchivedEvent,
+  projectCreatedEvent,
+  projectRestoredEvent,
+  projectUpdatedEvent,
+} from './project-events.js';
 
 const select = {
   id: true,
@@ -98,7 +103,7 @@ export class ProjectsService {
         select,
       });
       const project = toProject(row);
-      await this.events.record(db, userId, projectCreated(project));
+      await this.events.record(db, userId, projectCreatedEvent(project));
       return project;
     });
   }
@@ -181,11 +186,7 @@ export class ProjectsService {
         select,
       });
       const after = toProject(row);
-      await this.events.record(
-        db,
-        userId,
-        projectChanged('project.updated', before, after),
-      );
+      await this.events.record(db, userId, projectUpdatedEvent(before, after));
       return after;
     });
   }
@@ -201,11 +202,7 @@ export class ProjectsService {
         select,
       });
       const after = toProject(row);
-      await this.events.record(
-        db,
-        userId,
-        projectChanged('project.archived', before, after),
-      );
+      await this.events.record(db, userId, projectArchivedEvent(before, after));
       return after;
     });
   }
@@ -220,11 +217,7 @@ export class ProjectsService {
         select,
       });
       const after = toProject(row);
-      await this.events.record(
-        db,
-        userId,
-        projectChanged('project.restored', before, after),
-      );
+      await this.events.record(db, userId, projectRestoredEvent(before, after));
       return after;
     });
   }

@@ -13,7 +13,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { itemExists, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { cleanImage } from './clean-image.js';
-import { imageCreated, imageDeleted } from './image-events.js';
+import { imageCreatedEvent, imageDeletedEvent } from './image-events.js';
 import { imageSelect, itemColumns, itemImages } from './image-rows.js';
 import { ImageStorage, waitForAll } from './image-storage.js';
 import type { Image, ImageItem, ImageLinks } from './image.dto.js';
@@ -104,7 +104,8 @@ export class ImagesService {
       const image = await db.image.findUnique({ where: { id, userId } });
       // Also used for another user's image, so as not to reveal that it exists.
       if (!image) throw new NotFoundException('Image not found');
-      if (count > 0) await this.events.record(db, userId, imageDeleted(image));
+      if (count > 0)
+        await this.events.record(db, userId, imageDeletedEvent(image));
     });
     await this.removeDeletedFiles(userId);
   }
@@ -141,7 +142,7 @@ export class ImagesService {
           sizeBytes: files.image.length,
         };
         const image = await db.image.create({ data });
-        await this.events.record(db, userId, imageCreated(image));
+        await this.events.record(db, userId, imageCreatedEvent(image));
         return { image: { id, width, height }, isNew: true };
       });
       if (!isNew) await this.discard(userId, item, fileKey);

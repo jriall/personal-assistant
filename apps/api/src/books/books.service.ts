@@ -10,7 +10,12 @@ import { sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import { today } from '../validation/today.js';
 import { changeDates, type ReadingDates } from './book-dates.js';
-import { bookChanged, bookCreated } from './book-events.js';
+import {
+  bookArchivedEvent,
+  bookCreatedEvent,
+  bookRestoredEvent,
+  bookUpdatedEvent,
+} from './book-events.js';
 import { sortColumns, viewQuery } from './book-views.js';
 import type {
   Book,
@@ -57,7 +62,7 @@ export class BooksService {
         select: { id: true },
       });
       const book = await this.get(userId, id, db);
-      await this.events.record(db, userId, bookCreated(book));
+      await this.events.record(db, userId, bookCreatedEvent(book));
       return book;
     });
   }
@@ -149,11 +154,7 @@ export class BooksService {
         },
       });
       const after = await this.get(userId, id, db);
-      await this.events.record(
-        db,
-        userId,
-        bookChanged('book.updated', before, after),
-      );
+      await this.events.record(db, userId, bookUpdatedEvent(before, after));
       return after;
     });
   }
@@ -168,11 +169,7 @@ export class BooksService {
         data: { archivedAt: new Date() },
       });
       const after = await this.get(userId, id, db);
-      await this.events.record(
-        db,
-        userId,
-        bookChanged('book.archived', before, after),
-      );
+      await this.events.record(db, userId, bookArchivedEvent(before, after));
       return after;
     });
   }
@@ -186,11 +183,7 @@ export class BooksService {
         data: { archivedAt: null },
       });
       const after = await this.get(userId, id, db);
-      await this.events.record(
-        db,
-        userId,
-        bookChanged('book.restored', before, after),
-      );
+      await this.events.record(db, userId, bookRestoredEvent(before, after));
       return after;
     });
   }
