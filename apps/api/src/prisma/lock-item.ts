@@ -1,19 +1,19 @@
-import type { ImageItemType } from '../images/image.dto.js';
 import { Prisma } from '../generated/prisma/client.js';
 
-const tables: Record<ImageItemType, Prisma.Sql> = {
+const tables = {
   task: Prisma.sql`tasks`,
   project: Prisma.sql`projects`,
   area: Prisma.sql`areas`,
   book: Prisma.sql`books`,
   note: Prisma.sql`notes`,
 };
+export type ItemType = keyof typeof tables;
 
 /** Whether the user has this item, including when it is archived. */
 export async function itemExists(
   db: Prisma.TransactionClient,
   userId: string,
-  itemType: ImageItemType,
+  itemType: ItemType,
   id: string,
   lock = Prisma.empty,
 ): Promise<boolean> {
@@ -32,7 +32,7 @@ export async function itemExists(
 export const lockItem = (
   db: Prisma.TransactionClient,
   userId: string,
-  itemType: ImageItemType,
+  itemType: ItemType,
   id: string,
 ) => itemExists(db, userId, itemType, id, Prisma.sql`FOR UPDATE`);
 
@@ -44,6 +44,6 @@ export const lockItem = (
 export const holdItem = (
   db: Prisma.TransactionClient,
   userId: string,
-  itemType: ImageItemType,
+  itemType: ItemType,
   id: string,
 ) => itemExists(db, userId, itemType, id, Prisma.sql`FOR SHARE`);

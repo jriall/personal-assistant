@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AreasService } from '../areas/areas.service.js';
 import { ValidationException } from '../errors/validation.js';
+import { hasChanges } from '../events/event.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
@@ -186,7 +187,8 @@ export class ProjectsService {
         select,
       });
       const after = toProject(row);
-      await this.events.record(db, userId, projectUpdatedEvent(before, after));
+      const event = projectUpdatedEvent(before, after);
+      if (hasChanges(event)) await this.events.record(db, userId, event);
       return after;
     });
   }
@@ -202,7 +204,7 @@ export class ProjectsService {
         select,
       });
       const after = toProject(row);
-      await this.events.record(db, userId, projectArchivedEvent(before, after));
+      await this.events.record(db, userId, projectArchivedEvent(after));
       return after;
     });
   }

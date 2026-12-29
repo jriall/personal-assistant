@@ -34,12 +34,18 @@ export interface TaskUpdatedEvent extends BaseEvent {
 
 export interface TaskArchivedEvent extends BaseEvent {
   name: 'task.archived';
-  data: { changes: Changes<TaskState>; state: TaskState };
+  data: {
+    changes: { archivedAt: { from: null; to: Date | null } };
+    state: TaskState;
+  };
 }
 
 export interface TaskRestoredEvent extends BaseEvent {
   name: 'task.restored';
-  data: { changes: Changes<TaskState>; state: TaskState };
+  data: {
+    changes: { archivedAt: { from: Date | null; to: null } };
+    state: TaskState;
+  };
 }
 
 type TaskRow = Omit<Task, 'userId'>;
@@ -58,10 +64,17 @@ const toState = (task: TaskRow): TaskState => ({
   createdAt: task.createdAt,
 });
 
+/** The text behind each length, which is only compared and never recorded. */
+const toText = (task: TaskRow) => ({
+  titleLength: task.title,
+  descriptionLength: task.description,
+});
+
+const about = (task: TaskRow) => ({ itemType: 'task', itemId: task.id });
+
 export const taskCreatedEvent = (task: TaskRow): TaskCreatedEvent => ({
   name: 'task.created',
-  itemType: 'task',
-  itemId: task.id,
+  ...about(task),
   data: { state: toState(task) },
 });
 
@@ -70,19 +83,20 @@ export const taskUpdatedEvent = (
   after: TaskRow,
 ): TaskUpdatedEvent => ({
   name: 'task.updated',
-  itemType: 'task',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(after),
+  data: {
+    changes: findChanges(before, after, toState, toText),
+    state: toState(after),
+  },
 });
 
-export const taskArchivedEvent = (
-  before: TaskRow,
-  after: TaskRow,
-): TaskArchivedEvent => ({
+export const taskArchivedEvent = (task: TaskRow): TaskArchivedEvent => ({
   name: 'task.archived',
-  itemType: 'task',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(task),
+  data: {
+    changes: { archivedAt: { from: null, to: task.archivedAt } },
+    state: toState(task),
+  },
 });
 
 export const taskRestoredEvent = (
@@ -90,7 +104,9 @@ export const taskRestoredEvent = (
   after: TaskRow,
 ): TaskRestoredEvent => ({
   name: 'task.restored',
-  itemType: 'task',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(after),
+  data: {
+    changes: { archivedAt: { from: before.archivedAt, to: null } },
+    state: toState(after),
+  },
 });

@@ -26,12 +26,18 @@ export interface AreaUpdatedEvent extends BaseEvent {
 
 export interface AreaArchivedEvent extends BaseEvent {
   name: 'area.archived';
-  data: { changes: Changes<AreaState>; state: AreaState };
+  data: {
+    changes: { archivedAt: { from: null; to: Date | null } };
+    state: AreaState;
+  };
 }
 
 export interface AreaRestoredEvent extends BaseEvent {
   name: 'area.restored';
-  data: { changes: Changes<AreaState>; state: AreaState };
+  data: {
+    changes: { archivedAt: { from: Date | null; to: null } };
+    state: AreaState;
+  };
 }
 
 const toState = (area: Area): AreaState => ({
@@ -41,10 +47,17 @@ const toState = (area: Area): AreaState => ({
   createdAt: area.createdAt,
 });
 
+/** The text behind each length, which is only compared and never recorded. */
+const toText = (area: Area) => ({
+  nameLength: area.name,
+  descriptionLength: area.description,
+});
+
+const about = (area: Area) => ({ itemType: 'area', itemId: area.id });
+
 export const areaCreatedEvent = (area: Area): AreaCreatedEvent => ({
   name: 'area.created',
-  itemType: 'area',
-  itemId: area.id,
+  ...about(area),
   data: { state: toState(area) },
 });
 
@@ -53,19 +66,20 @@ export const areaUpdatedEvent = (
   after: Area,
 ): AreaUpdatedEvent => ({
   name: 'area.updated',
-  itemType: 'area',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(after),
+  data: {
+    changes: findChanges(before, after, toState, toText),
+    state: toState(after),
+  },
 });
 
-export const areaArchivedEvent = (
-  before: Area,
-  after: Area,
-): AreaArchivedEvent => ({
+export const areaArchivedEvent = (area: Area): AreaArchivedEvent => ({
   name: 'area.archived',
-  itemType: 'area',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(area),
+  data: {
+    changes: { archivedAt: { from: null, to: area.archivedAt } },
+    state: toState(area),
+  },
 });
 
 export const areaRestoredEvent = (
@@ -73,7 +87,9 @@ export const areaRestoredEvent = (
   after: Area,
 ): AreaRestoredEvent => ({
   name: 'area.restored',
-  itemType: 'area',
-  itemId: after.id,
-  data: { changes: findChanges(before, after, toState), state: toState(after) },
+  ...about(after),
+  data: {
+    changes: { archivedAt: { from: before.archivedAt, to: null } },
+    state: toState(after),
+  },
 });

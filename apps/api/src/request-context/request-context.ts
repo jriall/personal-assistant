@@ -3,22 +3,22 @@ import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 
 /**
- * Which app a change came from, judged by how it signed in. Changes made by hand
- * in the database are recorded as `system`: see docs/images.md.
+ * Which app sent a request, judged by how it signed in. Events for changes made
+ * by hand in the database say `system` instead: see docs/images.md.
  */
-export type EventSource = 'web' | 'android' | 'claude';
+export type RequestSource = 'web' | 'android' | 'claude';
 
 type RequestContext = {
   requestId: string;
   /** As it was sent, so it could be anything. */
   sentTimeZone?: string;
   /** Unknown until a guard has checked who sent the request. */
-  source?: EventSource;
+  source?: RequestSource;
 };
 
 const current = new AsyncLocalStorage<RequestContext>();
 
-/** Keeps what events say about the request, without passing it to everything. */
+/** Remembers where each request came from, without passing it to everything. */
 export function rememberRequest(
   request: Request,
   _response: Response,
@@ -28,20 +28,21 @@ export function rememberRequest(
   current.run({ requestId: randomUUID(), sentTimeZone }, next);
 }
 
-export function rememberSource(source: EventSource) {
+export function rememberSource(source: RequestSource) {
   const context = current.getStore();
   if (context) context.source = source;
 }
 
 /**
- * Throws if any of it is missing, so that a mistake is found by the tests and
- * does not leave gaps in the events.
+ * Where the current request came from. Throws if that is not known, so that the
+ * tests find the mistake.
  */
 export function requestContext() {
   const context = current.getStore();
-  if (!context?.source) throw new Error('Events need to know their source');
+  if (!context?.source)
+    throw new Error('The source of this request is not known');
   const { requestId, sentTimeZone, source } = context;
-  // Only checked here, because most requests do not record anything.
+  // Only checked here, because most requests do not need it.
   return { requestId, source, timeZone: toTimeZone(sentTimeZone) };
 }
 

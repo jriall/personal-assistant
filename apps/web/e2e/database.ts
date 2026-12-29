@@ -76,7 +76,7 @@ export async function addInboxTasks(count: number) {
 
 /** Where each event with this name came from, oldest first. */
 export async function findEventOrigins(name: string) {
-  const client = new Client(databaseUrl);
+  const client = createClient();
   await client.connect();
   try {
     const { rows } = await client.query<{

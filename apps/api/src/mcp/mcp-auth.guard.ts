@@ -10,7 +10,7 @@ import type { Response } from 'express';
 import { Provider } from 'oidc-provider';
 import type { AuthenticatedRequest } from '../auth/auth.guard.js';
 import { SessionService } from '../auth/session.service.js';
-import { rememberSource } from '../events/request-context.js';
+import { rememberSource } from '../request-context/request-context.js';
 import type { Env } from '../config/env.js';
 import { toAddresses } from '../oauth/oauth-provider.js';
 import {
