@@ -122,4 +122,6 @@ pnpm monorepo in TypeScript.
 - Before pushing, run all the checks listed in [docs/development.md](docs/development.md#checks). Do not weaken or skip a check to make it pass.
 - Check current library documentation and versions before installing or configuring anything. Do not rely on memory.
 - Update documentation in the same pull request as the change it describes. Lasting decisions belong here, and everything else in `docs/`. Keep the README a short overview.
+- When a pull request changes `infra/`, say so clearly in its description, and whether to apply the change before or after the app is released, and why.
+- Before applying a Terraform change, show the owner a summary of the plan, pointing out anything that is deleted, replaced or changes permissions. Apply only that saved plan, and only once the owner has agreed to it. If it has to be planned again, ask again.
 - Ask before making a decision that would be hard to reverse.
