@@ -1,0 +1,58 @@
+import type { Notification } from '@personal-assistant/api-client';
+import {
+  useMutation,
+  useMutationState,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
+import { dismissNotifications, listNotifications } from '@/lib/api';
+import { notifyFailure } from '@/lib/notify';
+
+const queryKey = ['notifications'];
+const mutationKey = ['dismiss-notifications'];
+
+/**
+ * What to show, the newest first. Leaves out what is being dismissed, which
+ * comes back by itself if that fails. Several can be dismissed at once, so the
+ * list is never put back as it was before one of them.
+ */
+export function useNotifications(): Notification[] {
+  const { data = [] } = useQuery({ queryKey, queryFn: listNotifications });
+  const dismissing = useMutationState({
+    filters: { mutationKey, status: 'pending' },
+    select: ({ state }) => state.variables as string[],
+  }).flat();
+  return data.filter(({ id }) => !dismissing.includes(id));
+}
+
+/**
+ * Dismisses notifications by their IDs. Unlike `useChange`, it says nothing when
+ * it works, because the cards have already gone.
+ */
+export function useDismissNotifications() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey,
+    mutationFn: dismissNotifications,
+    // It would still have the cards that are being dismissed.
+    onMutate: () => queryClient.cancelQueries({ queryKey }),
+    onSuccess: (_, ids) => {
+      queryClient.setQueryData<Notification[]>(queryKey, (notifications) =>
+        notifications?.filter(({ id }) => !ids.includes(id)),
+      );
+    },
+    onError: (error, { length }) =>
+      notifyFailure(
+        {
+          verb: 'dismiss',
+          item: length === 1 ? 'notification' : 'notifications',
+        },
+        error,
+      ),
+    // Also stops any refresh that started before this was saved. Nothing waits
+    // for it.
+    onSettled: () => {
+      void queryClient.invalidateQueries({ queryKey });
+    },
+  });
+}

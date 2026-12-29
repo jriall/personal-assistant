@@ -9,6 +9,7 @@ const pastTense = {
   resume: 'resumed',
   stop: 'stopped',
   skip: 'skipped',
+  dismiss: 'dismissed',
   'sign out': 'signed out',
 };
 
@@ -23,7 +24,9 @@ export type Change = {
     | 'note'
     | 'birthday'
     | 'image'
-    | 'device';
+    | 'device'
+    | 'notification'
+    | 'notifications';
   /** Names what changed, never its value. */
   property?: string;
 };

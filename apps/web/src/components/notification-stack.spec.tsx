@@ -1,0 +1,216 @@
+// @vitest-environment jsdom
+import type { Notification } from '@personal-assistant/api-client';
+import {
+  focusManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
+import { createRoot, type Root } from 'react-dom/client';
+import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { dismissNotifications, listNotifications } from '@/lib/api';
+import { NotificationStack } from './notification-stack';
+import { toast } from './ui/toast';
+
+vi.mock('@/lib/api');
+
+/** What the API has, and the requests that it has not answered yet. */
+let saved: Notification[];
+let holdLists: boolean;
+let lists: (() => void)[];
+let dismissals: { ids: string[]; finish: (isSaved: boolean) => void }[];
+let root: Root;
+
+const notification = (id: string): Notification => ({
+  id,
+  type: 'birthday_today',
+  emoji: '🎂',
+  text: `${id} turns 36 today`,
+  createdAt: '2027-05-03T00:02:00Z',
+});
+
+/** Holds what was saved when it was asked for, as a slow response would. */
+async function list() {
+  const response = saved;
+  if (holdLists) await new Promise<void>((resolve) => lists.push(resolve));
+  return response;
+}
+
+async function dismissSaved(ids: string[]) {
+  const isSaved = await new Promise<boolean>((finish) =>
+    dismissals.push({ ids, finish }),
+  );
+  if (!isSaved) throw new Error('Broken');
+  saved = saved.filter(({ id }) => !ids.includes(id));
+}
+
+const stack = () => document.querySelector('[aria-label=Alerts]');
+const cards = () =>
+  [...document.querySelectorAll('li p')].map((card) =>
+    card.textContent.replace(' turns 36 today', ''),
+  );
+const button = (label: string) => {
+  const found = [...document.querySelectorAll('button')].find(
+    (element) =>
+      (element.getAttribute('aria-label') ?? element.textContent) === label,
+  );
+  if (!found) throw new Error(`There is no button called ${label}`);
+  return found;
+};
+const dismiss = (id: string) => button(`Dismiss: ${id} turns 36 today`).click();
+const showsCards = (...ids: string[]) =>
+  vi.waitFor(() => expect(cards()).toEqual(ids));
+const hasDismissals = (count: number) =>
+  vi.waitFor(() => expect(dismissals).toHaveLength(count));
+/** Long enough for anything that is going to happen to have happened. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 50));
+const refresh = () => {
+  focusManager.setFocused(false);
+  focusManager.setFocused(true);
+};
+
+async function show(...ids: string[]) {
+  saved = ids.map(notification);
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false } },
+  });
+  root.render(
+    <QueryClientProvider client={client}>
+      <NotificationStack />
+    </QueryClientProvider>,
+  );
+  if (ids[0]) await showsCards(ids[0]);
+}
+async function showAll(...ids: string[]) {
+  await show(...ids);
+  button(`Show all ${ids.length}`).click();
+  await showsCards(...ids);
+}
+
+beforeEach(() => {
+  holdLists = false;
+  lists = [];
+  dismissals = [];
+  vi.mocked(listNotifications).mockImplementation(list);
+  vi.mocked(dismissNotifications).mockImplementation(dismissSaved);
+  vi.spyOn(toast, 'add').mockReturnValue('toast');
+  root = createRoot(document.body.appendChild(document.createElement('div')));
+});
+
+afterEach(() => {
+  root.unmount();
+  focusManager.setFocused(undefined);
+  document.body.replaceChildren();
+  vi.restoreAllMocks();
+});
+
+it('takes no space when there is nothing to show', async () => {
+  await show();
+  await settle();
+  expect(stack()).toBeNull();
+});
+
+it('shows one card without a way to expand it', async () => {
+  await show('Ada');
+  expect(document.querySelectorAll('button')).toHaveLength(1);
+});
+
+it('expands to show every card, and collapses again', async () => {
+  await show('Ada', 'Grace', 'Alan', 'Mary');
+  // The edges of two more cards, however many there are.
+  expect(document.querySelectorAll('section div[aria-hidden]')).toHaveLength(2);
+  expect(() => button('Dismiss all')).toThrow();
+  button('Show all 4').click();
+  await showsCards('Ada', 'Grace', 'Alan', 'Mary');
+  button('Show less').click();
+  await showsCards('Ada');
+});
+
+it('dismisses the top card while collapsed, without a message', async () => {
+  await show('Ada', 'Grace', 'Alan');
+  dismiss('Ada');
+  await showsCards('Grace');
+  button('Show all 2');
+  await hasDismissals(1);
+  dismissals[0]?.finish(true);
+  await settle();
+  expect(cards()).toEqual(['Grace']);
+  expect(toast.add).not.toHaveBeenCalled();
+});
+
+it('dismisses all of the cards on screen, and only those', async () => {
+  await showAll('Ada', 'Grace');
+  saved = [notification('New'), ...saved];
+  button('Dismiss all').click();
+  await hasDismissals(1);
+  expect(dismissals[0]?.ids).toEqual(['Ada', 'Grace']);
+  expect(stack()).toBeNull();
+  dismissals[0]?.finish(true);
+  await showsCards('New');
+});
+
+it('keeps cards away when dismissals overlap', async () => {
+  await showAll('Ada', 'Grace', 'Alan');
+  dismiss('Ada');
+  await showsCards('Grace', 'Alan');
+  dismiss('Grace');
+  await showsCards('Alan');
+  await hasDismissals(2);
+  // The second is saved first, and the first then loads the list again.
+  dismissals[1]?.finish(true);
+  await settle();
+  expect(cards()).toEqual(['Alan']);
+  dismissals[0]?.finish(true);
+  await settle();
+  expect(cards()).toEqual(['Alan']);
+});
+
+it('returns only the cards of a dismissal that fails, and says why', async () => {
+  await showAll('Ada', 'Grace', 'Alan');
+  dismiss('Ada');
+  await showsCards('Grace', 'Alan');
+  dismiss('Grace');
+  await hasDismissals(2);
+  dismissals[1]?.finish(true);
+  dismissals[0]?.finish(false);
+  await showsCards('Ada', 'Alan');
+  expect(toast.add).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({
+      type: 'error',
+      title: "Couldn't dismiss notification",
+    }),
+  );
+});
+
+it.each(['before', 'during'])(
+  'ignores a refresh that started %s a dismissal',
+  async (moment) => {
+    await showAll('Ada', 'Grace', 'Alan');
+    holdLists = true;
+    if (moment === 'before') {
+      refresh();
+      await vi.waitFor(() => expect(lists).toHaveLength(1));
+    }
+    dismiss('Ada');
+    await showsCards('Grace', 'Alan');
+    await hasDismissals(1);
+    if (moment === 'during') {
+      refresh();
+      await vi.waitFor(() => expect(lists).toHaveLength(1));
+    }
+    const [finishOldList] = lists;
+    dismissals[0]?.finish(true);
+    // Another starts once it is saved.
+    await vi.waitFor(() => expect(lists).toHaveLength(2));
+    finishOldList?.();
+    await settle();
+    expect(cards()).toEqual(['Grace', 'Alan']);
+  },
+);
+
+it('shows new notifications when the window regains focus', async () => {
+  await show('Ada');
+  saved = [notification('Grace'), ...saved];
+  refresh();
+  await showsCards('Grace');
+  button('Show all 2');
+});

@@ -2,7 +2,7 @@
 
 > Yes, this is a massively over-engineered personal assistant. That is intentional: I built it for my own use, and as a vehicle to learn things.
 
-A personal assistant for a single user. It keeps tasks, projects, areas, books, notes and birthdays, on the web and in an Android app. Claude can read all of them, create tasks, books, notes and birthdays, and change the status of books.
+A personal assistant for a single user. It keeps tasks, projects, areas, books, notes and birthdays, on the web and in an Android app, and says when a birthday is coming up. Claude can read all of them, create tasks, books, notes and birthdays, and change the status of books.
 
 ## Why
 

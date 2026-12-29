@@ -20,6 +20,7 @@ import {
   type ListRecurringTasks,
   type ListTasks,
   type Note,
+  type Notification,
   type PreviewDates,
   type Project,
   type RecurringTask,
@@ -421,4 +422,17 @@ export async function restoreBirthday(id: string) {
   return unwrap(
     await client.POST('/birthdays/{id}/restore', { params: { path: { id } } }),
   );
+}
+
+/** Every one not yet dismissed, the newest first. Never a page. */
+export async function listNotifications(): Promise<Notification[]> {
+  return unwrap(await client.GET('/notifications')).items;
+}
+
+/** Dismisses them for good. Trying again changes nothing. */
+export async function dismissNotifications(ids: string[]) {
+  const { response, error } = await client.POST('/notifications/dismiss', {
+    body: { ids },
+  });
+  if (!response.ok) throw toRequestError(response.status, error);
 }

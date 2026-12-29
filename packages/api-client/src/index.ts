@@ -58,6 +58,7 @@ export type UpdateBirthday = components['schemas']['UpdateBirthday'];
 export type ListBirthdays = NonNullable<
   paths['/birthdays']['get']['parameters']['query']
 >;
+export type Notification = components['schemas']['Notification'];
 export type Image = components['schemas']['Image'];
 export type ImageItemType = components['schemas']['ImageItemType'];
 export type ImageLinks = components['schemas']['ImageLinks'];
