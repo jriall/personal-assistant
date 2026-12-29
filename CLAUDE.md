@@ -1,6 +1,6 @@
 # Personal assistant
 
-A personal assistant for a single user, covering to-dos, projects, areas, books and notes, and growing to cover reminders, integrations and summaries. It has two purposes: to be useful every day, and to be a place to learn infrastructure. Prefer simple solutions, except where the infrastructure is itself what we want to learn.
+A personal assistant for a single user, covering to-dos, projects, areas, books, notes and birthdays, and growing to cover reminders, integrations and summaries. It has two purposes: to be useful every day, and to be a place to learn infrastructure. Prefer simple solutions, except where the infrastructure is itself what we want to learn.
 
 This file holds long-term decisions and conventions. [README.md](README.md) is a short overview, and setup, commands and guides are in [docs](docs/README.md). The owner tracks what is left to do outside this repository.
 

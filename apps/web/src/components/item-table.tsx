@@ -47,11 +47,12 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   list,
   columns,
   sortParams = defaultSortParams,
+  actions = 'Open or archive',
   empty,
   children,
 }: {
   /** What the list holds. */
-  name: 'tasks' | 'projects' | 'areas' | 'books' | 'notes';
+  name: 'tasks' | 'projects' | 'areas' | 'books' | 'notes' | 'birthdays';
   /** Says which items to list. The sort is added to it. */
   queryKey: [string, object];
   /** Asks the API for a page of the items, in order. */
@@ -60,6 +61,8 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   columns: Column<Key>[];
   /** Needed when a page has more than one table. */
   sortParams?: SortParams;
+  /** Names the column of buttons for screen readers. */
+  actions?: string;
   empty: string;
   children: (item: Item) => ReactNode;
 }) {
@@ -132,7 +135,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
                 );
               })}
               <TableHead className="w-26">
-                <span className="sr-only">Open or archive</span>
+                <span className="sr-only">{actions}</span>
               </TableHead>
             </TableRow>
           </TableHeader>

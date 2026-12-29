@@ -16,6 +16,7 @@ const pages = [
   { path: '/areas', href: '/areas', label: 'Areas' },
   { path: '/notes', href: '/notes', label: 'Notes' },
   { path: '/books', href: '/books', label: 'Books' },
+  { path: '/birthdays', href: '/birthdays', label: 'Birthdays' },
 ];
 
 export function Header() {

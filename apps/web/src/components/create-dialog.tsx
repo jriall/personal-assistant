@@ -40,10 +40,12 @@ export function CreateDialog({
 }
 
 export function CreateForm({
+  submitLabel = 'Create',
   canSubmit,
   onSubmit,
   children,
 }: {
+  submitLabel?: string;
   canSubmit: boolean;
   onSubmit: () => void;
   children: ReactNode;
@@ -57,7 +59,7 @@ export function CreateForm({
       {children}
       <DialogFooter>
         <Button type="submit" disabled={!canSubmit}>
-          Create
+          {submitLabel}
         </Button>
       </DialogFooter>
     </form>

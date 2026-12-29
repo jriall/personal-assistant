@@ -1,0 +1,57 @@
+import { signIn } from './database';
+import { expect, test } from './test';
+
+test('add, change and archive a birthday', async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  await signIn(context, baseURL ?? '');
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Birthdays' }).click();
+  await expect(page).toHaveTitle('Birthdays');
+  await expect(page.getByText('No birthdays yet.')).toBeVisible();
+
+  await page.getByRole('button', { name: 'New birthday' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New birthday' });
+  await dialog.getByLabel('Name').fill('Ada');
+  await dialog.getByLabel('Day').fill('31');
+  await expect(dialog.getByRole('button', { name: 'Create' })).toBeDisabled();
+  await dialog.getByRole('combobox', { name: 'Month' }).click();
+  await page.getByRole('option', { name: 'February' }).click();
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  // The form stays open to correct it.
+  await expect(
+    page
+      .getByRole('region', { name: 'Notifications' })
+      .getByText('This date does not exist'),
+  ).toBeVisible();
+  await dialog.getByLabel('Day').fill('29');
+  await dialog.getByRole('button', { name: 'Create' }).click();
+  await expect(dialog).toBeHidden();
+
+  const row = page.getByRole('row', { name: /Ada/ });
+  await expect(row.getByRole('cell', { name: '29 Feb' })).toBeVisible();
+  await expect(row).not.toContainText('turning');
+  await expect(page.getByText('1 birthday', { exact: true })).toBeVisible();
+
+  await row.getByRole('button', { name: 'Edit Ada' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit birthday' });
+  await expect(edit.getByLabel('Day')).toHaveValue('29');
+  await expect(edit.getByRole('combobox', { name: 'Month' })).toContainText(
+    'February',
+  );
+  await edit.getByLabel('Year').fill('1992');
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(row).toContainText('29 Feb 1992');
+  await expect(row).toContainText(/turning \d+/);
+
+  await row.getByRole('button', { name: 'Archive Ada' }).click();
+  await expect(page.getByText('No birthdays yet.')).toBeVisible();
+  await page
+    .getByRole('navigation', { name: 'Birthdays lists' })
+    .getByRole('link', { name: 'Archived' })
+    .click();
+  await row.getByRole('button', { name: 'Restore Ada' }).click();
+  await expect(page.getByText('Nothing is archived.')).toBeVisible();
+});
