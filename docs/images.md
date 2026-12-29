@@ -86,6 +86,7 @@ SELECT file_key FROM images WHERE deleted_at IS NULL;
 The API records every change in `events`, but cannot see one made by hand. Otherwise, the history would still say that the image was deleted, or not mention it:
 
 ```sql
-INSERT INTO events (user_id, source, name, item_type, item_id)
-SELECT user_id, 'system', 'image.restored', 'image', id FROM images WHERE id = '<image ID>';
+INSERT INTO events (user_id, source, name, item_type, item_id, data)
+SELECT user_id, 'system', 'image.restored', item_type, item_id, jsonb_build_object('state', state)
+FROM item_states WHERE item_id = '<image ID>';
 ```

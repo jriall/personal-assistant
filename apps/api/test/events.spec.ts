@@ -1,4 +1,12 @@
-import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import sharp from 'sharp';
 import { EventsService } from '../src/events/events.service.js';
 import { ImageStorage } from '../src/images/image-storage.js';
@@ -14,6 +22,20 @@ type Data = {
 };
 
 const PRIVATE = 'Zanzibar';
+
+const findMismatches = async () =>
+  (
+    await app.prisma.$queryRaw<{ item_id: string }[]>`
+      SELECT m.item_id FROM event_mismatches m
+      JOIN item_states i ON i.item_id = m.item_id
+      WHERE i.user_id = ${app.ownerId}::uuid`
+  ).map(({ item_id }) => item_id);
+
+// The view works out an item's state in SQL, so this also checks that it agrees
+// with the services.
+afterEach(async () => {
+  expect(await findMismatches()).toEqual([]);
+});
 
 const findEvents = async (itemId?: string) =>
   (
@@ -129,6 +151,34 @@ describe.each([
     await send('patch', path, { status: 'nope', name: '' }).expect(400);
     await send('post', `/${type}s/${UNKNOWN_ID}/archive`).expect(404);
     expect(await findEvents()).toHaveLength(1);
+  });
+});
+
+it('counts text in the same way as the database', async () => {
+  const title = 'Café 👩‍🚀 你好';
+  const { id } = await create('/tasks', { title });
+  const [event] = await findEvents(id);
+  expect(event?.data.state).toMatchObject({ titleLength: title.length });
+});
+
+it('can find changes that were not recorded', async () => {
+  const { id } = await create('/tasks', { title: 'A' });
+  const { id: bookId } = await create('/books', { title: 'A' });
+  const area = await create('/areas', { name: 'A' });
+  const { userId } = await app.prisma.task.update({
+    where: { id },
+    data: { status: 'in_progress' },
+  });
+  const link = { bookId, areaId: area.id };
+  await app.prisma.bookArea.create({ data: link });
+  const note = await app.prisma.note.create({ data: { userId, title: 'A' } });
+  expect((await findMismatches()).sort()).toEqual([id, bookId, note.id].sort());
+
+  await app.prisma.note.delete({ where: { id: note.id } });
+  await app.prisma.bookArea.delete({ where: { bookId_areaId: link } });
+  await app.prisma.task.update({
+    where: { id },
+    data: { status: 'not_started' },
   });
 });
 
