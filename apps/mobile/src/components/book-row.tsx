@@ -6,7 +6,7 @@ import {
   ratingOptions,
 } from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import {
   ratingChoices,
   statusOptions,
@@ -15,6 +15,7 @@ import {
 import { DateProperty, OptionProperty } from '@/components/row-property';
 import { descriptionLabel, RowTitle } from '@/components/row-title';
 import { Text } from '@/components/ui/text';
+import { RowPressable } from '@/components/ui/row-pressable';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { updateWithUndo } from '@/lib/book-changes';
 
@@ -42,8 +43,7 @@ export function BookRow({
   const started =
     !finished && book.startDate && `Started ${formatDate(book.startDate)}`;
   return (
-    <Pressable
-      role="button"
+    <RowPressable
       accessibilityLabel={[
         book.title,
         book.author && `by ${book.author}`,
@@ -104,6 +104,6 @@ export function BookRow({
           </DateProperty>
         )}
       </View>
-    </Pressable>
+    </RowPressable>
   );
 }

@@ -1,43 +1,113 @@
 import type { LucideIcon } from 'lucide-react-native';
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 
-/** A panel that covers the bottom of the screen, for making one choice. */
-export function Sheet({
-  title,
-  action,
-  isOpen,
-  onClose,
-  children,
-}: {
+const OPENING = 250;
+/** Faster, because the choice has been made. */
+const CLOSING = 200;
+
+type Content = {
   title: string;
   /** A button beside the title, such as Done. */
   action?: ReactNode;
-  isOpen: boolean;
-  onClose: () => void;
   children: ReactNode;
-}) {
-  const insets = useSafeAreaInsets();
+};
+type Props = Content & { isOpen: boolean; onClose: () => void };
+
+/** A panel that covers the bottom of the screen, for making one choice. */
+export function Sheet({ title, action, isOpen, onClose, children }: Props) {
+  const isMotionReduced = useReducedMotion();
+  // It stays until it has slid away, with what it showed when it was open.
+  const [isPresent, setIsPresent] = useState(isOpen);
+  const [shown, setShown] = useState<Content>({ title, action, children });
+  if (isOpen && !isPresent) setIsPresent(true);
+  const hasChanged =
+    shown.title !== title ||
+    shown.action !== action ||
+    shown.children !== children;
+  if (isOpen && hasChanged) setShown({ title, action, children });
+
+  // A timer, and not the end of the animation, because a sheet that never went
+  // away would leave the app unable to be used.
+  useEffect(() => {
+    if (isOpen) return;
+    const timer = setTimeout(
+      () => setIsPresent(false),
+      isMotionReduced ? 0 : CLOSING,
+    );
+    return () => clearTimeout(timer);
+  }, [isOpen, isMotionReduced]);
+
   return (
     <Modal
       transparent
       statusBarTranslucent
       navigationBarTranslucent
-      animationType="fade"
-      visible={isOpen}
+      animationType="none"
+      visible={isOpen || isPresent}
       // Called by Android's back gesture.
       onRequestClose={onClose}
     >
+      <Panel {...shown} isOpen={isOpen} onClose={onClose} />
+    </Modal>
+  );
+}
+
+function Panel({ title, action, isOpen, onClose, children }: Props) {
+  const insets = useSafeAreaInsets();
+  // Unknown until it has been laid out, and hidden until then.
+  const [height, setHeight] = useState(0);
+  const isShown = isOpen && height > 0;
+  // From 0 when it is closed to 1 when it is open.
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    // Follows the phone's reduced motion setting by itself.
+    progress.set(
+      withTiming(isShown ? 1 : 0, {
+        duration: isShown ? OPENING : CLOSING,
+        easing: Easing.out(Easing.cubic),
+      }),
+    );
+  }, [isShown, progress]);
+  const backdrop = useAnimatedStyle(() => ({ opacity: progress.get() }));
+  const panel = useAnimatedStyle(() => ({
+    opacity: height > 0 ? 1 : 0,
+    transform: [{ translateY: (1 - progress.get()) * height }],
+  }));
+
+  return (
+    // Tapping a choice again while it closes would make it twice.
+    <View className="flex-1" pointerEvents={isOpen ? 'auto' : 'none'}>
+      <Animated.View
+        style={[
+          {
+            position: 'absolute',
+            inset: 0,
+            backgroundColor: 'rgba(0, 0, 0, 0.5)',
+          },
+          backdrop,
+        ]}
+      />
       <Pressable
         role="button"
         accessibilityLabel="Close"
-        className="flex-1 bg-black/50"
+        className="flex-1"
         onPress={onClose}
       />
-      <View className="max-h-4/5 bg-black/50">
+      <Animated.View
+        style={[{ maxHeight: '80%' }, panel]}
+        onLayout={({ nativeEvent }) => setHeight(nativeEvent.layout.height)}
+      >
         <View
           className="shrink rounded-t-xl bg-card pt-4"
           style={{ paddingBottom: insets.bottom + 8 }}
@@ -50,8 +120,8 @@ export function Sheet({
           </View>
           <ScrollView className="shrink">{children}</ScrollView>
         </View>
-      </View>
-    </Modal>
+      </Animated.View>
+    </View>
   );
 }
 

@@ -2,12 +2,13 @@ import type { Area, Note, Project } from '@personal-assistant/api-client';
 import { available, formatTime, nameOf } from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
 import { FolderIcon, LayersIcon } from 'lucide-react-native';
-import { Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Place } from '@/components/place';
 import type { Place as PlaceValues } from '@/components/place-fields';
 import { OptionProperty } from '@/components/row-property';
 import { descriptionLabel, RowTitle } from '@/components/row-title';
 import { Text } from '@/components/ui/text';
+import { RowPressable } from '@/components/ui/row-pressable';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { updateWithUndo } from '@/lib/note-changes';
 
@@ -33,8 +34,7 @@ export function NoteRow({
   const area = nameOf(areas, note.areaId);
   const updated = `Updated ${formatTime(note.updatedAt)}`;
   return (
-    <Pressable
-      role="button"
+    <RowPressable
       accessibilityLabel={[
         note.title,
         project && `project ${project}`,
@@ -79,6 +79,6 @@ export function NoteRow({
             </OptionProperty>
           ))}
       </View>
-    </Pressable>
+    </RowPressable>
   );
 }

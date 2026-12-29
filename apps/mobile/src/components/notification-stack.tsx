@@ -2,6 +2,7 @@ import type { Notification } from '@personal-assistant/api-client';
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import {
@@ -9,6 +10,7 @@ import {
   useIsDismissing,
   useNotifications,
 } from '@/hooks/use-notifications';
+import { fadeIn, fadeOut, slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -29,54 +31,63 @@ export function NotificationStack() {
   if (count === 0) return null;
   const shown = isExpanded ? notifications : notifications.slice(0, 1);
   return (
-    <View role="region" aria-label="Alerts" className="gap-2 px-4 py-3">
-      {isExpanded && (
-        <View className="flex-row flex-wrap justify-end gap-2">
-          {canDismiss && (
+    // Those that are there when the screen opens do not move.
+    <LayoutAnimationConfig skipEntering>
+      <View role="region" aria-label="Alerts" className="gap-2 px-4 py-3">
+        {isExpanded && (
+          <Animated.View
+            entering={fadeIn}
+            exiting={fadeOut}
+            className="flex-row flex-wrap justify-end gap-2"
+          >
+            {canDismiss && (
+              <Button
+                variant="ghost"
+                onPress={() => dismiss(notifications.map(({ id }) => id))}
+              >
+                <Text>Dismiss all</Text>
+              </Button>
+            )}
             <Button
               variant="ghost"
-              onPress={() => dismiss(notifications.map(({ id }) => id))}
+              aria-expanded
+              onPress={() => setIsExpanded(false)}
             >
-              <Text>Dismiss all</Text>
+              <Text>Show less</Text>
+              <ChevronUpIcon size={16} color={colors.foreground} />
             </Button>
-          )}
-          <Button
-            variant="ghost"
-            aria-expanded
-            onPress={() => setIsExpanded(false)}
-          >
-            <Text>Show less</Text>
-            <ChevronUpIcon size={16} color={colors.foreground} />
-          </Button>
-        </View>
-      )}
-      <View>
-        <View className="gap-2">
-          {shown.map((notification) => (
-            <Card
-              key={notification.id}
-              notification={notification}
-              count={isExpanded ? 1 : count}
-              onExpand={() => setIsExpanded(true)}
-              onDismiss={
-                canDismiss ? () => dismiss([notification.id]) : undefined
-              }
-            />
-          ))}
-        </View>
-        {!isExpanded &&
-          EDGES.slice(0, count - 1).map((margin) => (
-            <View
-              key={margin}
-              testID="card-edge"
-              className={cn(
-                'h-2 rounded-b-xl border border-t-0 border-border bg-card',
-                margin,
-              )}
-            />
-          ))}
+          </Animated.View>
+        )}
+        <Animated.View layout={slide}>
+          <View className="gap-2">
+            {shown.map((notification) => (
+              <Card
+                key={notification.id}
+                notification={notification}
+                count={isExpanded ? 1 : count}
+                onExpand={() => setIsExpanded(true)}
+                onDismiss={
+                  canDismiss ? () => dismiss([notification.id]) : undefined
+                }
+              />
+            ))}
+          </View>
+          {!isExpanded &&
+            EDGES.slice(0, count - 1).map((margin) => (
+              <Animated.View
+                entering={fadeIn}
+                layout={slide}
+                key={margin}
+                testID="card-edge"
+                className={cn(
+                  'h-2 rounded-b-xl border border-t-0 border-border bg-card',
+                  margin,
+                )}
+              />
+            ))}
+        </Animated.View>
       </View>
-    </View>
+    </LayoutAnimationConfig>
   );
 }
 
@@ -104,7 +115,12 @@ function Card({
   const className =
     'min-h-14 flex-1 flex-row items-center gap-3 py-3 pr-3 pl-4';
   return (
-    <View className="flex-row items-center rounded-xl border border-border bg-card">
+    <Animated.View
+      entering={fadeIn}
+      exiting={fadeOut}
+      layout={slide}
+      className="flex-row items-center rounded-xl border border-border bg-card"
+    >
       {count > 1 ? (
         <Pressable
           role="button"
@@ -130,6 +146,6 @@ function Card({
           <XIcon size={18} color={colors.mutedForeground} />
         </Pressable>
       )}
-    </View>
+    </Animated.View>
   );
 }

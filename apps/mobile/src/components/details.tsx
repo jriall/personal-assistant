@@ -10,15 +10,18 @@ import { Stack } from 'expo-router';
 import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react-native';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { DescriptionEditor } from '@/components/description-editor';
 import { HeaderButton } from '@/components/header-buttons';
 import { Images } from '@/components/images';
 import { LoadError } from '@/components/load-error';
 import { Input } from '@/components/ui/input';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
 import type { useItemText } from '@/hooks/use-item-text';
 import { archiveOrRestore } from '@/lib/item-changes';
+import { fadeIn } from '@/lib/motion';
 
 // What the screens of a single item, such as a task, have in common.
 
@@ -120,10 +123,13 @@ const SaveMessage = ({ status }: { status: SaveStatus }) => {
     );
   }
   if (status.state === 'idle') return null;
+  const isSaved = status.state === 'saved';
   return (
-    <Text className="text-sm text-muted-foreground">
-      {status.state === 'saved' ? 'Saved' : 'Saving…'}
-    </Text>
+    <Animated.View key={isSaved ? 'saved' : 'saving'} entering={fadeIn}>
+      <Text className="text-sm text-muted-foreground">
+        {isSaved ? 'Saved' : 'Saving…'}
+      </Text>
+    </Animated.View>
   );
 };
 
@@ -227,8 +233,8 @@ export function DetailsPlaceholder({
       accessibilityLabel={`Loading ${kind}`}
       className="flex-1 gap-4 bg-background p-4"
     >
-      <View className="h-12 rounded-md bg-muted" />
-      <View className="h-72 rounded-md bg-muted" />
+      <Skeleton className="h-12" />
+      <Skeleton className="h-72" />
     </View>
   );
 }
