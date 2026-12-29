@@ -21,8 +21,8 @@ export const replaceParams = (params: URLSearchParams) =>
   );
 
 /**
- * The sort of a table, which is kept only in the address. Choosing a column
- * goes from ascending to descending, then back to the list's own order.
+ * The sort of a table, which is kept only in the address. Without one, it is in
+ * the list's own order.
  */
 export function useSort<Key extends string>(keys: Key[], names: SortParams) {
   const params = useSearchParams();
@@ -36,17 +36,24 @@ export function useSort<Key extends string>(keys: Key[], names: SortParams) {
       }
     : {};
 
-  function changeSort(newKey: Key) {
+  function changeSort({ sort: newKey, direction }: Sort<Key>) {
     const next = new URLSearchParams(params);
     next.delete(names.sort);
     next.delete(names.direction);
-    if (sort.sort !== newKey) next.set(names.sort, newKey);
-    else if (sort.direction === 'asc') {
+    if (newKey) {
       next.set(names.sort, newKey);
-      next.set(names.direction, 'desc');
+      if (direction === 'desc') next.set(names.direction, 'desc');
     }
     replaceParams(next);
   }
 
-  return { sort, changeSort };
+  /** Goes from ascending to descending, then back to the list's own order. */
+  function cycleSort(newKey: Key) {
+    if (sort.sort !== newKey) changeSort({ sort: newKey });
+    else if (sort.direction === 'asc') {
+      changeSort({ sort: newKey, direction: 'desc' });
+    } else changeSort({});
+  }
+
+  return { sort, changeSort, cycleSort };
 }

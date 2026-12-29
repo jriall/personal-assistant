@@ -12,6 +12,22 @@ export type SortChoice<Key> = { sortKey: Key; label: string };
 /** A list without a sort uses its view's own order. */
 export type Sort<Key> = { sort?: Key; direction?: 'asc' | 'desc' };
 
+export const sortDirections = [
+  { value: 'asc', label: 'Ascending' },
+  { value: 'desc', label: 'Descending' },
+] as const;
+
+/** Names the button that changes the sort, for screen readers. */
+export const describeSort = <Key>(
+  choices: SortChoice<Key>[],
+  { sort, direction }: Sort<Key>,
+) => {
+  const current = choices.find(({ sortKey }) => sortKey === sort);
+  return current
+    ? `Sort: ${current.label}, ${direction === 'desc' ? 'descending' : 'ascending'}`
+    : 'Sort: default';
+};
+
 export const taskSorts: SortChoice<TaskSort>[] = [
   { sortKey: 'title', label: 'Title' },
   { sortKey: 'action', label: 'Action' },

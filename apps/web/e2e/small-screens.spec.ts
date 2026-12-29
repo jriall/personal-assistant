@@ -73,8 +73,31 @@ for (const { name, ...viewport } of screens) {
       await page.getByLabel('Close toast').tap();
 
       const titles = page.getByRole('button', { name: /^Title: / });
-      await page.getByRole('button', { name: 'Title', exact: true }).tap();
+      await page.getByRole('button', { name: 'Sort: default' }).tap();
+      const menu = page.getByRole('menu');
+      await menu.getByRole('menuitemradio', { name: 'Title' }).tap();
       await expect(titles).toHaveText(['Buy milk', title]);
+      // It stays open, so that the direction can be chosen too.
+      await menu.getByRole('menuitemradio', { name: 'Descending' }).tap();
+      await expect(titles).toHaveText([title, 'Buy milk']);
+      // All of it fits, without scrolling.
+      for (const name of ['Default order', 'Descending']) {
+        await expect(menu.getByRole('menuitemradio', { name })).toBeInViewport({
+          ratio: 1,
+        });
+      }
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
+      const sort = page.getByRole('button', {
+        name: 'Sort: Title, descending',
+      });
+      await expect(sort).toHaveText('Title');
+      expect(await findSmall(sort.locator('..'))).toEqual([]);
+      await sort.tap();
+      await menu.getByRole('menuitemradio', { name: 'Default order' }).tap();
+      await expect(page).toHaveURL('/tasks?view=inbox');
+      await page.keyboard.press('Escape');
+      await expect(menu).toBeHidden();
 
       await page.getByRole('button', { name: 'New task' }).tap();
       const create = page.getByRole('button', { name: 'Create' });
