@@ -41,8 +41,13 @@ export const useResumeRecurringTask = ({ id }: RecurringTask) =>
     resumeRecurringTask(id, dueDate),
   );
 
+/** Its upcoming task stays open as the last one. */
 export const useStopRecurringTask = ({ id }: RecurringTask) =>
   useRecurringChange('stop', () => stopRecurringTask(id));
+
+/** Stops a recurring task, and archives its upcoming one as well. */
+export const useStopAndArchive = (id: string) =>
+  useRecurringChange('stop', () => stopRecurringTask(id, true));
 
 /** Takes the date that its next task is due, if it needs one. */
 export const useRestoreRecurringTask = ({ id }: RecurringTask) =>

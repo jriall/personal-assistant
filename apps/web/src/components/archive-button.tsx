@@ -1,4 +1,3 @@
-import type { UseMutationResult } from '@tanstack/react-query';
 import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -13,7 +12,7 @@ export function ArchiveButton({
   name: string;
   isArchived: boolean;
   /** Archives or restores the item. */
-  change: UseMutationResult<unknown, Error, void>;
+  change: { isPending: boolean; mutate: () => void };
   isIcon?: boolean;
 }) {
   const label = isArchived ? 'Restore' : 'Archive';

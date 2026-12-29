@@ -7,6 +7,7 @@ import {
 } from '@personal-assistant/shared';
 import { ItemRow, ItemTable, type Column } from '@/components/item-table';
 import { Pill } from '@/components/pill';
+import { FinishedOnCell } from '@/components/task-cells';
 import { listTasks } from '@/lib/api';
 
 // Always the latest first, so it cannot be sorted.
@@ -43,7 +44,7 @@ export function HistoryTable({ recurringTaskId }: { recurringTaskId: string }) {
             <Pill key="status" color={statusColors[task.status]}>
               {statusLabels[task.status]}
             </Pill>,
-            task.finishedOn ? formatDate(task.finishedOn) : EMPTY,
+            <FinishedOnCell key="finished" task={task} />,
           ]}
           archiveButton={null}
         />

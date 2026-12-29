@@ -12,6 +12,7 @@ import {
   needsDueDate,
   NONE,
   type Option,
+  pastShortcuts,
   priorityColors,
   priorityLabels,
   statusColors,
@@ -20,6 +21,7 @@ import {
 } from '@personal-assistant/shared';
 import { useRef, useState } from 'react';
 import { ArchiveButton } from '@/components/archive-button';
+import { ArchiveChoice } from '@/components/archive-choice';
 import { DatePrompt } from '@/components/date-picker';
 import { DateCell, SelectCell, TextCell } from '@/components/editable-cells';
 import { currentValue } from '@/hooks/use-change';
@@ -55,6 +57,20 @@ export function DueDateCell({ task }: Props) {
       value={currentValue(save, task, 'dueDate')}
       isOverdue={isOverdue(task)}
       onSave={(dueDate) => save.mutate({ dueDate })}
+    />
+  );
+}
+
+/** The day that a recurring task was really done, which may be before today. */
+export function FinishedOnCell({ task }: Props) {
+  const save = useUpdateTask(task, 'finish date');
+  return (
+    <DateCell
+      label={`Finish date of ${task.title}`}
+      value={currentValue(save, task, 'finishedOn')}
+      shortcuts={pastShortcuts}
+      isRequired
+      onSave={(finishedOn) => finishedOn && save.mutate({ finishedOn })}
     />
   );
 }
@@ -140,17 +156,41 @@ export const AreaCell = ({ task, areas }: Props & { areas: Area[] }) =>
     />
   );
 
-export const ArchiveTaskButton = ({
+/** Archiving the open task of a recurring one asks whether that stops too. */
+export function ArchiveTaskButton({
   task,
   isIcon,
-}: Props & { isIcon?: boolean }) => (
-  <ArchiveButton
-    name={task.title}
-    isArchived={task.archivedAt !== null}
-    change={useArchiveOrRestoreTask(task)}
-    isIcon={isIcon}
-  />
-);
+}: Props & { isIcon?: boolean }) {
+  const [isAsking, setIsAsking] = useState(false);
+  const change = useArchiveOrRestoreTask(task);
+  const { recurrence, completedAt } = task;
+  const asks = recurrence !== null && completedAt === null;
+  return (
+    <>
+      <ArchiveButton
+        name={task.title}
+        isArchived={task.archivedAt !== null}
+        change={
+          asks
+            ? {
+                isPending: change.isPending,
+                mutate: () => setIsAsking(true),
+              }
+            : change
+        }
+        isIcon={isIcon}
+      />
+      {asks && (
+        <ArchiveChoice
+          recurringTaskId={recurrence.recurringTaskId}
+          skip={change}
+          open={isAsking}
+          onOpenChange={setIsAsking}
+        />
+      )}
+    </>
+  );
+}
 
 type ChoiceField = 'status' | 'priority' | 'projectId' | 'areaId';
 

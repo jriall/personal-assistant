@@ -135,6 +135,15 @@ export async function listRecurringTasks(
   return unwrap(await client.GET('/recurring-tasks', { params: { query } }));
 }
 
+/** Every one that has not stopped, to count those in a project or area. */
+export async function listActiveRecurringTasks(): Promise<RecurringTask[]> {
+  return unwrap(
+    await client.GET('/recurring-tasks', {
+      params: { query: { view: 'active' } },
+    }),
+  ).items;
+}
+
 /** Also returns one that has stopped. */
 export async function getRecurringTask(id: string) {
   return unwrap(
@@ -184,12 +193,12 @@ export async function resumeRecurringTask(id: string, dueDate?: string) {
   );
 }
 
-/** Its upcoming task stays open as the last one. */
-export async function stopRecurringTask(id: string) {
+/** Its upcoming task stays open as the last one, unless that is archived too. */
+export async function stopRecurringTask(id: string, archiveCurrent = false) {
   return unwrap(
     await client.POST('/recurring-tasks/{id}/archive', {
       params: { path: { id } },
-      body: {},
+      body: { archiveCurrent },
     }),
   );
 }

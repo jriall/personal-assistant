@@ -165,6 +165,72 @@ test.describe('signed in', () => {
     await expect(row).toContainText('Home');
   });
 
+  test('create a recurring task, finish it and see the next', async ({
+    page,
+  }) => {
+    await page.getByRole('button', { name: 'New task' }).click();
+    const dialog = page.getByRole('dialog', { name: 'New task' });
+    await dialog.getByLabel('Title').fill('Water the plants');
+    await dialog.getByRole('combobox', { name: 'Repeat' }).click();
+    await page.getByRole('option', { name: 'Every week' }).click();
+    await expect(dialog.getByLabel('Action')).toBeHidden();
+    const create = dialog.getByRole('button', { name: 'Create' });
+    await create.click();
+    await expect(
+      dialog.getByText('A repeating task needs a first due date'),
+    ).toBeVisible();
+    await dialog.getByLabel('First due date').click();
+    await page
+      .getByRole('dialog', { name: 'First due date' })
+      .getByRole('button', { name: 'Today', exact: true })
+      .click();
+    await expect(dialog.getByText(/^Every week on .+ Next: /)).toBeVisible();
+    await create.click();
+    await expect(
+      page.getByText('Recurring task created successfully'),
+    ).toBeVisible();
+
+    await page.getByRole('link', { name: 'Recurring' }).click();
+    const row = page.getByRole('row', { name: /Water the plants/ });
+    await expect(row).toContainText('Overdue');
+    // White space in the row opens it.
+    await row
+      .getByRole('cell')
+      .first()
+      .click({ position: { x: 2, y: 2 } });
+    await expect(page).toHaveTitle('Recurring task - Water the plants');
+    await expect(
+      page.getByText('Nothing has been finished yet.'),
+    ).toBeVisible();
+
+    const upcoming = page.getByRole('link', { name: /Open the task/ });
+    await upcoming.click();
+    await expect(page).toHaveTitle('Task - Water the plants');
+    const finished = page.url();
+    await page.getByRole('combobox', { name: 'Status' }).click();
+    await page.getByRole('option', { name: 'Done' }).click();
+    await expect(page.getByText(/^Next: .+, in 7 days$/)).toBeVisible();
+
+    // The next one has replaced it, and it is in the history.
+    await page.getByRole('link', { name: /^Every week on/ }).click();
+    await expect(upcoming).toContainText('in 7 days');
+    const history = page.getByRole('region', { name: 'History' });
+    await expect(
+      history.getByRole('row', { name: /Water the plants/ }),
+    ).toContainText('Done');
+    await upcoming.click();
+    await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
+    expect(page.url()).not.toBe(finished);
+
+    // Archiving it asks whether to stop as well.
+    await page.getByRole('button', { name: 'Archive' }).click();
+    await page.getByRole('button', { name: 'Stop repeating' }).click();
+    await expect(
+      page.getByText('Recurring task stopped successfully'),
+    ).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Restore' })).toBeVisible();
+  });
+
   test('change properties in the row', async ({ page, baseURL }) => {
     await page.clock.setFixedTime(new Date('2026-07-02T12:00:00'));
     const add = async (path: string, data: object) => {

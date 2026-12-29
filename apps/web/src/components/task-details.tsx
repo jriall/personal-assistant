@@ -1,7 +1,12 @@
 'use client';
 
 import type { Area, Project, Task } from '@personal-assistant/api-client';
-import { RequestError } from '@personal-assistant/shared';
+import {
+  daysAway,
+  EMPTY,
+  formatDate,
+  RequestError,
+} from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import { redirect } from 'next/navigation';
 import { Description } from '@/components/description';
@@ -14,12 +19,14 @@ import {
   Times,
 } from '@/components/details-page';
 import { LoadError } from '@/components/load-error';
+import { RecurrenceNotes, SkipButton } from '@/components/recurrence-notes';
 import { RepeatProperty } from '@/components/repeat-property';
 import {
   ActionCell,
   ArchiveTaskButton,
   AreaCell,
   DueDateCell,
+  FinishedOnCell,
   PriorityCell,
   ProjectCell,
   StatusCell,
@@ -72,12 +79,19 @@ function Details({
   projects: Project[];
   areas: Area[];
 }) {
+  const { recurrence, completedAt } = task;
+  const openRecurrence = completedAt === null ? recurrence : null;
   return (
     <DetailsPage
       item="task"
       name={task.title}
       title={<TitleCell task={task} className="font-semibold" />}
-      archiveButton={<ArchiveTaskButton task={task} />}
+      archiveButton={
+        <div className="flex gap-2">
+          {openRecurrence && <SkipButton task={task} />}
+          <ArchiveTaskButton task={task} />
+        </div>
+      }
       properties={
         <>
           <Property name="Action">
@@ -92,7 +106,19 @@ function Details({
           <Property name="Due date">
             <DueDateCell task={task} />
           </Property>
+          {task.finishedOn && (
+            <Property name={task.status === 'done' ? 'Done on' : 'Skipped on'}>
+              <FinishedOnCell task={task} />
+            </Property>
+          )}
           <RepeatProperty task={task} />
+          {openRecurrence && (
+            <Property name="Last done">
+              {openRecurrence.lastDoneOn
+                ? `${formatDate(openRecurrence.lastDoneOn)}, ${daysAway(openRecurrence.lastDoneOn)}`
+                : EMPTY}
+            </Property>
+          )}
           <Property name="Project">
             <ProjectCell task={task} projects={projects} />
           </Property>
@@ -103,6 +129,7 @@ function Details({
         </>
       }
     >
+      {openRecurrence && <RecurrenceNotes recurrence={openRecurrence} />}
       <Description kind="task" item={task} />
     </DetailsPage>
   );

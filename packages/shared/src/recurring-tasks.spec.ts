@@ -4,6 +4,7 @@ import {
   daysAway,
   describeDate,
   describeDates,
+  describeFollowing,
   describeSchedule,
   isUpcomingOverdue,
   upcomingDate,
@@ -76,4 +77,32 @@ it('uses the scheduled date when there is no due date', () => {
   expect(isUpcomingOverdue(snoozed, '2027-01-29')).toBe(false);
   expect(isUpcomingOverdue(snoozed, '2027-01-30')).toBe(true);
   expect(isUpcomingOverdue(undated, '2027-01-29')).toBe(true);
+});
+
+it('says what follows a task that has been finished', () => {
+  const upcoming = {
+    dueDate: '2027-02-27',
+    scheduledOn: '2027-02-27',
+    isCloseToLast: false,
+  };
+  const currentDate = '2027-02-11';
+  expect(describeFollowing({ upcoming, archivedAt: null }, currentDate)).toBe(
+    'Next: 27 Feb, in 16 days',
+  );
+  expect(
+    describeFollowing(
+      { upcoming: { ...upcoming, isCloseToLast: true }, archivedAt: null },
+      '2027-02-26',
+    ),
+  ).toBe('Next: 27 Feb, tomorrow. That is soon after this one.');
+  expect(
+    describeFollowing({
+      upcoming: null,
+      archivedAt: '2027-02-01T09:00:00.000Z',
+    }),
+  ).toBe('That was the last one.');
+  // Paused.
+  expect(
+    describeFollowing({ upcoming: null, archivedAt: null }),
+  ).toBeUndefined();
 });

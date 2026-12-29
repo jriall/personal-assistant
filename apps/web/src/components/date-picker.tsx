@@ -38,6 +38,7 @@ export function DatePicker({
   label,
   value,
   shortcuts,
+  isRequired,
   onChange,
   ...trigger
 }: {
@@ -47,6 +48,8 @@ export function DatePicker({
   value: string | null;
   /** Three buttons beneath the calendar. */
   shortcuts?: DateShortcut[];
+  /** Whether the date can be changed but not removed. */
+  isRequired?: boolean;
   onChange: (value: string | null) => void;
 } & Omit<ComponentProps<typeof PopoverTrigger>, 'value' | 'onChange'>) {
   const [open, setOpen] = useState(false);
@@ -55,6 +58,7 @@ export function DatePicker({
       label={label}
       value={value}
       shortcuts={shortcuts}
+      isRequired={isRequired}
       open={open}
       onOpen={() => setOpen(true)}
       onClose={() => setOpen(false)}
@@ -95,6 +99,7 @@ function DatePopover({
   reason,
   value,
   shortcuts = upcomingShortcuts,
+  isRequired = reason !== undefined,
   anchor,
   open,
   onOpen,
@@ -107,6 +112,7 @@ function DatePopover({
   reason?: string;
   value: string | null;
   shortcuts?: DateShortcut[];
+  isRequired?: boolean;
   /** What to open beside, if not a trigger in `children`. */
   anchor?: RefObject<HTMLElement | null>;
   open: boolean;
@@ -147,7 +153,7 @@ function DatePopover({
     if (event.key !== 'Enter') return;
     // Otherwise the same key press clicks the button that takes focus next.
     event.preventDefault();
-    if (typed === undefined || (reason && !typed)) setIsRejected(true);
+    if (typed === undefined || (isRequired && !typed)) setIsRejected(true);
     else finish(typed);
   }
 
@@ -159,8 +165,13 @@ function DatePopover({
       onOpenChange={(isOpening, { reason }) => {
         if (isOpening) onOpen?.();
         // A half-typed date is not a request to remove the saved one.
-        else if (reason === 'escape-key' || typed === undefined) onClose();
-        else finish(typed);
+        else if (
+          reason === 'escape-key' ||
+          typed === undefined ||
+          (isRequired && !typed)
+        ) {
+          onClose();
+        } else finish(typed);
       }}
     >
       {children}
@@ -183,7 +194,7 @@ function DatePopover({
             onChange={(event) => onType(event.target.value)}
             onKeyDown={onKeyDown}
           />
-          {reason ? (
+          {isRequired ? (
             <Button variant="ghost" onClick={onClose}>
               Cancel
             </Button>

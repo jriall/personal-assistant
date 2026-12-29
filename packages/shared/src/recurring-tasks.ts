@@ -66,7 +66,7 @@ export function describeSchedule({
 }
 
 /** Leaves out the year if it is the current one. */
-const formatNear = (date: string, currentDate: string) =>
+export const formatNear = (date: string, currentDate = today()) =>
   date.slice(0, 4) === currentDate.slice(0, 4)
     ? formatShort(date)
     : formatDate(date);
@@ -100,3 +100,24 @@ export const isUpcomingOverdue = (
   upcoming: Pick<Upcoming, 'dueDate' | 'scheduledOn'>,
   currentDate = today(),
 ) => upcomingDate(upcoming) <= currentDate;
+
+/** What follows a task that has just been finished, if anything is known. */
+export function describeFollowing(
+  {
+    upcoming,
+    archivedAt,
+  }: {
+    upcoming: Pick<
+      Upcoming,
+      'dueDate' | 'scheduledOn' | 'isCloseToLast'
+    > | null;
+    archivedAt: string | null;
+  },
+  currentDate = today(),
+) {
+  if (!upcoming) return archivedAt ? 'That was the last one.' : undefined;
+  const next = `Next: ${describeDate(upcomingDate(upcoming), currentDate)}`;
+  return upcoming.isCloseToLast
+    ? `${next}. That is soon after this one.`
+    : next;
+}
