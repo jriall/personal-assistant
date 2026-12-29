@@ -17,6 +17,7 @@ const LISTED_FIELDS = [
   'dueDate',
   'project',
   'area',
+  'repeats',
   'completedAt',
   'archivedAt',
   'createdAt',
@@ -251,6 +252,42 @@ describe('mcp', () => {
       ...LISTED_FIELDS,
       'description',
     ]);
+  });
+
+  it('shows that a task repeats, but not a hidden one', async () => {
+    const recurring = await app.prisma.recurringTask.create({
+      data: {
+        userId: ownerId,
+        title: 'Water the plants',
+        repeatFrom: 'completion',
+        repeatEvery: 2,
+        repeatUnit: 'week',
+        startsOn: new Date('2027-01-27'),
+      },
+    });
+    const add = (occurrence: number, withdrawnAt?: Date) =>
+      app.prisma.task.create({
+        data: {
+          userId: ownerId,
+          title: `Water the plants ${occurrence}`,
+          recurringTaskId: recurring.id,
+          occurrence,
+          scheduledOn: new Date('2027-01-27'),
+          withdrawnAt,
+        },
+      });
+    const shown = await add(1);
+    const hidden = await add(2, new Date());
+
+    const repeats = { repeatFrom: 'completion', every: 2, unit: 'week' };
+    const { tasks, total } = await listTasks();
+    expect(total).toBe(1);
+    expect(tasks).toMatchObject([{ id: shown.id, repeats }]);
+    const opened = await call('get_task', { id: shown.id });
+    expect(opened.structuredContent).toMatchObject({ repeats });
+    expect((await call('get_task', { id: hidden.id })).isError).toBe(true);
+    const found = await call('search', { text: 'plants' });
+    expect(found.structuredContent).toMatchObject({ total: 1 });
   });
 
   it('shows only the approved fields of projects and areas', async () => {

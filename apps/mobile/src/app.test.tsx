@@ -172,6 +172,8 @@ const task: Task = {
   areaId: null,
   images: [],
   completedAt: null,
+  finishedOn: null,
+  recurrence: null,
   archivedAt: null,
   createdAt: '2026-07-01T09:00:00.000Z',
   updatedAt: '2026-07-01T09:00:00.000Z',

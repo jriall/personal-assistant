@@ -25,6 +25,8 @@ Do the same for `personal-assistant-web` if it is affected. The database is not 
 
 Versions from before events were added do not record changes in `events`, so going back to one leaves a gap in the history that cannot be filled.
 
+Versions from before recurring tasks do not know about them. Once any exist, do not go back to one: it would show tasks that should be hidden, and finishing a recurring task would not create the next.
+
 **Afterwards, send traffic to the latest version again**, once the fix has been released. Until then, releases appear to succeed but do not go live:
 
 ```sh

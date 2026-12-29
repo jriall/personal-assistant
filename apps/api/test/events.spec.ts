@@ -67,7 +67,14 @@ const NOT_RECURRING = {
 /** What an event should say about an item that the API returned. */
 function stateOf(item: Item) {
   const text = ['title', 'name', 'author', 'description'];
-  const ignored = ['id', 'images', 'updatedAt', 'nextDate', 'nextAge'];
+  const ignored = [
+    'id',
+    'images',
+    'updatedAt',
+    'recurrence',
+    'nextDate',
+    'nextAge',
+  ];
   return Object.fromEntries(
     Object.entries(item)
       .filter(([field]) => !ignored.includes(field))

@@ -1,9 +1,12 @@
 import { z } from 'zod';
 import {
+  RepeatFrom,
+  RepeatUnit,
   TaskAction,
   TaskPriority,
   TaskStatus,
 } from '../generated/prisma/enums.js';
+import type { Schedule } from '../recurring-tasks/schedule.dto.js';
 import type { Task } from '../tasks/task.dto.js';
 import { nameOf, type Names } from './names.service.js';
 
@@ -23,6 +26,18 @@ export const listedTaskSchema = z.strictObject({
     .string()
     .nullable()
     .describe("Name of its area, which is its project's if it has one"),
+  repeats: z
+    .strictObject({
+      repeatFrom: z
+        .enum(RepeatFrom)
+        .describe(
+          'schedule: on set dates. completion: counting from when the last one was finished',
+        ),
+      every: z.int(),
+      unit: z.enum(RepeatUnit),
+    })
+    .nullable()
+    .describe('How often it repeats, such as every 3 months, if it does'),
   completedAt: z
     .string()
     .nullable()
@@ -42,6 +57,12 @@ export type OpenedTask = z.infer<typeof openedTaskSchema>;
 
 // Both copy each field by name, so that a new one is not included by default.
 
+const toRepeats = ({ repeatFrom, every, unit }: Schedule) => ({
+  repeatFrom,
+  every,
+  unit,
+});
+
 export const toListedTask = (task: Task, names: Names): ListedTask => ({
   id: task.id,
   title: task.title,
@@ -51,6 +72,7 @@ export const toListedTask = (task: Task, names: Names): ListedTask => ({
   dueDate: task.dueDate,
   project: nameOf(names, task.projectId),
   area: nameOf(names, task.areaId),
+  repeats: task.recurrence && toRepeats(task.recurrence.schedule),
   completedAt: task.completedAt?.toISOString() ?? null,
   archivedAt: task.archivedAt?.toISOString() ?? null,
   createdAt: task.createdAt.toISOString(),

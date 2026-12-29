@@ -311,7 +311,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Archive a task */
+        /** Archive a task. One that repeats and is open is also skipped */
         post: operations["TasksController_archive"];
         delete?: never;
         options?: never;
@@ -328,7 +328,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Restore an archived task */
+        /** Restore an archived task. One that archiving skipped is also reopened, if it can be */
         post: operations["TasksController_restore"];
         delete?: never;
         options?: never;
@@ -855,6 +855,44 @@ export interface components {
              */
             areaId?: string | null;
         };
+        /**
+         * @description Whether it follows the calendar, or counts from the day the last one was finished
+         * @enum {string}
+         */
+        RepeatFrom: "schedule" | "completion";
+        /** @enum {string} */
+        RepeatUnit: "day" | "week" | "month" | "year";
+        Schedule: {
+            /** @description Whether it follows the calendar, or counts from the day the last one was finished */
+            repeatFrom: components["schemas"]["RepeatFrom"];
+            /** @description Such as 3 for every 3 months */
+            every: number;
+            unit: components["schemas"]["RepeatUnit"];
+            /**
+             * Format: date
+             * @description The date that the pattern counts from
+             */
+            startsOn: string;
+        };
+        Recurrence: {
+            /** Format: uuid */
+            recurringTaskId: string;
+            /** @description Its number, counting from 1 */
+            occurrence: number;
+            /**
+             * Format: date
+             * @description The date the schedule gave. Changing the due date keeps it
+             */
+            scheduledOn: string;
+            schedule: components["schemas"]["Schedule"];
+            /**
+             * Format: date
+             * @description The latest day that an earlier one was done, not skipped
+             */
+            lastDoneOn: string | null;
+            /** @description Whether it is due unusually soon after the last one was done, so that the user may want to skip it */
+            isCloseToLast: boolean;
+        };
         Task: {
             /** Format: uuid */
             id: string;
@@ -879,6 +917,13 @@ export interface components {
              * @description When the task became done or not doing. Null while it is unfinished
              */
             completedAt: string | null;
+            /**
+             * Format: date
+             * @description The day that a recurring task was really done or skipped. Null for other tasks
+             */
+            finishedOn: string | null;
+            /** @description Null unless the task belongs to a recurring task */
+            recurrence: components["schemas"]["Recurrence"] | null;
             /**
              * Format: date-time
              * @description Null while the task is active
@@ -919,6 +964,11 @@ export interface components {
              * @description The task's own area. Not allowed for a task in a project, which takes the project's area
              */
             areaId?: string | null;
+            /**
+             * Format: date
+             * @description The day that a recurring task was really done or skipped. Today unless given. Only for one that is finished, or that this finishes
+             */
+            finishedOn?: string;
         };
         /** @enum {string} */
         BookStatus: "want_to_read" | "reading" | "read";
@@ -2316,6 +2366,14 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

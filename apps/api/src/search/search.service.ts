@@ -22,7 +22,8 @@ const outcomeSql = (status: Prisma.Sql) => Prisma.sql`
   CASE WHEN ${status} IN ('done', 'not_doing') THEN ${status}::text END`;
 
 /**
- * Everything the user has, with the text to search. `heading` is the title and
+ * Everything the user has, with the text to search. Recurring tasks are left
+ * out, because their occurrences have the same text. `heading` is the title and
  * author. Nothing is stored for searching, so there is nothing to keep up to
  * date. A search took about a second with 25,000 items and 20 MB of text, so
  * consider an index before there is that much.
@@ -50,7 +51,7 @@ const itemsSql = (userId: string) => {
     LEFT JOIN projects p ON p.id = t.project_id
     LEFT JOIN areas a ON a.id =
       CASE WHEN t.project_id IS NULL THEN t.area_id ELSE p.area_id END
-    WHERE t.user_id = ${owner}
+    WHERE t.user_id = ${owner} AND t.withdrawn_at IS NULL
     UNION ALL
     SELECT
       'note', n.id,

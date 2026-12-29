@@ -149,7 +149,8 @@ export class TaskTools {
       'create_task',
       {
         title: 'Create a task',
-        description: 'Creates a task for the user, and returns it.',
+        description:
+          'Creates a task for the user, and returns it. It cannot make a task repeat: if the user asks for that, tell them to set it up in the app.',
         // Only the shape. `CreateTask` has the limits, as for other clients.
         inputSchema: z.strictObject({
           title: z.string().describe('Up to 500 characters of plain text'),

@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNotFoundResponse,
@@ -83,31 +84,37 @@ export class TasksController {
   @ApiBadRequestResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })
   @ApiNotFoundResponse({ type: ApiError })
+  @ApiConflictResponse({ type: ApiError })
   update(
-    @CurrentSession() { userId }: Session,
+    @CurrentSession() { userId, user }: Session,
     @Param('id', ParseUUIDPipe) id: string,
     @Body() input: UpdateTask,
   ): Promise<Task> {
-    return this.tasks.update(userId, id, input);
+    return this.tasks.update(userId, user.timeZone, id, input);
   }
 
   @Post(':id/archive')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Archive a task' })
+  @ApiOperation({
+    summary: 'Archive a task. One that repeats and is open is also skipped',
+  })
   @ApiOkResponse({ type: Task })
   @ApiBadRequestResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })
   @ApiNotFoundResponse({ type: ApiError })
   archive(
-    @CurrentSession() { userId }: Session,
+    @CurrentSession() { userId, user }: Session,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<Task> {
-    return this.tasks.archive(userId, id);
+    return this.tasks.archive(userId, user.timeZone, id);
   }
 
   @Post(':id/restore')
   @HttpCode(200)
-  @ApiOperation({ summary: 'Restore an archived task' })
+  @ApiOperation({
+    summary:
+      'Restore an archived task. One that archiving skipped is also reopened, if it can be',
+  })
   @ApiOkResponse({ type: Task })
   @ApiBadRequestResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })
