@@ -65,20 +65,15 @@ export const OptionList = <Value extends string | number | null>({
           className="min-h-14 flex-row items-center justify-between gap-4 px-6 active:bg-accent"
           onPress={() => onChoose(option.value)}
         >
-          <View className="shrink flex-row">
+          <View className="shrink flex-row items-center gap-1.5">
             <OptionLabel option={option} />
-          </View>
-          <View className="flex-row items-center gap-3">
             {total !== undefined && (
-              <Text className="text-muted-foreground">{total}</Text>
+              <Text className="text-muted-foreground">({total})</Text>
             )}
-            {/* Keeps its space, so that the counts line up. */}
-            <View className="w-5">
-              {option.value === value && (
-                <CheckIcon size={20} color={colors.ring} />
-              )}
-            </View>
           </View>
+          {option.value === value && (
+            <CheckIcon size={20} color={colors.ring} />
+          )}
         </Pressable>
       );
     })}
