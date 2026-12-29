@@ -49,16 +49,27 @@ test('add, change and archive a birthday, and dismiss alerts', async ({
   await expect(row).not.toContainText('turning');
   await expect(page.getByText('1 birthday', { exact: true })).toBeVisible();
 
-  await row.getByRole('button', { name: 'Edit Ada' }).click();
-  const edit = page.getByRole('dialog', { name: 'Edit birthday' });
-  await expect(edit.getByLabel('Day')).toHaveValue('29');
-  await expect(edit.getByRole('combobox', { name: 'Month' })).toContainText(
+  // White space in the row opens it.
+  await row
+    .getByRole('cell')
+    .first()
+    .click({ position: { x: 2, y: 2 } });
+  await expect(page).toHaveTitle('Birthday - Ada');
+  const details = page.getByRole('article');
+  const save = details.getByRole('button', { name: 'Save' });
+  await expect(save).toBeDisabled();
+  await expect(details.getByLabel('Day')).toHaveValue('29');
+  await expect(details.getByRole('combobox', { name: 'Month' })).toContainText(
     'February',
   );
-  await edit.getByLabel('Year').fill('1992');
-  await edit.getByRole('button', { name: 'Save' }).click();
-  await expect(row).toContainText('29 Feb 1992');
-  await expect(row).toContainText(/turning \d+/);
+  await details.getByLabel('Year').fill('1990');
+  await details.getByRole('button', { name: 'Discard changes' }).click();
+  await expect(details.getByLabel('Year')).toHaveValue('');
+  await details.getByLabel('Year').fill('1992');
+  await save.click();
+  await expect(details).toContainText('29 Feb 1992');
+  await expect(details).toContainText(/turning \d+/);
+  await expect(save).toBeDisabled();
 
   await page.getByRole('link', { name: 'Search' }).click();
   await page.getByRole('searchbox', { name: 'Search' }).fill('ada');
@@ -67,8 +78,10 @@ test('add, change and archive a birthday, and dismiss alerts', async ({
     .getByRole('list', { name: 'Results' })
     .getByRole('link', { name: /Birthday.*Ada.*29 Feb 1992/ })
     .click();
-  await expect(page).toHaveURL(/\/birthdays$/);
+  await expect(page).toHaveTitle('Birthday - Ada');
 
+  await page.getByRole('link', { name: 'Birthdays' }).click();
+  await expect(row).toContainText('29 Feb 1992');
   await row.getByRole('button', { name: 'Archive Ada' }).click();
   await expect(page.getByText('No birthdays yet.')).toBeVisible();
   await page

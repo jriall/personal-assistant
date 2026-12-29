@@ -89,7 +89,6 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   columns,
   sortParams = defaultSortParams,
   lead,
-  actions = 'Open or archive',
   empty,
   isPlainWhenEmpty = false,
   children,
@@ -113,8 +112,6 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   sortParams?: SortParams;
   /** Names a column of buttons before the first, for screen readers. */
   lead?: string;
-  /** Names the column of buttons at the end, in the same way. */
-  actions?: string;
   empty: string;
   /** For a list that is a small part of its page. */
   isPlainWhenEmpty?: boolean;
@@ -208,7 +205,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
                 );
               })}
               <TableHead className="w-12 max-wide:hidden">
-                <span className="sr-only">{actions}</span>
+                <span className="sr-only">Open or archive</span>
               </TableHead>
             </TableRow>
           </TableHeader>
@@ -228,7 +225,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
 }
 
 /** A row of the table, or a card where there is no room for one. */
-export function ListRow({
+function ListRow({
   lead,
   cells,
   actions,
