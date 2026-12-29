@@ -69,9 +69,9 @@ locals {
     # Also notices backups that never start. Without a run there is no data, so
     # count that as zero.
     backup-missing = {
-      display_name = "No database backup for 7 hours"
-      query        = "(sum(increase(${replace(local.backup_runs, "}", ", result=\"succeeded\"}")}[7h])) or vector(0)) < 1"
-      advice       = "Backups should run every 6 hours. Check the schedule and the job's log. See docs/backups.md."
+      display_name = "No database backup for 2 hours"
+      query        = "(sum(increase(${replace(local.backup_runs, "}", ", result=\"succeeded\"}")}[2h])) or vector(0)) < 1"
+      advice       = "Backups should run every hour. Check the schedule and the job's log. See docs/backups.md."
     }
     api-errors = {
       display_name = "Over 4 API errors in 10 minutes"
