@@ -12,6 +12,7 @@ import {
   ArrowUpIcon,
   FileTextIcon,
   RepeatIcon,
+  type LucideIcon,
 } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -53,6 +54,11 @@ export type Column<Key> = {
   width?: string;
   /** Names the value on a card, where it would not be clear by itself. */
   isNamedOnCard?: boolean;
+  /** Does the same with an icon, for what is on most cards. */
+  cardIcon?: LucideIcon;
+  /** Puts it before the others on a card. */
+  isFirstOnCard?: boolean;
+  isHiddenOnCard?: boolean;
 };
 
 /**
@@ -187,7 +193,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
                   >
                     <button
                       type="button"
-                      className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 outline-none pointer-coarse:py-3 hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                       onClick={() => changeSort(sortKey)}
                     >
                       {label}
@@ -252,26 +258,45 @@ export function ListRow({
           {lead}
         </TableCell>
       )}
-      {cells.map((cell, index) => (
-        <TableCell
-          key={index}
-          className={cn(
-            'py-3',
-            index === 0
-              ? 'whitespace-normal max-wide:order-1 max-wide:min-w-0 max-wide:flex-1 max-wide:p-0 max-wide:text-base'
-              : 'max-wide:order-3 max-wide:flex max-wide:max-w-full max-wide:min-w-0 max-wide:items-center max-wide:gap-2.5 max-wide:px-0 max-wide:py-1 max-wide:has-[[data-empty]]:hidden',
-            index > 0 && cell === EMPTY && 'max-wide:hidden',
-          )}
-        >
-          {columns[index]?.isNamedOnCard && (
-            <span className="shrink-0 text-muted-foreground wide:hidden">
-              {columns[index].label}
-            </span>
-          )}
-          {cell}
-        </TableCell>
-      ))}
-      <TableCell className="max-wide:order-1 max-wide:self-start max-wide:p-0">
+      {cells.map((cell, index) => {
+        const {
+          label,
+          isNamedOnCard,
+          cardIcon: Icon,
+          isFirstOnCard,
+          isHiddenOnCard,
+        } = columns[index] ?? {};
+        return (
+          <TableCell
+            key={index}
+            className={cn(
+              'py-3',
+              index === 0
+                ? 'whitespace-normal max-wide:order-1 max-wide:min-w-0 max-wide:flex-1 max-wide:p-0 max-wide:text-base'
+                : 'max-wide:flex max-wide:max-w-full max-wide:min-w-0 max-wide:items-center max-wide:gap-2.5 max-wide:px-0 max-wide:py-1 max-wide:has-[[data-empty]]:hidden',
+              index > 0 &&
+                (isFirstOnCard ? 'max-wide:order-3' : 'max-wide:order-4'),
+              cell === EMPTY && 'text-muted-foreground max-wide:hidden',
+              isHiddenOnCard && 'max-wide:hidden',
+            )}
+          >
+            {isNamedOnCard && (
+              <span className="shrink-0 text-muted-foreground wide:hidden">
+                {label}
+              </span>
+            )}
+            {Icon && (
+              <Icon
+                role="img"
+                aria-label={label}
+                className="size-3.5 shrink-0 text-muted-foreground wide:hidden"
+              />
+            )}
+            {cell}
+          </TableCell>
+        );
+      })}
+      <TableCell className="max-wide:order-1 max-wide:-my-1 max-wide:self-start max-wide:p-0">
         <div className="flex items-center justify-end gap-1">{actions}</div>
       </TableCell>
     </TableRow>

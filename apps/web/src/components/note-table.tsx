@@ -5,6 +5,7 @@ import type {
   Project,
 } from '@personal-assistant/api-client';
 import { formatTime } from '@personal-assistant/shared';
+import { FolderIcon, LayersIcon } from 'lucide-react';
 import {
   ItemRow,
   ItemTable,
@@ -22,13 +23,13 @@ import { listNotes } from '@/lib/api';
 
 const columns: Column<NoteSort>[] = [
   { label: 'Title', sortKey: 'title' },
-  { label: 'Project', sortKey: 'project', width: 'w-44', isNamedOnCard: true },
-  { label: 'Area', sortKey: 'area', width: 'w-36', isNamedOnCard: true },
+  { label: 'Project', sortKey: 'project', width: 'w-44', cardIcon: FolderIcon },
+  { label: 'Area', sortKey: 'area', width: 'w-36', cardIcon: LayersIcon },
   {
     label: 'Created',
     sortKey: 'createdAt',
     width: 'w-44',
-    isNamedOnCard: true,
+    isHiddenOnCard: true,
   },
   {
     label: 'Updated',

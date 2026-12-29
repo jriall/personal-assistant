@@ -55,7 +55,7 @@ export function Header() {
           <nav
             aria-label="Main"
             // A line of its own, unless there is room beside the name.
-            className="order-last flex w-full items-center justify-between gap-2 overflow-x-auto py-3 sm:justify-start sm:gap-6 wide:order-none wide:w-auto wide:overflow-visible wide:py-0"
+            className="order-last flex w-full items-center justify-between gap-2 overflow-x-auto sm:justify-start sm:gap-6 wide:order-none wide:w-auto wide:overflow-visible"
           >
             <PageLinks pages={mainPages} className="text-sm sm:text-lg" />
             <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
@@ -138,7 +138,7 @@ function PageLinks({
             ) || undefined
       }
       className={cn(
-        'underline-offset-4 hover:underline aria-[current]:underline',
+        'py-3 underline-offset-4 hover:underline aria-[current]:underline',
         className,
       )}
     >

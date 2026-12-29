@@ -157,7 +157,7 @@ export const AreaCell = ({ task, areas }: Props & { areas: Area[] }) =>
     <span
       title="Set by the project"
       data-empty={task.areaId ? undefined : ''}
-      className="block truncate"
+      className="block truncate data-empty:text-muted-foreground"
     >
       {nameOf(areas, task.areaId) ?? EMPTY}
     </span>

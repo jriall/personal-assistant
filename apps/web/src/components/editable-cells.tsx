@@ -17,8 +17,8 @@ import { cn } from '@/lib/utils';
 // `data-empty` marks what the card of an item leaves out.
 
 // Only as wide as its content, because the space around it opens the row.
-const content =
-  '-mx-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:py-1.5';
+export const valueButton =
+  'data-empty:text-muted-foreground -mx-1.5 rounded-md border-0 bg-transparent px-1.5 py-1 text-left outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:py-1.5';
 
 // Undoes the size and arrow that a dropdown has in a form.
 const dropdown =
@@ -103,7 +103,7 @@ export function TextCell({
       autoFocus={returnFocus}
       aria-label={`${label}: ${value || 'none'}`}
       data-empty={value ? undefined : ''}
-      className={cn(content, 'font-medium wrap-anywhere', className)}
+      className={cn(valueButton, 'font-medium wrap-anywhere', className)}
       onClick={open}
     >
       {value || EMPTY}
@@ -139,7 +139,7 @@ export function DateCell({
       onChange={onSave}
       aria-label={`${label}: ${due?.spokenLabel ?? (value ? formatDate(value) : 'none')}`}
       data-empty={value ? undefined : ''}
-      className={cn(content, 'whitespace-nowrap')}
+      className={cn(valueButton, 'whitespace-nowrap')}
     >
       {due ? (
         <DueDate due={due} isFull={isFull} />
@@ -172,7 +172,7 @@ export function SelectCell<Value extends string | number | null>({
       ref={ref}
       aria-label={label}
       data-empty={value === null ? '' : undefined}
-      className={cn(content, dropdown)}
+      className={cn(valueButton, dropdown)}
       value={value}
       options={options}
       quiet={quiet}
@@ -196,7 +196,7 @@ export const MultiSelectCell = ({
     {...props}
     aria-label={label}
     data-empty={props.values.length === 0 ? '' : undefined}
-    className={cn(content, dropdown)}
+    className={cn(valueButton, dropdown)}
     onChange={onSave}
   />
 );

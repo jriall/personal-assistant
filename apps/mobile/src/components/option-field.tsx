@@ -13,6 +13,7 @@ export function OptionField<Value extends string | number | null>({
   options,
   disabled,
   href,
+  isBoxed,
   onChange,
 }: {
   label: string;
@@ -21,6 +22,8 @@ export function OptionField<Value extends string | number | null>({
   disabled?: boolean;
   /** Where the value itself is, which adds a button to open it. */
   href?: Href;
+  /** Looks like a text input, for a form that has some. */
+  isBoxed?: boolean;
   onChange: (value: Value) => void;
 }) {
   const router = useRouter();
@@ -39,6 +42,7 @@ export function OptionField<Value extends string | number | null>({
         label={label}
         value={value === null ? 'none' : spokenLabel}
         disabled={disabled}
+        isBoxed={isBoxed}
         onPress={() => setIsOpen(true)}
         trailing={
           href && (

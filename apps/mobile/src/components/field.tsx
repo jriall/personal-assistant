@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
+import { ChevronDownIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
+import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 /** A row naming a property, whose value opens a sheet when tapped. */
@@ -11,6 +13,7 @@ export const Field = ({
   hasError,
   onPress,
   trailing,
+  isBoxed = false,
   children,
 }: {
   label: string;
@@ -21,24 +24,44 @@ export const Field = ({
   onPress: () => void;
   /** A button at the end of the row, for something else. */
   trailing?: ReactNode;
+  /** Looks like a text input, for a form that has some. */
+  isBoxed?: boolean;
   children: ReactNode;
-}) => (
-  <View
-    className={cn(
-      'flex-row items-center border-b border-border',
-      hasError && 'border-destructive',
-    )}
-  >
-    <Pressable
-      role="button"
-      accessibilityLabel={`${label}: ${value}`}
-      disabled={disabled}
-      className="min-h-12 flex-1 flex-row items-center gap-4 py-2 active:bg-accent"
-      onPress={onPress}
+}) =>
+  isBoxed ? (
+    <View className="gap-2">
+      <Text className="text-sm font-medium">{label}</Text>
+      <Pressable
+        role="button"
+        accessibilityLabel={`${label}: ${value}`}
+        disabled={disabled}
+        className={cn(
+          'min-h-12 flex-row items-center justify-between rounded-md border border-input bg-card px-3 active:bg-accent',
+          hasError && 'border-destructive',
+        )}
+        onPress={onPress}
+      >
+        {children}
+        <ChevronDownIcon size={20} color={colors.mutedForeground} />
+      </Pressable>
+    </View>
+  ) : (
+    <View
+      className={cn(
+        'flex-row items-center border-b border-border',
+        hasError && 'border-destructive',
+      )}
     >
-      <Text className="w-24 text-muted-foreground">{label}</Text>
-      <View className="flex-1 flex-row items-center">{children}</View>
-    </Pressable>
-    {trailing}
-  </View>
-);
+      <Pressable
+        role="button"
+        accessibilityLabel={`${label}: ${value}`}
+        disabled={disabled}
+        className="min-h-12 flex-1 flex-row items-center gap-4 py-2 active:bg-accent"
+        onPress={onPress}
+      >
+        <Text className="w-24 text-muted-foreground">{label}</Text>
+        <View className="flex-1 flex-row items-center">{children}</View>
+      </Pressable>
+      {trailing}
+    </View>
+  );

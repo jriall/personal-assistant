@@ -5,6 +5,7 @@ import type {
   TaskSort,
 } from '@personal-assistant/api-client';
 import { describeSchedule } from '@personal-assistant/shared';
+import { FolderIcon, LayersIcon } from 'lucide-react';
 import { DoneButton } from '@/components/done-button';
 import {
   ItemRow,
@@ -28,10 +29,15 @@ const columns: Column<TaskSort>[] = [
   { label: 'Title', sortKey: 'title' },
   { label: 'Action', sortKey: 'action', width: 'w-28' },
   { label: 'Status', sortKey: 'status', width: 'w-28' },
-  { label: 'Due date', sortKey: 'dueDate', width: 'w-34' },
-  { label: 'Priority', sortKey: 'priority', width: 'w-26' },
-  { label: 'Project', sortKey: 'project', width: 'w-44', isNamedOnCard: true },
-  { label: 'Area', sortKey: 'area', width: 'w-38', isNamedOnCard: true },
+  { label: 'Due date', sortKey: 'dueDate', width: 'w-34', isFirstOnCard: true },
+  {
+    label: 'Priority',
+    sortKey: 'priority',
+    width: 'w-26',
+    isFirstOnCard: true,
+  },
+  { label: 'Project', sortKey: 'project', width: 'w-44', cardIcon: FolderIcon },
+  { label: 'Area', sortKey: 'area', width: 'w-38', cardIcon: LayersIcon },
 ];
 
 export const TaskTable = ({

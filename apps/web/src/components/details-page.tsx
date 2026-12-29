@@ -1,4 +1,4 @@
-import { formatTime } from '@personal-assistant/shared';
+import { EMPTY, formatTime } from '@personal-assistant/shared';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
 import { InSection } from '@/components/create-dialog';
@@ -93,7 +93,14 @@ export const Property = ({
 }) => (
   <div className="col-span-full grid grid-cols-subgrid items-center">
     <dt className="text-muted-foreground">{name}</dt>
-    <dd className="flex min-h-8 min-w-0 items-center">{children}</dd>
+    <dd
+      className={cn(
+        'flex min-h-8 min-w-0 items-center',
+        children === EMPTY && 'text-muted-foreground',
+      )}
+    >
+      {children}
+    </dd>
   </div>
 );
 

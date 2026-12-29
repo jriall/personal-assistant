@@ -3,6 +3,7 @@ import type {
   ListProjects,
   ProjectSort,
 } from '@personal-assistant/api-client';
+import { LayersIcon } from 'lucide-react';
 import {
   ItemRow,
   ItemTable,
@@ -22,8 +23,8 @@ import { listProjects } from '@/lib/api';
 const columns: Column<ProjectSort>[] = [
   { label: 'Name', sortKey: 'name' },
   { label: 'Status', sortKey: 'status', width: 'w-32' },
-  { label: 'Due date', sortKey: 'dueDate', width: 'w-34' },
-  { label: 'Area', sortKey: 'area', width: 'w-52', isNamedOnCard: true },
+  { label: 'Due date', sortKey: 'dueDate', width: 'w-34', isFirstOnCard: true },
+  { label: 'Area', sortKey: 'area', width: 'w-52', cardIcon: LayersIcon },
 ];
 
 export const ProjectTable = ({

@@ -55,7 +55,7 @@ export const NoteAreaCell = ({ note, areas }: Props & { areas: Area[] }) =>
     <span
       title="Set by the project"
       data-empty={note.areaId ? undefined : ''}
-      className="block truncate"
+      className="block truncate data-empty:text-muted-foreground"
     >
       {nameOf(areas, note.areaId) ?? EMPTY}
     </span>

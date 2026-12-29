@@ -123,7 +123,8 @@ function Calendar({
           defaultClassNames.range_end,
         ),
         today: cn(
-          'rounded-(--cell-radius) bg-muted text-foreground data-[selected=true]:rounded-none',
+          // Changed from shadcn's bg-muted, which could hardly be seen.
+          'rounded-(--cell-radius) text-foreground ring-1 ring-ring ring-inset data-[selected=true]:rounded-none',
           defaultClassNames.today,
         ),
         outside: cn(
