@@ -4,7 +4,7 @@ import { ValidationException } from '../errors/validation.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
-import { lockItem } from '../prisma/lock-item.js';
+import { holdItem, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
@@ -232,12 +232,16 @@ export class ProjectsService {
     return this.get(userId, id, db);
   }
 
-  /** Rejects a request that would put something in this project if it cannot. */
+  /**
+   * Rejects a request that would put something in this project if it cannot. It
+   * then cannot be archived until the transaction ends.
+   */
   async checkCanAddTo(
     userId: string,
     id: string,
-    db: Prisma.TransactionClient = this.prisma,
+    db: Prisma.TransactionClient,
   ): Promise<void> {
+    await holdItem(db, userId, 'project', id);
     const project = await db.project.findUnique({
       where: { id, userId },
       select: { archivedAt: true },

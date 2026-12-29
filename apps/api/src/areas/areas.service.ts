@@ -3,7 +3,7 @@ import { ValidationException } from '../errors/validation.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
-import { lockItem } from '../prisma/lock-item.js';
+import { holdItem, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
@@ -153,14 +153,18 @@ export class AreasService {
     return this.get(userId, id, db);
   }
 
-  /** Rejects a request that would put something in this area if it cannot. */
+  /**
+   * Rejects a request that would put something in this area if it cannot. It
+   * then cannot be archived until the transaction ends.
+   */
   async checkCanAddTo(
     userId: string,
     id: string,
-    db: Prisma.TransactionClient = this.prisma,
+    db: Prisma.TransactionClient,
     /** The field of the request that chose the area. */
     field = 'areaId',
   ): Promise<void> {
+    await holdItem(db, userId, 'area', id);
     const area = await db.area.findUnique({
       where: { id, userId },
       select: { archivedAt: true },

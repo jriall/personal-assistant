@@ -35,3 +35,15 @@ export const lockItem = (
   itemType: ImageItemType,
   id: string,
 ) => itemExists(db, userId, itemType, id, Prisma.sql`FOR UPDATE`);
+
+/**
+ * Stops an item from being changed, such as archived, until the transaction
+ * ends. Unlike `lockItem`, several transactions can do this at once, so adding
+ * things to the same project does not have to take turns.
+ */
+export const holdItem = (
+  db: Prisma.TransactionClient,
+  userId: string,
+  itemType: ImageItemType,
+  id: string,
+) => itemExists(db, userId, itemType, id, Prisma.sql`FOR SHARE`);
