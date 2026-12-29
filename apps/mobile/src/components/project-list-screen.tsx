@@ -22,6 +22,7 @@ import {
   PlaceFilterControl,
   SortControl,
 } from '@/components/list-controls';
+import { ListScreen } from '@/components/list-screen';
 import { ProjectRow } from '@/components/project-row';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { useToday } from '@/hooks/use-today';
@@ -35,56 +36,65 @@ export function ProjectListScreen() {
   const areas = useQuery(areasQuery);
   const router = useRouter();
   return (
-    <ArchiveViews
-      onChange={() => setSort({})}
-      controls={
-        <>
-          <FilterControl
-            name="status"
-            options={projectStatusFilters}
-            value={status}
-            onChange={setStatus}
+    <ListScreen>
+      <ArchiveViews
+        onChange={() => setSort({})}
+        controls={
+          <>
+            <FilterControl
+              name="status"
+              options={projectStatusFilters}
+              value={status}
+              onChange={setStatus}
+            />
+            <FilterControl
+              name="due date"
+              options={projectDueFilters}
+              value={due}
+              onChange={setDue}
+            />
+            <PlaceFilterControl
+              name="area"
+              items={areas.data}
+              value={areaId}
+              onChange={setAreaId}
+            />
+            <SortControl
+              choices={projectSorts}
+              sort={sort}
+              onChange={setSort}
+            />
+          </>
+        }
+        addButton={
+          <AddButton
+            label="New project"
+            onPress={() =>
+              router.navigate({
+                pathname: '/projects/new',
+                params: {
+                  ...(areaId && { areaId }),
+                  ...(status && { status }),
+                },
+              })
+            }
           />
-          <FilterControl
-            name="due date"
-            options={projectDueFilters}
-            value={due}
-            onChange={setDue}
+        }
+      >
+        {(view) => (
+          <ProjectList
+            key={view}
+            query={{
+              view,
+              areaId: areaId ?? undefined,
+              status: status ?? undefined,
+              due: due ?? undefined,
+              ...sort,
+            }}
           />
-          <PlaceFilterControl
-            name="area"
-            items={areas.data}
-            value={areaId}
-            onChange={setAreaId}
-          />
-          <SortControl choices={projectSorts} sort={sort} onChange={setSort} />
-        </>
-      }
-      addButton={
-        <AddButton
-          label="New project"
-          onPress={() =>
-            router.navigate({
-              pathname: '/projects/new',
-              params: { ...(areaId && { areaId }), ...(status && { status }) },
-            })
-          }
-        />
-      }
-    >
-      {(view) => (
-        <ProjectList
-          key={view}
-          query={{
-            view,
-            areaId: areaId ?? undefined,
-            status: status ?? undefined,
-            due: due ?? undefined,
-            ...sort,
-          }}
-        />
-      )}
-    </ArchiveViews>
+        )}
+      </ArchiveViews>
+    </ListScreen>
   );
 }
 

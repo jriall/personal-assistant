@@ -1,10 +1,9 @@
 import { useRouter } from 'expo-router';
-import { View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddButton } from '@/components/add-button';
 import { ArchiveViews, type ItemView } from '@/components/archive-views';
 import { BirthdayRow } from '@/components/birthday-row';
 import { ItemList } from '@/components/item-list';
+import { ListScreen } from '@/components/list-screen';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { useToday } from '@/hooks/use-today';
 import { birthdayPages, birthdaysQuery } from '@/lib/api';
@@ -12,15 +11,8 @@ import { birthdayPages, birthdaysQuery } from '@/lib/api';
 /** Birthdays, always the soonest first. */
 export function BirthdayListScreen() {
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   return (
-    // Other lists have the tab bar below them, which keeps them above Android's
-    // navigation bar.
-    <View
-      testID="birthday-screen"
-      className="flex-1 bg-background"
-      style={{ paddingBottom: insets.bottom }}
-    >
+    <ListScreen>
       <ArchiveViews
         addButton={
           <AddButton
@@ -31,7 +23,7 @@ export function BirthdayListScreen() {
       >
         {(view) => <BirthdayList key={view} view={view} />}
       </ArchiveViews>
-    </View>
+    </ListScreen>
   );
 }
 
