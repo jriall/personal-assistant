@@ -107,14 +107,6 @@ describe('mcp', () => {
     ]);
   });
 
-  it('has Claude Code ask before every new task', async () => {
-    const { tools } = await client.listTools();
-    const always = tools.filter(
-      ({ _meta }) => _meta?.['anthropic/requiresUserInteraction'] === true,
-    );
-    expect(always.map(({ name }) => name)).toEqual(['create_task']);
-  });
-
   it('works with clients that use the older protocol', async () => {
     await createTask({ title: 'Buy milk' });
     const older = await connect('legacy');

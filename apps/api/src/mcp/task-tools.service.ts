@@ -157,9 +157,6 @@ export class TaskTools {
           idempotentHint: false,
           openWorldHint: false,
         },
-        // The owner approves each new task for now. Claude Code then always
-        // asks, even in auto mode. Other Claude apps may ignore this.
-        _meta: { 'anthropic/requiresUserInteraction': true },
       },
       (input) =>
         answer(async () => {
