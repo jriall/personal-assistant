@@ -26,11 +26,11 @@ import { AccessibilityInfo } from 'react-native';
 import Account from '@/app/account';
 import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
-import Areas from '@/app/(tabs)/areas';
+import Areas from '@/app/areas/index';
 import Books from '@/app/(tabs)/books';
 import Tasks from '@/app/(tabs)/index';
 import Notes from '@/app/(tabs)/notes';
-import Projects from '@/app/(tabs)/projects';
+import Projects from '@/app/projects/index';
 import NewArea from '@/app/areas/new';
 import OpenArea from '@/app/areas/[id]';
 import Birthdays from '@/app/birthdays/index';
@@ -409,10 +409,14 @@ const openView = async (name: string) =>
   fireEvent.press(await screen.findByRole('tab', { name }));
 const press = async (name: string) =>
   fireEvent.press(await screen.findByRole('button', { name }));
-const openTab = (name: string) =>
-  press(
-    `${name}, tab, ${['Projects', 'Areas', 'Notes', 'Books'].indexOf(name) + 2} of 5`,
-  );
+const tabs = ['Tasks', 'Notes', 'Books'];
+/** Opens a tab, or a page from the menu, which only the tabs have. */
+async function openPage(name: string) {
+  const index = tabs.indexOf(name);
+  if (index !== -1) return press(`${name}, tab, ${index + 1} of 3`);
+  await press('Menu');
+  await press(name);
+}
 const circle = (title: string) =>
   screen.findByRole('checkbox', { name: `Done: ${title}` });
 
@@ -421,8 +425,6 @@ const openApp = () =>
     _layout: RootLayout,
     '(tabs)/_layout': TabsLayout,
     '(tabs)/index': Tasks,
-    '(tabs)/projects': Projects,
-    '(tabs)/areas': Areas,
     '(tabs)/notes': Notes,
     '(tabs)/books': Books,
     account: Account,
@@ -432,8 +434,10 @@ const openApp = () =>
     'tasks/[id]/repeat': RepeatTask,
     'recurring-tasks/[id]/index': OpenRecurring,
     'recurring-tasks/[id]/edit': EditRecurring,
+    'projects/index': Projects,
     'projects/new': NewProject,
     'projects/[id]': OpenProject,
+    'areas/index': Areas,
     'areas/new': NewArea,
     'areas/[id]': OpenArea,
     'notes/new': NewNote,
@@ -565,7 +569,7 @@ it('signs out from the account screen', async () => {
   startSession('session');
   serveTasks();
   await openApp();
-  await press('Account');
+  await openPage('Account');
 
   mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
@@ -720,7 +724,7 @@ describe('notifications', () => {
     serve({ notifications: [adaTurns], notes: [paint] });
     await openApp();
     expect(await screen.findByText(adaTurns.text)).toBeOnTheScreen();
-    await openTab('Notes');
+    await openPage('Notes');
     await screen.findByText('Paint colours');
     await press(`Dismiss: ${adaTurns.text}`);
     await waitFor(() =>
@@ -790,7 +794,7 @@ describe('notifications', () => {
       mockApi.mockRejectedValue(new TypeError('Network request failed'));
 
       await openApp();
-      await openTab('Notes');
+      await openPage('Notes');
       expect(await screen.findByText('Paint colours')).toBeOnTheScreen();
       expect(screen.queryAllByText(adaTurns.text)).toHaveLength(
         isShown ? 1 : 0,
@@ -868,7 +872,7 @@ describe('without a connection', () => {
 
   it('shows projects and areas that were never opened, without editing their text', async () => {
     await openApp();
-    await openTab('Areas');
+    await openPage('Areas');
     await press('Home');
     expect(await screen.findByDisplayValue('Home')).toBeOnTheScreen();
     expect(screen.getByLabelText('Name').props.editable).toBe(false);
@@ -1061,7 +1065,7 @@ describe('long lists', () => {
   it('load 25 at a time in a project too', async () => {
     serveTasks(...many(30, { projectId: 'p1' }));
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     await press('House, Not started, area Home');
     expect(await screen.findByText('30 tasks')).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Task 25\b/)).toBeOnTheScreen();
@@ -1109,7 +1113,7 @@ describe('filters and sorting', () => {
       ],
     });
     await openApp();
-    await openTab('Books');
+    await openPage('Books');
     await screen.findByText('Ulysses');
     await press('Filter by area: All areas');
     expect(await findOption('All areas, 3')).toBeOnTheScreen();
@@ -1133,7 +1137,7 @@ describe('filters and sorting', () => {
       ],
     });
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     await screen.findByText('Trip');
     await press('Filter by status: All statuses');
     fireEvent.press(await findOption('Done, 2'));
@@ -1151,7 +1155,7 @@ describe('filters and sorting', () => {
       ],
     });
     await openApp();
-    await openTab('Notes');
+    await openPage('Notes');
     await screen.findByText('Paint colours');
     await press('Filter by area: All areas');
     expect(await findOption('No area, 0')).toBeOnTheScreen();
@@ -1222,7 +1226,7 @@ describe('filters and sorting', () => {
   it('filters and sorts projects', async () => {
     serveTasks();
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     await press('Filter by area: All areas');
     await choose('Home');
     await press('Sort: default');
@@ -1240,7 +1244,7 @@ describe('filters and sorting', () => {
   it('filters projects by status and due date, and starts new ones with the status', async () => {
     serve({});
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     await press('Filter by status: All statuses');
     await choose('In progress');
     await press('Filter by due date: Any due date');
@@ -1290,11 +1294,40 @@ describe('items with a description', () => {
       ],
     });
     await openApp();
-    await openTab(tab);
+    await openPage(tab);
     expect(await screen.findByLabelText(label)).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Plain/)).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Plain.*description/)).toBeNull();
     expect(screen.getAllByTestId('description-icon')).toHaveLength(1);
+  });
+});
+
+describe('the menu', () => {
+  beforeEach(() => startSession('session'));
+
+  it('opens a page, and going back returns to the same tab', async () => {
+    serve({ books: [{ ...dune }], areas: [{ ...home }] });
+    await openApp();
+    await openPage('Books');
+    await openPage('Areas');
+    expect(await screen.findByLabelText('Home')).toBeOnTheScreen();
+    expect(screen.queryByRole('heading', { name: 'Menu' })).toBeNull();
+    expect(screen).toHavePathname('/areas');
+
+    await act(() => router.back());
+    expect(screen).toHavePathname('/books');
+  });
+
+  it('closes without opening anything', async () => {
+    serve({});
+    await openApp();
+    await press('Menu');
+    expect(
+      await screen.findByRole('heading', { name: 'Menu' }),
+    ).toBeOnTheScreen();
+    await press('Close');
+    expect(screen.queryByRole('heading', { name: 'Menu' })).toBeNull();
+    expect(screen).toHavePathname('/');
   });
 });
 
@@ -1304,13 +1337,14 @@ describe('project and area lists', () => {
   it('shows projects with their areas, and areas', async () => {
     serve({ projects: [{ ...house }], areas: [{ ...home }] });
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     expect(
       await screen.findByLabelText('House, Not started, area Home'),
     ).toBeOnTheScreen();
     expect(screen.getByText('1 project')).toBeOnTheScreen();
 
-    await openTab('Areas');
+    await act(() => router.back());
+    await openPage('Areas');
     expect(await screen.findByLabelText('Home')).toBeOnTheScreen();
     expect(screen.getByText('1 area')).toBeOnTheScreen();
   });
@@ -1328,7 +1362,7 @@ describe('project and area lists', () => {
       ],
     });
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     for (const label of [
       'House, Not started, due 3 Jul 2000, overdue',
       'Shed, Done, due 3 Jul 2000',
@@ -1341,18 +1375,19 @@ describe('project and area lists', () => {
   it('has its own message for each empty list', async () => {
     serve({});
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     expect(await screen.findByText('No projects yet.')).toBeOnTheScreen();
     await openView('Archived');
     expect(await screen.findByText('Nothing is archived.')).toBeOnTheScreen();
-    await openTab('Areas');
+    await act(() => router.back());
+    await openPage('Areas');
     expect(await screen.findByText('No areas yet.')).toBeOnTheScreen();
   });
 
   it('moves a project between lists when it is archived', async () => {
     serve({ projects: [{ ...house }], areas: [home] });
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     await press('House, Not started, area Home');
     await press('Archive');
     await screen.findByRole('button', { name: 'Restore' });
@@ -1366,7 +1401,7 @@ describe('project and area lists', () => {
   it('restores an archived area', async () => {
     serve({ areas: [{ ...home, archivedAt: time }] });
     await openApp();
-    await openTab('Areas');
+    await openPage('Areas');
     await openView('Archived');
     await press('Home');
     await press('Restore');
@@ -1381,7 +1416,7 @@ describe('project and area lists', () => {
   it('says when projects cannot be loaded, and can try again', async () => {
     mockApi.mockRejectedValue(new TypeError('Network request failed'));
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     expect(
       await screen.findByText(
         'Could not load your projects',
@@ -1496,7 +1531,7 @@ describe('adding projects and areas', () => {
     const areas: Area[] = [];
     serve({ areas });
     await openApp();
-    await openTab('Areas');
+    await openPage('Areas');
     await press('New area');
     const name = await screen.findByLabelText('Name');
     expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
@@ -1516,7 +1551,7 @@ describe('adding projects and areas', () => {
     const projects: Project[] = [];
     serve({ projects, areas: [home, garden] });
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     await press('New project');
     await fireEvent.changeText(await screen.findByLabelText('Name'), 'Shed');
     await press('Status: Not started');
@@ -1544,7 +1579,7 @@ describe('adding projects and areas', () => {
   it('starts a project in the area on screen', async () => {
     serve({ areas: [home, garden] });
     await openApp();
-    await openTab('Areas');
+    await openPage('Areas');
     await press('Garden');
     await press('New project');
     expect(await screen.findByLabelText('Area: Garden')).toBeOnTheScreen();
@@ -1553,7 +1588,7 @@ describe('adding projects and areas', () => {
   it('adds no project to an archived area', async () => {
     serve({ areas: [{ ...home, archivedAt: time }] });
     await openApp();
-    await openTab('Areas');
+    await openPage('Areas');
     await openView('Archived');
     await press('Home');
     await screen.findByText('No projects in this area.');
@@ -1563,7 +1598,7 @@ describe('adding projects and areas', () => {
   it('keeps what was typed when creating fails', async () => {
     serve({});
     await openApp();
-    await openTab('Areas');
+    await openPage('Areas');
     await press('New area');
     await fireEvent.changeText(await screen.findByLabelText('Name'), 'Work');
     mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
@@ -1678,7 +1713,7 @@ describe('the project and area screens', () => {
   const inHouse: Task = { ...task, projectId: 'p1', areaId: 'r1' };
   const open = async (tab: string, name: string | RegExp) => {
     await openApp();
-    await openTab(tab);
+    await openPage(tab);
     await fireEvent.press(await screen.findByRole('button', { name }));
     await screen.findByLabelText('Name');
   };
@@ -1889,7 +1924,7 @@ describe('books', () => {
       ],
     });
     await openApp();
-    await openTab('Books');
+    await openPage('Books');
     expect(
       await screen.findByText("You're not reading anything."),
     ).toBeOnTheScreen();
@@ -1906,7 +1941,7 @@ describe('books', () => {
     const newer = { status: 'paused', rating: 9 } as unknown as Book;
     serve({ areas: [home], books: [{ ...dune, ...newer, areaIds: ['r1'] }] });
     await openApp();
-    await openTab('Areas');
+    await openPage('Areas');
     await press('Home');
     await press('Dune');
     expect(await screen.findByLabelText('Status: Unknown')).toBeOnTheScreen();
@@ -1917,7 +1952,7 @@ describe('books', () => {
     const books: Book[] = [];
     serve({ areas: [home, garden], books });
     await openApp();
-    await openTab('Books');
+    await openPage('Books');
     await openView('Read');
     await press('New book');
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'Emma');
@@ -1953,7 +1988,7 @@ describe('books', () => {
     const saved = { ...dune, areaIds: ['r1'] };
     serve({ areas: [home, garden], books: [saved] });
     await openApp();
-    await openTab('Books');
+    await openPage('Books');
     await press('Dune, Reading');
     await press('Areas: Home');
     await fireEvent.press(
@@ -1981,7 +2016,7 @@ describe('books', () => {
     const saved: Book = { ...dune, author: 'Frank Herbert' };
     serve({ books: [saved] });
     await openApp();
-    await openTab('Books');
+    await openPage('Books');
     await press('Dune, by Frank Herbert, Reading');
     // Only a book that has been read has one.
     expect(await screen.findByLabelText('Started: none')).toBeOnTheScreen();
@@ -2004,7 +2039,7 @@ describe('books', () => {
       ],
     });
     await openApp();
-    await openTab('Areas');
+    await openPage('Areas');
     await press('Home');
     expect(await screen.findByLabelText('Dune, Reading')).toBeOnTheScreen();
     expect(screen.queryByText('Emma')).toBeNull();
@@ -2038,7 +2073,7 @@ describe('books', () => {
     mockApi.mockRejectedValue(new TypeError('Network request failed'));
 
     await openApp();
-    await openTab('Books');
+    await openPage('Books');
     await openView('Archived');
     expect(await screen.findByText('Emma')).toBeOnTheScreen();
     await openView('Read');
@@ -2047,7 +2082,7 @@ describe('books', () => {
       expect((await screen.findByLabelText(label)).props.editable).toBe(false);
     }
     await act(() => router.back());
-    await openTab('Areas');
+    await openPage('Areas');
     await press('Home');
     expect(await screen.findByLabelText('Dune, Read')).toBeOnTheScreen();
   });
@@ -2073,7 +2108,7 @@ describe('notes', () => {
       ],
     });
     await openApp();
-    await openTab('Notes');
+    await openPage('Notes');
     expect(
       await screen.findByLabelText(
         /^Paint colours, project House, area Home, Updated 1 Jul 2026.*, has a description$/,
@@ -2093,7 +2128,7 @@ describe('notes', () => {
     const notes: Note[] = [];
     serve({ areas: [home], projects: [house], notes });
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     await press('House, Not started, area Home');
     expect(
       await screen.findByText('No notes in this project.'),
@@ -2115,7 +2150,7 @@ describe('notes', () => {
     const saved = { ...paint };
     serve({ notes: [{ ...paint, id: 'n2', title: 'Idea' }, saved] });
     await openApp();
-    await openTab('Notes');
+    await openPage('Notes');
     await fireEvent.press(await screen.findByLabelText(/^Paint colours/));
     const title = await screen.findByLabelText('Title');
     await waitFor(() => expect(title.props.editable).toBe(true));
@@ -2169,16 +2204,17 @@ describe('notes', () => {
     mockApi.mockRejectedValue(new TypeError('Network request failed'));
 
     await openApp();
-    await openTab('Areas');
+    await openPage('Areas');
     await press('Home');
     await fireEvent.press(await screen.findByLabelText(/^Paint colours/));
     expect(await screen.findByDisplayValue('Blue')).toBeOnTheScreen();
     for (const label of ['Title', 'Description']) {
       expect(screen.getByLabelText(label).props.editable).toBe(false);
     }
-    await act(() => router.back());
-    await act(() => router.back());
-    await openTab('Notes');
+    for (let screens = 0; screens < 3; screens++) {
+      await act(() => router.back());
+    }
+    await openPage('Notes');
     await openView('Archived');
     expect(
       await screen.findByText(
@@ -2207,7 +2243,7 @@ describe('birthdays', () => {
       ],
     });
     await openApp();
-    await press('Birthdays');
+    await openPage('Birthdays');
     expect(
       await screen.findByRole('button', {
         name: 'Ada, 3 Jul 1990, In 5 days, turning 37',
@@ -2224,7 +2260,7 @@ describe('birthdays', () => {
     const birthdays: Birthday[] = [];
     serve({ birthdays });
     await openApp();
-    await press('Birthdays');
+    await openPage('Birthdays');
     expect(await screen.findByText('No birthdays yet.')).toBeOnTheScreen();
     await press('New birthday');
     await fireEvent.changeText(await screen.findByLabelText('Name'), 'Cleo');
@@ -2245,7 +2281,7 @@ describe('birthdays', () => {
     const birthdays = [{ ...ada }];
     serve({ birthdays });
     await openApp();
-    await press('Birthdays');
+    await openPage('Birthdays');
     await fireEvent.press(await screen.findByLabelText(/^Ada/));
     const day = await screen.findByDisplayValue('3');
     expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
@@ -2271,7 +2307,7 @@ describe('birthdays', () => {
   it('asks before discarding changes', async () => {
     serve({ birthdays: [{ ...ada }] });
     await openApp();
-    await press('Birthdays');
+    await openPage('Birthdays');
     await fireEvent.press(await screen.findByLabelText(/^Ada/));
     await fireEvent.changeText(await screen.findByDisplayValue('Ada'), 'Eve');
     await act(() => router.back());
@@ -2281,7 +2317,7 @@ describe('birthdays', () => {
   it('archives and restores', async () => {
     serve({ birthdays: [{ ...ada }] });
     await openApp();
-    await press('Birthdays');
+    await openPage('Birthdays');
     await fireEvent.press(await screen.findByLabelText(/^Ada/));
     await press('Archive');
     await press('Restore');
@@ -2307,7 +2343,7 @@ describe('birthdays', () => {
     mockApi.mockRejectedValue(new TypeError('Network request failed'));
 
     await openApp();
-    await press('Birthdays');
+    await openPage('Birthdays');
     // Only the API works out the one after a birthday that has passed.
     await fireEvent.press(
       await screen.findByRole('button', { name: 'Ada, 3 Jul 1990' }),
@@ -2880,7 +2916,7 @@ describe('recurring tasks', () => {
         : ((await answer?.(request)) ?? reply(404)),
     );
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     await press('House, Not started, area Home');
     await press('Archive');
     expect(
@@ -3186,7 +3222,7 @@ describe('changing properties in a list', () => {
     const saved = { ...house };
     serve({ projects: [saved], areas: [home, garden] });
     await openApp();
-    await openTab('Projects');
+    await openPage('Projects');
     await choose('Area of House: Home', 'Garden');
     expect(
       await screen.findByLabelText('House, Not started, area Garden'),
@@ -3207,7 +3243,7 @@ describe('changing properties in a list', () => {
     };
     serve({ books: [saved] });
     await openApp();
-    await openTab('Books');
+    await openPage('Books');
     await openView('Read');
     await choose('Status of Dune: Read', 'Reading');
     await waitFor(() => expect(saved.status).toBe('reading'));
@@ -3229,7 +3265,7 @@ describe('changing properties in a list', () => {
     const saved: Book = { ...dune, rating: 4, startDate: '2026-07-01' };
     serve({ books: [saved] });
     await openApp();
-    await openTab('Books');
+    await openPage('Books');
     await choose('Rating of Dune: 4 stars', '5 stars');
     await waitFor(() => expect(saved.rating).toBe(5));
     await press('Started of Dune: 1 Jul 2026');
@@ -3242,7 +3278,7 @@ describe('changing properties in a list', () => {
     const loose = { ...paint, id: 'n2', title: 'Seeds', areaId: 'r1' };
     serve({ projects: [house], areas: [home, garden], notes: [filed, loose] });
     await openApp();
-    await openTab('Notes');
+    await openPage('Notes');
     await choose('Area of Seeds: Home', 'Garden');
     await waitFor(() => expect(loose.areaId).toBe('r2'));
     expect(screen.queryByLabelText(/^Area of Paint colours/)).toBeNull();
@@ -3323,7 +3359,7 @@ describe('images', () => {
 
   const openNote = async () => {
     await openApp();
-    await openTab('Notes');
+    await openPage('Notes');
     await fireEvent.press(await screen.findByLabelText(/^Paint colours/));
     await screen.findByDisplayValue('Paint colours');
   };

@@ -150,6 +150,14 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="projects/index"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Projects',
+                }}
+              />
+              <Stack.Screen
                 name="projects/new"
                 options={{
                   ...headerOptions,
@@ -163,6 +171,14 @@ export default function RootLayout() {
                   ...headerOptions,
                   headerShown: true,
                   title: 'Project',
+                }}
+              />
+              <Stack.Screen
+                name="areas/index"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Areas',
                 }}
               />
               <Stack.Screen
