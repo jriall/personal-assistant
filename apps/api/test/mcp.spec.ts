@@ -22,6 +22,27 @@ const LISTED_FIELDS = [
   'updatedAt',
 ];
 
+const PROJECT_FIELDS = [
+  'id',
+  'name',
+  'status',
+  'dueDate',
+  'area',
+  'description',
+  'archivedAt',
+  'createdAt',
+  'updatedAt',
+];
+
+const AREA_FIELDS = [
+  'id',
+  'name',
+  'description',
+  'archivedAt',
+  'createdAt',
+  'updatedAt',
+];
+
 describe('mcp', () => {
   const app = useSignedInApp();
   let client: Client;
@@ -77,6 +98,26 @@ describe('mcp', () => {
     return body as { id: string };
   };
 
+  const createProject = async (input: object) => {
+    const { body } = await app.send('post', '/projects', input).expect(201);
+    return body as { id: string };
+  };
+
+  const createArea = async (input: object) => {
+    const { body } = await app.send('post', '/areas', input).expect(201);
+    return body as { id: string };
+  };
+
+  /** The names in a list of projects or areas. */
+  async function names(
+    kind: 'projects' | 'areas',
+    args?: Record<string, unknown>,
+  ) {
+    const { structuredContent } = await call(`list_${kind}`, args);
+    const lists = structuredContent as Record<string, { name: string }[]>;
+    return lists[kind]?.map(({ name }) => name);
+  }
+
   const send = (method: 'get' | 'post') =>
     app.sendSignedOut(method, '/mcp').auth(token, { type: 'bearer' });
 
@@ -86,7 +127,7 @@ describe('mcp', () => {
       .expect(401)
       .expect(
         'WWW-Authenticate',
-        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create"',
+        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read"',
       ));
 
   it('rejects requests from other sites', () =>
@@ -104,6 +145,10 @@ describe('mcp', () => {
       ['list_tasks', true],
       ['get_task', true],
       ['create_task', false],
+      ['list_projects', true],
+      ['get_project', true],
+      ['list_areas', true],
+      ['get_area', true],
     ]);
   });
 
@@ -130,6 +175,81 @@ describe('mcp', () => {
     expect(Object.keys(structuredContent as object)).toEqual([
       ...LISTED_FIELDS,
       'description',
+    ]);
+  });
+
+  it('shows only the approved fields of projects and areas', async () => {
+    const home = await createArea({ name: 'Home', description: 'The flat' });
+    const kitchen = await createProject({
+      name: 'Kitchen',
+      description: 'Paint it',
+      dueDate: '2026-01-02',
+      areaId: home.id,
+    });
+    const project = {
+      id: kitchen.id,
+      name: 'Kitchen',
+      status: 'not_started',
+      dueDate: '2026-01-02',
+      area: 'Home',
+      description: 'Paint it',
+    };
+    const area = { id: home.id, name: 'Home', description: 'The flat' };
+
+    const projects = (await call('list_projects')).structuredContent as {
+      projects: object[];
+    };
+    expect(projects).toMatchObject({ projects: [project], total: 1 });
+    expect(projects.projects.map(Object.keys)).toEqual([PROJECT_FIELDS]);
+    const openedProject = await call('get_project', { id: kitchen.id });
+    expect(openedProject.structuredContent).toEqual(projects.projects[0]);
+
+    const areas = (await call('list_areas')).structuredContent as {
+      areas: object[];
+    };
+    expect(areas).toMatchObject({ areas: [area], total: 1 });
+    expect(areas.areas.map(Object.keys)).toEqual([AREA_FIELDS]);
+    const openedArea = await call('get_area', { id: home.id });
+    expect(openedArea.structuredContent).toEqual(areas.areas[0]);
+  });
+
+  it('lists the projects and areas that it is asked for', async () => {
+    const home = await createArea({ name: 'Home' });
+    const old = await createArea({ name: 'Old area' });
+    await app.send('post', `/areas/${old.id}/archive`).expect(200);
+    await createProject({ name: 'Kitchen', areaId: home.id });
+    await createProject({ name: 'Finished', status: 'done' });
+    const project = await createProject({ name: 'Old project' });
+    await app.send('post', `/projects/${project.id}/archive`).expect(200);
+
+    expect(await names('areas')).toEqual(['Home']);
+    expect(await names('areas', { view: 'archived' })).toEqual(['Old area']);
+    expect(await names('projects')).toEqual(['Finished', 'Kitchen']);
+    expect(await names('projects', { limit: 1, offset: 1 })).toEqual([
+      'Kitchen',
+    ]);
+    expect(await names('projects', { status: 'done' })).toEqual(['Finished']);
+    expect(await names('projects', { areaId: home.id })).toEqual(['Kitchen']);
+    expect(await names('projects', { view: 'archived' })).toEqual([
+      'Old project',
+    ]);
+  });
+
+  it('lists the tasks in a project or an area', async () => {
+    const home = await createArea({ name: 'Home' });
+    const kitchen = await createProject({ name: 'Kitchen', areaId: home.id });
+    await createTask({ title: 'In the project', projectId: kitchen.id });
+    await createTask({ title: 'In the area', areaId: home.id });
+    await createTask({ title: 'In neither' });
+    const inProject = await listTasks({ projectId: kitchen.id });
+    expect(inProject).toMatchObject({
+      tasks: [{ title: 'In the project' }],
+      total: 1,
+    });
+    const inArea = await listTasks({ areaId: home.id });
+    expect(inArea.tasks.map(({ title }) => title)).toEqual([
+      'In the area',
+      'In the project',
     ]);
   });
 
@@ -179,6 +299,9 @@ describe('mcp', () => {
     ['list_tasks', { view: 'everything' }],
     ['list_tasks', { veiw: 'inbox' }],
     ['get_task', { id: 'milk' }],
+    ['list_projects', { limit: 51 }],
+    ['list_projects', { status: 'finished' }],
+    ['list_areas', { view: 'everything' }],
   ])('%s rejects %j', async (name, args) => {
     const { isError, content } = await call(name, args);
     expect(isError).toBe(true);
@@ -186,14 +309,20 @@ describe('mcp', () => {
   });
 
   it.each([
-    ['is missing', () => UNKNOWN_ID],
-    ['belongs to someone else', () => app.others.tasks],
-  ])('says so when a task %s', async (_, id) => {
-    expect(await call('get_task', { id: id() })).toMatchObject({
-      isError: true,
-      content: [{ type: 'text', text: 'Task not found' }],
-    });
-  });
+    ['get_task', 'tasks', 'Task not found'],
+    ['get_project', 'projects', 'Project not found'],
+    ['get_area', 'areas', 'Area not found'],
+  ] as const)(
+    '%s says so when it is missing or belongs to someone else',
+    async (tool, kind, text) => {
+      for (const id of [UNKNOWN_ID, app.others[kind]]) {
+        expect(await call(tool, { id })).toMatchObject({
+          isError: true,
+          content: [{ type: 'text', text }],
+        });
+      }
+    },
+  );
 
   it('creates a task in the inbox', async () => {
     const { structuredContent } = await call('create_task', {
@@ -232,6 +361,27 @@ describe('mcp', () => {
     expect(structuredContent).toMatchObject(input);
   });
 
+  it('creates a task in a project or an area', async () => {
+    const home = await createArea({ name: 'Home' });
+    const kitchen = await createProject({ name: 'Kitchen', areaId: home.id });
+    const inProject = await call('create_task', {
+      title: 'Paint',
+      projectId: kitchen.id,
+    });
+    expect(inProject.structuredContent).toMatchObject({
+      project: 'Kitchen',
+      area: 'Home',
+    });
+    const inArea = await call('create_task', {
+      title: 'Clean',
+      areaId: home.id,
+    });
+    expect(inArea.structuredContent).toMatchObject({
+      project: null,
+      area: 'Home',
+    });
+  });
+
   it.each([
     [{ title: ' ' }, 'title: title should not be empty'],
     [{ title: 'a'.repeat(501) }, 'title: title must be shorter'],
@@ -240,7 +390,13 @@ describe('mcp', () => {
       { title: 'a', action: 'scheduled' },
       'dueDate: A scheduled task must have a due date',
     ],
-    [{ title: 'a', projectId: UNKNOWN_ID }, 'projectId'],
+    [{ title: 'a', projectId: 'kitchen' }, 'projectId: projectId must be'],
+    [{ title: 'a', projectId: UNKNOWN_ID }, 'projectId: Project not found'],
+    [{ title: 'a', areaId: UNKNOWN_ID }, 'areaId: Area not found'],
+    [
+      { title: 'a', projectId: UNKNOWN_ID, areaId: UNKNOWN_ID },
+      "areaId: A task in a project takes the project's area",
+    ],
   ])('explains why it cannot create a task', async (input, reason) => {
     const { isError, content } = await call('create_task', input);
     expect(isError).toBe(true);
@@ -266,8 +422,65 @@ describe('mcp', () => {
       },
     ]);
     expect(events.map(({ data }) => data)).toEqual([
-      { view: 'inbox', limit: 10, offset: 0, returnedCount: 1, totalCount: 1 },
+      {
+        view: 'inbox',
+        projectId: null,
+        areaId: null,
+        limit: 10,
+        offset: 0,
+        returnedCount: 1,
+        totalCount: 1,
+      },
       {},
+    ]);
+  });
+
+  it('records which projects and areas Claude read', async () => {
+    const area = await createArea({ name: 'Private' });
+    const project = await createProject({ name: 'Private', areaId: area.id });
+    await app.prisma.event.deleteMany();
+    await call('list_projects', { areaId: area.id });
+    await call('get_project', { id: project.id });
+    await call('list_areas');
+    await call('get_area', { id: area.id });
+    await call('get_project', { id: UNKNOWN_ID });
+    await call('get_area', { id: UNKNOWN_ID });
+    const page = {
+      view: 'active',
+      limit: 50,
+      offset: 0,
+      returnedCount: 1,
+      totalCount: 1,
+    };
+    const events = await app.prisma.event.findMany({
+      orderBy: { id: 'asc' },
+      select: { name: true, itemType: true, itemId: true, data: true },
+    });
+    expect(events).toEqual([
+      {
+        name: 'claude.projects_listed',
+        itemType: null,
+        itemId: null,
+        data: { ...page, status: null, areaId: area.id },
+      },
+      {
+        name: 'claude.project_opened',
+        itemType: 'project',
+        itemId: project.id,
+        data: {},
+      },
+      {
+        name: 'claude.areas_listed',
+        itemType: null,
+        itemId: null,
+        data: page,
+      },
+      {
+        name: 'claude.area_opened',
+        itemType: 'area',
+        itemId: area.id,
+        data: {},
+      },
     ]);
   });
 

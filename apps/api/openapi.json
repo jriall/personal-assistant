@@ -4939,7 +4939,9 @@
         "type": "string",
         "enum": [
           "tasks:read",
-          "tasks:create"
+          "tasks:create",
+          "projects:read",
+          "areas:read"
         ]
       },
       "ConnectionRequest": {

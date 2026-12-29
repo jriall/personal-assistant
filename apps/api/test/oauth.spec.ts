@@ -112,7 +112,7 @@ describe('oauth', () => {
       fetchFn: throughWebApp,
     });
     const client = await connect();
-    expect((await client.listTools()).tools).toHaveLength(3);
+    expect((await client.listTools()).tools).toHaveLength(7);
     await client.close();
   });
 
@@ -127,8 +127,10 @@ describe('oauth', () => {
   it('only allows what was asked for', async () => {
     const { access_token } = await attempt.connect({ scope: 'tasks:read' });
     const { text } = await useToken(access_token);
-    expect(text).toContain('list_tasks');
-    expect(text).not.toContain('create_task');
+    expect(text).toContain('"name":"list_tasks"');
+    for (const tool of ['create_task', 'list_projects', 'list_areas']) {
+      expect(text).not.toContain(`"name":"${tool}"`);
+    }
   });
 
   it('connects Claude Code, which listens on any port', async () => {
@@ -355,7 +357,13 @@ describe('oauth', () => {
       // Claude needs both of these to use its own document.
       client_id_metadata_document_supported: true,
       token_endpoint_auth_methods_supported: ['none'],
-      scopes_supported: ['tasks:read', 'tasks:create', 'offline_access'],
+      scopes_supported: [
+        'tasks:read',
+        'tasks:create',
+        'projects:read',
+        'areas:read',
+        'offline_access',
+      ],
     });
   });
 });

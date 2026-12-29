@@ -2,6 +2,8 @@
 export const Permission = {
   readTasks: 'tasks:read',
   createTasks: 'tasks:create',
+  readProjects: 'projects:read',
+  readAreas: 'areas:read',
 } as const;
 export type Permission = (typeof Permission)[keyof typeof Permission];
 

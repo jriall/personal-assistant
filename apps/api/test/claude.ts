@@ -110,7 +110,7 @@ export class Attempt {
       client_id: this.clientId,
       redirect_uri: this.redirectUri,
       response_type: 'code',
-      scope: 'tasks:read tasks:create offline_access',
+      scope: 'tasks:read tasks:create projects:read areas:read offline_access',
       state: 'claude-state',
       resource: MCP,
       code_challenge: createHash('sha256')

@@ -5,6 +5,7 @@ import {
   TaskStatus,
 } from '../generated/prisma/enums.js';
 import type { Task } from '../tasks/task.dto.js';
+import { nameOf, type Names } from './names.service.js';
 
 /**
  * Everything that Claude can see about a task in a list. Whatever is here is
@@ -38,12 +39,6 @@ export const openedTaskSchema = listedTaskSchema.extend({
 
 export type ListedTask = z.infer<typeof listedTaskSchema>;
 export type OpenedTask = z.infer<typeof openedTaskSchema>;
-
-/** Names of projects and areas by their IDs. */
-export type Names = ReadonlyMap<string, string>;
-
-const nameOf = (names: Names, id: string | null) =>
-  id === null ? null : (names.get(id) ?? null);
 
 // Both copy each field by name, so that a new one is not included by default.
 

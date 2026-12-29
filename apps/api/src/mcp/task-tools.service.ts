@@ -7,22 +7,21 @@ import { EventsService } from '../events/events.service.js';
 import { TaskAction, TaskPriority } from '../generated/prisma/enums.js';
 import { Permission } from '../oauth/permissions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { CreateTask, type ListTasks, type Task } from '../tasks/task.dto.js';
+import { CreateTask, type ListTasks } from '../tasks/task.dto.js';
 import { TasksService } from '../tasks/tasks.service.js';
 import {
   listedTaskSchema,
   openedTaskSchema,
   toListedTask,
   toOpenedTask,
-  type Names,
 } from './mcp-task.js';
 import { answer } from './answer.js';
 import {
   claudeTaskOpenedEvent,
   claudeTasksListedEvent,
 } from './claude-events.js';
-
-const LIMIT_MAX = 50;
+import { NamesService } from './names.service.js';
+import { pageInput } from './page-input.js';
 
 /** Which tasks Claude can ask for, and how the API finds them. */
 const views = {
@@ -45,6 +44,7 @@ export class TaskTools {
     private readonly tasks: TasksService,
     private readonly prisma: PrismaService,
     private readonly events: EventsService,
+    private readonly names: NamesService,
   ) {}
 
   /** Adds the allowed tools to a server that only answers this user. */
@@ -75,13 +75,17 @@ export class TaskTools {
             .describe(
               'unfinished: every open task, newest first. inbox, next, waiting, scheduled and someday: the open tasks in that list. next also has scheduled tasks that are due, and puts high priority first. completed: done or not doing, latest first. archived: put away.',
             ),
-          limit: z.int().min(1).max(LIMIT_MAX).default(LIMIT_MAX),
-          offset: z
-            .int()
-            .min(0)
-            .max(1_000_000)
-            .default(0)
-            .describe('How many tasks to skip, to get the next page'),
+          projectId: z
+            .guid()
+            .optional()
+            .describe('Only tasks in this project. The ID from list_projects'),
+          areaId: z
+            .guid()
+            .optional()
+            .describe(
+              'Only tasks in this area, including those in its projects. The ID from list_areas',
+            ),
+          ...pageInput,
         }),
         outputSchema: z.strictObject({
           tasks: z.array(listedTaskSchema),
@@ -89,20 +93,22 @@ export class TaskTools {
         }),
         annotations: { readOnlyHint: true, openWorldHint: false },
       },
-      ({ view, limit, offset }) =>
+      ({ view, projectId, areaId, limit, offset }) =>
         answer(async () => {
-          const query = { ...views[view], limit, offset };
+          const query = { ...views[view], projectId, areaId, limit, offset };
           const { items, total } = await this.tasks.list(
             userId,
             user.timeZone,
             query,
           );
-          const names = await this.findNames(userId, items);
+          const names = await this.names.find(userId, items);
           await this.events.record(
             this.prisma,
             userId,
             claudeTasksListedEvent({
               view,
+              projectId: projectId ?? null,
+              areaId: areaId ?? null,
               limit,
               offset,
               returnedCount: items.length,
@@ -131,7 +137,7 @@ export class TaskTools {
       ({ id }) =>
         answer(async () => {
           const task = await this.tasks.get(userId, id);
-          const names = await this.findNames(userId, [task]);
+          const names = await this.names.find(userId, [task]);
           const event = claudeTaskOpenedEvent(id);
           await this.events.record(this.prisma, userId, event);
           return toOpenedTask(task, names);
@@ -144,8 +150,7 @@ export class TaskTools {
       'create_task',
       {
         title: 'Create a task',
-        description:
-          'Creates a task for the user, and returns it. It cannot be put in a project or an area.',
+        description: 'Creates a task for the user, and returns it.',
         // Only the shape. `CreateTask` has the limits, as for other clients.
         inputSchema: z.strictObject({
           title: z.string().describe('Up to 500 characters of plain text'),
@@ -169,6 +174,18 @@ export class TaskTools {
             .string()
             .optional()
             .describe('YYYY-MM-DD. Only if the user gives one'),
+          projectId: z
+            .string()
+            .optional()
+            .describe(
+              'The project to put it in. The ID from list_projects. Only if the user names one',
+            ),
+          areaId: z
+            .string()
+            .optional()
+            .describe(
+              "The area to put it in. The ID from list_areas. Only if the user names one, and never with a project, because the task takes the project's area",
+            ),
         }),
         outputSchema: openedTaskSchema,
         annotations: {
@@ -184,7 +201,7 @@ export class TaskTools {
             userId,
             await this.validate(input),
           );
-          return toOpenedTask(task, await this.findNames(userId, [task]));
+          return toOpenedTask(task, await this.names.find(userId, [task]));
         }),
     );
   }
@@ -195,26 +212,5 @@ export class TaskTools {
       type: 'body',
       metatype: CreateTask,
     })) as CreateTask;
-  }
-
-  /** Finds the names of the projects and areas that the tasks are in. */
-  private async findNames(userId: string, tasks: Task[]): Promise<Names> {
-    const idsOf = (key: 'projectId' | 'areaId') => [
-      ...new Set(tasks.flatMap((task) => task[key] ?? [])),
-    ];
-    const select = { id: true, name: true };
-    const [projects, areas] = await Promise.all([
-      this.prisma.project.findMany({
-        where: { userId, id: { in: idsOf('projectId') } },
-        select,
-      }),
-      this.prisma.area.findMany({
-        where: { userId, id: { in: idsOf('areaId') } },
-        select,
-      }),
-    ]);
-    return new Map(
-      [...projects, ...areas].map(({ id, name }) => [id, name] as const),
-    );
   }
 }
