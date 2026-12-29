@@ -9,6 +9,7 @@ import type {
 } from '@personal-assistant/api-client';
 import type { Change } from '@personal-assistant/shared';
 import type { Place } from '@/components/place-fields';
+import { describeRepeatsIn } from './notices';
 import {
   archiveArea,
   archiveBirthday,
@@ -24,14 +25,22 @@ import {
   restoreTask,
 } from './api';
 
+type Item = Task | RecurringTask | Project | Area | Book | Note | Birthday;
+
+/** What the screen does not show after a change, and what to do about it. */
+export type Notice = {
+  text: string;
+  action?: { label: string; change: ItemChange };
+};
+
 /** Something to do to an item, such as a task, and how to undo it. */
 export type ItemChange = {
   /** Words the message shown if it fails, and says which lists to refresh. */
   change: Change;
-  run: () => Promise<
-    Task | RecurringTask | Project | Area | Book | Note | Birthday
-  >;
+  run: () => Promise<Item>;
   undo?: ItemChange;
+  /** Finds out what to say afterwards, without delaying the change. */
+  followUp?: (item: Item) => Promise<Notice | undefined>;
 };
 
 /** The first part of the key of every query that a change makes out of date. */
@@ -70,6 +79,13 @@ const requests = {
   birthday: { archive: archiveBirthday, restore: restoreBirthday },
 };
 
+const followUps: Partial<
+  Record<keyof typeof requests, ItemChange['followUp']>
+> = {
+  project: ({ id }) => describeRepeatsIn(({ projectId }) => projectId === id),
+  area: ({ id }) => describeRepeatsIn(({ areaId }) => areaId === id),
+};
+
 /**
  * Archives an active item, or restores an archived one. It needs no Undo,
  * because the button that does one then does the other.
@@ -82,6 +98,7 @@ export function archiveOrRestore(
   return {
     change: { verb, item },
     run: () => requests[item][verb](id),
+    followUp: verb === 'archive' ? followUps[item] : undefined,
   };
 }
 
