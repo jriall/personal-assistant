@@ -10,8 +10,9 @@ import {
 import Animated, {
   useAnimatedStyle,
   useSharedValue,
+  type SharedValue,
 } from 'react-native-reanimated';
-import { moveZoom, unzoomed, type Size } from '@/lib/zoom';
+import { moveZoom, type Size, type Zoom } from '@/lib/zoom';
 
 const fill = { position: 'absolute', inset: 0 } as const;
 const still = { from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, scaleBy: 1 };
@@ -19,13 +20,15 @@ const still = { from: { x: 0, y: 0 }, to: { x: 0, y: 0 }, scaleBy: 1 };
 /** Fills its parent with an image that can be pinched to zoom, and dragged. */
 export function Zoomable({
   image,
+  zoom,
   children,
 }: {
   image: Size;
+  /** Where the image has been moved to. */
+  zoom: SharedValue<Zoom>;
   children: ReactNode;
 }) {
   const { width, height } = image;
-  const zoom = useSharedValue(unzoomed);
   const box = useSharedValue<Size>({ width: 0, height: 0 });
   const fingers = useSharedValue({ x: 0, y: 0, count: 0 });
 

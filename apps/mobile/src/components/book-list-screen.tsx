@@ -24,6 +24,7 @@ import {
   SortControl,
 } from '@/components/list-controls';
 import { ListHeader } from '@/components/list-header';
+import { ViewContent } from '@/components/view-content';
 import { ViewTabs } from '@/components/view-tabs';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { areasQuery, bookPages, booksQuery } from '@/lib/api';
@@ -63,11 +64,12 @@ export function BookListScreen() {
           <SortControl choices={bookSorts} sort={sort} onChange={setSort} />
         </ListControls>
       </ListHeader>
-      <BookList
-        key={view}
-        query={{ view, areaId: areaId ?? undefined, ...sort }}
-        empty={areaId ? NO_MATCHES : empty}
-      />
+      <ViewContent tabs={bookViews} current={view}>
+        <BookList
+          query={{ view, areaId: areaId ?? undefined, ...sort }}
+          empty={areaId ? NO_MATCHES : empty}
+        />
+      </ViewContent>
       <AddButton
         label="New book"
         onPress={() =>

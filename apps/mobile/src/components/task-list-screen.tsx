@@ -20,6 +20,7 @@ import {
 import { ListHeader } from '@/components/list-header';
 import { RecurringTaskList } from '@/components/recurring-task-list';
 import { TaskList } from '@/components/task-list';
+import { ViewContent } from '@/components/view-content';
 import { ViewTabs } from '@/components/view-tabs';
 import { useSavedList } from '@/hooks/use-paged-list';
 import { areasQuery, projectsQuery, tasksQuery } from '@/lib/api';
@@ -89,20 +90,21 @@ export function TaskListScreen() {
           </ListControls>
         )}
       </ListHeader>
-      {isRecurring ? (
-        <RecurringTaskList />
-      ) : (
-        <TaskList
-          key={view}
-          query={{
-            view,
-            projectId: projectId ?? undefined,
-            areaId: areaId ?? undefined,
-            ...sort,
-          }}
-          empty={isFiltered ? NO_MATCHES : empty}
-        />
-      )}
+      <ViewContent tabs={tabs} current={current}>
+        {isRecurring ? (
+          <RecurringTaskList />
+        ) : (
+          <TaskList
+            query={{
+              view,
+              projectId: projectId ?? undefined,
+              areaId: areaId ?? undefined,
+              ...sort,
+            }}
+            empty={isFiltered ? NO_MATCHES : empty}
+          />
+        )}
+      </ViewContent>
       <AddButton
         label="New task"
         onPress={() =>

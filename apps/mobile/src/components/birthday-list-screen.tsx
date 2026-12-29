@@ -21,7 +21,7 @@ export function BirthdayListScreen() {
           />
         }
       >
-        {(view) => <BirthdayList key={view} view={view} />}
+        {(view) => <BirthdayList view={view} />}
       </ArchiveViews>
     </ListScreen>
   );

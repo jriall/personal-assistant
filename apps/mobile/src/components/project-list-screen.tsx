@@ -100,7 +100,6 @@ export function ProjectListScreen() {
       >
         {(view) => (
           <ProjectList
-            key={view}
             query={{
               view,
               areaId: areaId ?? undefined,

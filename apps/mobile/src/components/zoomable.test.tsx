@@ -3,6 +3,8 @@ import {
   fireGestureHandler,
   getByGestureTestId,
 } from 'react-native-gesture-handler/jest-utils';
+import { useSharedValue } from 'react-native-reanimated';
+import { unzoomed } from '@/lib/zoom';
 import { Zoomable } from './zoomable';
 
 // Jest has no second thread, which the gesture library would set up.
@@ -33,8 +35,17 @@ const moved = (translateX: number, translateY: number, scale: number) => ({
   transform: [{ translateX }, { translateY }, { scale }],
 });
 
+function Image() {
+  const zoom = useSharedValue(unzoomed);
+  return (
+    <Zoomable image={{ width: 40, height: 30 }} zoom={zoom}>
+      {null}
+    </Zoomable>
+  );
+}
+
 beforeEach(async () => {
-  await render(<Zoomable image={{ width: 40, height: 30 }}>{null}</Zoomable>);
+  await render(<Image />);
   await fireEvent(screen.getByTestId('zoom-box'), 'layout', {
     nativeEvent: { layout: { width: 400, height: 800 } },
   });
