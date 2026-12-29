@@ -66,13 +66,20 @@ export function AuthorCell({ book }: Props) {
   );
 }
 
-export function BookStatusCell({ book }: Props) {
+export function BookStatusCell({
+  book,
+  quiet,
+}: Props & {
+  /** The status to show without a colour, because it is usual in the list. */
+  quiet?: string;
+}) {
   const save = useUpdateBook(book, 'status');
   return (
     <SelectCell
       label={`Status of ${book.title}`}
       value={currentValue(save, book, 'status')}
       options={toOptions(bookStatusLabels, bookStatusColors)}
+      quiet={quiet}
       onSave={(status) => save.mutate({ status })}
     />
   );

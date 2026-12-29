@@ -88,7 +88,7 @@ function BookList({ query, empty }: { query: ListBooks; empty: string }) {
   const books = usePagedList(bookPages(query), useSavedList(booksQuery(query)));
   return (
     <ItemList item="book" list={books} empty={empty}>
-      {(book) => <BookRow book={book} />}
+      {(book) => <BookRow book={book} view={query.view} />}
     </ItemList>
   );
 }

@@ -10,6 +10,7 @@ import {
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
 import { DueDate } from '@/components/due-date';
+import { OptionLabel } from '@/components/option-sheet';
 import { Pill } from '@/components/pill';
 import { descriptionLabel, RowTitle } from '@/components/row-title';
 import { Text } from '@/components/ui/text';
@@ -61,7 +62,15 @@ export function RecurringTaskRow({
         {isPaused && <Pill color="amber" label="Paused" />}
         {next && <DueDate due={next} />}
         {upcoming && action && (
-          <Pill color={actionColors[upcoming.action]} label={action} />
+          <OptionLabel
+            option={{
+              value: upcoming.action,
+              label: action,
+              color: actionColors[upcoming.action],
+            }}
+            // Where each one starts, so any other list is unusual.
+            isQuiet={upcoming.action === 'scheduled'}
+          />
         )}
         {stoppedOn && (
           <Text className="text-sm text-muted-foreground">
