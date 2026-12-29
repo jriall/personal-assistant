@@ -67,7 +67,7 @@ export const BookTable = ({
         cells={[
           <BookTitleCell key="title" book={book} />,
           <AuthorCell key="author" book={book} />,
-          <BookStatusCell key="status" book={book} />,
+          <BookStatusCell key="status" book={book} quiet={query.view} />,
           <RatingCell key="rating" book={book} />,
           <StartDateCell key="start-date" book={book} />,
           <FinishDateCell key="finish-date" book={book} />,

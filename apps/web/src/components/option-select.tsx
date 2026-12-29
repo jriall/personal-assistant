@@ -151,7 +151,7 @@ const listLabels = (chosen: Option<string>[]) =>
     .sort((a, b) => a.localeCompare(b))
     .join(', ') || EMPTY;
 
-const OptionLabel = ({
+export const OptionLabel = ({
   option,
   isQuiet,
 }: {

@@ -1,4 +1,4 @@
-import type { Book } from '@personal-assistant/api-client';
+import type { Book, BookView } from '@personal-assistant/api-client';
 import {
   bookStatusLabels,
   formatDate,
@@ -19,7 +19,14 @@ import { useFieldChanges } from '@/hooks/use-field-changes';
 import { updateWithUndo } from '@/lib/book-changes';
 
 /** A book, which opens when tapped anywhere but on a property. */
-export function BookRow({ book: saved }: { book: Book }) {
+export function BookRow({
+  book: saved,
+  view,
+}: {
+  book: Book;
+  /** The list it is in, whose own status is shown without a colour. */
+  view?: BookView;
+}) {
   const router = useRouter();
   // What was chosen is shown while it is being saved.
   const { pending, change } = useFieldChanges<BookFieldValues>(
@@ -62,6 +69,7 @@ export function BookRow({ book: saved }: { book: Book }) {
           itemName={book.title}
           value={book.status}
           options={statusOptions}
+          quiet={view}
           onChange={(status) => change({ status }, 'status')}
         />
         <OptionProperty

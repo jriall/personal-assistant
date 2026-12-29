@@ -12,6 +12,7 @@ import { useQuery } from '@tanstack/react-query';
 import { Section } from '@/components/details-page';
 import { DueDate } from '@/components/due-date';
 import { ItemRow, ItemTable, type Column } from '@/components/item-table';
+import { OptionLabel } from '@/components/option-select';
 import { Pill } from '@/components/pill';
 import { RestoreButton } from '@/components/recurring-task-buttons';
 import { listRecurringTasks } from '@/lib/api';
@@ -107,9 +108,16 @@ const RecurringTaskTable = ({
             archivedAt ? (
               formatDate(fromDate(new Date(archivedAt)))
             ) : upcoming ? (
-              <Pill key="list" color={actionColors[upcoming.action]}>
-                {actionLabels[upcoming.action]}
-              </Pill>
+              <OptionLabel
+                key="list"
+                option={{
+                  value: upcoming.action,
+                  label: actionLabels[upcoming.action],
+                  color: actionColors[upcoming.action],
+                }}
+                // Where each one starts, so any other list is unusual.
+                isQuiet={upcoming.action === 'scheduled'}
+              />
             ) : (
               EMPTY
             ),
