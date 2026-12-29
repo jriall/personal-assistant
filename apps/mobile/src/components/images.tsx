@@ -335,7 +335,6 @@ function Viewer({
                 // zooming in.
                 allowDownscaling={false}
                 contentFit="contain"
-                transition={150}
                 style={fill}
                 onLoad={() => setShownUri(source.uri)}
                 onError={() => {

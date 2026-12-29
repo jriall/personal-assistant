@@ -37,7 +37,7 @@ it('keeps what it showed until it has slid away, but cannot be used', async () =
   await choose('before');
   expect(onChoose).toHaveBeenCalledTimes(1);
 
-  await act(async () => jest.advanceTimersByTime(200));
+  await act(async () => jest.advanceTimersByTime(150));
   expect(screen.queryByText('Title before')).toBeNull();
 });
 

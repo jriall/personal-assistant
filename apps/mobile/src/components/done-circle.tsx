@@ -11,7 +11,7 @@ const tick = {
     from: { transform: [{ scale: 0.8 }], backgroundColor: `${colors.green}80` },
     to: { transform: [{ scale: 1 }], backgroundColor: `${colors.green}00` },
   },
-  animationDuration: 250,
+  animationDuration: 200,
   animationTimingFunction: 'ease-out',
 } as const;
 
