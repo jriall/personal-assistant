@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { ProjectStatus } from '../generated/prisma/enums.js';
 import { Image, ImagesProperty } from '../images/image.dto.js';
@@ -9,6 +9,7 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
+import { FilterCounts } from '../validation/filter-counts.js';
 import { Page, Paging } from '../validation/paging.js';
 import {
   DescriptionField,
@@ -163,4 +164,23 @@ export class Project {
 export class ProjectList extends Page {
   @ApiProperty({ type: [Project] })
   items: Project[];
+}
+
+export class CountProjects extends PickType(ListProjects, [
+  'view',
+  'areaId',
+  'status',
+  'due',
+]) {}
+
+/** Each allows for the other filters that are in use. */
+export class ProjectCounts {
+  @ApiProperty({ type: FilterCounts })
+  status: FilterCounts;
+
+  @ApiProperty({ type: FilterCounts })
+  due: FilterCounts;
+
+  @ApiProperty({ type: FilterCounts })
+  area: FilterCounts;
 }

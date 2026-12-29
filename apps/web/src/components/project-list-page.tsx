@@ -11,8 +11,10 @@ import { FilterSelect, PlaceFilterSelect } from '@/components/filter-select';
 import { archiveTabs, ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { ProjectTable } from '@/components/project-table';
+import { useFilterCounts } from '@/hooks/use-filter-counts';
 import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas } from '@/hooks/use-lists';
+import { countProjects } from '@/lib/api';
 
 export function ProjectListPage() {
   const address = useListAddress('/projects');
@@ -24,6 +26,19 @@ export function ProjectListPage() {
   const status = findFilter(projectStatusFilters, address.get('status'));
   const due = findFilter(projectDueFilters, address.get('due'));
   const isFiltered = area !== undefined || status !== null || due !== null;
+  const count = useFilterCounts(
+    'projects',
+    {
+      view,
+      areaId: area?.id,
+      status: status ?? undefined,
+      due: due ?? undefined,
+    },
+    countProjects,
+    {
+      enabled: areas.data !== undefined,
+    },
+  );
 
   return (
     <ListPage
@@ -42,18 +57,21 @@ export function ProjectListPage() {
           <>
             <FilterSelect
               name="status"
+              count={count('status')}
               options={projectStatusFilters}
               value={status}
               onChange={(value) => address.set('status', value)}
             />
             <FilterSelect
               name="due date"
+              count={count('due')}
               options={projectDueFilters}
               value={due}
               onChange={(value) => address.set('due', value)}
             />
             <PlaceFilterSelect
               name="area"
+              count={count('area')}
               items={areas.data}
               value={area?.id ?? null}
               onChange={(id) => address.set('area', id)}

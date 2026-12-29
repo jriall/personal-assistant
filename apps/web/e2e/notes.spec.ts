@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { signIn } from './database';
-import { expect, test, type Locator } from './test';
+import { expect, test, type Locator, withCount } from './test';
 
 test('write a note, file it in a project, and find it again', async ({
   context,
@@ -31,7 +31,7 @@ test('write a note, file it in a project, and find it again', async ({
   const row = page.getByRole('row', { name: /Paint colours/ });
   const filter = async (name: string, option: string) => {
     await page.getByRole('combobox', { name: `Filter by ${name}` }).click();
-    await page.getByRole('option', { name: option, exact: true }).click();
+    await page.getByRole('option', { name: withCount(option) }).click();
     // The project of a note has the same options, so the next step could find
     // one in this list while it is closing.
     await expect(page.getByRole('listbox')).toBeHidden();

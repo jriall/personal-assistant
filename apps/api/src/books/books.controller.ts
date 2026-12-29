@@ -23,9 +23,11 @@ import type { CurrentSession as Session } from '../auth/auth.guard.js';
 import { CurrentSession } from '../auth/current-session.decorator.js';
 import { ApiError } from '../errors/api-error.js';
 import {
+  CountBooks,
   CreateBook,
   ListBooks,
   Book,
+  BookCounts,
   BookList,
   UpdateBook,
 } from './book.dto.js';
@@ -62,6 +64,20 @@ export class BooksController {
     @Query() query: ListBooks,
   ): Promise<BookList> {
     return this.books.list(userId, query);
+  }
+
+  // Before the route of a single item, which would read "counts" as an ID.
+  @Get('counts')
+  @ApiOperation({
+    summary: 'Count the books that each choice of each filter would list',
+  })
+  @ApiOkResponse({ type: BookCounts })
+  @ApiBadRequestResponse({ type: ApiError })
+  count(
+    @CurrentSession() { userId }: Session,
+    @Query() query: CountBooks,
+  ): Promise<BookCounts> {
+    return this.books.count(userId, query);
   }
 
   @Get(':id')

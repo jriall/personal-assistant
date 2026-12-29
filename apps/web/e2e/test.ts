@@ -11,3 +11,7 @@ export const test = base.extend({
     await use(stack(parallelIndex).webUrl);
   },
 });
+
+/** The name of a filter's choice, which gains a count once that has loaded. */
+export const withCount = (choice: string) =>
+  new RegExp(`^${choice}\\s*(\\(\\d+\\))?$`);

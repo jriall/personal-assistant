@@ -1,5 +1,5 @@
 import { applyDecorators } from '@nestjs/common';
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import {
   ArrayMaxSize,
   IsArray,
@@ -18,6 +18,7 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
+import { FilterCounts } from '../validation/filter-counts.js';
 import { Page, Paging } from '../validation/paging.js';
 import {
   DescriptionField,
@@ -237,4 +238,12 @@ export class Book {
 export class BookList extends Page {
   @ApiProperty({ type: [Book] })
   items: Book[];
+}
+
+export class CountBooks extends PickType(ListBooks, ['view', 'areaId']) {}
+
+/** Each allows for the other filters that are in use. */
+export class BookCounts {
+  @ApiProperty({ type: FilterCounts })
+  area: FilterCounts;
 }

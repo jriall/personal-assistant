@@ -1,4 +1,4 @@
-import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import {
   TaskAction,
@@ -19,6 +19,7 @@ import {
   SortDirectionParam,
   type SortDirection,
 } from '../validation/list.js';
+import { FilterCounts } from '../validation/filter-counts.js';
 import { Page, Paging } from '../validation/paging.js';
 import { TaskSort, TaskView } from './task-views.js';
 
@@ -327,4 +328,19 @@ export class Task {
 export class TaskList extends Page {
   @ApiProperty({ type: [Task] })
   items: Task[];
+}
+
+export class CountTasks extends PickType(ListTasks, [
+  'view',
+  'projectId',
+  'areaId',
+]) {}
+
+/** Each allows for the other filters that are in use. */
+export class TaskCounts {
+  @ApiProperty({ type: FilterCounts })
+  project: FilterCounts;
+
+  @ApiProperty({ type: FilterCounts })
+  area: FilterCounts;
 }

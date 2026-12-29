@@ -19,8 +19,10 @@ import { ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { RecurringTaskLists } from '@/components/recurring-task-table';
 import { TaskTable } from '@/components/task-table';
+import { useFilterCounts } from '@/hooks/use-filter-counts';
 import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas, useProjects } from '@/hooks/use-lists';
+import { countTasks } from '@/lib/api';
 
 const RECURRING = 'recurring';
 
@@ -44,6 +46,15 @@ export function TaskListPage() {
   const area = areas.data?.find(({ id }) => id === address.get('area'));
   const isFiltered = project !== undefined || area !== undefined;
   const queries = [projects, areas];
+  const count = useFilterCounts(
+    'tasks',
+    { view, projectId: project?.id, areaId: area?.id },
+    countTasks,
+    {
+      enabled:
+        !isRecurring && projects.data !== undefined && areas.data !== undefined,
+    },
+  );
 
   const tabs = views.map((tab) => ({
     label: tab.label,
@@ -74,12 +85,14 @@ export function TaskListPage() {
           <>
             <PlaceFilterSelect
               name="project"
+              count={count('project')}
               items={projects.data}
               value={project?.id ?? null}
               onChange={(id) => address.set('project', id)}
             />
             <PlaceFilterSelect
               name="area"
+              count={count('area')}
               items={areas.data}
               value={area?.id ?? null}
               onChange={(id) => address.set('area', id)}

@@ -7,6 +7,7 @@ import { imagesSql } from '../images/image-rows.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { countValues } from '../validation/filter-counts.js';
 import { sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import { today } from '../validation/today.js';
@@ -20,7 +21,9 @@ import {
 import { sortColumns, viewQuery } from './book-views.js';
 import type {
   Book,
+  BookCounts,
   BookList,
+  CountBooks,
   CreateBook,
   ListBooks,
   UpdateBook,
@@ -36,6 +39,24 @@ const NEW_BOOK: ReadingDates = {
   startDate: null,
   finishDate: null,
 };
+
+/** Which books a list shows, as conditions on books as b. */
+const matchesSql = (userId: string, { view, areaId }: CountBooks) =>
+  Prisma.join(
+    [
+      Prisma.sql`b.user_id = ${userId}::uuid`,
+      ...(view ? [viewQuery(view).where] : []),
+      ...(areaId
+        ? [
+            Prisma.sql`EXISTS (
+              SELECT 1 FROM book_areas
+              WHERE book_id = b.id AND area_id = ${areaId}::uuid
+            )`,
+          ]
+        : []),
+    ],
+    ' AND ',
+  );
 
 /** Every method is limited to one user's books. */
 @Injectable()
@@ -73,28 +94,14 @@ export class BooksService {
     userId: string,
     { view, areaId, sort, direction, ...paging }: ListBooks,
   ): Promise<BookList> {
-    const { where, orderBy } = view
-      ? viewQuery(view)
-      : { where: Prisma.sql`TRUE` };
-    const filters = [
-      Prisma.sql`b.user_id = ${userId}::uuid`,
-      where,
-      ...(areaId
-        ? [
-            Prisma.sql`EXISTS (
-              SELECT 1 FROM book_areas
-              WHERE book_id = b.id AND area_id = ${areaId}::uuid
-            )`,
-          ]
-        : []),
-    ];
+    const orderBy = view && viewQuery(view).orderBy;
     const order = [
       ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
       ...(orderBy ? [orderBy] : []),
       Prisma.sql`b.created_at DESC`,
       Prisma.sql`b.id DESC`,
     ];
-    const matches = Prisma.join(filters, ' AND ');
+    const matches = matchesSql(userId, { view, areaId });
     const books = this.find(
       this.prisma,
       matches,
@@ -106,6 +113,20 @@ export class BooksService {
         SELECT count(*)::int AS total FROM books b WHERE ${matches}`,
       ),
     );
+  }
+
+  async count(userId: string, { view }: CountBooks): Promise<BookCounts> {
+    return {
+      area: await countValues(
+        this.prisma,
+        Prisma.sql`ba.area_id`,
+        Prisma.sql`b.id`,
+        Prisma.sql`
+          FROM books b
+          LEFT JOIN book_areas ba ON ba.book_id = b.id
+          WHERE ${matchesSql(userId, { view })}`,
+      ),
+    };
   }
 
   /** Also returns archived books. */

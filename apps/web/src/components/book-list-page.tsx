@@ -12,8 +12,10 @@ import { CreateBook } from '@/components/create-book';
 import { PlaceFilterSelect } from '@/components/filter-select';
 import { ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
+import { useFilterCounts } from '@/hooks/use-filter-counts';
 import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas } from '@/hooks/use-lists';
+import { countBooks } from '@/lib/api';
 
 export function BookListPage() {
   const address = useListAddress('/books');
@@ -21,6 +23,14 @@ export function BookListPage() {
   const areas = useAreas();
   // Anything in the address that is not a known area is ignored.
   const area = areas.data?.find(({ id }) => id === address.get('area'));
+  const count = useFilterCounts(
+    'books',
+    { view, areaId: area?.id },
+    countBooks,
+    {
+      enabled: areas.data !== undefined,
+    },
+  );
 
   return (
     <ListPage
@@ -38,6 +48,7 @@ export function BookListPage() {
         areas.data && (
           <PlaceFilterSelect
             name="area"
+            count={count('area')}
             items={areas.data}
             value={area?.id ?? null}
             onChange={(id) => address.set('area', id)}

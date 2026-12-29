@@ -23,9 +23,11 @@ import type { CurrentSession as Session } from '../auth/auth.guard.js';
 import { CurrentSession } from '../auth/current-session.decorator.js';
 import { ApiError } from '../errors/api-error.js';
 import {
+  CountNotes,
   CreateNote,
   ListNotes,
   Note,
+  NoteCounts,
   NoteList,
   UpdateNote,
 } from './note.dto.js';
@@ -62,6 +64,20 @@ export class NotesController {
     @Query() query: ListNotes,
   ): Promise<NoteList> {
     return this.notes.list(userId, query);
+  }
+
+  // Before the route of a single item, which would read "counts" as an ID.
+  @Get('counts')
+  @ApiOperation({
+    summary: 'Count the notes that each choice of each filter would list',
+  })
+  @ApiOkResponse({ type: NoteCounts })
+  @ApiBadRequestResponse({ type: ApiError })
+  count(
+    @CurrentSession() { userId }: Session,
+    @Query() query: CountNotes,
+  ): Promise<NoteCounts> {
+    return this.notes.count(userId, query);
   }
 
   @Get(':id')
