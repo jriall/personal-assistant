@@ -15,12 +15,12 @@ interface ImageState {
   deletedAt: Date | null;
 }
 
-export interface ImageCreated extends BaseEvent {
+export interface ImageCreatedEvent extends BaseEvent {
   name: 'image.created';
   data: { state: ImageState };
 }
 
-export interface ImageDeleted extends BaseEvent {
+export interface ImageDeletedEvent extends BaseEvent {
   name: 'image.deleted';
   data: {
     changes: { deletedAt: { from: null; to: Date | null } };
@@ -41,14 +41,14 @@ const toState = (image: Image): ImageState => ({
   deletedAt: image.deletedAt,
 });
 
-export const imageCreated = (image: Image): ImageCreated => ({
+export const imageCreatedEvent = (image: Image): ImageCreatedEvent => ({
   name: 'image.created',
   itemType: 'image',
   itemId: image.id,
   data: { state: toState(image) },
 });
 
-export const imageDeleted = (image: Image): ImageDeleted => ({
+export const imageDeletedEvent = (image: Image): ImageDeletedEvent => ({
   name: 'image.deleted',
   itemType: 'image',
   itemId: image.id,

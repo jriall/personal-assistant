@@ -16,7 +16,12 @@ import {
   type NoteSort,
   type UpdateNote,
 } from './note.dto.js';
-import { noteChanged, noteCreated } from './note-events.js';
+import {
+  noteArchivedEvent,
+  noteCreatedEvent,
+  noteRestoredEvent,
+  noteUpdatedEvent,
+} from './note-events.js';
 
 const select = {
   id: true,
@@ -77,7 +82,7 @@ export class NotesService {
         data: { userId, title, description, ...place },
         select,
       });
-      await this.events.record(db, userId, noteCreated(note));
+      await this.events.record(db, userId, noteCreatedEvent(note));
       return toNote(note);
     });
   }
@@ -144,11 +149,7 @@ export class NotesService {
         data: { title, description, ...place },
         select,
       });
-      await this.events.record(
-        db,
-        userId,
-        noteChanged('note.updated', before, after),
-      );
+      await this.events.record(db, userId, noteUpdatedEvent(before, after));
       return toNote(after);
     });
   }
@@ -163,11 +164,7 @@ export class NotesService {
         data: { archivedAt: new Date() },
         select,
       });
-      await this.events.record(
-        db,
-        userId,
-        noteChanged('note.archived', before, after),
-      );
+      await this.events.record(db, userId, noteArchivedEvent(before, after));
       return toNote(after);
     });
   }
@@ -181,11 +178,7 @@ export class NotesService {
         data: { archivedAt: null },
         select,
       });
-      await this.events.record(
-        db,
-        userId,
-        noteChanged('note.restored', before, after),
-      );
+      await this.events.record(db, userId, noteRestoredEvent(before, after));
       return toNote(after);
     });
   }

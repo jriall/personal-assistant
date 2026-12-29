@@ -18,7 +18,12 @@ import type {
   TaskList,
   UpdateTask,
 } from './task.dto.js';
-import { taskChanged, taskCreated } from './task-events.js';
+import {
+  taskArchivedEvent,
+  taskCreatedEvent,
+  taskRestoredEvent,
+  taskUpdatedEvent,
+} from './task-events.js';
 import { sortColumns, viewQuery } from './task-views.js';
 
 const select = {
@@ -80,7 +85,7 @@ export class TasksService {
         data: { ...changes, userId, title: input.title },
         select,
       });
-      await this.events.record(db, userId, taskCreated(task));
+      await this.events.record(db, userId, taskCreatedEvent(task));
       return toTask(task);
     });
   }
@@ -169,11 +174,7 @@ export class TasksService {
         data: await this.applyRules(db, userId, before, input),
         select,
       });
-      await this.events.record(
-        db,
-        userId,
-        taskChanged('task.updated', before, after),
-      );
+      await this.events.record(db, userId, taskUpdatedEvent(before, after));
       return toTask(after);
     });
   }
@@ -188,11 +189,7 @@ export class TasksService {
         data: { archivedAt: new Date() },
         select,
       });
-      await this.events.record(
-        db,
-        userId,
-        taskChanged('task.archived', before, after),
-      );
+      await this.events.record(db, userId, taskArchivedEvent(before, after));
       return toTask(after);
     });
   }
@@ -206,11 +203,7 @@ export class TasksService {
         data: { archivedAt: null },
         select,
       });
-      await this.events.record(
-        db,
-        userId,
-        taskChanged('task.restored', before, after),
-      );
+      await this.events.record(db, userId, taskRestoredEvent(before, after));
       return toTask(after);
     });
   }

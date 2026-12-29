@@ -17,13 +17,23 @@ interface ProjectState {
   createdAt: Date;
 }
 
-export interface ProjectCreated extends BaseEvent {
+export interface ProjectCreatedEvent extends BaseEvent {
   name: 'project.created';
   data: { state: ProjectState };
 }
 
-export interface ProjectChanged extends BaseEvent {
-  name: 'project.updated' | 'project.archived' | 'project.restored';
+export interface ProjectUpdatedEvent extends BaseEvent {
+  name: 'project.updated';
+  data: { changes: Changes<ProjectState>; state: ProjectState };
+}
+
+export interface ProjectArchivedEvent extends BaseEvent {
+  name: 'project.archived';
+  data: { changes: Changes<ProjectState>; state: ProjectState };
+}
+
+export interface ProjectRestoredEvent extends BaseEvent {
+  name: 'project.restored';
   data: { changes: Changes<ProjectState>; state: ProjectState };
 }
 
@@ -37,19 +47,38 @@ const toState = (project: Project): ProjectState => ({
   createdAt: project.createdAt,
 });
 
-export const projectCreated = (project: Project): ProjectCreated => ({
+export const projectCreatedEvent = (project: Project): ProjectCreatedEvent => ({
   name: 'project.created',
   itemType: 'project',
   itemId: project.id,
   data: { state: toState(project) },
 });
 
-export const projectChanged = (
-  name: ProjectChanged['name'],
+export const projectUpdatedEvent = (
   before: Project,
   after: Project,
-): ProjectChanged => ({
-  name,
+): ProjectUpdatedEvent => ({
+  name: 'project.updated',
+  itemType: 'project',
+  itemId: after.id,
+  data: { changes: findChanges(before, after, toState), state: toState(after) },
+});
+
+export const projectArchivedEvent = (
+  before: Project,
+  after: Project,
+): ProjectArchivedEvent => ({
+  name: 'project.archived',
+  itemType: 'project',
+  itemId: after.id,
+  data: { changes: findChanges(before, after, toState), state: toState(after) },
+});
+
+export const projectRestoredEvent = (
+  before: Project,
+  after: Project,
+): ProjectRestoredEvent => ({
+  name: 'project.restored',
   itemType: 'project',
   itemId: after.id,
   data: { changes: findChanges(before, after, toState), state: toState(after) },
