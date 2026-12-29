@@ -2,7 +2,7 @@ import { NAME_MAX } from '@personal-assistant/shared';
 import { useState } from 'react';
 import { Keyboard } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
-import { NewDescriptionField, TextField } from '@/components/text-field';
+import { DescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
@@ -41,7 +41,7 @@ export function NewAreaScreen() {
         value={name}
         onChangeText={setName}
       />
-      <NewDescriptionField onChange={setDescription} />
+      <DescriptionField onChange={setDescription} />
       <Button
         disabled={name.trim() === '' || isPending || isSuccess}
         onPress={submit}

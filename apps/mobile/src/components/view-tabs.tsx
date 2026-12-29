@@ -1,6 +1,7 @@
 import {
   ArchiveIcon,
   CircleCheckIcon,
+  RepeatIcon,
   type LucideIcon,
 } from 'lucide-react-native';
 import { useState } from 'react';
@@ -12,6 +13,7 @@ import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 const icons: Record<string, LucideIcon | undefined> = {
+  recurring: RepeatIcon,
   completed: CircleCheckIcon,
   archived: ArchiveIcon,
 };

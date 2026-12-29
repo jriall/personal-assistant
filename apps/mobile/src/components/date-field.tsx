@@ -94,6 +94,7 @@ export function DateSheet({
   value,
   shortcuts = upcomingShortcuts,
   isRequired,
+  suggestion,
   isOpen,
   onClose,
   onChange,
@@ -104,6 +105,8 @@ export function DateSheet({
   shortcuts?: DateShortcut[];
   /** Offers to cancel instead of clearing the date. */
   isRequired?: boolean;
+  /** A date to offer first, which the calendar opens on. */
+  suggestion?: string;
   isOpen: boolean;
   onClose: () => void;
   onChange: (value: string | null) => void;
@@ -116,6 +119,11 @@ export function DateSheet({
   return (
     <Sheet title={title} isOpen={isOpen} onClose={onClose}>
       <View className="gap-3 px-4 pb-2">
+        {suggestion && (
+          <Button onPress={() => finish(suggestion)}>
+            <Text>{formatDate(suggestion)}</Text>
+          </Button>
+        )}
         <View className="flex-row gap-2">
           {shortcuts.map(({ label, days }) => (
             <Button
@@ -129,7 +137,9 @@ export function DateSheet({
           ))}
         </View>
         {/* Starts afresh each time, on the month of the saved date. */}
-        {isOpen && <Calendar value={value} onChange={finish} />}
+        {isOpen && (
+          <Calendar value={value ?? suggestion ?? null} onChange={finish} />
+        )}
         {isRequired ? (
           <Button variant="outline" onPress={onClose}>
             <Text>Cancel</Text>

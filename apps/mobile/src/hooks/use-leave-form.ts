@@ -12,7 +12,14 @@ export function useLeaveForm({
   isSaved,
   isNew = true,
 }: {
-  item: 'task' | 'project' | 'area' | 'book' | 'note' | 'birthday';
+  item:
+    | 'task'
+    | 'recurring task'
+    | 'project'
+    | 'area'
+    | 'book'
+    | 'note'
+    | 'birthday';
   /** True if something typed would be lost. */
   hasText: boolean;
   isSaved: boolean;

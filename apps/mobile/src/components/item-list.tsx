@@ -17,14 +17,28 @@ export function ItemList<Item extends { id: string }>({
   list,
   queries: others = [],
   empty,
+  footer,
+  onRefresh,
   children,
 }: {
   /** What the list holds. */
-  item: 'task' | 'project' | 'area' | 'book' | 'note' | 'birthday' | 'result';
+  item:
+    | 'task'
+    | 'recurring task'
+    | 'project'
+    | 'area'
+    | 'book'
+    | 'note'
+    | 'birthday'
+    | 'result';
   list: PagedList<Item>;
   /** What else the rows need. The list waits for all of them. */
   queries?: UseQueryResult[];
   empty: string;
+  /** Shown below everything else. */
+  footer?: ReactElement;
+  /** Refreshes what is in the footer. */
+  onRefresh?: () => Promise<unknown>;
   children: (item: Item) => ReactElement;
 }) {
   // Only for a refresh that the user asked for.
@@ -37,7 +51,10 @@ export function ItemList<Item extends { id: string }>({
 
   async function refresh() {
     setIsRefreshing(true);
-    await Promise.all(queries.map((query) => query.refetch()));
+    await Promise.all([
+      ...queries.map((query) => query.refetch()),
+      onRefresh?.(),
+    ]);
     setIsRefreshing(false);
   }
 
@@ -97,7 +114,10 @@ export function ItemList<Item extends { id: string }>({
         }
         ListFooterComponent={
           loaded ? (
-            <ListFooter item={item} list={list} className="px-4 py-3" />
+            <>
+              <ListFooter item={item} list={list} className="px-4 py-3" />
+              {footer}
+            </>
           ) : undefined
         }
       />

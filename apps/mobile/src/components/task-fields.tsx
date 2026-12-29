@@ -72,6 +72,7 @@ export function TaskFields({
   areas,
   isOverdue,
   dueDateError,
+  isRepeating = false,
   onChange,
 }: {
   values: TaskFieldValues;
@@ -79,35 +80,43 @@ export function TaskFields({
   areas: Area[];
   isOverdue: boolean;
   dueDateError?: string;
+  /** For a new recurring task, which always starts as a scheduled one. */
+  isRepeating?: boolean;
   onChange: ChangeTask;
 }) {
   return (
     <View>
-      <OptionField
-        label="Action"
-        value={values.action}
-        options={actionOptions}
-        onChange={(action) => onChange({ action }, 'action')}
-      />
-      <OptionField
-        label="Status"
-        value={values.status}
-        options={statusOptions}
-        onChange={(status) => onChange({ status }, 'status')}
-      />
+      {!isRepeating && (
+        <>
+          <OptionField
+            label="Action"
+            value={values.action}
+            options={actionOptions}
+            onChange={(action) => onChange({ action }, 'action')}
+          />
+          <OptionField
+            label="Status"
+            value={values.status}
+            options={statusOptions}
+            onChange={(status) => onChange({ status }, 'status')}
+          />
+        </>
+      )}
       <OptionField
         label="Priority"
         value={values.priority}
         options={priorityOptions}
         onChange={(priority) => onChange({ priority }, 'priority')}
       />
-      <DateField
-        label="Due date"
-        value={values.dueDate}
-        isOverdue={isOverdue}
-        error={dueDateError}
-        onChange={(dueDate) => onChange({ dueDate }, 'due date')}
-      />
+      {!isRepeating && (
+        <DateField
+          label="Due date"
+          value={values.dueDate}
+          isOverdue={isOverdue}
+          error={dueDateError}
+          onChange={(dueDate) => onChange({ dueDate }, 'due date')}
+        />
+      )}
       <PlaceFields
         values={values}
         projects={projects}

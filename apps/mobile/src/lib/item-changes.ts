@@ -4,6 +4,7 @@ import type {
   Book,
   Note,
   Project,
+  RecurringTask,
   Task,
 } from '@personal-assistant/api-client';
 import type { Change } from '@personal-assistant/shared';
@@ -27,7 +28,9 @@ import {
 export type ItemChange = {
   /** Words the message shown if it fails, and says which lists to refresh. */
   change: Change;
-  run: () => Promise<Task | Project | Area | Book | Note | Birthday>;
+  run: () => Promise<
+    Task | RecurringTask | Project | Area | Book | Note | Birthday
+  >;
   undo?: ItemChange;
 };
 
@@ -38,13 +41,22 @@ export const affectedLists = (change: Change): string[] => [
   'search',
 ];
 
+/** The first part of the key of every query for this kind of item. */
+export const listName = (item: Change['item']) =>
+  `${item.replaceAll(' ', '-')}s`;
+
 function changedLists({ verb, item, property }: Change): string[] {
-  const own = `${item}s`;
+  const own = listName(item);
+  // Each of these can change, show or hide its upcoming task.
+  if (item === 'recurring task') return [own, 'tasks'];
+  // A recurring task shows its upcoming one, but not the text of it.
+  if (item === 'task' && property !== 'title' && property !== 'description')
+    return [own, 'recurring-tasks'];
   // Other lists do not show the description, which saves often while typing.
   if (verb !== 'update' || property === 'description') return [own];
   // Tasks and notes take their project's area, and lists can be sorted by these
   // names. The areas of a book are in order of name.
-  if (item === 'project') return [own, 'tasks', 'notes'];
+  if (item === 'project') return [own, 'tasks', 'recurring-tasks', 'notes'];
   if (item === 'area') return [own, 'projects', 'tasks', 'books', 'notes'];
   return [own];
 }

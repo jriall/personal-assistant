@@ -9,6 +9,7 @@ import {
   type CreateBook,
   type CreateNote,
   type CreateProject,
+  type CreateRecurringTask,
   type CreateTask,
   type ImageItemType,
   type ListAreas,
@@ -16,9 +17,12 @@ import {
   type ListBooks,
   type ListNotes,
   type ListProjects,
+  type ListRecurringTasks,
   type ListTasks,
   type Note,
+  type PreviewDates,
   type Project,
+  type RecurringTask,
   type Task,
   type TaskView,
   type UpdateArea,
@@ -26,6 +30,7 @@ import {
   type UpdateBook,
   type UpdateNote,
   type UpdateProject,
+  type UpdateRecurringTask,
   type UpdateTask,
 } from '@personal-assistant/api-client';
 import {
@@ -174,6 +179,95 @@ export const archiveTask = async (id: string) =>
 export const restoreTask = async (id: string) =>
   unwrap(
     await client.POST('/tasks/{id}/restore', { params: { path: { id } } }),
+  );
+
+export const recurringTaskPages = (
+  query: ListRecurringTasks,
+): Pages<RecurringTask> => ({
+  queryKey: ['recurring-tasks', 'pages', query],
+  list: async (paging) =>
+    unwrap(
+      await client.GET('/recurring-tasks', {
+        params: { query: { ...query, ...paging } },
+      }),
+    ),
+});
+
+/** Every recurring task, including stopped ones, for the saved copy. */
+export const recurringTasksQuery = queryOptions({
+  queryKey: ['recurring-tasks'],
+  queryFn: async (): Promise<RecurringTask[]> =>
+    unwrap(await client.GET('/recurring-tasks')).items,
+});
+
+/** Also finds one that has stopped. */
+export const recurringTaskQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['recurring-tasks', id],
+    queryFn: async (): Promise<RecurringTask> =>
+      unwrap(
+        await client.GET('/recurring-tasks/{id}', { params: { path: { id } } }),
+      ),
+  });
+
+/** The next dates of a schedule, before it is saved. */
+export const previewQuery = (query: PreviewDates) =>
+  queryOptions({
+    // Not a list of items, so it must not be saved on the phone with them.
+    queryKey: ['recurring-dates', query],
+    queryFn: async (): Promise<string[]> =>
+      unwrap(await client.GET('/recurring-tasks/dates', { params: { query } }))
+        .dates,
+    // Finishing a task changes the answer.
+    gcTime: 0,
+  });
+
+export const createRecurringTask = async (body: CreateRecurringTask) =>
+  unwrap(await client.POST('/recurring-tasks', { body }));
+
+export const updateRecurringTask = async (
+  id: string,
+  body: UpdateRecurringTask,
+) =>
+  unwrap(
+    await client.PATCH('/recurring-tasks/{id}', {
+      params: { path: { id } },
+      body,
+    }),
+  );
+
+export const pauseRecurringTask = async (id: string) =>
+  unwrap(
+    await client.POST('/recurring-tasks/{id}/pause', {
+      params: { path: { id } },
+    }),
+  );
+
+/** `dueDate` is when its next task is due, if it needs a date. */
+export const resumeRecurringTask = async (id: string, dueDate?: string) =>
+  unwrap(
+    await client.POST('/recurring-tasks/{id}/resume', {
+      params: { path: { id } },
+      body: { dueDate },
+    }),
+  );
+
+/** Its upcoming task stays open as the last one, unless that is archived too. */
+export const stopRecurringTask = async (id: string, archiveCurrent = false) =>
+  unwrap(
+    await client.POST('/recurring-tasks/{id}/archive', {
+      params: { path: { id } },
+      body: { archiveCurrent },
+    }),
+  );
+
+/** `dueDate` is when its next task is due, if it needs a date. */
+export const restoreRecurringTask = async (id: string, dueDate?: string) =>
+  unwrap(
+    await client.POST('/recurring-tasks/{id}/restore', {
+      params: { path: { id } },
+      body: { dueDate },
+    }),
   );
 
 export const projectPages = (query: ListProjects): Pages<Project> => ({

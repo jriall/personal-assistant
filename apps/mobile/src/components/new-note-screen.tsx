@@ -7,7 +7,7 @@ import { Keyboard, View } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
 import { LoadError } from '@/components/load-error';
 import { PlaceFields, type Place } from '@/components/place-fields';
-import { NewDescriptionField, TextField } from '@/components/text-field';
+import { DescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
@@ -78,7 +78,7 @@ function NoteForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         value={title}
         onChangeText={setTitle}
       />
-      <NewDescriptionField onChange={setDescription} />
+      <DescriptionField onChange={setDescription} />
       <View>
         <PlaceFields
           values={fields}

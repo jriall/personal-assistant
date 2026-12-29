@@ -97,6 +97,7 @@ export function TaskRow({
           due && `due ${due}`,
           overdue && 'overdue',
           project && `project ${project}`,
+          task.recurrence && 'repeats',
           descriptionLabel(task.description),
         ]
           .filter(Boolean)
@@ -109,7 +110,11 @@ export function TaskRow({
         }
         className="flex-1 pt-2"
       >
-        <RowTitle title={task.title} description={task.description} />
+        <RowTitle
+          title={task.title}
+          description={task.description}
+          isRecurring={task.recurrence !== null}
+        />
         <View className="min-h-10 flex-row flex-wrap items-center gap-x-3">
           <OptionProperty
             label="Action"
