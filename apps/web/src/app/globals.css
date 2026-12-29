@@ -5,8 +5,9 @@
 /* Tailwind does not look for class names in packages unless told to. */
 @source '../../node_modules/@blocknote/shadcn';
 
-/* There is no dark mode. Without this, the dark styles in shadcn's components
-   would follow the system's setting. */
+/* The only theme is dark, and its colours below are enough. This keeps the dark
+   styles in shadcn's components off, whatever the system's setting, because they
+   would put a box around every value that can be edited in a list. */
 @custom-variant dark (&:is(.dark *));
 
 @theme inline {
@@ -54,47 +55,47 @@
 }
 
 :root {
-  color-scheme: light;
+  color-scheme: dark;
   --radius: 0.625rem;
 
   /* Black, yellow ochre, brick red and parchment, as on a ship of Nelson's
-     time. Text needs a contrast of at least 4.5:1. Yellow ochre (--primary) is
-     too faint for text or outlines on parchment, so use dark ochre (--ring). */
-  --background: #faf6ec;
-  --foreground: #1c1b1a;
-  --card: #fffdf8;
-  --card-foreground: #1c1b1a;
-  --popover: #fffdf8;
-  --popover-foreground: #1c1b1a;
+     time, by lamplight: parchment is the text, on warm blacks. Text needs a
+     contrast of at least 4.5:1. */
+  --background: #1c1b1a;
+  --foreground: #ece4d3;
+  --card: #262422;
+  --card-foreground: #ece4d3;
+  --popover: #2b2926;
+  --popover-foreground: #ece4d3;
   --primary: #c8963e;
   --primary-foreground: #1c1b1a;
-  --secondary: #efe7d6;
-  --secondary-foreground: #1c1b1a;
-  --muted: #f1eadb;
-  --muted-foreground: #665e52;
-  --accent: #ede3cd;
-  --accent-foreground: #1c1b1a;
-  --destructive: #9c3d2e;
-  --border: #ddd2bc;
-  --input: #928569;
-  --ring: #8a6420;
-  --top-bar: #1c1b1a;
+  --secondary: #3b3730;
+  --secondary-foreground: #ece4d3;
+  --muted: #36322c;
+  --muted-foreground: #b3a895;
+  --accent: #403a32;
+  --accent-foreground: #ece4d3;
+  --destructive: #f19c8a;
+  --border: #474138;
+  --input: #81765f;
+  --ring: #c8963e;
+  --top-bar: #100f0e;
 
   /* The text of each pill. Its background is a tint of the same colour,
      except where that looks too much like another pill. */
-  --pill-blue-grey: #46586b;
-  --pill-ochre: #664c00;
-  --pill-ochre-tint: #f3e0a0;
-  --pill-purple: #6b4580;
-  --pill-teal: #1f6262;
-  --pill-stone: #655c4e;
-  --pill-blue: #2c5688;
-  --pill-green: #35653a;
-  --pill-grey: #3a3c3f;
-  --pill-grey-tint: #cccdd0;
-  --pill-red: #9c3d2e;
-  --pill-amber: #8c4f0c;
-  --pill-sage: #55663f;
+  --pill-blue-grey: #a9bccf;
+  --pill-ochre: #ecca66;
+  --pill-ochre-tint: #54430f;
+  --pill-purple: #cfa6e4;
+  --pill-teal: #7cc9c6;
+  --pill-stone: #c2b7a4;
+  --pill-blue: #8fbcf0;
+  --pill-green: #8fcb95;
+  --pill-grey: #dcdde0;
+  --pill-grey-tint: #4b4d51;
+  --pill-red: #ef9482;
+  --pill-amber: #eda55c;
+  --pill-sage: #b3c698;
 }
 
 @layer base {

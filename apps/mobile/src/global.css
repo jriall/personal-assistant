@@ -1,8 +1,10 @@
 @import 'tailwindcss';
 @import 'uniwind';
 
-/* The same colours as apps/web/src/app/globals.css, which explains them. There
-   is no dark mode. */
+/* Black, yellow ochre, brick red and parchment, like the web app, but light:
+   there is no dark mode here. Text needs a contrast of at least 4.5:1. Yellow
+   ochre (primary) is too faint for text or outlines on parchment, so use dark
+   ochre (ring). */
 @theme {
   --radius: 10px;
   --radius-sm: 6px;
