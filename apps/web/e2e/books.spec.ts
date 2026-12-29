@@ -106,6 +106,11 @@ test('track a book from wanting to read it to finishing it', async ({
     description.locator('[data-content-type="bulletListItem"]'),
   ).toHaveText('Sandworms');
 
+  // It can open each of its areas.
+  await page.getByRole('button', { name: 'Open an area' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Home', 'Work']);
+  await page.keyboard.press('Escape');
+
   // Several areas are saved together, once the dropdown closes.
   await page.getByRole('combobox', { name: 'Areas of Dune' }).click();
   await page.getByRole('option', { name: 'Work' }).click();
@@ -113,9 +118,8 @@ test('track a book from wanting to read it to finishing it', async ({
   await page.keyboard.press('Escape');
   await expect(page.getByText('Book areas updated successfully')).toBeVisible();
 
-  // It links to each of its areas, whose page lists it.
-  await page.getByRole('button', { name: 'Open an area' }).click();
-  await page.getByRole('menuitem', { name: 'Home' }).click();
+  // Its only area is now a link, whose page lists the book.
+  await page.getByRole('link', { name: 'Open Home' }).click();
   const books = page.getByRole('region', { name: 'Books' });
   await expect(books.getByRole('row', { name: /Dune/ })).toBeVisible();
   await books.getByRole('button', { name: 'Archive Dune' }).click();
