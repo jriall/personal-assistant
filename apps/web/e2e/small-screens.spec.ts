@@ -5,8 +5,9 @@ import { expect, test } from './test';
 /** Finds controls with less than 44 pixels that a finger can reach. */
 const findSmall = (container: Locator) =>
   container
-    // Those for screen readers only appear for the keyboard.
-    .locator(':is(button, a, input):not(.sr-only)')
+    // Those for screen readers only appear for the keyboard, and nothing
+    // happens when a disabled one is tapped.
+    .locator(':is(button, a, input):not(.sr-only, :disabled)')
     .filter({ visible: true })
     .evaluateAll((controls) =>
       controls.flatMap((control) => {
@@ -82,6 +83,15 @@ for (const { name, ...viewport } of screens) {
       // It grows as it opens. Create cannot be tapped until there is a title.
       await dialog.getByLabel('Title').fill('Paint the fence');
       await expect.poll(() => findSmall(dialog)).toEqual([]);
+      await dialog.getByLabel('Due date').tap();
+      const calendar = page.getByRole('dialog', { name: 'Due date' });
+      await expect(calendar).toBeInViewport({ ratio: 1 });
+      await expect.poll(() => findSmall(calendar)).toEqual([]);
+      const day = calendar.getByRole('button', { name: /15/ }).first();
+      const size = await day.boundingBox();
+      expect(size?.width).toBeGreaterThanOrEqual(43);
+      await page.keyboard.press('Escape');
+      await expect(calendar).toBeHidden();
       await page.keyboard.press('Escape');
       await expect(create).toBeHidden();
 
