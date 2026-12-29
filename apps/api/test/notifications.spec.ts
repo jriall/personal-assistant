@@ -269,12 +269,15 @@ describe('dismissing', () => {
     ).toMatchObject({ dismissedAt: null });
   });
 
-  it.each([{}, { ids: 'all' }, { ids: ['nope'] }, { ids: [null] }])(
-    'refuses %j',
-    async (body) => {
-      await send('post', '/notifications/dismiss', body).expect(400);
-    },
-  );
+  it.each([
+    {},
+    { ids: 'all' },
+    { ids: UNKNOWN_ID },
+    { ids: ['nope'] },
+    { ids: [null] },
+  ])('refuses %j', async (body) => {
+    await send('post', '/notifications/dismiss', body).expect(400);
+  });
 
   it('needs a session, as the list does', async () => {
     await app.sendSignedOut('get', '/notifications').expect(401);

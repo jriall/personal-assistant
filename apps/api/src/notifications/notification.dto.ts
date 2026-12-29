@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsUUID } from 'class-validator';
+import { IsArray, IsUUID } from 'class-validator';
 
 export class Notification {
   @ApiProperty({ format: 'uuid' })
@@ -37,6 +37,7 @@ export class DismissNotifications {
     format: 'uuid',
     description: 'Any that are unknown or already dismissed are ignored',
   })
+  @IsArray()
   @IsUUID(undefined, { each: true })
   ids: string[];
 }
