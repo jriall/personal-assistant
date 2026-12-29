@@ -40,7 +40,7 @@ It uses the database in `apps/api/.env`, and creates only what is due and does n
 
 The check's endpoint, `POST /notification-checks`, only exists when `NOTIFICATION_CHECKS_ACCOUNT` is set, and only accepts tokens that Google signed for that service account. Leave it empty locally.
 
-To add a kind of notification, use `defineNotification` in `apps/api/src/notifications` and add the result to `TYPES`. The apps show whatever the API sends, so they do not need to change.
+To add a kind of notification, use `defineNotification` in `apps/api/src/notifications` and add the result to `TYPES`. The apps show whatever the API sends, so they do not need to change. `describe` can also return an `item` for them to open and a `taskTitle`, which offers to add that task.
 
 ## Changing the API
 

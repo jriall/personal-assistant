@@ -1,5 +1,6 @@
 import type { z } from 'zod';
 import type { Prisma } from '../generated/prisma/client.js';
+import type { ItemType } from '../prisma/lock-item.js';
 
 /** Something to notify the user about. */
 export interface Due<
@@ -21,6 +22,10 @@ export interface Due<
 export interface Wording {
   emoji: string;
   text: string;
+  /** What it is about, for the apps to open. */
+  item?: { type: ItemType; id: string };
+  /** What a task that can be added from it is called. */
+  taskTitle?: string;
 }
 
 /** What a kind of notification is made from. `Facts` is what it saves. */

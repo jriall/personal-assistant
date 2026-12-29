@@ -69,13 +69,20 @@ it('leaves out the year before a birthday in the next one', () => {
   );
 });
 
-it('has a different emoji on the day', () => {
+it('only suggests a gift in advance, with a different emoji', () => {
   const data = { birthdayId: 'id', name: 'Ada', date: '2027-05-03', age: null };
   const text = 'It’s Ada’s birthday today';
-  expect(birthdaySoon.describe(data, data.date)).toEqual({ emoji: '🎁', text });
+  const item = { type: 'birthday', id: 'id' };
+  expect(birthdaySoon.describe(data, data.date)).toEqual({
+    emoji: '🎁',
+    text,
+    item,
+    taskTitle: 'Buy a gift for Ada',
+  });
   expect(birthdayToday.describe(data, data.date)).toEqual({
     emoji: '🎂',
     text,
+    item,
   });
 });
 

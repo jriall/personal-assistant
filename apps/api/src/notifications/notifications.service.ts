@@ -1,4 +1,4 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { describeError } from '../errors/describe-error.js';
 import { EventsService } from '../events/events.service.js';
 import type {
@@ -6,6 +6,8 @@ import type {
   Prisma,
 } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import type { Task } from '../tasks/task.dto.js';
+import { TasksService } from '../tasks/tasks.service.js';
 import { today } from '../validation/today.js';
 import type { Notification, NotificationList } from './notification.dto.js';
 import {
@@ -23,6 +25,7 @@ export class NotificationsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly events: EventsService,
+    private readonly tasks: TasksService,
   ) {}
 
   /** Every one that has not been dismissed, the newest first. */
@@ -42,14 +45,48 @@ export class NotificationsService {
    */
   dismiss(userId: string, ids: string[]): Promise<void> {
     return this.prisma.$transaction(async (db) => {
-      const dismissed = await db.notification.updateManyAndReturn({
-        where: { userId, id: { in: ids }, dismissedAt: null },
-        data: { dismissedAt: new Date() },
-      });
-      for (const row of dismissed) {
-        await this.events.record(db, userId, notificationDismissedEvent(row));
-      }
+      await this.dismissIn(db, userId, ids);
     });
+  }
+
+  /**
+   * Adds the task that a notification suggests, due today, and dismisses the
+   * notification. Dismissing it first makes simultaneous requests take turns,
+   * so that only one of them adds a task. Throwing undoes it.
+   */
+  addTask(userId: string, timeZone: string, id: string): Promise<Task> {
+    const date = today(timeZone);
+    return this.prisma.$transaction(async (db) => {
+      const [row] = await this.dismissIn(db, userId, [id]);
+      const title = row && this.toNotification(row, date)[0]?.taskTitle;
+      if (!title) {
+        // Also used for another user's, so as not to reveal that it exists.
+        throw new NotFoundException(
+          'This notification was dismissed, or has no task to add',
+        );
+      }
+      return this.tasks.createIn(db, userId, {
+        title,
+        action: 'next',
+        dueDate: date,
+      });
+    });
+  }
+
+  /** Returns only those that were not already dismissed. */
+  private async dismissIn(
+    db: Prisma.TransactionClient,
+    userId: string,
+    ids: string[],
+  ): Promise<NotificationRow[]> {
+    const dismissed = await db.notification.updateManyAndReturn({
+      where: { userId, id: { in: ids }, dismissedAt: null },
+      data: { dismissedAt: new Date() },
+    });
+    for (const row of dismissed) {
+      await this.events.record(db, userId, notificationDismissedEvent(row));
+    }
+    return dismissed;
   }
 
   /**
@@ -117,7 +154,13 @@ export class NotificationsService {
     try {
       const found = TYPES.find((known) => known.type === type);
       if (!found) throw new Error('Unknown type');
-      return [{ id, type, ...found.describe(data, date), createdAt }];
+      const {
+        emoji,
+        text,
+        item = null,
+        taskTitle = null,
+      } = found.describe(data, date);
+      return [{ id, type, emoji, text, item, taskTitle, createdAt }];
     } catch {
       // Without the error, which could repeat a name.
       this.logger.warn(`Left out a notification of type ${type}`);

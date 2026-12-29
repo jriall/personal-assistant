@@ -146,15 +146,22 @@ export class TasksService {
   ) {}
 
   create(userId: string, input: CreateTask): Promise<Task> {
-    return this.prisma.$transaction(async (db) => {
-      const changes = await this.applyRules(db, userId, NEW_TASK, input);
-      const task = await db.task.create({
-        data: { ...changes, userId, title: input.title },
-        select,
-      });
-      await this.events.record(db, userId, taskCreatedEvent(task));
-      return toTask(task, undefined);
+    return this.prisma.$transaction((db) => this.createIn(db, userId, input));
+  }
+
+  /** The same, as part of a larger change. */
+  async createIn(
+    db: Prisma.TransactionClient,
+    userId: string,
+    input: CreateTask,
+  ): Promise<Task> {
+    const changes = await this.applyRules(db, userId, NEW_TASK, input);
+    const task = await db.task.create({
+      data: { ...changes, userId, title: input.title },
+      select,
     });
+    await this.events.record(db, userId, taskCreatedEvent(task));
+    return toTask(task, undefined);
   }
 
   /** Without a view, returns every task, including archived ones. */

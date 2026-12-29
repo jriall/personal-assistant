@@ -41,6 +41,8 @@ const notification = (id: string): Notification => ({
   type: 'birthday_today',
   emoji: '🎂',
   text: `${id} turns 36 today`,
+  item: null,
+  taskTitle: null,
   createdAt: '2027-05-03T00:02:00Z',
 });
 
