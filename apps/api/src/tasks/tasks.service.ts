@@ -43,15 +43,42 @@ const select = {
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
+  recurringTaskId: true,
+  occurrence: true,
+  scheduledOn: true,
+  finishedOn: true,
+  withdrawnAt: true,
 } satisfies Prisma.TaskSelect;
 
 type TaskRow = Prisma.TaskGetPayload<{ select: typeof select }>;
 
-/** A row of a list, whose area is already the one that applies. */
-type ListedTask = Omit<TaskRow, 'project'>;
+/** What only events need to know, for now. */
+type OccurrenceFields =
+  | 'recurringTaskId'
+  | 'occurrence'
+  | 'scheduledOn'
+  | 'finishedOn'
+  | 'withdrawnAt';
 
-const toTask = ({ project, ...task }: TaskRow): Task => ({
-  ...task,
+/** A row of a list, whose area is already the one that applies. */
+type ListedTask = Omit<TaskRow, 'project' | OccurrenceFields>;
+
+const toTask = ({
+  project,
+  ...task
+}: ListedTask & Pick<TaskRow, 'project'>): Task => ({
+  id: task.id,
+  title: task.title,
+  description: task.description,
+  action: task.action,
+  status: task.status,
+  priority: task.priority,
+  projectId: task.projectId,
+  completedAt: task.completedAt,
+  images: task.images,
+  archivedAt: task.archivedAt,
+  createdAt: task.createdAt,
+  updatedAt: task.updatedAt,
   areaId: project ? project.areaId : task.areaId,
   dueDate: task.dueDate && fromDatabaseDate(task.dueDate),
 });
