@@ -178,9 +178,13 @@ function DatePopover({
       <PopoverContent
         align="start"
         aria-label={label}
-        className="w-68"
+        // As wide as seven days and the space around them.
+        className="w-68 pointer-coarse:w-82"
         anchor={anchor}
         finalFocus={anchor}
+        // Covers the field on a phone with no room above or below it, instead of
+        // going off the screen.
+        sticky
       >
         {reason && <PopoverDescription>{reason}</PopoverDescription>}
         <div className="flex gap-1.5">
@@ -218,7 +222,9 @@ function DatePopover({
           // Choosing the saved date again keeps it, instead of removing it.
           required
           locale={enGB}
-          className="p-0 [--cell-size:--spacing(9)]"
+          // On a touch screen, each day also takes the gap between the weeks, so
+          // that the calendar is hardly any higher and still fits.
+          className="p-0 [--cell-size:--spacing(9)] pointer-coarse:[--cell-size:--spacing(11)] pointer-coarse:[&_.rdp-week]:mt-0"
           month={month}
           onMonthChange={setMonth}
           selected={typed ? toDate(typed) : undefined}
