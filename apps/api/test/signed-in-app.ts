@@ -42,6 +42,7 @@ export function useSignedInApp() {
     tasks: string;
     books: string;
     notes: string;
+    birthdays: string;
   };
 
   // Not through the API, so that each test starts without any events.
@@ -81,12 +82,16 @@ export function useSignedInApp() {
     const note = await prisma.note.create({
       data: { userId, title: 'Private' },
     });
+    const birthday = await prisma.birthday.create({
+      data: { userId, name: 'Private', day: 1, month: 1 },
+    });
     others = {
       areas: area.id,
       projects: project.id,
       tasks: task.id,
       books: book.id,
       notes: note.id,
+      birthdays: birthday.id,
     };
   });
 

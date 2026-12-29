@@ -58,7 +58,7 @@ async function change(path: string, input: object) {
 /** What an event should say about an item that the API returned. */
 function stateOf(item: Item) {
   const text = ['title', 'name', 'author', 'description'];
-  const ignored = ['id', 'images', 'updatedAt'];
+  const ignored = ['id', 'images', 'updatedAt', 'nextDate', 'nextAge'];
   return Object.fromEntries(
     Object.entries(item)
       .filter(([field]) => !ignored.includes(field))
@@ -102,6 +102,12 @@ describe.each([
     update: { description: PRIVATE },
     changed: ['descriptionLength'],
   },
+  {
+    type: 'birthday',
+    input: { name: PRIVATE, day: 3, month: 7 },
+    update: { day: 4, year: 1990 },
+    changed: ['day', 'year'],
+  },
 ])('the events of a $type', ({ type, input, update, changed }) => {
   it('match what was saved after each kind of change', async () => {
     const created = await create(`/${type}s`, input);
@@ -121,6 +127,12 @@ describe.each([
       [created, updated, archived, restored].map(stateOf),
     );
     expect(events[0]?.data).not.toHaveProperty('changes');
+    // A migration that replaces the view can leave a type out by mistake, which
+    // would look the same as having no mismatches.
+    expect(
+      await app.prisma.$queryRaw`
+        SELECT state FROM item_states WHERE item_id = ${created.id}::uuid`,
+    ).toEqual([{ state: stateOf(restored) }]);
     expect(Object.keys(events[1]?.data.changes ?? {}).sort()).toEqual(changed);
     const { archivedAt } = archived;
     expect(events[2]?.data.changes).toEqual({
