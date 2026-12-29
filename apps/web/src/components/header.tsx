@@ -9,8 +9,10 @@ import { SEARCH_INPUT_ID } from '@/components/search-page';
 import { Button } from '@/components/ui/button';
 import { signOut } from '@/lib/api';
 
+const NEXT_TASKS = '/tasks?view=next';
+
 const pages = [
-  { path: '/tasks', href: '/tasks?view=next', label: 'Tasks' },
+  { path: '/tasks', href: NEXT_TASKS, label: 'Tasks' },
   { path: '/projects', href: '/projects', label: 'Projects' },
   { path: '/areas', href: '/areas', label: 'Areas' },
   { path: '/notes', href: '/notes', label: 'Notes' },
@@ -28,7 +30,7 @@ export function Header() {
     <header className="[--ring:var(--primary)]">
       <div className="bg-top-bar text-primary">
         <div className="mx-auto flex h-18 max-w-7xl items-center gap-8 px-6">
-          <Link href="/tasks" className="text-2xl font-semibold">
+          <Link href={NEXT_TASKS} className="text-2xl font-semibold">
             Personal Assistant
           </Link>
           <nav aria-label="Main" className="flex gap-6">

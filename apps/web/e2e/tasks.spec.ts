@@ -433,7 +433,7 @@ test.describe('signed in', () => {
     await expect(page.getByText('Nothing is archived.')).toBeVisible();
 
     await page.getByRole('link', { name: 'Personal Assistant' }).click();
-    await expect(page).toHaveURL('/tasks');
+    await expect(page).toHaveURL('/tasks?view=next');
   });
 
   test('filter and sort tasks', async ({ page, baseURL }) => {
