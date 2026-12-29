@@ -164,8 +164,8 @@ resource "google_project_iam_member" "send_traces" {
   member   = google_service_account.runtime[each.key].member
 }
 
-# Both have public addresses. The API checks for a session itself, and the
-# browser and a future mobile app cannot use Google Cloud's own access control.
+# Both have public addresses. The API checks for a session itself, and browsers
+# and the Android app cannot use Google Cloud's own access control.
 resource "google_cloud_run_v2_service_iam_member" "public" {
   for_each = {
     api = google_cloud_run_v2_service.api.name

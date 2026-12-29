@@ -45,6 +45,16 @@ The live API can also send unexpected errors to Sentry. Without a DSN it only lo
 
 It needs no token, because the API reads its own source maps.
 
+## Alerts
+
+Emails warn the owner about:
+
+- **API errors**: more than 4 requests to the API failed with a 5xx status within 10 minutes. The database may be unreachable, or a [release may be faulty](deployment.md#rolling-back-a-release).
+- **Backups**: one [failed, is missing, or found missing data or events](backups.md).
+- **Traffic and spending**: see [below](#unexpected-traffic-or-costs).
+
+They are defined in `infra/monitoring.tf`, apart from the budget, which is in `infra/project.tf`.
+
 ## Unexpected traffic or costs
 
 Normal use should cost under £2 a month, mostly for the alerts. Emails warn the owner when:

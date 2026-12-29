@@ -25,6 +25,19 @@ The API holds all the business logic and is the only part that uses the database
 
 The API and web app run on Google Cloud Run, with the database on Neon. Merging to `master` releases both.
 
+## Key decisions
+
+- **The API owns every rule.** Its OpenAPI spec is the contract, and the web and Android apps use a client generated from it.
+- **The web app is for desktop, and phones have their own app.** The Android app shows a saved copy of its lists without a connection, but changes need one.
+- **Only one Google account can sign in**, and the owner approves each connection from Claude.
+- **What the user writes stays private.** Logs, traces, error reports and the history of events are designed to leave it out, and Claude sees only an approved list of fields.
+- **Items are archived, never deleted.** Only images can be deleted, and their files can be recovered for 90 days.
+- **Every change to an item is recorded as an event**, in the same transaction as the change.
+- **Hosting is cheap and easy to move.** The services are ordinary containers that can stop at any time, and the database uses only standard PostgreSQL. Kubernetes would have cost too much.
+- **Infrastructure is code, applied by hand.** GitHub can release the app, but cannot change its infrastructure or read its secrets.
+
+[CLAUDE.md](CLAUDE.md) has the full list, with the conventions that follow from it.
+
 ## Get started
 
 You need [nvm](https://github.com/nvm-sh/nvm) and Docker with Compose.
@@ -55,4 +68,4 @@ After the first time, `pnpm dev` is enough.
 
 ## More information
 
-The [docs folder](docs/README.md) covers development, the Android app, connecting Claude, images, deployment, monitoring and backups. [CLAUDE.md](CLAUDE.md) holds the long-term decisions and conventions.
+The [docs folder](docs/README.md) covers development, the Android app, connecting Claude, images, events, deployment, monitoring and backups.

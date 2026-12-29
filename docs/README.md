@@ -13,7 +13,7 @@ Start with [Get started](../README.md#get-started) in the main README. The long-
 ## Running it
 
 - [Deployment](deployment.md): releases, rolling back, infrastructure and secrets
-- [Monitoring](monitoring.md): traces, logs, error reports, and unexpected traffic or costs
+- [Monitoring](monitoring.md): traces, logs, error reports, alerts, and unexpected traffic or costs
 - [Backups](backups.md): how the database is backed up, and restoring it
 
 ## When something goes wrong
