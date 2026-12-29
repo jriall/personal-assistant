@@ -1,6 +1,7 @@
 import { ArchiveIcon, type LucideIcon } from 'lucide-react';
 import Link from 'next/link';
 import type { ReactNode } from 'react';
+import { NotificationStack } from '@/components/notification-stack';
 import { Skeleton } from '@/components/ui/skeleton';
 import type { useListAddress } from '@/hooks/use-list-address';
 import { cn } from '@/lib/utils';
@@ -14,7 +15,7 @@ type Tab = {
   startsRight?: boolean;
 };
 
-/** The heading, + button, filters and tabs shared by the list pages. */
+/** The notifications, heading, + button, filters and tabs of a list page. */
 export const ListPage = ({
   title,
   createButton,
@@ -29,6 +30,7 @@ export const ListPage = ({
   children: ReactNode;
 }) => (
   <div className="flex flex-col gap-6">
+    <NotificationStack />
     <div className="flex items-center justify-between gap-4">
       <h1 className="text-4xl font-semibold">{title}</h1>
       {createButton}

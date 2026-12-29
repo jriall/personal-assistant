@@ -1,16 +1,30 @@
-import { signIn } from './database';
+import { addBirthdayNotification, signIn } from './database';
 import { expect, test } from './test';
 
-test('add, change and archive a birthday', async ({
+test('add, change and archive a birthday, and dismiss alerts', async ({
   context,
   page,
   baseURL,
 }) => {
   await signIn(context, baseURL ?? '');
+  await addBirthdayNotification('Alan');
+  await addBirthdayNotification('Grace');
   await page.goto('/');
+  const alerts = page.getByRole('region', { name: 'Alerts' });
+  await expect(alerts.getByRole('listitem')).toHaveText([/Grace’s birthday/]);
+  await alerts.getByRole('button', { name: 'Show all 2' }).click();
+  await alerts.getByRole('button', { name: /^Dismiss: .*Grace/ }).click();
+  await expect(alerts.getByRole('listitem')).toHaveText([/Alan’s birthday/]);
+
+  // Every list has them, and one that was dismissed stays away.
   await page.getByRole('link', { name: 'Birthdays' }).click();
+  await expect(alerts.getByRole('listitem')).toHaveText([/Alan’s birthday/]);
+  await alerts.getByRole('button', { name: 'Dismiss: It’s Alan' }).click();
+  await expect(alerts).toBeHidden();
+  await page.reload();
   await expect(page).toHaveTitle('Birthdays');
   await expect(page.getByText('No birthdays yet.')).toBeVisible();
+  await expect(alerts).toBeHidden();
 
   await page.getByRole('button', { name: 'New birthday' }).click();
   const dialog = page.getByRole('dialog', { name: 'New birthday' });
