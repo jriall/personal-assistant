@@ -34,7 +34,7 @@ const icons: Partial<Record<TaskView, LucideIcon>> = {
 export function TaskListPage() {
   const address = useListAddress('/tasks');
   const { view, empty } = findView(address.get('view'));
-  // Not one of the shared views, because the Android app does not have it yet.
+  // Not one of the shared views, because the API lists them separately.
   const isRecurring = address.get('view') === RECURRING;
   const projects = useProjects();
   const areas = useAreas();
@@ -73,8 +73,10 @@ export function TaskListPage() {
         areas.data && (
           <CreateTask
             action={actionForNewTask(view)}
-            projectId={project?.id}
-            areaId={area?.id}
+            // The tab of recurring tasks does not have the filters.
+            projectId={isRecurring ? null : project?.id}
+            areaId={isRecurring ? null : area?.id}
+            repeats={isRecurring}
             projects={projects.data}
             areas={areas.data}
           />

@@ -9,6 +9,7 @@ import {
   DUE_DATE_NEEDED,
   ifActive,
   needsDueDate,
+  newRepeat,
   NONE,
   priorityColors,
   priorityLabels,
@@ -42,6 +43,8 @@ type FormProps = {
   /** The project and area it starts in, unless they are archived. */
   projectId?: string | null;
   areaId?: string | null;
+  /** Starts as a recurring task. */
+  repeats?: boolean;
   projects: Project[];
   areas: Area[];
 };
@@ -56,6 +59,7 @@ function TaskForm({
   action: initialAction,
   projectId: initialProjectId = null,
   areaId: initialAreaId = null,
+  repeats = false,
   projects,
   areas,
   onCreated,
@@ -72,7 +76,9 @@ function TaskForm({
     ifActive(projects, initialProjectId),
   );
   const [ownAreaId, setOwnAreaId] = useState(ifActive(areas, initialAreaId));
-  const [repeat, setRepeat] = useState<RepeatDraft | null>(null);
+  const [repeat, setRepeat] = useState<RepeatDraft | null>(() =>
+    repeats ? newRepeat('week', null) : null,
+  );
   // Kept while the form is open, so that trying again cannot create two.
   const [recurringId] = useState(() => crypto.randomUUID());
   const create = useCreateTask();

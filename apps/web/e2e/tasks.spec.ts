@@ -190,10 +190,21 @@ test.describe('signed in', () => {
   test('create a recurring task, finish it and see the next', async ({
     page,
   }) => {
-    await page.getByRole('button', { name: 'New task' }).click();
     const dialog = page.getByRole('dialog', { name: 'New task' });
+    const repeat = dialog.getByRole('combobox', { name: 'Repeat' });
+    await page.getByRole('button', { name: 'New task' }).click();
+    await expect(repeat).toContainText('Doesn’t repeat');
+    await page.keyboard.press('Escape');
+
+    // A new task repeats in this tab, but does not have to.
+    await page.getByRole('link', { name: 'Recurring' }).click();
+    await expect(page.getByText('Nothing is repeating.')).toBeVisible();
+    await page.getByRole('button', { name: 'New task' }).click();
     await dialog.getByLabel('Title').fill('Water the plants');
-    await dialog.getByRole('combobox', { name: 'Repeat' }).click();
+    await repeat.click();
+    await page.getByRole('option', { name: 'Doesn’t repeat' }).click();
+    await expect(dialog.getByLabel('Action')).toBeVisible();
+    await repeat.click();
     await page.getByRole('option', { name: 'Every week' }).click();
     await expect(dialog.getByLabel('Action')).toBeHidden();
     const create = dialog.getByRole('button', { name: 'Create' });
@@ -212,7 +223,6 @@ test.describe('signed in', () => {
       page.getByText('Recurring task created successfully'),
     ).toBeVisible();
 
-    await page.getByRole('link', { name: 'Recurring' }).click();
     const row = page.getByRole('row', { name: /Water the plants/ });
     await expect(row).toContainText('Today');
     // White space in the row opens it.
