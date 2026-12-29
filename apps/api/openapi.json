@@ -6972,7 +6972,8 @@
           "books:create",
           "books:update_status",
           "birthdays:read",
-          "birthdays:create"
+          "birthdays:create",
+          "birthdays:update"
         ]
       },
       "ConnectionRequest": {
