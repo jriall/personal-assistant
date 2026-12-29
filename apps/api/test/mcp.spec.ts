@@ -34,6 +34,16 @@ const PROJECT_FIELDS = [
   'updatedAt',
 ];
 
+const NOTE_FIELDS = [
+  'id',
+  'title',
+  'project',
+  'area',
+  'archivedAt',
+  'createdAt',
+  'updatedAt',
+];
+
 const AREA_FIELDS = [
   'id',
   'name',
@@ -108,6 +118,19 @@ describe('mcp', () => {
     return body as { id: string };
   };
 
+  const createNote = async (input: object) => {
+    const { body } = await app.send('post', '/notes', input).expect(201);
+    return body as { id: string };
+  };
+
+  async function listNotes(args?: Record<string, unknown>) {
+    const { structuredContent } = await call('list_notes', args);
+    return structuredContent as {
+      notes: Record<string, unknown>[];
+      total: number;
+    };
+  }
+
   /** The names in a list of projects or areas. */
   async function names(
     kind: 'projects' | 'areas',
@@ -127,7 +150,7 @@ describe('mcp', () => {
       .expect(401)
       .expect(
         'WWW-Authenticate',
-        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read"',
+        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read notes:read notes:create"',
       ));
 
   it('rejects requests from other sites', () =>
@@ -149,6 +172,9 @@ describe('mcp', () => {
       ['get_project', true],
       ['list_areas', true],
       ['get_area', true],
+      ['list_notes', true],
+      ['get_note', true],
+      ['create_note', false],
     ]);
   });
 
@@ -302,6 +328,8 @@ describe('mcp', () => {
     ['list_projects', { limit: 51 }],
     ['list_projects', { status: 'finished' }],
     ['list_areas', { view: 'everything' }],
+    ['list_notes', { limit: 51 }],
+    ['list_notes', { projectId: 'none' }],
   ])('%s rejects %j', async (name, args) => {
     const { isError, content } = await call(name, args);
     expect(isError).toBe(true);
@@ -312,6 +340,7 @@ describe('mcp', () => {
     ['get_task', 'tasks', 'Task not found'],
     ['get_project', 'projects', 'Project not found'],
     ['get_area', 'areas', 'Area not found'],
+    ['get_note', 'notes', 'Note not found'],
   ] as const)(
     '%s says so when it is missing or belongs to someone else',
     async (tool, kind, text) => {
@@ -481,6 +510,168 @@ describe('mcp', () => {
         itemId: area.id,
         data: {},
       },
+    ]);
+  });
+
+  it('shows only the approved fields of notes', async () => {
+    const { id } = await createNote({ title: 'Paint', description: 'Blue' });
+    const { notes } = await listNotes();
+    expect(notes).toMatchObject([
+      { title: 'Paint', excerpt: 'Blue', hasMore: false },
+    ]);
+    expect(notes.map((note) => Object.keys(note))).toEqual([
+      [...NOTE_FIELDS, 'excerpt', 'hasMore'],
+    ]);
+    const { structuredContent } = await call('get_note', { id });
+    expect(structuredContent).toMatchObject({ description: 'Blue' });
+    expect(Object.keys(structuredContent as object)).toEqual([
+      ...NOTE_FIELDS,
+      'description',
+    ]);
+  });
+
+  it.each([
+    ['no text', undefined, null, false],
+    ['as much as fits', 'a'.repeat(500), 'a'.repeat(500), false],
+    ['more than fits', 'a'.repeat(501), 'a'.repeat(500), true],
+    ['an emoji at the end', `${'a'.repeat(499)}🎨`, 'a'.repeat(499), true],
+  ])('lists the start of a note with %s', async (_, text, excerpt, hasMore) => {
+    await createNote({ title: 'Paint', description: text });
+    expect((await listNotes()).notes).toMatchObject([{ excerpt, hasMore }]);
+  });
+
+  it('creates and opens the longest note', async () => {
+    const description = '"\n'.repeat(50_000);
+    const created = await call('create_note', { title: 'Long', description });
+    expect(created.structuredContent).toMatchObject({
+      excerpt: description.slice(0, 500),
+      hasMore: true,
+    });
+    const { id } = created.structuredContent as { id: string };
+    const opened = await call('get_note', { id });
+    expect(opened.structuredContent).toMatchObject({ description });
+    // What Claude Code is told to allow must be enough for it.
+    const { tools } = await client.listTools();
+    const limit = tools.find(({ name }) => name === 'get_note')?._meta?.[
+      'anthropic/maxResultSizeChars'
+    ];
+    expect(JSON.stringify(opened.structuredContent).length).toBeLessThan(
+      Number(limit),
+    );
+  });
+
+  it('lists the notes that it is asked for', async () => {
+    const home = await createArea({ name: 'Home' });
+    const kitchen = await createProject({ name: 'Kitchen', areaId: home.id });
+    await createNote({ title: 'In the project', projectId: kitchen.id });
+    await createNote({ title: 'In the area', areaId: home.id });
+    await createNote({ title: 'In neither' });
+    const { id } = await createNote({ title: 'Archived' });
+    await app.send('post', `/notes/${id}/archive`).expect(200);
+    const inNeither = { title: 'In neither', project: null, area: null };
+    const inArea = { title: 'In the area', project: null, area: 'Home' };
+    const inProject = {
+      title: 'In the project',
+      project: 'Kitchen',
+      area: 'Home',
+    };
+    expect(await listNotes()).toMatchObject({
+      notes: [inNeither, inArea, inProject],
+      total: 3,
+    });
+    expect(await listNotes({ limit: 1, offset: 1 })).toMatchObject({
+      notes: [inArea],
+      total: 3,
+    });
+    expect(await listNotes({ projectId: kitchen.id })).toMatchObject({
+      notes: [inProject],
+      total: 1,
+    });
+    expect(await listNotes({ areaId: home.id })).toMatchObject({
+      notes: [inArea, inProject],
+      total: 2,
+    });
+    expect(await listNotes({ view: 'archived' })).toMatchObject({
+      notes: [{ title: 'Archived' }],
+      total: 1,
+    });
+  });
+
+  it('creates a note in a project or an area', async () => {
+    const home = await createArea({ name: 'Home' });
+    const kitchen = await createProject({ name: 'Kitchen', areaId: home.id });
+    await app.prisma.event.deleteMany();
+    const inProject = await call('create_note', {
+      title: ' Paint ',
+      projectId: kitchen.id,
+    });
+    expect(inProject.structuredContent).toMatchObject({
+      title: 'Paint',
+      excerpt: null,
+      hasMore: false,
+      project: 'Kitchen',
+      area: 'Home',
+    });
+    const inArea = await call('create_note', {
+      title: 'Clean',
+      areaId: home.id,
+    });
+    expect(inArea.structuredContent).toMatchObject({
+      project: null,
+      area: 'Home',
+    });
+    const created = { name: 'note.created', source: 'claude' };
+    expect(await app.prisma.event.findMany()).toMatchObject([created, created]);
+  });
+
+  it.each([
+    [{ title: ' ' }, 'title: title should not be empty'],
+    [
+      { title: 'a', description: 'a'.repeat(100_001) },
+      'description: description must be shorter',
+    ],
+    [{ title: 'a', projectId: UNKNOWN_ID }, 'projectId: Project not found'],
+    [{ title: 'a', areaId: UNKNOWN_ID }, 'areaId: Area not found'],
+    [
+      { title: 'a', projectId: UNKNOWN_ID, areaId: UNKNOWN_ID },
+      "areaId: A note in a project takes the project's area",
+    ],
+  ])('explains why it cannot create a note', async (input, reason) => {
+    const { isError, content } = await call('create_note', input);
+    expect(isError).toBe(true);
+    expect(JSON.stringify(content)).toContain(reason);
+    expect((await listNotes()).total).toBe(0);
+  });
+
+  it('records which notes Claude read, without their text', async () => {
+    const { id } = await createNote({
+      title: 'Private',
+      description: 'Secret',
+    });
+    await app.prisma.event.deleteMany();
+    await call('list_notes');
+    await call('get_note', { id });
+    await call('get_note', { id: UNKNOWN_ID });
+    const events = await app.prisma.event.findMany({
+      orderBy: { id: 'asc' },
+      select: { name: true, itemType: true, itemId: true, data: true },
+    });
+    expect(events).toEqual([
+      {
+        name: 'claude.notes_listed',
+        itemType: null,
+        itemId: null,
+        data: {
+          view: 'active',
+          projectId: null,
+          areaId: null,
+          limit: 50,
+          offset: 0,
+          returnedCount: 1,
+          totalCount: 1,
+        },
+      },
+      { name: 'claude.note_opened', itemType: 'note', itemId: id, data: {} },
     ]);
   });
 
