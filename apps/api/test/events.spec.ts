@@ -273,17 +273,15 @@ describe('where a change came from', () => {
 
 it('does not save a change whose event cannot be saved', async () => {
   const task = await create('/tasks', { title: 'Before' });
-  // Private, but failing here is the closest to the database refusing it.
-  const service = EventsService.prototype as unknown as {
-    save: () => Promise<void>;
-  };
-  const save = vi.spyOn(service, 'save').mockRejectedValue(new Error('Full'));
+  const record = vi
+    .spyOn(EventsService.prototype, 'record')
+    .mockRejectedValue(new Error('Full'));
   try {
     await send('patch', `/tasks/${task.id}`, { title: 'After' }).expect(500);
     await send('post', '/tasks', { title: 'New' }).expect(500);
-    expect(save).toHaveBeenCalledTimes(2);
+    expect(record).toHaveBeenCalledTimes(2);
   } finally {
-    save.mockRestore();
+    record.mockRestore();
   }
   const { body } = await send('get', '/tasks').expect(200);
   expect(body).toMatchObject({ items: [task], total: 1 });
