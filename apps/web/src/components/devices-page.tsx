@@ -38,7 +38,7 @@ export function DevicesPage() {
         <h1
           ref={heading}
           tabIndex={-1}
-          className="text-4xl font-semibold outline-none"
+          className="text-3xl font-semibold outline-none sm:text-4xl"
         >
           Devices
         </h1>
@@ -50,8 +50,9 @@ export function DevicesPage() {
       </div>
       {query.data ? (
         <div {...container} className="outline-none">
-          <Table>
-            <TableHeader>
+          {/* On a phone, each device is a card instead of a row. */}
+          <Table className="max-md:block">
+            <TableHeader className="max-md:hidden">
               <TableRow>
                 <TableHead>Device</TableHead>
                 <TableHead className="w-52">Last used</TableHead>
@@ -61,16 +62,25 @@ export function DevicesPage() {
                 </TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody>
+            <TableBody className="max-md:block">
               {query.data.items.map((session) => {
                 const name = session.deviceName ?? 'Unknown device';
                 return (
-                  <TableRow key={session.id}>
-                    <TableCell className="py-3 whitespace-normal">
+                  <TableRow
+                    key={session.id}
+                    className="max-md:grid max-md:grid-cols-[1fr_auto] max-md:items-center max-md:py-2"
+                  >
+                    <TableCell className="py-3 whitespace-normal max-md:py-1 max-md:text-base">
                       {name}
                     </TableCell>
-                    <TableCell>{formatTime(session.lastUsedAt)}</TableCell>
-                    <TableCell>{formatTime(session.createdAt)}</TableCell>
+                    <TableCell className="max-md:col-span-2 max-md:row-start-2 max-md:py-0.5">
+                      <DateName>Last used</DateName>
+                      {formatTime(session.lastUsedAt)}
+                    </TableCell>
+                    <TableCell className="max-md:col-span-2 max-md:row-start-3 max-md:py-0.5">
+                      <DateName>Signed in</DateName>
+                      {formatTime(session.createdAt)}
+                    </TableCell>
                     <TableCell className="text-right">
                       {session.isCurrent ? (
                         <span className="text-muted-foreground">
@@ -99,7 +109,7 @@ export function DevicesPage() {
                 );
               })}
             </TableBody>
-            <TableCaption className="px-2 text-left">
+            <TableCaption className="px-2 text-left max-md:block">
               {countLabel(query.data.total, 'device')}
             </TableCaption>
           </Table>
@@ -113,3 +123,8 @@ export function DevicesPage() {
     </div>
   );
 }
+
+/** Names a date on a card, which has no headings. */
+const DateName = ({ children }: { children: string }) => (
+  <span className="mr-2 text-muted-foreground md:hidden">{children}</span>
+);

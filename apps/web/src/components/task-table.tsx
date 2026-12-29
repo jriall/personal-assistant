@@ -24,8 +24,8 @@ const columns: Column<TaskSort>[] = [
   { label: 'Status', sortKey: 'status', width: 'w-28' },
   { label: 'Due date', sortKey: 'dueDate', width: 'w-44' },
   { label: 'Priority', sortKey: 'priority', width: 'w-26' },
-  { label: 'Project', sortKey: 'project', width: 'w-36' },
-  { label: 'Area', sortKey: 'area', width: 'w-32' },
+  { label: 'Project', sortKey: 'project', width: 'w-36', isNamedOnCard: true },
+  { label: 'Area', sortKey: 'area', width: 'w-32', isNamedOnCard: true },
 ];
 
 export const TaskTable = ({

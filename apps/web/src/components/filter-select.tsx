@@ -3,7 +3,8 @@ import { filterOptions, type Option } from '@personal-assistant/shared';
 import { FormField } from '@/components/create-dialog';
 import { MultiSelect, OptionSelect } from '@/components/option-select';
 
-const trigger = 'min-w-44 border-border bg-background hover:bg-accent';
+const trigger =
+  'w-full border-border bg-background hover:bg-accent sm:w-fit sm:min-w-44';
 
 const filterId = (name: string) => `filter-${name.replaceAll(' ', '-')}`;
 

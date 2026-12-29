@@ -22,17 +22,17 @@ import { cn } from '@/lib/utils';
 const activeColumns: Column<never>[] = [
   { label: 'Title' },
   { label: 'Repeats', width: 'w-72' },
-  { label: 'Next due', width: 'w-48' },
+  { label: 'Next due', width: 'w-48', isNamedOnCard: true },
   { label: 'List', width: 'w-32' },
-  { label: 'Last done', width: 'w-36' },
+  { label: 'Last done', width: 'w-36', isNamedOnCard: true },
 ];
 
 const stoppedColumns: Column<never>[] = [
   { label: 'Title' },
   { label: 'Repeated', width: 'w-72' },
-  { label: 'Last one due', width: 'w-48' },
-  { label: 'Stopped', width: 'w-32' },
-  { label: 'Last done', width: 'w-36' },
+  { label: 'Last one due', width: 'w-48', isNamedOnCard: true },
+  { label: 'Stopped', width: 'w-32', isNamedOnCard: true },
+  { label: 'Last done', width: 'w-36', isNamedOnCard: true },
 ];
 
 /** Recurring tasks, with those that have stopped below the others. */

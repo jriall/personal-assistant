@@ -18,7 +18,7 @@ const columns: Column<ProjectSort>[] = [
   { label: 'Name', sortKey: 'name' },
   { label: 'Status', sortKey: 'status', width: 'w-32' },
   { label: 'Due date', sortKey: 'dueDate', width: 'w-44' },
-  { label: 'Area', sortKey: 'area', width: 'w-52' },
+  { label: 'Area', sortKey: 'area', width: 'w-52', isNamedOnCard: true },
 ];
 
 export const ProjectTable = ({

@@ -106,7 +106,11 @@ export function FinishDateCell({ book }: Props) {
   const save = useUpdateBook(book, 'finish date');
   // The API only accepts one for a book that has been read.
   if (book.status !== 'read') {
-    return <span title="Added when the book is read">{EMPTY}</span>;
+    return (
+      <span title="Added when the book is read" data-empty="">
+        {EMPTY}
+      </span>
+    );
   }
   return (
     <DateCell

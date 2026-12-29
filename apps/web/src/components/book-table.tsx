@@ -18,10 +18,20 @@ const columns: Column<BookSort>[] = [
   { label: 'Author', sortKey: 'author', width: 'w-44' },
   { label: 'Status', sortKey: 'status', width: 'w-32' },
   { label: 'Rating', sortKey: 'rating', width: 'w-26' },
-  { label: 'Started', sortKey: 'startDate', width: 'w-30' },
-  { label: 'Finished', sortKey: 'finishDate', width: 'w-30' },
+  {
+    label: 'Started',
+    sortKey: 'startDate',
+    width: 'w-30',
+    isNamedOnCard: true,
+  },
+  {
+    label: 'Finished',
+    sortKey: 'finishDate',
+    width: 'w-30',
+    isNamedOnCard: true,
+  },
   // A book can be in several, so there is no order to sort them in.
-  { label: 'Areas', width: 'w-36' },
+  { label: 'Areas', width: 'w-36', isNamedOnCard: true },
 ];
 
 export const BookTable = ({

@@ -15,7 +15,7 @@ It is a TypeScript monorepo, using pnpm:
 | Directory             | What it is                                               |
 | --------------------- | -------------------------------------------------------- |
 | `apps/api`            | REST API, with NestJS, Prisma and PostgreSQL             |
-| `apps/web`            | Web app for desktop, with Next.js and shadcn/ui          |
+| `apps/web`            | Web app, with Next.js and shadcn/ui                      |
 | `apps/mobile`         | Android app, with React Native and Expo                  |
 | `packages/api-client` | Typed client, generated from the API's OpenAPI spec      |
 | `packages/shared`     | Labels, date rules and error wording that the apps share |
@@ -28,7 +28,7 @@ The API and web app run on Google Cloud Run, with the database on Neon. Merging 
 ## Key decisions
 
 - **The API owns every rule.** Its OpenAPI spec is the contract, and the web and Android apps use a client generated from it.
-- **The web app is for desktop, and phones have their own app.** The Android app shows a saved copy of its lists without a connection, but changes need one.
+- **The web app is designed for desktop first, but also works on tablets and phones.** Android phones have their own app as well. The Android app shows a saved copy of its lists without a connection, but changes need one.
 - **Only one Google account can sign in**, and the owner approves each connection from Claude.
 - **What the user writes stays private.** Logs, traces, error reports and the history of events are designed to leave it out, and Claude sees only an approved list of fields.
 - **Items are archived, never deleted.** Only images can be deleted, and their files can be recovered for 90 days.

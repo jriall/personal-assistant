@@ -1,5 +1,5 @@
 import { GeistSans } from 'geist/font/sans';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { connection } from 'next/server';
 import type { ReactNode } from 'react';
 import { Providers } from '@/components/providers';
@@ -9,6 +9,10 @@ export const metadata: Metadata = {
   // No title here, because it would override those of the details pages.
   robots: { index: false, follow: false },
 };
+
+// The keyboard of a phone makes the page shorter instead of covering it, so
+// that a dialog stays in view.
+export const viewport: Viewport = { interactiveWidget: 'resizes-content' };
 
 export default async function RootLayout({
   children,

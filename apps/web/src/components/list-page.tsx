@@ -15,6 +15,19 @@ type Tab = {
   startsRight?: boolean;
 };
 
+/** Lays out the filters of a list, two to a line on a phone. */
+export const filterRow = 'grid grid-cols-2 gap-4 sm:flex sm:flex-wrap';
+
+/** Scrolls the tabs, and not the page, so that the current one is in view. */
+function showTab(tab: HTMLElement | null) {
+  const tabs = tab?.parentElement;
+  if (!tabs) return;
+  const { left, right } = tab.getBoundingClientRect();
+  const visible = tabs.getBoundingClientRect();
+  if (left < visible.left) tabs.scrollLeft -= visible.left - left;
+  if (right > visible.right) tabs.scrollLeft += right - visible.right;
+}
+
 /** The notifications, heading, + button, filters and tabs of a list page. */
 export const ListPage = ({
   title,
@@ -32,18 +45,23 @@ export const ListPage = ({
   <div className="flex flex-col gap-6">
     <NotificationStack />
     <div className="flex items-center justify-between gap-4">
-      <h1 className="text-4xl font-semibold">{title}</h1>
+      <h1 className="text-3xl font-semibold sm:text-4xl">{title}</h1>
       {createButton}
     </div>
-    {filters && <div className="flex gap-4">{filters}</div>}
-    <nav aria-label={`${title} lists`} className="flex gap-1 border-b">
+    {filters && <div className={filterRow}>{filters}</div>}
+    <nav
+      aria-label={`${title} lists`}
+      // Scrolls sideways where the tabs do not fit.
+      className="flex gap-1 overflow-x-auto border-b [scrollbar-width:none] wide:overflow-visible"
+    >
       {tabs.map(({ label, address, isCurrent, icon: Icon, startsRight }) => (
         <Link
           key={address}
           href={address}
+          ref={isCurrent ? showTab : undefined}
           aria-current={isCurrent ? 'page' : undefined}
           className={cn(
-            '-mb-px inline-flex items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground',
+            'inline-flex shrink-0 items-center gap-1.5 border-b-2 border-transparent px-3 py-2 text-sm whitespace-nowrap text-muted-foreground hover:text-foreground aria-[current=page]:border-foreground aria-[current=page]:text-foreground wide:-mb-px',
             startsRight && 'ml-auto',
           )}
         >
