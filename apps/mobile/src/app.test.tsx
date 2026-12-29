@@ -2783,6 +2783,7 @@ describe('recurring tasks', () => {
   it('pauses, and resumes on the date that was suggested', async () => {
     serveRecurring([{ ...plants }]);
     await openRecurring(/^Water the plants/);
+    await press('More');
     await press('Pause');
     expect(
       await screen.findByText('It is hidden while this is paused.'),
@@ -2798,17 +2799,17 @@ describe('recurring tasks', () => {
     });
   });
 
-  it('stops after asking, and can be restored', async () => {
+  it('stops without asking, and can be restored', async () => {
     serveRecurring([{ ...plants }]);
     await openRecurring(/^Water the plants/);
-    await press('Stop');
+    await press('More');
     await press('Stop repeating');
     expect(await screen.findByText(/^This is the last one/)).toBeOnTheScreen();
     expect(screen.getByRole('button', { name: 'Undo' })).toBeOnTheScreen();
     // Its task is still open, so there is no date to ask for.
     await press('Restore');
     expect(
-      await screen.findByRole('button', { name: 'Pause' }),
+      await screen.findByRole('button', { name: 'More' }),
     ).toBeOnTheScreen();
     expect(sent.map(({ path }) => path)).toEqual([
       '/recurring-tasks/c1/archive',
@@ -2824,6 +2825,7 @@ describe('recurring tasks', () => {
         .accessibilityLabel as string,
     );
     await press('Repeats: Every month on the 27th');
+    await press('More');
     await press('Pause');
     await screen.findByText('It is hidden while this is paused.');
     await act(() => router.back());
@@ -2944,7 +2946,7 @@ describe('recurring tasks', () => {
     expect(
       await screen.findByText(/^This is due soon after the last one/),
     ).toBeOnTheScreen();
-    await press('Skip this one');
+    await press('Skip');
     expect(
       await screen.findByRole('button', { name: /^Skipped on:/ }),
     ).toBeOnTheScreen();
@@ -2954,7 +2956,7 @@ describe('recurring tasks', () => {
   });
 
   it.each([
-    { choice: 'Skip only this one', path: '/tasks/a1/archive', body: {} },
+    { choice: 'Skip', path: '/tasks/a1/archive', body: {} },
     {
       choice: 'Stop repeating',
       path: '/recurring-tasks/c1/archive',
@@ -2965,7 +2967,10 @@ describe('recurring tasks', () => {
     await openTask('Scheduled');
     await press('Archive');
     expect(sent).toEqual([]);
-    await press(choice);
+    // The page behind the sheet has Skip too.
+    await screen.findByRole('button', { name: 'Stop repeating' });
+    const [button] = screen.getAllByRole('button', { name: choice }).reverse();
+    if (button) await fireEvent.press(button);
     await waitFor(() => expect(sent).toEqual([{ path, body }]));
   });
 

@@ -22,26 +22,29 @@ export function ListFooter({
   if (!data?.items.length) return null;
   return (
     <View className={cn('gap-3', className)}>
-      {/* The number of missing items is not known. */}
-      {!isPartial && (
-        <Text className="text-sm text-muted-foreground">
-          {countLabel(data.total, item)}
-        </Text>
-      )}
       {loadMoreError && (
         <Text role="alert" className="text-sm text-destructive">
           Could not load more {item}s. {errorMessage(loadMoreError)}
         </Text>
       )}
-      {data.hasMore && (
-        <Button
-          variant="outline"
-          disabled={isLoadingMore}
-          onPress={() => void loadMore()}
-        >
-          <Text>{isLoadingMore ? 'Loading…' : 'Load More'}</Text>
-        </Button>
-      )}
+      <View className="flex-row items-center gap-3">
+        {/* The number of missing items is not known. */}
+        {!isPartial && (
+          <Text className="text-sm text-muted-foreground">
+            {countLabel(data.total, item)}
+          </Text>
+        )}
+        {data.hasMore && (
+          <Button
+            variant="secondary"
+            className="ml-auto"
+            disabled={isLoadingMore}
+            onPress={() => void loadMore()}
+          >
+            <Text>{isLoadingMore ? 'Loading…' : 'Load More'}</Text>
+          </Button>
+        )}
+      </View>
     </View>
   );
 }

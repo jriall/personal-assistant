@@ -44,14 +44,11 @@ export const ConfirmDialog = ({
           <Text className="text-muted-foreground">{description}</Text>
         </View>
         <View className="flex-row flex-wrap justify-end gap-2">
-          <Button variant="outline" onPress={onClose}>
+          <Button variant="secondary" onPress={onClose}>
             <Text>{cancelLabel}</Text>
           </Button>
-          <Button
-            className="bg-destructive/15 active:bg-destructive/25"
-            onPress={onConfirm}
-          >
-            <Text className="text-destructive">{confirmLabel}</Text>
+          <Button variant="destructive" onPress={onConfirm}>
+            <Text>{confirmLabel}</Text>
           </Button>
         </View>
       </View>

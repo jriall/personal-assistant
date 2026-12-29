@@ -74,26 +74,29 @@ function ArchiveChoice({
           Could not load the recurring task. {errorMessage(error)}
         </Text>
       )}
-      <Button
-        disabled={!recurring}
-        onPress={() =>
-          onChoose({
-            ...archiveOrRestore('task', task),
-            followUp: describeNextTask,
-          })
-        }
-      >
-        <Text>{isLast ? 'Archive' : 'Skip only this one'}</Text>
-      </Button>
-      {!isLast && (
+      <View className="flex-row flex-wrap gap-2">
         <Button
-          variant="outline"
+          size="sm"
           disabled={!recurring}
-          onPress={() => onChoose(stopAndArchive(recurringTaskId, task))}
+          onPress={() =>
+            onChoose({
+              ...archiveOrRestore('task', task),
+              followUp: describeNextTask,
+            })
+          }
         >
-          <Text className="text-destructive">Stop repeating</Text>
+          <Text>{isLast ? 'Archive' : 'Skip'}</Text>
         </Button>
-      )}
+        {!isLast && (
+          <Button
+            variant="secondary"
+            disabled={!recurring}
+            onPress={() => onChoose(stopAndArchive(recurringTaskId, task))}
+          >
+            <Text>Stop repeating</Text>
+          </Button>
+        )}
+      </View>
     </View>
   );
 }

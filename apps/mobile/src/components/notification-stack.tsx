@@ -34,19 +34,19 @@ export function NotificationStack() {
         <View className="flex-row flex-wrap justify-end gap-2">
           {canDismiss && (
             <Button
-              variant="outline"
+              variant="ghost"
               onPress={() => dismiss(notifications.map(({ id }) => id))}
             >
               <Text>Dismiss all</Text>
             </Button>
           )}
           <Button
-            variant="outline"
+            variant="ghost"
             aria-expanded
             onPress={() => setIsExpanded(false)}
           >
             <Text>Show less</Text>
-            <ChevronUpIcon size={18} color={colors.foreground} />
+            <ChevronUpIcon size={16} color={colors.foreground} />
           </Button>
         </View>
       )}

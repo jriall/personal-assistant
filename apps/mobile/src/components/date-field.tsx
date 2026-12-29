@@ -120,41 +120,46 @@ export function DateSheet({
   }
 
   return (
-    <Sheet title={title} isOpen={isOpen} onClose={onClose}>
+    <Sheet
+      title={title}
+      action={
+        isRequired ? (
+          <Button variant="ghost" onPress={onClose}>
+            <Text>Cancel</Text>
+          </Button>
+        ) : (
+          <Button
+            variant="ghost"
+            disabled={value === null}
+            onPress={() => finish(null)}
+          >
+            <Text>Clear</Text>
+          </Button>
+        )
+      }
+      isOpen={isOpen}
+      onClose={onClose}
+    >
       <View className="gap-3 px-4 pb-2">
         {suggestion && (
           <Button onPress={() => finish(suggestion)}>
             <Text>Use {formatDate(suggestion)}</Text>
           </Button>
         )}
-        <View className="flex-row gap-2">
+        <View className="flex-row flex-wrap gap-2">
           {shortcuts.map(({ label, days }) => (
             <Button
               key={label}
-              variant="outline"
-              className="flex-1 px-1"
+              variant="secondary"
               onPress={() => finish(fromDate(addDays(new Date(), days)))}
             >
-              <Text className="text-sm">{label}</Text>
+              <Text>{label}</Text>
             </Button>
           ))}
         </View>
         {/* Starts afresh each time, on the month of the saved date. */}
         {isOpen && (
           <Calendar value={value ?? suggestion ?? null} onChange={finish} />
-        )}
-        {isRequired ? (
-          <Button variant="outline" onPress={onClose}>
-            <Text>Cancel</Text>
-          </Button>
-        ) : (
-          <Button
-            variant="outline"
-            disabled={value === null}
-            onPress={() => finish(null)}
-          >
-            <Text>Clear</Text>
-          </Button>
         )}
       </View>
     </Sheet>

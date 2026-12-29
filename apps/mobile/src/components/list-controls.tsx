@@ -179,7 +179,16 @@ export function SortControl<Key extends string>({
         onPress={() => setIsOpen(true)}
       />
       {/* Stays open, so that both parts can be chosen. */}
-      <Sheet title="Sort by" isOpen={isOpen} onClose={() => setIsOpen(false)}>
+      <Sheet
+        title="Sort by"
+        action={
+          <Button variant="ghost" onPress={() => setIsOpen(false)}>
+            <Text>Done</Text>
+          </Button>
+        }
+        isOpen={isOpen}
+        onClose={() => setIsOpen(false)}
+      >
         <OptionList<Key | null>
           value={current?.sortKey ?? null}
           options={[
@@ -201,9 +210,6 @@ export function SortControl<Key extends string>({
             />
           </View>
         )}
-        <Button className="mx-6 mt-2" onPress={() => setIsOpen(false)}>
-          <Text>Done</Text>
-        </Button>
       </Sheet>
     </>
   );

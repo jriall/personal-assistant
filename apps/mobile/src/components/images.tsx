@@ -22,7 +22,7 @@ import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
-import { Sheet } from '@/components/ui/sheet';
+import { Sheet, SheetButton } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { Zoomable } from '@/components/zoomable';
 import {
@@ -135,7 +135,7 @@ export function Images({
           text={`Could not load the images. ${errorMessage(query.error)}`}
         >
           <Button
-            variant="outline"
+            variant="secondary"
             accessibilityLabel="Load the images again"
             disabled={query.isFetching}
             onPress={() => void query.refetch()}
@@ -175,12 +175,12 @@ export function Images({
         isOpen={isChoosing}
         onClose={() => setIsChoosing(false)}
       >
-        <SourceButton
+        <SheetButton
           icon={CameraIcon}
           label="Take a photo"
           onPress={() => pick('camera')}
         />
-        <SourceButton
+        <SheetButton
           icon={ImagesIcon}
           label="Choose photos"
           onPress={() => pick('photos')}
@@ -203,25 +203,6 @@ export function Images({
     </View>
   );
 }
-
-const SourceButton = ({
-  icon: Icon,
-  label,
-  onPress,
-}: {
-  icon: typeof CameraIcon;
-  label: string;
-  onPress: () => void;
-}) => (
-  <Pressable
-    role="button"
-    className="min-h-14 flex-row items-center gap-4 px-6 active:bg-accent"
-    onPress={onPress}
-  >
-    <Icon size={20} color={colors.foreground} />
-    <Text>{label}</Text>
-  </Pressable>
-);
 
 type PictureProps = {
   id: string;
@@ -373,12 +354,13 @@ function Viewer({
             </Text>
           )}
           <Button
-            variant="outline"
+            variant="destructive"
+            className="self-center"
             disabled={isOffline || deletion.isPending}
             onPress={() => setIsConfirming(true)}
           >
-            <Trash2Icon size={18} color={colors.destructive} />
-            <Text className="text-destructive">Delete</Text>
+            <Trash2Icon size={16} color={colors.destructive} />
+            <Text>Delete</Text>
           </Button>
         </View>
       </View>
@@ -429,7 +411,7 @@ function FailedUpload({
     <Problem text={`Couldn't add image. ${error ? errorMessage(error) : ''}`}>
       {!isBadFile && (
         <Button
-          variant="outline"
+          variant="secondary"
           accessibilityLabel="Retry adding image"
           onPress={onRetry}
         >
@@ -437,7 +419,7 @@ function FailedUpload({
         </Button>
       )}
       <Button
-        variant="outline"
+        variant="secondary"
         accessibilityLabel="Dismiss failed image"
         onPress={onRemove}
       >

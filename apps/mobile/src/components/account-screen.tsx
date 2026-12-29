@@ -29,7 +29,12 @@ export function AccountScreen() {
           {errorMessage(error)}
         </Text>
       )}
-      <Button variant="outline" disabled={isPending} onPress={() => mutate()}>
+      <Button
+        variant="secondary"
+        className="self-start"
+        disabled={isPending}
+        onPress={() => mutate()}
+      >
         <Text>{isPending ? 'Signing out…' : 'Sign out'}</Text>
       </Button>
     </View>

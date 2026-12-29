@@ -5,7 +5,7 @@
 | Version            | Uses          | EAS profile   |
 | ------------------ | ------------- | ------------- |
 | Assistant Dev      | The local API | `development` |
-| Personal Assistant | The live API  | `everyday`    |
+| Personal assistant | The live API  | `everyday`    |
 
 They are built on your computer. EAS, Expo's service, keeps the signing keys, the settings and the version number, and gives each finished app a link to install it from.
 

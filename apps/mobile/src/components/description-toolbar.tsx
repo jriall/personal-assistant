@@ -258,18 +258,18 @@ function LinkForm({
         onSubmitEditing={submit}
       />
       <View className="flex-row justify-end gap-2">
-        <Button variant="outline" onPress={() => onClose()}>
+        <Button variant="secondary" onPress={() => onClose()}>
           <Text>Cancel</Text>
         </Button>
         {!isNew && (
           <Button
-            variant="outline"
+            variant="secondary"
             onPress={() => onClose((editor) => editor.removeLink())}
           >
             <Text>Remove link</Text>
           </Button>
         )}
-        <Button disabled={!toUrl(address)} onPress={submit}>
+        <Button size="sm" disabled={!toUrl(address)} onPress={submit}>
           <Text>{isNew ? 'Add link' : 'Save link'}</Text>
         </Button>
       </View>
