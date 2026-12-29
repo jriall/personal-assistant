@@ -340,6 +340,8 @@ function serve({
   });
 }
 
+const owner = { id: 'u1', email: 'owner@example.com', name: 'Test Owner' };
+
 /** Answers like the API, keeping changes to these tasks. */
 function serveTasks(...tasks: Task[]) {
   const isIn = (view: string | null) => (item: Task) =>
@@ -354,6 +356,7 @@ function serveTasks(...tasks: Task[]) {
   mockApi.mockImplementation(async (request) => {
     const { pathname, searchParams } = new URL(request.url);
     const [, collection, id, step] = pathname.split('/');
+    if (pathname === '/auth/me') return reply(200, owner);
     if (collection === 'projects') {
       return reply(200, { items: [house], total: 1 });
     }
@@ -570,6 +573,8 @@ it('signs out from the account screen', async () => {
   serveTasks();
   await openApp();
   await openPage('Account');
+  expect(await screen.findByText('Test Owner')).toBeOnTheScreen();
+  expect(screen.getByText('owner@example.com')).toBeOnTheScreen();
 
   mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
@@ -579,6 +584,23 @@ it('signs out from the account screen', async () => {
   await fireEvent.press(screen.getByRole('button', { name: 'Sign out' }));
   expect(await signInButton()).toBeOnTheScreen();
   expect(mockApi.mock.lastCall?.[0].url).toBe('http://api.test/auth/sign-out');
+});
+
+it('can sign out when the name and email cannot be loaded', async () => {
+  startSession('session');
+  serveTasks();
+  const serveOthers = mockApi.getMockImplementation();
+  mockApi.mockImplementation(async (request) =>
+    request.url.endsWith('/auth/me')
+      ? reply(400, { message: 'Not available' })
+      : (serveOthers?.(request) ?? reply(404, {})),
+  );
+  await openApp();
+  await openPage('Account');
+  expect(
+    await screen.findByText(/^Could not load your name and email/),
+  ).toBeOnTheScreen();
+  expect(screen.getByRole('button', { name: 'Sign out' })).toBeEnabled();
 });
 
 describe('task lists', () => {

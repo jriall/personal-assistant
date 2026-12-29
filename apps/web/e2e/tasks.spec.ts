@@ -772,6 +772,8 @@ test.describe('signed in', () => {
     await account.click();
     await page.getByRole('menuitem', { name: 'Devices' }).click();
     await expect(page.getByText('This device')).toBeVisible();
+    await expect(page.getByText('Test Owner')).toBeVisible();
+    await expect(page.getByText('owner@example.com')).toBeVisible();
     const phone = page.getByRole('row', { name: 'Lost phone' });
     await phone.getByRole('button', { name: 'Sign out Lost phone' }).click();
     await expect(

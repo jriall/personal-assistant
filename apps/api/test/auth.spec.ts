@@ -99,6 +99,7 @@ describe('auth', () => {
       expect(me.body).toEqual({
         id: expect.any(String),
         email: 'owner@example.com',
+        name: 'Test Owner',
       });
     });
 
@@ -119,12 +120,12 @@ describe('auth', () => {
         .expect('Location', `${ORIGIN}${page}`);
     });
 
-    it('asks Google for only the email, with PKCE', async () => {
+    it('asks Google for only the email and name, with PKCE', async () => {
       const { url } = await start();
       expect(Object.fromEntries(new URL(url).searchParams)).toMatchObject({
         redirect_uri: `${ORIGIN}/api/auth/google/callback`,
         response_type: 'code',
-        scope: 'openid email',
+        scope: 'openid email profile',
         code_challenge_method: 'S256',
       });
     });
@@ -135,6 +136,27 @@ describe('auth', () => {
       expect(await prisma.user.count()).toBe(1);
       expect(await prisma.session.count()).toBe(2);
     });
+
+    it('adds the name of a user who signed in before it was saved', async () => {
+      await prisma.user.create({ data: { email: 'owner@example.com' } });
+      const { browser } = await signIn();
+      const me = await browser.get('/auth/me').expect(200);
+      expect(me.body).toMatchObject({ name: 'Test Owner' });
+    });
+
+    it.each([undefined, ' ', 1])(
+      'keeps the saved name when Google sends %j',
+      async (name) => {
+        await signIn();
+        const { browser, url } = await start();
+        await browser
+          .get('/auth/google/callback')
+          .query(await google.approve(url, { name }))
+          .expect('Location', `${ORIGIN}/`);
+        const me = await browser.get('/auth/me').expect(200);
+        expect(me.body).toMatchObject({ name: 'Test Owner' });
+      },
+    );
 
     it('ignores case when matching the owner', async () => {
       const { browser, url } = await start();
@@ -244,7 +266,10 @@ describe('auth', () => {
 
       const { token } = response.body as { token: string };
       const me = await api().get('/auth/me').auth(token, { type: 'bearer' });
-      expect(me.body).toMatchObject({ email: 'owner@example.com' });
+      expect(me.body).toMatchObject({
+        email: 'owner@example.com',
+        name: 'Test Owner',
+      });
       const session = await prisma.session.findFirstOrThrow();
       expect(session.deviceName).toBe('My phone');
       const event = await prisma.event.findFirstOrThrow();

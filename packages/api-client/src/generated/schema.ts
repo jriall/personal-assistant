@@ -930,6 +930,8 @@ export interface components {
             id: string;
             /** Format: email */
             email: string;
+            /** @description From Google. Null until a sign-in has given it */
+            name: string | null;
         };
         Session: {
             /** Format: uuid */

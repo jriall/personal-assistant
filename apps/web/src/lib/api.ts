@@ -16,6 +16,7 @@ import {
   type CreateProject,
   type CreateRecurringTask,
   type CreateTask,
+  type CurrentUser,
   type ImageItemType,
   type ListAreas,
   type ListBirthdays,
@@ -68,6 +69,10 @@ function unwrap<T>({ data, error, response }: Result<T>): T {
 export async function signOut() {
   const { response, error } = await client.POST('/auth/sign-out');
   if (!response.ok) throw toRequestError(response.status, error);
+}
+
+export async function getCurrentUser(): Promise<CurrentUser> {
+  return unwrap(await client.GET('/auth/me'));
 }
 
 // Lists on screen ask for a page. Without a limit, the API returns everything.

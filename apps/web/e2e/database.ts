@@ -20,8 +20,8 @@ export async function signIn(context: BrowserContext, baseURL: string) {
   try {
     await client.query('TRUNCATE users CASCADE');
     await client.query(
-      `INSERT INTO users (id, email, updated_at)
-       VALUES ($1, 'owner@example.com', now())`,
+      `INSERT INTO users (id, email, name, updated_at)
+       VALUES ($1, 'owner@example.com', 'Test Owner', now())`,
       [userId],
     );
     await client.query(
