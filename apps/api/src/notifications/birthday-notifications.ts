@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { findNext } from '../birthdays/next-birthday.js';
 import { addMonths, daysBetween } from '../recurring-tasks/schedule.js';
-import type { NotificationType } from './notification-type.js';
+import { defineNotification } from './notification-type.js';
 
 /** What is saved about a birthday. */
 const Facts = z.object({
@@ -51,31 +51,29 @@ export function describeBirthday(
     : `${name} is turning ${age} ${when}`;
 }
 
-const birthdayType = (
-  type: string,
-  emoji: string,
-  monthsAhead: number,
-): NotificationType => ({
-  type,
-  async find(db, userId, today) {
-    const birthdays = await db.birthday.findMany({
-      where: { userId, archivedAt: null },
-      orderBy: { id: 'asc' },
-    });
-    return birthdays.flatMap((birthday) => {
-      const { nextDate: date, nextAge: age } = findNext(birthday, today);
-      // Nobody turns 0 on the day they are born.
-      if (age === 0 || !isDue(date, monthsAhead, today)) return [];
-      const { id, name } = birthday;
-      const data: Facts = { birthdayId: id, name, date, age };
-      return [{ key: `${type}:${id}:${date}`, data }];
-    });
-  },
-  describe: (data, today) => ({
-    emoji,
-    text: describeBirthday(Facts.parse(data), today),
-  }),
-});
+const birthdayType = (type: string, emoji: string, monthsAhead: number) =>
+  defineNotification({
+    type,
+    facts: Facts,
+    async find(db, userId, today) {
+      const birthdays = await db.birthday.findMany({
+        where: { userId, archivedAt: null },
+        orderBy: { id: 'asc' },
+      });
+      return birthdays.flatMap((birthday) => {
+        const { nextDate: date, nextAge: age } = findNext(birthday, today);
+        // Nobody turns 0 on the day they are born.
+        if (age === 0 || !isDue(date, monthsAhead, today)) return [];
+        const { id, name } = birthday;
+        const data = { birthdayId: id, name, date, age };
+        return [{ key: `${type}:${id}:${date}`, data }];
+      });
+    },
+    describe: (facts, today) => ({
+      emoji,
+      text: describeBirthday(facts, today),
+    }),
+  });
 
 /** In time to buy a gift. */
 export const birthdaySoon = birthdayType('birthday_soon', '🎁', 1);
