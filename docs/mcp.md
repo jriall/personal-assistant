@@ -15,7 +15,7 @@ To connect Claude on the web, desktop and phone:
 1. On [Claude's connectors page](https://claude.ai/customize/connectors), add a custom connector with the address `https://personal-assistant-web-931112818529.europe-west2.run.app/api/mcp`.
 2. For the sign-in method, choose **OAuth** with **Claude's OAuth client (CIMD)**, which needs no client ID or secret.
 3. Select **Connect**, then **Allow** on the page that opens.
-4. On the connector's own page, under **Tool permissions**, set `create_task` to **Always ask**, or **Needs approval** if that is not offered.
+4. On the connector's own page, under **Tool permissions**, choose whether Claude asks before using each tool. Set `create_task` to **Always allow** to create tasks without approving each one.
 
 Claude's Research mode can use tools without asking, whatever they are set to. Turn the connector off in a conversation before using it there.
 
@@ -32,4 +32,4 @@ Each connection is listed with the owner's other devices, as "Claude" or "Claude
 
 To turn it off completely, remove `MCP_ENABLED` from `infra/cloud-run.tf`, then plan and apply. Existing connections stop working, but work again if it is turned back on, unless they have been signed out or have expired.
 
-Claude Code asks before it creates each task, even in auto mode.
+Claude Code follows its own permission settings for these tools. To stop it asking before it creates a task, choose not to be asked again when it does, or allow the tool in its settings. The tool's name there starts with the name the server was added under, such as `mcp__assistant__create_task`.
