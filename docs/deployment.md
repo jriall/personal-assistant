@@ -37,7 +37,7 @@ The `Dockerfile` builds three images, chosen with `--target`:
 
 - `api`: the API. It needs the variables in `apps/api/.env.example`.
 - `web`: the web app. It needs `API_URL`, the API's address without `/api`. Reporting errors needs settings when it is built, as in `.github/workflows/ci.yml`.
-- `migrate`: applies database migrations and exits. It needs `DATABASE_URL`, and runs before a new version of the API is released.
+- `migrate`: applies database migrations and exits. It holds only Prisma, listed in `packages/migrate`, and the migrations. It needs `DATABASE_URL`, and runs before a new version of the API is released.
 
 ```sh
 docker build --target api -t personal-assistant-api .

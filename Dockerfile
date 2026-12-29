@@ -29,8 +29,13 @@ RUN pnpm --filter @personal-assistant/api build
 # development dependency. The generated client is already compiled into dist.
 RUN pnpm --filter @personal-assistant/api deploy --prod --ignore-scripts /out
 
-FROM install-api AS build-migrate
-RUN pnpm --filter @personal-assistant/api deploy /out
+# Only Prisma's own packages, so this does not wait for all of the others.
+FROM openssl AS build-migrate
+WORKDIR /repo
+RUN corepack enable
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+COPY packages/migrate/package.json packages/migrate/
+RUN pnpm --filter @personal-assistant/migrate deploy --prod /out
 
 FROM workspace AS build-web
 RUN pnpm --filter "@personal-assistant/web..." install --frozen-lockfile --prefer-offline
@@ -46,6 +51,8 @@ RUN --mount=type=secret,id=sentry-auth-token,env=SENTRY_AUTH_TOKEN \
 FROM openssl AS migrate
 WORKDIR /app
 COPY --from=build-migrate /out ./
+COPY apps/api/prisma.config.ts ./
+COPY apps/api/prisma ./prisma
 USER node
 CMD ["node_modules/.bin/prisma", "migrate", "deploy"]
 

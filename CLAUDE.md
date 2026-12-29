@@ -13,6 +13,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - `apps/mobile`: Android app, React Native with Expo, React Native Reusables (shadcn/ui for React Native) and Uniwind (Tailwind)
 - `packages/api-client`: typed client generated from the API's OpenAPI spec
 - `packages/shared`: labels, date rules and error wording that the web and Android apps have in common
+- `packages/migrate`: lists only Prisma, so that the image that applies migrations needs nothing else
 
 ### Boundaries
 
