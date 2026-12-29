@@ -1,3 +1,4 @@
+import { AndroidHaptics, performAndroidHapticsAsync } from 'expo-haptics';
 import { CircleCheckIcon, CircleIcon, CircleXIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -11,7 +12,7 @@ const tick = {
     from: { transform: [{ scale: 0.8 }], backgroundColor: `${colors.green}80` },
     to: { transform: [{ scale: 1 }], backgroundColor: `${colors.green}00` },
   },
-  animationDuration: 250,
+  animationDuration: 200,
   animationTimingFunction: 'ease-out',
 } as const;
 
@@ -45,6 +46,13 @@ export function DoneCircle({
       className="min-h-12 w-14 items-center"
       onPress={() => {
         setWasPressed(true);
+        // Follows the phone's own setting for touch feedback. Not every phone
+        // can do it, which is no reason to report an error.
+        if (!isDone) {
+          performAndroidHapticsAsync(AndroidHaptics.Confirm).catch(
+            () => undefined,
+          );
+        }
         onPress();
       }}
     >
