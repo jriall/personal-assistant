@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
 import {
   useDismissNotifications,
+  useIsDismissing,
   useNotifications,
 } from '@/hooks/use-notifications';
 import { cn } from '@/lib/utils';
@@ -21,9 +22,12 @@ const EDGES = ['mx-2', 'mx-4'];
 export function NotificationStack() {
   const notifications = useNotifications();
   const dismiss = useDismissNotifications();
+  const isDismissing = useIsDismissing();
   const [wasExpanded, setIsExpanded] = useState(false);
   const count = notifications.length;
   const isExpanded = wasExpanded && count > 1;
+  // Otherwise the next ones to arrive would already be expanded.
+  if (wasExpanded && count < 2 && !isDismissing) setIsExpanded(false);
   const keepFocus = useKeepFocus(`${count} ${isExpanded}`);
 
   if (count === 0) return null;

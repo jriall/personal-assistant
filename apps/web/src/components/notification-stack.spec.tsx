@@ -97,6 +97,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   root.unmount();
   focusManager.setFocused(undefined);
   document.body.replaceChildren();
@@ -213,4 +214,30 @@ it('shows new notifications when the window regains focus', async () => {
   refresh();
   await showsCards('Grace');
   button('Show all 2');
+});
+
+it('collapses again once there is nothing to expand', async () => {
+  await showAll('Ada', 'Grace');
+  button('Dismiss all').click();
+  await hasDismissals(1);
+  dismissals[0]?.finish(true);
+  await settle();
+  saved = ['Alan', 'Mary'].map(notification);
+  refresh();
+  await showsCards('Alan');
+});
+
+it('hides what was loaded the day before, and loads it again', async () => {
+  vi.useFakeTimers({
+    toFake: ['Date', 'setInterval', 'clearInterval'],
+    now: new Date(2027, 4, 3, 23, 59, 30),
+  });
+  await show('Ada');
+  holdLists = true;
+  saved = [notification('Grace')];
+  vi.advanceTimersByTime(60_000);
+  await vi.waitFor(() => expect(stack()).toBeNull());
+  await vi.waitFor(() => expect(lists).toHaveLength(1));
+  lists[0]?.();
+  await showsCards('Grace');
 });
