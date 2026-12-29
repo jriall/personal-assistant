@@ -18,6 +18,7 @@ import { Public } from '../auth/public.decorator.js';
 import type { Env } from '../config/env.js';
 import type { Permission } from '../oauth/permissions.js';
 import { AreaTools } from './area-tools.service.js';
+import { BookTools } from './book-tools.service.js';
 import { McpAuthGuard, Permissions } from './mcp-auth.guard.js';
 import { NoteTools } from './note-tools.service.js';
 import { ProjectTools } from './project-tools.service.js';
@@ -41,6 +42,7 @@ export class McpController {
     private readonly projectTools: ProjectTools,
     private readonly areaTools: AreaTools,
     private readonly noteTools: NoteTools,
+    private readonly bookTools: BookTools,
     config: ConfigService<Env, true>,
   ) {
     this.origin = new URL(config.get('PUBLIC_API_URL', { infer: true })).origin;
@@ -94,6 +96,7 @@ export class McpController {
       this.projectTools,
       this.areaTools,
       this.noteTools,
+      this.bookTools,
     ]) {
       tools.register(server, session, permissions);
     }

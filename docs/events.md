@@ -14,7 +14,7 @@ The `events` table is a history for analytics: every change to tasks, projects, 
 ## Events that are not changes
 
 - `search.performed`: how long the text was and how many different words it had, how many items were found, and whether they were only similar. Never the text. Loading more results, or the same ones again, does not count, but reloading the web page does. Android apps from before `isRefresh` was added do not say when they load the same ones again, so they count too often.
-- `claude.tasks_listed`, `claude.task_opened`, and the same for projects, areas and notes: what Claude read. `projectId` and `areaId` in `claude.tasks_listed` are missing from events recorded before Claude could ask for the tasks in one. Failed attempts are not recorded. What it creates is an ordinary event, such as `task.created`.
+- `claude.tasks_listed`, `claude.task_opened`, and the same for projects, areas, notes and books: what Claude read. `projectId` and `areaId` in `claude.tasks_listed` are missing from events recorded before Claude could ask for the tasks in one. Failed attempts are not recorded. What it creates is an ordinary event, such as `task.created`.
 - `session.started`: signing in, or connecting Claude. `client` is the app that can now use the account, and `source` is where that was approved, so connecting Claude has `claude` and `web`. Signing in to the web app has no time zone, because Google sends the browser back, not our own page.
 - `session.ended`: `reason` is `signed_out`, `removed` if it was ended from the list of devices, or `revoked` if Claude disconnected or one of its used codes or tokens was sent again. Sessions that expire are not recorded, so one without this event may have ended after 30 days without use.
 
