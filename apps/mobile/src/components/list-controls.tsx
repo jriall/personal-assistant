@@ -14,7 +14,11 @@ import {
 } from 'lucide-react-native';
 import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
-import { OptionList, OptionSheet } from '@/components/option-sheet';
+import {
+  OptionList,
+  OptionSheet,
+  type CountItems,
+} from '@/components/option-sheet';
 import { ScrollRow } from '@/components/scroll-row';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
@@ -75,12 +79,14 @@ const Control = ({
 export function FilterControl<Value extends string>({
   name,
   options,
+  count,
   value,
   disabled,
   onChange,
 }: {
   name: string;
   options: Option<Value | null>[];
+  count?: CountItems<Value | null>;
   value: Value | null;
   disabled?: boolean;
   onChange: (value: Value | null) => void;
@@ -102,6 +108,7 @@ export function FilterControl<Value extends string>({
         title={`Filter by ${name}`}
         value={value}
         options={options}
+        count={count}
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         onChange={onChange}
@@ -122,6 +129,7 @@ export const PlaceFilterControl = ({
   items: (Project | Area)[] | undefined;
   /** Whether to offer what is not in any project or area. */
   hasNone?: boolean;
+  count?: CountItems<string | null>;
   value: string | null;
   onChange: (id: string | null) => void;
 }) => (

@@ -1,0 +1,54 @@
+import type { Project } from '@personal-assistant/api-client';
+import { matchesPlace, matchesProject } from './filters';
+
+const time = '2026-07-01T09:00:00.000Z';
+const project: Project = {
+  id: 'p1',
+  name: 'House',
+  description: null,
+  status: 'in_progress',
+  dueDate: '2026-07-03',
+  areaId: 'r1',
+  images: [],
+  archivedAt: null,
+  createdAt: time,
+  updatedAt: time,
+};
+const all = { areaId: null, status: null, due: null };
+
+it.each([
+  [{ projectId: null, areaId: null }, true],
+  [{ projectId: 'p1', areaId: null }, true],
+  [{ projectId: 'p1', areaId: 'r1' }, false],
+  [{ projectId: 'p1', areaId: 'none' }, true],
+  [{ projectId: 'none', areaId: null }, false],
+])('matches a place with %j: %s', (filters, expected) => {
+  expect(matchesPlace({ projectId: 'p1', areaId: null }, filters)).toBe(
+    expected,
+  );
+});
+
+it('needs a project to match every filter', () => {
+  const matches = (filters: object) =>
+    matchesProject(project, { ...all, ...filters }, '2026-07-01');
+  expect(matches({})).toBe(true);
+  expect(matches({ areaId: 'r1', status: 'in_progress' })).toBe(true);
+  expect(matches({ areaId: 'r1', status: 'done' })).toBe(false);
+  expect(matches({ areaId: 'r2', status: 'in_progress' })).toBe(false);
+});
+
+// The same dates as the API's own rules.
+it.each([
+  ['due in 8 days', {}, '2026-06-25', []],
+  ['due in 7 days', {}, '2026-06-26', ['within_week']],
+  ['due today', {}, '2026-07-03', ['overdue', 'within_week']],
+  ['due yesterday', {}, '2026-07-04', ['overdue']],
+  ['done', { status: 'done' as const }, '2026-07-03', []],
+  ['archived', { archivedAt: time }, '2026-07-03', []],
+  ['without a date', { dueDate: null }, '2026-07-03', ['none']],
+])('finds when a project is due: %s', (_, changes, today, expected) => {
+  const found = (['overdue', 'within_week', 'none'] as const).filter((due) =>
+    matchesProject({ ...project, ...changes }, { ...all, due }, today),
+  );
+  expect(found).toEqual(expected);
+});
