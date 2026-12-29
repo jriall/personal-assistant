@@ -9,10 +9,10 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { BookSection, useActiveBooks } from '@/components/book-section';
 import {
-  ArchiveButton,
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
+  ItemHeader,
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
@@ -97,6 +97,7 @@ function AreaEditor({
   );
   return (
     <FormScreen>
+      <ItemHeader kind="area" item={area} />
       <RefreshError
         name="this area"
         queries={[
@@ -151,7 +152,6 @@ function AreaEditor({
         text={description}
         editable={canEditText}
       />
-      <ArchiveButton kind="area" item={area} />
       <Times item={area} />
     </FormScreen>
   );

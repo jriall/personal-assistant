@@ -14,6 +14,7 @@ export const Field = ({
   onPress,
   trailing,
   isBoxed = false,
+  isShared = false,
   children,
 }: {
   label: string;
@@ -26,6 +27,8 @@ export const Field = ({
   trailing?: ReactNode;
   /** Looks like a text input, for a form that has some. */
   isBoxed?: boolean;
+  /** Shares a line with another, with its name above its value. */
+  isShared?: boolean;
   children: ReactNode;
 }) =>
   isBoxed ? (
@@ -49,6 +52,8 @@ export const Field = ({
     <View
       className={cn(
         'flex-row items-center border-b border-border',
+        // The longer value gets more of the line.
+        isShared && 'min-w-24 shrink grow',
         hasError && 'border-destructive',
       )}
     >
@@ -56,11 +61,20 @@ export const Field = ({
         role="button"
         accessibilityLabel={`${label}: ${value}`}
         disabled={disabled}
-        className="min-h-12 flex-1 flex-row items-center gap-4 py-2 active:bg-accent"
+        className={cn(
+          'min-h-12 py-2 active:bg-accent',
+          isShared ? 'shrink grow' : 'flex-1 flex-row items-center gap-4',
+        )}
         onPress={onPress}
       >
-        <Text className="w-24 text-muted-foreground">{label}</Text>
-        <View className="flex-1 flex-row items-center">{children}</View>
+        <Text
+          className={cn('text-muted-foreground', isShared ? 'text-sm' : 'w-24')}
+        >
+          {label}
+        </Text>
+        <View className={cn('flex-row items-center', !isShared && 'flex-1')}>
+          {children}
+        </View>
       </Pressable>
       {trailing}
     </View>

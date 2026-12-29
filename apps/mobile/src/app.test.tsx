@@ -1701,6 +1701,12 @@ describe('the task screen', () => {
     expect(saved.description).toBe('Oat');
   });
 
+  /** Android draws these itself, so they are not text on the screen. */
+  const headerTitles = () =>
+    screen.container
+      .queryAll(({ props }) => typeof props.title === 'string')
+      .map(({ props }) => props.title as string);
+
   it('archives and restores', async () => {
     serveTasks({ ...task });
     await openTask();
@@ -1708,11 +1714,14 @@ describe('the task screen', () => {
     expect(
       await screen.findByRole('button', { name: 'Restore' }),
     ).toBeOnTheScreen();
+    // The button has no words, so the title says it.
+    expect(headerTitles()).toContain('Archived task');
     expect(screen.queryByRole('button', { name: 'Undo' })).toBeNull();
     await press('Restore');
     expect(
       await screen.findByRole('button', { name: 'Archive' }),
     ).toBeOnTheScreen();
+    expect(headerTitles()).not.toContain('Archived task');
   });
 });
 

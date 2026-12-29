@@ -1,6 +1,7 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import { available } from '@personal-assistant/shared';
 import type { Href } from 'expo-router';
+import { View } from 'react-native';
 import { OptionField } from '@/components/option-field';
 
 export type Place = { projectId: string | null; areaId: string | null };
@@ -21,6 +22,7 @@ export function PlaceFields({
   projects,
   areas,
   canOpen = false,
+  isOneLine = false,
   onChange,
 }: {
   values: Place;
@@ -28,16 +30,19 @@ export function PlaceFields({
   areas: Area[];
   /** For a saved item, where leaving loses nothing. */
   canOpen?: boolean;
+  /** Side by side, to leave more room for what is below. */
+  isOneLine?: boolean;
   /** `property` names what changed. */
   onChange: (changes: Partial<Place>, property: string) => void;
 }) {
   const project = projects.find(({ id }) => id === values.projectId);
   // Something in a project takes the project's area.
   const areaId = project ? project.areaId : values.areaId;
-  return (
+  const fields = (
     <>
       <OptionField
         label="Project"
+        isShared={isOneLine}
         value={values.projectId}
         options={available(projects, values.projectId)}
         href={
@@ -49,6 +54,7 @@ export function PlaceFields({
       />
       <OptionField
         label="Area"
+        isShared={isOneLine}
         value={areaId}
         options={available(areas, areaId)}
         href={canOpen ? openPlace('areas', areas, areaId) : undefined}
@@ -57,4 +63,5 @@ export function PlaceFields({
       />
     </>
   );
+  return isOneLine ? <View className="flex-row gap-4">{fields}</View> : fields;
 }

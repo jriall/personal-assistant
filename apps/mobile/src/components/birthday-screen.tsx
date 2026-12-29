@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { BirthdayForm } from '@/components/birthday-form';
-import { ArchiveButton, DetailsPlaceholder, Times } from '@/components/details';
+import { DetailsPlaceholder, ItemHeader, Times } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
 import { RefreshError } from '@/components/refresh-error';
 import { birthdaysQuery } from '@/lib/api';
@@ -18,6 +18,7 @@ export function BirthdayScreen() {
   const canEdit = isFromThisRun(birthdays.dataUpdatedAt);
   return (
     <FormScreen>
+      <ItemHeader kind="birthday" item={birthday} />
       <RefreshError name="this birthday" queries={[birthdays]} />
       <BirthdayForm
         // Starts again with what was loaded, once it can be edited.
@@ -25,7 +26,6 @@ export function BirthdayScreen() {
         saved={birthday}
         editable={canEdit}
       />
-      <ArchiveButton kind="birthday" item={birthday} />
       <Times item={birthday} />
     </FormScreen>
   );

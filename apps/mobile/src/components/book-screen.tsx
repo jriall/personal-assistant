@@ -5,10 +5,10 @@ import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
 import { BookFields, type BookFieldValues } from '@/components/book-fields';
 import {
-  ArchiveButton,
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
+  ItemHeader,
   LineInput,
   Times,
 } from '@/components/details';
@@ -73,6 +73,7 @@ function BookEditor({
   );
   return (
     <FormScreen>
+      <ItemHeader kind="book" item={book} />
       {notice}
       <HeadingInput
         label="Title"
@@ -97,7 +98,6 @@ function BookEditor({
         text={description}
         editable={canEditText}
       />
-      <ArchiveButton kind="book" item={book} />
       <Times item={book} />
     </FormScreen>
   );

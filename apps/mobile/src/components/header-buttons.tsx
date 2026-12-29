@@ -13,6 +13,7 @@ import { Pressable, View } from 'react-native';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 /** Opened less often than the tabs. */
 const menu: { href: Href; label: string; icon: LucideIcon }[] = [
@@ -59,19 +60,25 @@ export function HeaderButtons() {
   );
 }
 
-const HeaderButton = ({
+export const HeaderButton = ({
   label,
   icon: Icon,
+  disabled,
   onPress,
 }: {
   label: string;
   icon: LucideIcon;
+  disabled?: boolean;
   onPress: () => void;
 }) => (
   <Pressable
     role="button"
     accessibilityLabel={label}
-    className="size-12 items-center justify-center"
+    disabled={disabled}
+    className={cn(
+      'size-12 items-center justify-center',
+      disabled && 'opacity-50',
+    )}
     onPress={onPress}
   >
     <Icon color={colors.primary} />

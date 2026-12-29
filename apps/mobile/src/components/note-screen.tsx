@@ -3,12 +3,11 @@ import { TITLE_MAX } from '@personal-assistant/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
 import {
-  ArchiveButton,
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
+  ItemHeader,
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
@@ -79,6 +78,7 @@ function NoteEditor({
   );
   return (
     <FormScreen>
+      <ItemHeader kind="note" item={note} />
       {notice}
       <HeadingInput
         label="Title"
@@ -86,22 +86,20 @@ function NoteEditor({
         maxLength={TITLE_MAX}
         editable={canEditText}
       />
-      <View>
-        <PlaceFields
-          values={{ ...note, ...pending }}
-          projects={projects}
-          areas={areas}
-          canOpen
-          onChange={change}
-        />
-      </View>
+      <PlaceFields
+        values={{ ...note, ...pending }}
+        projects={projects}
+        areas={areas}
+        canOpen
+        isOneLine
+        onChange={change}
+      />
       <DescriptionInput
         kind="note"
         item={note}
         text={description}
         editable={canEditText}
       />
-      <ArchiveButton kind="note" item={note} />
       <Times item={note} />
     </FormScreen>
   );
