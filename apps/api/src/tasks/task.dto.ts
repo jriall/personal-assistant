@@ -22,7 +22,7 @@ import {
 import { Page, Paging } from '../validation/paging.js';
 import { TaskSort, TaskView } from './task-views.js';
 
-const TITLE_MAX = 500;
+export const TITLE_MAX = 500;
 
 export class CreateTask {
   @ApiProperty({ minLength: 1, maxLength: TITLE_MAX })
@@ -180,6 +180,14 @@ export class ListTasks extends Paging {
   @IsOmittable()
   @IsUUID()
   areaId?: string;
+
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description: 'The history of a recurring task, with the open one first',
+  })
+  @IsOmittable()
+  @IsUUID()
+  recurringTaskId?: string;
 
   @OptionalEnums(
     TaskAction,

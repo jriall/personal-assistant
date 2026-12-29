@@ -22,6 +22,7 @@ import { McpModule } from './mcp/mcp.module.js';
 import { NotesModule } from './notes/notes.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
+import { RecurringTasksModule } from './recurring-tasks/recurring-tasks.module.js';
 import { SearchModule } from './search/search.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 import { TracingShutdown } from './tracing/tracing-shutdown.js';
@@ -35,6 +36,7 @@ import { TracingShutdown } from './tracing/tracing-shutdown.js';
     AreasModule,
     ProjectsModule,
     TasksModule,
+    RecurringTasksModule,
     BooksModule,
     NotesModule,
     BirthdaysModule,

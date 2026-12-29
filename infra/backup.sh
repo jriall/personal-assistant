@@ -16,6 +16,7 @@ SELECT 'users', count(*) FROM users
 UNION ALL SELECT 'areas', count(*) FROM areas
 UNION ALL SELECT 'projects', count(*) FROM projects
 UNION ALL SELECT 'tasks', count(*) FROM tasks
+UNION ALL SELECT 'recurring_tasks', count(*) FROM recurring_tasks
 UNION ALL SELECT 'books', count(*) FROM books
 UNION ALL SELECT 'notes', count(*) FROM notes
 UNION ALL SELECT 'birthdays', count(*) FROM birthdays

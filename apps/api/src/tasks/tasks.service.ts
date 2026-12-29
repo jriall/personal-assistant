@@ -125,6 +125,7 @@ export class TasksService {
       view,
       projectId,
       areaId,
+      recurringTaskId,
       action,
       status,
       sort,
@@ -141,6 +142,9 @@ export class TasksService {
       where,
       ...(projectId ? [Prisma.sql`t.project_id = ${projectId}::uuid`] : []),
       ...(areaId ? [Prisma.sql`a.id = ${areaId}::uuid`] : []),
+      ...(recurringTaskId
+        ? [Prisma.sql`t.recurring_task_id = ${recurringTaskId}::uuid`]
+        : []),
       ...(action
         ? [anyOfSql(Prisma.sql`t.action`, Prisma.sql`"TaskAction"`, action)]
         : []),
@@ -151,6 +155,8 @@ export class TasksService {
     const order = [
       ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
       ...(orderBy ? [orderBy] : []),
+      // Two can be created at the same moment.
+      ...(recurringTaskId ? [Prisma.sql`t.occurrence DESC`] : []),
       Prisma.sql`t.created_at DESC`,
       Prisma.sql`t.id DESC`,
     ];
