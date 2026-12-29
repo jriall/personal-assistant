@@ -228,7 +228,7 @@ function DatePopover({
           {shortcuts.map(({ label, days }) => (
             <Button
               key={label}
-              variant="outline"
+              variant="secondary"
               size="sm"
               onClick={() => finish(fromDate(addDays(new Date(), days)))}
             >

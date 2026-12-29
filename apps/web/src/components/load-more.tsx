@@ -22,7 +22,7 @@ export function LoadMore({
         error={query.isFetchNextPageError ? query.error : null}
       />
       <Button
-        variant="outline"
+        variant="secondary"
         // Disabling it would lose keyboard focus.
         aria-disabled={isLoadingMore}
         onClick={() => void loadMore()}

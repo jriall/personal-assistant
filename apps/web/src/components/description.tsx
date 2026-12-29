@@ -24,7 +24,7 @@ const CouldNotLoad = () => (
       title="Could not load the description"
       error={new Error('Check your connection, then reload the page.')}
     />
-    <Button variant="outline" onClick={() => window.location.reload()}>
+    <Button variant="secondary" onClick={() => window.location.reload()}>
       Reload
     </Button>
   </div>

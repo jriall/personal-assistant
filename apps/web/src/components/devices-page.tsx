@@ -91,7 +91,7 @@ export function DevicesPage() {
                         </span>
                       ) : (
                         <Button
-                          variant="outline"
+                          variant="secondary"
                           className="text-destructive hover:text-destructive"
                           aria-label={`Sign out ${name}`}
                           // Disabling it would lose keyboard focus.

@@ -53,7 +53,7 @@ export function ArchiveChoice({
       <DialogContent>
         <DialogHeader>
           <DialogTitle>
-            {isLast ? 'Archive the last one?' : 'Skip this one, or stop?'}
+            {isLast ? 'Archive the last one?' : 'Skip, or stop repeating?'}
           </DialogTitle>
           <DialogDescription>
             {isLast
@@ -69,8 +69,7 @@ export function ArchiveChoice({
           <DialogClose render={<Button variant="ghost" />}>Cancel</DialogClose>
           {!isLast && (
             <Button
-              variant="outline"
-              className="text-destructive hover:text-destructive"
+              variant="secondary"
               disabled={isPending || recurring.isPending}
               onClick={() => choose(stop)}
             >
@@ -81,7 +80,7 @@ export function ArchiveChoice({
             disabled={isPending || recurring.isPending}
             onClick={() => choose(skip)}
           >
-            {isLast ? 'Archive' : 'Skip this one'}
+            {isLast ? 'Archive' : 'Skip'}
           </Button>
         </DialogFooter>
       </DialogContent>

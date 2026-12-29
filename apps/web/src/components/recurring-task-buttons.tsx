@@ -21,6 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import { useKeepFocus } from '@/hooks/use-keep-focus';
 import {
   usePauseRecurringTask,
   useRestoreRecurringTask,
@@ -31,25 +32,33 @@ import {
 type Props = { recurring: RecurringTask };
 
 /** Pause or resume, and stop. Or restore, for one that has stopped. */
-export const RecurringTaskButtons = ({ recurring }: Props) =>
-  recurring.archivedAt ? (
-    <RestoreButton recurring={recurring} />
-  ) : (
-    <div className="flex gap-2">
-      {recurring.pausedAt ? (
-        <ResumeButton recurring={recurring} />
+export function RecurringTaskButtons({ recurring }: Props) {
+  const { archivedAt, pausedAt } = recurring;
+  // Each button is replaced by another once it has been pressed.
+  const keepFocus = useKeepFocus(`${archivedAt} ${pausedAt}`);
+  return (
+    <div {...keepFocus} className="flex flex-wrap gap-2 outline-none">
+      {archivedAt ? (
+        <RestoreButton recurring={recurring} />
       ) : (
-        <PauseButton recurring={recurring} />
+        <>
+          {pausedAt ? (
+            <ResumeButton recurring={recurring} />
+          ) : (
+            <PauseButton recurring={recurring} />
+          )}
+          <StopButton recurring={recurring} />
+        </>
       )}
-      <StopButton recurring={recurring} />
     </div>
   );
+}
 
 function PauseButton({ recurring }: Props) {
   const pause = usePauseRecurringTask(recurring);
   return (
     <Button
-      variant="outline"
+      variant="secondary"
       aria-disabled={pause.isPending}
       onClick={() => !pause.isPending && pause.mutate()}
     >
@@ -111,7 +120,7 @@ function StartAgainButton({
   return (
     <>
       <Button
-        variant={iconFor ? 'ghost' : 'outline'}
+        variant={iconFor ? 'ghost' : 'secondary'}
         size={iconFor ? 'icon' : 'default'}
         className={iconFor && 'text-muted-foreground'}
         aria-label={iconFor && `${label} ${iconFor}`}
@@ -139,7 +148,7 @@ function StartAgainButton({
             />
           </FormField>
           <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
+            <DialogClose render={<Button variant="secondary" />}>
               Cancel
             </DialogClose>
             <Button
@@ -158,45 +167,17 @@ function StartAgainButton({
   );
 }
 
+/** Does not ask first, because the message afterwards offers Undo. */
 function StopButton({ recurring }: Props) {
-  const [open, setOpen] = useState(false);
   const stop = useStopRecurringTask(recurring);
   return (
-    <>
-      <Button
-        variant="outline"
-        className="text-destructive hover:text-destructive"
-        onClick={() => setOpen(true)}
-      >
-        <SquareIcon />
-        Stop
-      </Button>
-      <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent>
-          <DialogHeader>
-            <DialogTitle>Stop repeating?</DialogTitle>
-            <DialogDescription>
-              {recurring.upcoming
-                ? 'The upcoming task stays open as the last one, and nothing follows it. '
-                : 'No more tasks will appear. '}
-              The history is kept, and you can restore it later.
-            </DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button variant="outline" />}>
-              Cancel
-            </DialogClose>
-            <Button
-              disabled={stop.isPending}
-              onClick={() =>
-                stop.mutate(undefined, { onSuccess: () => setOpen(false) })
-              }
-            >
-              Stop
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-    </>
+    <Button
+      variant="secondary"
+      aria-disabled={stop.isPending}
+      onClick={() => !stop.isPending && stop.mutate()}
+    >
+      <SquareIcon />
+      Stop repeating
+    </Button>
   );
 }

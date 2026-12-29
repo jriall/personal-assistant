@@ -107,7 +107,10 @@ export function Images({
       ))}
       <Button
         ref={addButton}
-        variant="outline"
+        variant="ghost"
+        // Quiet, because it is on every page and seldom used. Its icon is level
+        // with the text around it.
+        className="-ml-2.5 self-start text-muted-foreground"
         disabled={images.length >= IMAGES_MAX}
         onClick={() => input.current?.click()}
       >
@@ -216,7 +219,7 @@ function FailedUpload({
       </p>
       {!isBadFile && (
         <Button
-          variant="outline"
+          variant="secondary"
           size="sm"
           aria-label={`Retry ${file.name}`}
           onClick={onRetry}
@@ -250,7 +253,7 @@ function DeleteImage({ kind, id }: { kind: DescribedKind; id: string }) {
           <DialogDescription>This cannot be undone.</DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose render={<Button variant="outline" />}>
+          <DialogClose render={<Button variant="secondary" />}>
             Cancel
           </DialogClose>
           <Button

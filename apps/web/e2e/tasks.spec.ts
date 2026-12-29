@@ -249,6 +249,13 @@ test.describe('signed in', () => {
     await expect(
       history.getByRole('row', { name: /Water the plants/ }),
     ).toContainText('Done');
+
+    // Stopping does not ask first, because it can be undone.
+    const stopHere = page.getByRole('button', { name: 'Stop repeating' });
+    await stopHere.click();
+    await expect(page.getByText(/^This is the last one/)).toBeVisible();
+    await page.getByRole('button', { name: 'Undo' }).first().click();
+    await expect(stopHere).toBeVisible();
     await upcoming.click();
     await expect(page.getByRole('button', { name: 'Skip' })).toBeVisible();
     expect(page.url()).not.toBe(finished);
@@ -265,7 +272,7 @@ test.describe('signed in', () => {
     await stop();
     await page.getByRole('button', { name: 'Undo' }).first().click();
     await expect(
-      page.getByText('Recurring task restored successfully'),
+      page.getByText('Recurring task restored successfully').first(),
     ).toBeVisible();
     await expect(status).toContainText('Not started');
     await stop();
@@ -558,7 +565,7 @@ test.describe('signed in', () => {
     await page.getByRole('button', { name: 'Restore New kitchen' }).click();
     await expect(page.getByText('Nothing is archived.')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Personal Assistant' }).click();
+    await page.getByRole('link', { name: 'Personal assistant' }).click();
     await expect(page).toHaveURL('/tasks?view=next');
   });
 

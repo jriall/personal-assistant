@@ -37,7 +37,7 @@ export function CreateDialog({
       <DialogTrigger
         render={
           <Button
-            variant={isInSection ? 'outline' : 'default'}
+            variant={isInSection ? 'secondary' : 'default'}
             className={
               isInSection ? 'size-9 pointer-coarse:size-11' : 'size-11'
             }

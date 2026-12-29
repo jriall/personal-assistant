@@ -379,7 +379,7 @@ export function ItemRow({
             prefetch={false}
             aria-label={`Open ${name}`}
             className={cn(
-              buttonVariants({ variant: 'outline', size: 'sm' }),
+              buttonVariants({ variant: 'secondary', size: 'sm' }),
               'sr-only focus:not-sr-only focus:px-2.5',
             )}
           >

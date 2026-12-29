@@ -50,7 +50,7 @@ export function Header() {
             href={HOME}
             className="mr-auto text-xl font-semibold sm:text-2xl wide:mr-0"
           >
-            Personal Assistant
+            Personal assistant
           </Link>
           <nav
             aria-label="Main"
