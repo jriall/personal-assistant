@@ -161,6 +161,11 @@ function replyPage(items: object[], searchParams: URLSearchParams) {
     total: items.length,
   });
 }
+/** Whether a list was asked for tasks with this status, or with any. */
+const hasStatus = (searchParams: URLSearchParams, { status }: Task) => {
+  const wanted = searchParams.getAll('status');
+  return wanted.length === 0 || wanted.includes(status);
+};
 const signInButton = () =>
   screen.findByRole('button', { name: 'Sign in with Google' });
 
@@ -302,6 +307,7 @@ function serve({
       items.filter(
         (item) =>
           isIn(view, item) &&
+          (collection !== 'tasks' || hasStatus(searchParams, item as Task)) &&
           (!('rating' in item) ||
             [null, 'active', 'archived', item.status].includes(view)) &&
           (['projectId', 'areaId'] as const).every((key) => {
@@ -362,7 +368,10 @@ function serveTasks(...tasks: Task[]) {
             !searchParams.has(key) || item[key] === searchParams.get(key),
         );
       return replyPage(
-        tasks.filter(isIn(searchParams.get('view'))).filter(matches),
+        tasks
+          .filter(isIn(searchParams.get('view')))
+          .filter(matches)
+          .filter((item) => hasStatus(searchParams, item)),
         searchParams,
       );
     }
@@ -759,6 +768,10 @@ describe('without a connection', () => {
     expect(screen.getByLabelText('Area: Home')).toBeOnTheScreen();
     expect(screen.getByLabelText(/^Buy milk/)).toBeOnTheScreen();
     expect(screen.queryByText('Hear from Sam')).toBeNull();
+    await press('Filter by status: Unfinished');
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'All tasks' }),
+    );
     expect(
       await screen.findByText(
         /^Completed tasks are not shown/,
@@ -1465,17 +1478,30 @@ describe('the project and area screens', () => {
 
   beforeEach(() => startSession('session'));
 
-  it('shows the tasks in a project, including completed ones', async () => {
+  it('shows the tasks in a project, and finished ones when asked', async () => {
     serve({
       projects: [house],
       areas: [home],
       tasks: [
         inHouse,
-        { ...inHouse, id: 'a2', title: 'Paint', completedAt: time },
+        {
+          ...inHouse,
+          id: 'a2',
+          title: 'Paint',
+          status: 'done',
+          completedAt: time,
+        },
         { ...task, id: 'a3', title: 'Call Sam' },
       ],
     });
     await open('Projects', 'House, Not started, area Home');
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    expect(await screen.findByText('1 task')).toBeOnTheScreen();
+    expect(screen.queryByText('Paint')).toBeNull();
+    await press('Filter by status: Unfinished');
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'All tasks' }),
+    );
     expect(await screen.findByText('Paint')).toBeOnTheScreen();
     expect(screen.getByText('Buy milk')).toBeOnTheScreen();
     expect(screen.queryByText('Call Sam')).toBeNull();
@@ -1624,7 +1650,7 @@ describe('the project and area screens', () => {
     serve({ projects: [{ ...house }], areas: [home] });
     await open('Projects', 'House, Not started, area Home');
     expect(
-      await screen.findByText('No tasks in this project.'),
+      await screen.findByText('No unfinished tasks in this project.'),
     ).toBeOnTheScreen();
     await press('Archive');
     await screen.findByRole('button', { name: 'Restore' });
@@ -2168,6 +2194,7 @@ describe('recurring tasks', () => {
       const text = request.method === 'GET' ? '' : await request.text();
       const body = (text ? JSON.parse(text) : {}) as Partial<RecurringTask> & {
         dueDate?: string;
+        finishedOn?: string;
       };
       if (request.method !== 'GET') sent.push({ path: pathname, body });
       const view = searchParams.get('view');
@@ -2178,6 +2205,12 @@ describe('recurring tasks', () => {
         if (id && !found) return reply(404, { message: 'Task not found' });
         if (found) {
           Object.assign(found, body);
+          if (step === 'archive') {
+            Object.assign(found, { status: 'not_doing', archivedAt: time });
+          }
+          const isDone = ['done', 'not_doing'].includes(found.status);
+          found.completedAt = isDone ? time : null;
+          found.finishedOn = isDone ? (body.finishedOn ?? today()) : null;
           return reply(200, found);
         }
         const isHistory = searchParams.has('recurringTaskId');
@@ -2490,6 +2523,173 @@ describe('recurring tasks', () => {
     await press('Open the recurring task');
     expect(
       await screen.findByRole('button', { name: 'Resume' }),
+    ).toBeOnTheScreen();
+  });
+
+  const next = { ...upcoming, taskId: 'a5', dueDate: '2999-03-27' };
+  const finished: Task = {
+    ...water,
+    status: 'done',
+    completedAt: time,
+    finishedOn: '2026-01-25',
+  };
+  const openTask = async (view: string) => {
+    await openApp();
+    await openView(view);
+    await fireEvent.press(await screen.findByLabelText(/^Water the plants,/));
+  };
+
+  it('says what is next after finishing one, and Undo reopens it', async () => {
+    serveRecurring([{ ...plants, upcoming: next }], [{ ...water }]);
+    await openApp();
+    await openView('Scheduled');
+    await fireEvent.press(await circle('Water the plants'));
+    expect(await screen.findByText(/^Next: 27 Mar 2999, /)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Skip to/ })).toBeNull();
+    await press('Undo');
+    await waitFor(() =>
+      expect(sent.map(({ body }) => body)).toEqual([
+        { status: 'done' },
+        { status: 'not_started' },
+      ]),
+    );
+  });
+
+  it('offers to skip the next one if it is soon after', async () => {
+    serveRecurring(
+      [{ ...plants, upcoming: { ...next, isCloseToLast: true } }],
+      [{ ...water }],
+    );
+    await openApp();
+    await openView('Scheduled');
+    await fireEvent.press(await circle('Water the plants'));
+    await press('Skip to 27 Mar 2999');
+    await waitFor(() =>
+      expect(sent.at(-1)).toEqual({
+        path: '/tasks/a5',
+        body: { status: 'not_doing' },
+      }),
+    );
+  });
+
+  it('keeps Undo when what is next cannot be loaded', async () => {
+    serveRecurring([], [{ ...water }]);
+    const answer = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) =>
+      request.url.endsWith('/recurring-tasks/c1')
+        ? reply(500, {})
+        : ((await answer?.(request)) ?? reply(404)),
+    );
+    await openApp();
+    await openView('Scheduled');
+    await fireEvent.press(await circle('Water the plants'));
+    expect(
+      await screen.findByRole('button', { name: 'Undo' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('alert')).toBeNull();
+  });
+
+  it('returns the day it was done when Undo finishes it again', async () => {
+    serveRecurring([{ ...plants }], [{ ...finished, projectId: null }]);
+    const answer = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) =>
+      new URL(request.url).searchParams.get('view') === 'completed'
+        ? replyPage([finished], new URLSearchParams())
+        : ((await answer?.(request)) ?? reply(404)),
+    );
+    await openApp();
+    await openView('Completed');
+    await fireEvent.press(await circle('Water the plants'));
+    await press('Undo');
+    await waitFor(() =>
+      expect(sent.map(({ body }) => body)).toEqual([
+        { status: 'not_started' },
+        { status: 'done', finishedOn: '2026-01-25' },
+      ]),
+    );
+  });
+
+  it('corrects the day it was done', async () => {
+    serveRecurring([{ ...plants }], [{ ...finished }]);
+    await openRecurring(/^Water the plants/);
+    await press('Done, 25 Jan 2026, Due 27 Feb 2999');
+    await press('Done on: 25 Jan 2026');
+    // It always has one, so it cannot be cleared.
+    expect(screen.queryByRole('button', { name: 'Clear' })).toBeNull();
+    await press('24 Jan 2026');
+    expect(
+      await screen.findByRole('button', { name: 'Done on: 24 Jan 2026' }),
+    ).toBeOnTheScreen();
+    expect(sent).toEqual([
+      { path: '/tasks/a1', body: { finishedOn: '2026-01-24' } },
+    ]);
+  });
+
+  it('warns that one is soon after the last, and skips it', async () => {
+    serveRecurring(
+      [{ ...plants, upcoming: next }],
+      [{ ...water, recurrence: { ...recurrence, isCloseToLast: true } }],
+    );
+    await openTask('Scheduled');
+    expect(
+      await screen.findByText(/^This is due soon after the last one/),
+    ).toBeOnTheScreen();
+    await press('Skip this one');
+    expect(
+      await screen.findByRole('button', { name: /^Skipped on:/ }),
+    ).toBeOnTheScreen();
+    expect(sent).toEqual([
+      { path: '/tasks/a1', body: { status: 'not_doing' } },
+    ]);
+  });
+
+  it.each([
+    { choice: 'Skip only this one', path: '/tasks/a1/archive', body: {} },
+    {
+      choice: 'Stop repeating',
+      path: '/recurring-tasks/c1/archive',
+      body: { archiveCurrent: true },
+    },
+  ])('asks before archiving one: $choice', async ({ choice, path, body }) => {
+    serveRecurring([{ ...plants }], [{ ...water }]);
+    await openTask('Scheduled');
+    await press('Archive');
+    expect(sent).toEqual([]);
+    await press(choice);
+    await waitFor(() => expect(sent).toEqual([{ path, body }]));
+  });
+
+  it('does not ask when it has already stopped', async () => {
+    serveRecurring([{ ...plants, archivedAt: time }], [{ ...water }]);
+    await openTask('Scheduled');
+    await press('Archive');
+    expect(
+      await screen.findByText(/^The recurring task has already stopped/),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Stop repeating' })).toBeNull();
+  });
+
+  it('says if any still add tasks to a project that was archived', async () => {
+    serve({ projects: [{ ...house }], areas: [home] });
+    const answer = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) =>
+      new URL(request.url).pathname === '/recurring-tasks'
+        ? replyPage(
+            [
+              { ...plants, projectId: 'p1' },
+              { ...plants, id: 'c5', projectId: 'p1', pausedAt: time },
+              { ...plants, id: 'c6' },
+            ],
+            new URLSearchParams(),
+          )
+        : ((await answer?.(request)) ?? reply(404)),
+    );
+    await openApp();
+    await openTab('Projects');
+    await press('House, Not started, area Home');
+    await press('Archive');
+    expect(
+      await screen.findByText('1 recurring task still adds tasks to it.'),
     ).toBeOnTheScreen();
   });
 

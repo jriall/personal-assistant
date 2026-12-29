@@ -200,14 +200,24 @@ export const recurringTasksQuery = queryOptions({
     unwrap(await client.GET('/recurring-tasks')).items,
 });
 
+/** Every one that has not stopped, to count them. */
+export const listActiveRecurringTasks = async () =>
+  unwrap(
+    await client.GET('/recurring-tasks', {
+      params: { query: { view: 'active' } },
+    }),
+  ).items;
+
 /** Also finds one that has stopped. */
+export const getRecurringTask = async (id: string) =>
+  unwrap(
+    await client.GET('/recurring-tasks/{id}', { params: { path: { id } } }),
+  );
+
 export const recurringTaskQuery = (id: string) =>
   queryOptions({
     queryKey: ['recurring-tasks', id],
-    queryFn: async (): Promise<RecurringTask> =>
-      unwrap(
-        await client.GET('/recurring-tasks/{id}', { params: { path: { id } } }),
-      ),
+    queryFn: (): Promise<RecurringTask> => getRecurringTask(id),
   });
 
 /** The next dates of a schedule, before it is saved. */

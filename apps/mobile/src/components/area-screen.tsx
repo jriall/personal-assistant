@@ -135,7 +135,7 @@ function AreaEditor({
         parent={parent}
         canAdd={canAdd}
         projects={projects}
-        empty="No tasks in this area."
+        place="area"
       />
       <NoteSection
         notes={notes}

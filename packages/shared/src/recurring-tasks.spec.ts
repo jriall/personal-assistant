@@ -1,6 +1,7 @@
 import type { Schedule } from '@personal-assistant/api-client';
 import { describe, expect, it } from 'vitest';
 import {
+  describeActiveRepeats,
   daysAway,
   describeDate,
   describeDates,
@@ -105,4 +106,12 @@ it('says what follows a task that has been finished', () => {
   expect(
     describeFollowing({ upcoming: null, archivedAt: null }),
   ).toBeUndefined();
+});
+
+it.each([
+  [0, undefined],
+  [1, '1 recurring task still adds tasks to it.'],
+  [2, '2 recurring tasks still add tasks to it.'],
+])('says that %i still add tasks', (count, expected) => {
+  expect(describeActiveRepeats(count)).toBe(expected);
 });

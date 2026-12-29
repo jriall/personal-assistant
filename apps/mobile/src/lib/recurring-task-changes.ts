@@ -44,6 +44,12 @@ export const stop = (id: string): ItemChange => ({
   run: () => stopRecurringTask(id),
 });
 
+/** Its upcoming task is archived as well. */
+export const stopAndArchive = (id: string): ItemChange => ({
+  change: { verb: 'stop', item },
+  run: () => stopRecurringTask(id, true),
+});
+
 /** `dueDate` is when its next task is due, if it needs a date. */
 export const restoreRecurring = (id: string, dueDate?: string): ItemChange => ({
   change: { verb: 'restore', item },

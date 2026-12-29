@@ -33,6 +33,7 @@ export function DateField({
   isOverdue,
   shortcuts,
   defaultsToToday,
+  isRequired,
   error,
   onChange,
 }: {
@@ -43,6 +44,8 @@ export function DateField({
   shortcuts?: DateShortcut[];
   /** Says that today is used if no date is chosen. */
   defaultsToToday?: boolean;
+  /** Offers to cancel instead of clearing the date. */
+  isRequired?: boolean;
   error?: string;
   onChange: (value: string | null) => void;
 }) {
@@ -80,6 +83,7 @@ export function DateField({
         title={label}
         value={value}
         shortcuts={shortcuts}
+        isRequired={isRequired}
         isOpen={isOpen}
         onClose={() => setIsOpen(false)}
         onChange={onChange}

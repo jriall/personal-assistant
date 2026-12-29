@@ -71,7 +71,7 @@ const Control = ({
   </Pressable>
 );
 
-/** Filters a list by one of a fixed set of choices. Null shows everything. */
+/** Filters a list by one of a fixed set of choices. Null is the default. */
 export function FilterControl<Value extends string>({
   name,
   options,

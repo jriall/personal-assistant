@@ -100,7 +100,7 @@ function ProjectEditor({
         parent={parent}
         // Nothing can be added to an archived project.
         canAdd={project.archivedAt === null}
-        empty="No tasks in this project."
+        place="project"
       />
       <NoteSection
         notes={notes}

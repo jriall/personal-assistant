@@ -2,7 +2,7 @@ import type { Project } from '@personal-assistant/api-client';
 import { taskSorts } from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
 import { ItemSection } from '@/components/item-section';
-import { SortControl } from '@/components/list-controls';
+import { FilterControl, SortControl } from '@/components/list-controls';
 import { TaskRow } from '@/components/task-row';
 import type { useActiveTasks } from '@/hooks/use-active-tasks';
 import { useToday } from '@/hooks/use-today';
@@ -13,7 +13,7 @@ export function TaskSection({
   parent,
   canAdd,
   projects = [],
-  empty,
+  place,
 }: {
   tasks: ReturnType<typeof useActiveTasks>;
   /** Where a new task starts. */
@@ -21,23 +21,34 @@ export function TaskSection({
   canAdd: boolean;
   /** To name the project of each task, unless they are all in the same one. */
   projects?: Project[];
-  empty: string;
+  place: 'project' | 'area';
 }) {
   const router = useRouter();
   const today = useToday();
-  const { list, sort, setSort } = tasks;
+  const { list, sort, setSort, showsFinished, setShowsFinished } = tasks;
   return (
     <ItemSection
       item="task"
       list={list}
-      empty={empty}
+      empty={`No ${showsFinished ? '' : 'unfinished '}tasks in this ${place}.`}
       note={
         list.isPartial && list.error
           ? 'Completed tasks are not shown, because they have not been loaded.'
           : undefined
       }
       sortControl={
-        <SortControl choices={taskSorts} sort={sort} onChange={setSort} />
+        <>
+          <FilterControl
+            name="status"
+            options={[
+              { value: null, label: 'Unfinished' },
+              { value: 'all', label: 'All tasks' },
+            ]}
+            value={showsFinished ? 'all' : null}
+            onChange={(value) => setShowsFinished(value === 'all')}
+          />
+          <SortControl choices={taskSorts} sort={sort} onChange={setSort} />
+        </>
       }
       onAdd={
         canAdd

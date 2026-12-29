@@ -88,6 +88,17 @@ export const describeDate = (date: string, currentDate = today()) =>
 export const describeDates = (dates: string[], currentDate = today()) =>
   `Next: ${dates.map((date) => formatNear(date, currentDate)).join(', ')}`;
 
+/**
+ * Said after archiving a project or area, because that does not stop the
+ * recurring tasks in it. Undefined if there are none.
+ */
+export function describeActiveRepeats(count: number) {
+  if (count === 0) return undefined;
+  return count === 1
+    ? '1 recurring task still adds tasks to it.'
+    : `${count} recurring tasks still add tasks to it.`;
+}
+
 type Upcoming = NonNullable<RecurringTask['upcoming']>;
 
 /** A task moved out of Scheduled can lose its due date. */

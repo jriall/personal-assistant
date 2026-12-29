@@ -2,6 +2,7 @@ import type { Area, Project, Task } from '@personal-assistant/api-client';
 import {
   describeSchedule,
   isOverdue,
+  pastShortcuts,
   RequestError,
   TITLE_MAX,
 } from '@personal-assistant/shared';
@@ -9,8 +10,9 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
+import { ArchiveTaskButton } from '@/components/archive-task-button';
+import { DateField } from '@/components/date-field';
 import {
-  ArchiveButton,
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
@@ -18,6 +20,7 @@ import {
 } from '@/components/details';
 import { Field } from '@/components/field';
 import { FormScreen } from '@/components/form-screen';
+import { RecurrenceNotes } from '@/components/recurrence-notes';
 import { RefreshError } from '@/components/refresh-error';
 import {
   TaskFields,
@@ -143,9 +146,9 @@ function TaskEditor({
     task.description ?? '',
   );
   // What was chosen is shown while it is being saved.
-  const { pending, change: save } = useFieldChanges<TaskFieldValues>(
-    (changes, property) => update(task.id, changes, property),
-  );
+  const { pending, change: save } = useFieldChanges<
+    TaskFieldValues & { finishedOn?: string }
+  >((changes, property) => update(task.id, changes, property));
   const values = { ...task, ...pending };
   const { change, dueDateSheet } = useAskForDueDate(values, save);
   return (
@@ -157,6 +160,9 @@ function TaskEditor({
         maxLength={TITLE_MAX}
         editable={canEditText}
       />
+      {task.recurrence && !task.completedAt && (
+        <RecurrenceNotes task={task} recurrence={task.recurrence} />
+      )}
       <View>
         <TaskFields
           values={values}
@@ -165,6 +171,17 @@ function TaskEditor({
           isOverdue={isOverdue(values, today)}
           onChange={change}
         />
+        {task.finishedOn && (
+          <DateField
+            label={values.status === 'not_doing' ? 'Skipped on' : 'Done on'}
+            value={values.finishedOn}
+            shortcuts={pastShortcuts}
+            isRequired
+            onChange={(finishedOn) =>
+              finishedOn && save({ finishedOn }, 'finish date')
+            }
+          />
+        )}
         <RepeatsField task={task} />
       </View>
       {dueDateSheet}
@@ -175,7 +192,7 @@ function TaskEditor({
         text={description}
         editable={canEditText}
       />
-      <ArchiveButton kind="task" item={task} />
+      <ArchiveTaskButton task={task} />
     </FormScreen>
   );
 }
