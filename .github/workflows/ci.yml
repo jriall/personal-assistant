@@ -29,17 +29,20 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          fetch-depth: 2
+      - uses: ./.github/actions/changes
+        id: changes
+      - uses: ./.github/actions/setup
+        # Documentation is formatted too.
+        if: matrix.task == 'format:check' || steps.changes.outputs.code == 'true'
       - run: pnpm run ${{ matrix.task }}
+        if: matrix.task == 'format:check' || steps.changes.outputs.code == 'true'
 
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    outputs:
+      code: ${{ steps.changes.outputs.code }}
     services:
       postgres:
         image: postgres:18-alpine
@@ -55,14 +58,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          fetch-depth: 2
+      - uses: ./.github/actions/changes
+        id: changes
+      - uses: ./.github/actions/setup
+        if: steps.changes.outputs.code == 'true'
       # Creates the test databases and applies all migrations first.
       - run: pnpm --filter '!@personal-assistant/mobile' -r --if-present run test
+        if: steps.changes.outputs.code == 'true'
 
   # On its own runner, because it needs as much processing as all the others.
   test-android:
@@ -73,20 +76,21 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          fetch-depth: 2
+      - uses: ./.github/actions/changes
+        id: changes
+      - uses: ./.github/actions/setup
+        if: steps.changes.outputs.code == 'true'
       # Compiling React Native takes about half of the time. Jest checks each
       # file it reuses, so an old cache is slower but never wrong.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: steps.changes.outputs.code == 'true'
         with:
           path: ${{ runner.temp }}/jest
           key: jest-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: jest-
       - run: pnpm --filter @personal-assistant/mobile test --cacheDirectory="$RUNNER_TEMP/jest"
+        if: steps.changes.outputs.code == 'true'
 
   e2e:
     runs-on: ubuntu-latest
@@ -106,16 +110,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
+          fetch-depth: 2
+      - uses: ./.github/actions/changes
+        id: changes
+      - uses: ./.github/actions/setup
+        if: steps.changes.outputs.code == 'true'
       # The runner already has the system libraries, so this leaves out
       # --with-deps. Only the version without a window is used.
       - run: pnpm --filter @personal-assistant/web exec playwright install --only-shell chromium
+        if: steps.changes.outputs.code == 'true'
       - run: pnpm e2e
+        if: steps.changes.outputs.code == 'true'
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: failure()
         with:
@@ -156,7 +161,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/changes
+        id: changes
       - run: docker build --target ${{ matrix.target }} .
+        if: steps.changes.outputs.code == 'true'
 
   # Runs alongside the tests, to save time. Nothing uses the images until the
   # deploy job, which waits for every check.
@@ -177,13 +186,16 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
+      - uses: ./.github/actions/changes
+        id: changes
       # Built before signing in, so that dependencies' install scripts never run
       # with access to Google Cloud.
       - name: Build the image
-        if: matrix.target != 'web'
+        if: matrix.target != 'web' && steps.changes.outputs.code == 'true'
         run: docker build --target ${{ matrix.target }} -t "$IMAGE" .
       - name: Build the web image
-        if: matrix.target == 'web'
+        if: matrix.target == 'web' && steps.changes.outputs.code == 'true'
         run: |
           docker build --target web -t "$IMAGE" \
             --build-arg NEXT_PUBLIC_SENTRY_DSN \
@@ -198,17 +210,21 @@ jobs:
           SENTRY_PROJECT: ${{ vars.SENTRY_WEB_PROJECT }}
           SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
+        if: steps.changes.outputs.code == 'true'
         with:
           workload_identity_provider: projects/931112818529/locations/global/workloadIdentityPools/github/providers/github
           service_account: deployer@personal-assistant-518815.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+        if: steps.changes.outputs.code == 'true'
       - name: Push the image
+        if: steps.changes.outputs.code == 'true'
         run: |
           gcloud auth configure-docker europe-west2-docker.pkg.dev --quiet
           docker push --quiet "$IMAGE"
 
+  # Documentation alone does not need a release.
   deploy:
-    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && needs.test.outputs.code == 'true'
     needs: [check, test, test-android, e2e, terraform, release-images]
     runs-on: ubuntu-latest
     timeout-minutes: 20

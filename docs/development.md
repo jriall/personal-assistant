@@ -56,6 +56,8 @@ pnpm test
 pnpm build
 ```
 
+When only files in `docs/` and Markdown files at the top of the repository have changed, CI checks their formatting and skips the other checks. `.github/actions/changes` decides this.
+
 GitHub blocks merging to `master` until they pass. The "Protect master" ruleset in the repository's settings lists the required checks by name, so update it when adding, renaming or removing a CI job. A required check that no longer runs blocks every pull request.
 
 The tests need the database running. The API's test files run four at a time, each with its own database: `personal_assistant_test`, `personal_assistant_2_test` and so on. These are created automatically.

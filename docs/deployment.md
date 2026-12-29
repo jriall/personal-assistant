@@ -4,7 +4,7 @@ The app runs on Google Cloud Run in London (`europe-west2`), with its database o
 
 ## Releases
 
-Merging to `master` releases the API and web app. The Android app is [released by hand](android.md#releasing-the-everyday-app). In `.github/workflows/ci.yml`, `release-images` builds and uploads the images while the checks run. Once both have finished, the `deploy` job applies database migrations, updates the API and then the web app, and checks that the live app responds. If a step fails, the later ones do not run and whatever was already live stays live.
+Merging to `master` releases the API and web app, unless only documentation has changed. The Android app is [released by hand](android.md#releasing-the-everyday-app). In `.github/workflows/ci.yml`, `release-images` builds and uploads the images while the checks run. Once both have finished, the `deploy` job applies database migrations, updates the API and then the web app, and checks that the live app responds. If a step fails, the later ones do not run and whatever was already live stays live.
 
 Several commits can be checked at once, but their releases take turns. A commit is not released if a newer one is already live, so running an old release again does nothing: [roll back](#rolling-back-a-release) instead.
 
@@ -68,7 +68,7 @@ Apply changes that depend on a migration only after it has been released. For ex
 
 ## Secrets
 
-Secret Manager holds two secrets. Add a new version by hand, then restart the API by releasing again:
+Secret Manager holds two secrets. Add a new version by hand, then restart the API by running the `deploy` job of the latest release again:
 
 - `database-url`: Neon's direct connection string, not the pooled one. Its settings must include `sslmode=verify-full&sslaccept=strict`. The API reads the first setting and Prisma's migration tool reads the second; without it, migrations do not check the database's certificate.
 - `google-client-secret`: from the Google OAuth client, which also needs the redirect URI `<web address>/api/auth/google/callback`.
