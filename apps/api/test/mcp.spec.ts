@@ -59,6 +59,19 @@ const BOOK_FIELDS = [
   'updatedAt',
 ];
 
+const BIRTHDAY_FIELDS = [
+  'id',
+  'name',
+  'day',
+  'month',
+  'year',
+  'nextDate',
+  'nextAge',
+  'archivedAt',
+  'createdAt',
+  'updatedAt',
+];
+
 const AREA_FIELDS = [
   'id',
   'name',
@@ -179,7 +192,7 @@ describe('mcp', () => {
       .expect(401)
       .expect(
         'WWW-Authenticate',
-        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create books:update_status"',
+        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create"',
       ));
 
   it('rejects requests from other sites', () =>
@@ -208,6 +221,8 @@ describe('mcp', () => {
       ['get_book', true],
       ['create_book', false],
       ['update_book_status', false],
+      ['list_birthdays', true],
+      ['create_birthday', false],
       ['search', true],
     ]);
   });
@@ -365,6 +380,9 @@ describe('mcp', () => {
     ['list_notes', { limit: 51 }],
     ['list_notes', { projectId: 'none' }],
     ['list_books', { limit: 51 }],
+    ['list_birthdays', { limit: 51 }],
+    ['list_birthdays', { view: 'everything' }],
+    ['create_birthday', { name: 'Ada' }],
     ['search', {}],
     ['search', { text: 'a', limit: 51 }],
     ['list_books', { view: 'finished' }],
@@ -947,6 +965,100 @@ describe('mcp', () => {
         },
       },
       { name: 'claude.book_opened', itemType: 'book', itemId: id, data: {} },
+    ]);
+  });
+
+  const createBirthday = async (input: object) => {
+    const { body } = await app.send('post', '/birthdays', input).expect(201);
+    return body as { id: string };
+  };
+
+  async function listBirthdays(args?: Record<string, unknown>) {
+    const { structuredContent } = await call('list_birthdays', args);
+    return structuredContent as {
+      birthdays: Record<string, unknown>[];
+      total: number;
+    };
+  }
+
+  it('shows only the approved fields of birthdays', async () => {
+    const { id } = await createBirthday({ name: 'Ada', day: 3, month: 7 });
+    const { birthdays } = await listBirthdays();
+    expect(birthdays).toMatchObject([
+      { id, name: 'Ada', day: 3, month: 7, year: null, nextAge: null },
+    ]);
+    expect(birthdays.map((birthday) => Object.keys(birthday))).toEqual([
+      BIRTHDAY_FIELDS,
+    ]);
+  });
+
+  it('lists the birthdays that it is asked for, the soonest first', async () => {
+    vi.useFakeTimers({ toFake: ['Date'], now: new Date() });
+    const [year, month, day] = today('Europe/London').split('-').map(Number);
+    const old = await createBirthday({ name: 'Old', day: 1, month: 1 });
+    await app.send('post', `/birthdays/${old.id}/archive`).expect(200);
+    await createBirthday({ name: 'Today', day, month, year });
+    // Already past this month, or tomorrow if this is the 1st.
+    const later = day === 1 ? { day: 2, month } : { day: 1, month };
+    await createBirthday({ name: 'Later', ...later });
+    const find = async (args?: Record<string, unknown>) =>
+      (await listBirthdays(args)).birthdays.map(({ name }) => name);
+    expect(await find()).toEqual(['Today', 'Later']);
+    expect(await find({ view: 'archived' })).toEqual(['Old']);
+    expect(await listBirthdays({ limit: 1, offset: 1 })).toMatchObject({
+      birthdays: [{ name: 'Later' }],
+      total: 2,
+    });
+  });
+
+  it('creates a birthday', async () => {
+    const { structuredContent } = await call('create_birthday', {
+      name: ' Ada ',
+      day: 29,
+      month: 2,
+      year: 1992,
+    });
+    expect(structuredContent).toMatchObject({
+      name: 'Ada',
+      day: 29,
+      month: 2,
+      year: 1992,
+    });
+    expect(Object.keys(structuredContent as object)).toEqual(BIRTHDAY_FIELDS);
+    expect(
+      await app.prisma.event.findMany({ where: { itemType: 'birthday' } }),
+    ).toMatchObject([{ name: 'birthday.created', source: 'claude' }]);
+  });
+
+  it.each([
+    [{ name: ' ', day: 3, month: 7 }, 'name: '],
+    [{ name: 'Ada', day: 30, month: 2 }, 'day: This date does not exist'],
+    [{ name: 'Ada', day: 3, month: 7, year: 90 }, 'year: '],
+  ])('explains why it cannot create the birthday %j', async (input, text) => {
+    const { isError, content } = await call('create_birthday', input);
+    expect(isError).toBe(true);
+    expect(JSON.stringify(content)).toContain(text);
+  });
+
+  it('records which birthdays Claude read, without their names', async () => {
+    await createBirthday({ name: 'Private', day: 3, month: 7 });
+    await app.prisma.event.deleteMany();
+    await call('list_birthdays');
+    const events = await app.prisma.event.findMany({
+      select: { name: true, itemType: true, data: true },
+    });
+    expect(events).toEqual([
+      {
+        name: 'claude.birthdays_listed',
+        itemType: null,
+        data: {
+          view: 'active',
+          limit: 50,
+          offset: 0,
+          returnedCount: 1,
+          totalCount: 1,
+        },
+      },
     ]);
   });
 

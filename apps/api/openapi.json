@@ -5499,7 +5499,9 @@
           "notes:create",
           "books:read",
           "books:create",
-          "books:update_status"
+          "books:update_status",
+          "birthdays:read",
+          "birthdays:create"
         ]
       },
       "ConnectionRequest": {

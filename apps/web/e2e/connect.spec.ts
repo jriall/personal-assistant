@@ -40,7 +40,7 @@ test('connect Claude Code, then disconnect it', async ({
           ...app,
           response_type: 'code',
           scope:
-            'tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create books:update_status offline_access',
+            'tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create offline_access',
           code_challenge: createHash('sha256')
             .update(verifier)
             .digest('base64url'),
@@ -77,6 +77,8 @@ test('connect Claude Code, then disconnect it', async ({
       /^See all your books/,
       /^Create books/,
       /^Change the status/,
+      /^See all your birthdays/,
+      /^Create birthdays/,
     ]);
     await page.getByRole('button', { name: 'Cancel' }).click();
     await expect(page).toHaveURL(/\/callback\?error=access_denied/);
