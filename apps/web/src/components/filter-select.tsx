@@ -4,7 +4,7 @@ import { MultiSelect, OptionSelect } from '@/components/option-select';
 import type { CountItems } from '@/hooks/use-filter-counts';
 
 const trigger =
-  'w-full border-border bg-background hover:bg-accent pointer-coarse:data-[size=default]:h-11 sm:w-fit sm:min-w-44';
+  'w-full border-border bg-background hover:bg-accent sm:w-fit sm:min-w-44';
 
 /** Filters a list by one of a fixed set of choices. Null shows everything. */
 export function FilterSelect<Value extends string>({

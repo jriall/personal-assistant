@@ -1,5 +1,30 @@
+import type { Locator } from '@playwright/test';
 import { signIn } from './database';
 import { expect, test } from './test';
+
+/** Finds controls with less than 44 pixels that a finger can reach. */
+const findSmall = (container: Locator) =>
+  container
+    // Those for screen readers only appear for the keyboard.
+    .locator(':is(button, a, input):not(.sr-only)')
+    .filter({ visible: true })
+    .evaluateAll((controls) =>
+      controls.flatMap((control) => {
+        control.scrollIntoView({ block: 'center' });
+        const { left, top, width, height } = control.getBoundingClientRect();
+        // Its own size is not enough, because a neighbour could cover part.
+        const reachable = Array.from({ length: Math.round(height) }).filter(
+          (_, y) =>
+            control.contains(
+              document.elementFromPoint(left + width / 2, top + y + 0.5),
+            ),
+        ).length;
+        // One is lost where an edge falls between two pixels.
+        return reachable < 43
+          ? [`${control.ariaLabel ?? control.textContent}: ${reachable}`]
+          : [];
+      }),
+    );
 
 const screens = [
   { name: 'phone', width: 360, height: 780 },
@@ -39,9 +64,12 @@ for (const { name, ...viewport } of screens) {
       await expect(row).toContainText('High');
       await expect(row.getByRole('button', { name: 'Due date' })).toBeHidden();
       await expectToFit();
+      expect(await findSmall(row)).toEqual([]);
       await row.getByRole('combobox', { name: 'Status' }).tap();
       await page.getByRole('option', { name: 'In progress' }).tap();
       await expect(row).toContainText('In progress');
+      // It would cover part of what is measured next.
+      await page.getByLabel('Close toast').tap();
 
       const titles = page.getByRole('button', { name: /^Title: / });
       await page.getByRole('button', { name: 'Title', exact: true }).tap();
@@ -50,6 +78,10 @@ for (const { name, ...viewport } of screens) {
       await page.getByRole('button', { name: 'New task' }).tap();
       const create = page.getByRole('button', { name: 'Create' });
       await expect(create).toBeInViewport({ ratio: 1 });
+      const dialog = page.getByRole('dialog', { name: 'New task' });
+      // It grows as it opens. Create cannot be tapped until there is a title.
+      await dialog.getByLabel('Title').fill('Paint the fence');
+      await expect.poll(() => findSmall(dialog)).toEqual([]);
       await page.keyboard.press('Escape');
       await expect(create).toBeHidden();
 
@@ -58,6 +90,7 @@ for (const { name, ...viewport } of screens) {
       if (!box) throw new Error('The card is not on the page');
       await row.tap({ position: { x: box.width - 10, y: box.height - 20 } });
       await expect(page.getByRole('heading', { name: title })).toBeVisible();
+      expect(await findSmall(page.getByRole('article'))).toEqual([]);
       await expectToFit();
       await page.getByRole('button', { name: 'Account' }).tap();
       await page.getByRole('menuitem', { name: 'Devices' }).tap();

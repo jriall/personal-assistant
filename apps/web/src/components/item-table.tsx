@@ -272,8 +272,8 @@ export function ListRow({
             className={cn(
               'py-3',
               index === 0
-                ? 'whitespace-normal max-wide:order-1 max-wide:min-w-0 max-wide:flex-1 max-wide:p-0 max-wide:text-base'
-                : 'max-wide:flex max-wide:max-w-full max-wide:min-w-0 max-wide:items-center max-wide:gap-2.5 max-wide:px-0 max-wide:py-1 max-wide:has-[[data-empty]]:hidden',
+                ? 'whitespace-normal max-wide:order-1 max-wide:min-w-0 max-wide:flex-1 max-wide:p-0 max-wide:text-base max-wide:pointer-coarse:pb-1.5'
+                : 'max-wide:flex max-wide:max-w-full max-wide:min-w-0 max-wide:items-center max-wide:gap-2.5 max-wide:px-0 max-wide:py-1 max-wide:pointer-coarse:py-1.5 max-wide:has-[[data-empty]]:hidden',
               index > 0 &&
                 (isFirstOnCard ? 'max-wide:order-3' : 'max-wide:order-4'),
               cell === EMPTY && 'text-muted-foreground max-wide:hidden',
