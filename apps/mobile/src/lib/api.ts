@@ -195,7 +195,7 @@ export const recurringTaskPages = (
 
 /** Every recurring task, including stopped ones, for the saved copy. */
 export const recurringTasksQuery = queryOptions({
-  queryKey: ['recurring-tasks'],
+  queryKey: ['recurring-tasks'] as (string | object)[],
   queryFn: async (): Promise<RecurringTask[]> =>
     unwrap(await client.GET('/recurring-tasks')).items,
 });

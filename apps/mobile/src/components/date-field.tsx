@@ -121,7 +121,7 @@ export function DateSheet({
       <View className="gap-3 px-4 pb-2">
         {suggestion && (
           <Button onPress={() => finish(suggestion)}>
-            <Text>{formatDate(suggestion)}</Text>
+            <Text>Use {formatDate(suggestion)}</Text>
           </Button>
         )}
         <View className="flex-row gap-2">

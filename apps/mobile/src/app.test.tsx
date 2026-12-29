@@ -4,6 +4,7 @@ import type {
   Book,
   Note,
   Project,
+  RecurringTask,
   SearchResult,
   Task,
 } from '@personal-assistant/api-client';
@@ -42,6 +43,9 @@ import NewProject from '@/app/projects/new';
 import OpenProject from '@/app/projects/[id]';
 import NewTask from '@/app/tasks/new';
 import OpenTask from '@/app/tasks/[id]';
+import RepeatTask from '@/app/tasks/[id]/repeat';
+import OpenRecurring from '@/app/recurring-tasks/[id]/index';
+import EditRecurring from '@/app/recurring-tasks/[id]/edit';
 import Search from '@/app/search';
 import SignIn from '@/app/sign-in';
 import { requestIdToken } from '@/lib/google-sign-in';
@@ -333,7 +337,11 @@ function serveTasks(...tasks: Task[]) {
     if (collection === 'areas') {
       return reply(200, { items: [home], total: 1 });
     }
-    if (['books', 'notes', 'birthdays'].includes(collection ?? '')) {
+    if (
+      ['books', 'notes', 'birthdays', 'recurring-tasks'].includes(
+        collection ?? '',
+      )
+    ) {
       return reply(200, { items: [], total: 0 });
     }
     if (request.method === 'POST' && !id) {
@@ -391,6 +399,9 @@ const openApp = () =>
     search: Search,
     'tasks/new': NewTask,
     'tasks/[id]': OpenTask,
+    'tasks/[id]/repeat': RepeatTask,
+    'recurring-tasks/[id]/index': OpenRecurring,
+    'recurring-tasks/[id]/edit': EditRecurring,
     'projects/new': NewProject,
     'projects/[id]': OpenProject,
     'areas/new': NewArea,
@@ -2080,6 +2091,438 @@ describe('birthdays', () => {
     await act(() => router.back());
     await openView('Archived');
     expect(await screen.findByLabelText(/^Ben/)).toBeOnTheScreen();
+  });
+});
+
+describe('recurring tasks', () => {
+  const inDays = (days: number) => {
+    const date = new Date();
+    date.setDate(date.getDate() + days);
+    return fromDate(date);
+  };
+  const schedule = {
+    repeatFrom: 'schedule',
+    every: 1,
+    unit: 'month',
+    startsOn: '2026-01-27',
+  } as const;
+  const upcoming = {
+    taskId: 'a1',
+    dueDate: '2999-02-27',
+    scheduledOn: '2999-02-27',
+    action: 'scheduled',
+    isCloseToLast: false,
+    nextIfSkipped: '2999-03-27',
+  } as const;
+  const plants: RecurringTask = {
+    id: 'c1',
+    title: 'Water the plants',
+    description: null,
+    priority: null,
+    projectId: null,
+    areaId: null,
+    schedule,
+    upcoming,
+    resumesOn: null,
+    lastDoneOn: '2026-01-27',
+    pausedAt: null,
+    archivedAt: null,
+    createdAt: time,
+    updatedAt: time,
+  };
+  const bins: RecurringTask = {
+    ...plants,
+    id: 'c2',
+    title: 'Clean the bins',
+    upcoming: null,
+    lastDoneOn: null,
+    archivedAt: '2026-03-01T12:00:00.000Z',
+  };
+  const recurrence: NonNullable<Task['recurrence']> = {
+    recurringTaskId: 'c1',
+    occurrence: 2,
+    scheduledOn: '2999-02-27',
+    schedule,
+    lastDoneOn: '2026-01-27',
+    isCloseToLast: false,
+  };
+  const water: Task = {
+    ...task,
+    title: 'Water the plants',
+    action: 'scheduled',
+    status: 'not_started',
+    dueDate: '2999-02-27',
+    recurrence,
+  };
+
+  /** What was sent to change anything. */
+  let sent: { path: string; body: unknown }[];
+  /** What the next dates would be. */
+  let dates: string[];
+
+  /** Answers like the API, keeping changes to these items. */
+  function serveRecurring(recurring: RecurringTask[], tasks: Task[] = []) {
+    mockApi.mockImplementation(async (request) => {
+      const { pathname, searchParams } = new URL(request.url);
+      const [, collection, id, step] = pathname.split('/');
+      const text = request.method === 'GET' ? '' : await request.text();
+      const body = (text ? JSON.parse(text) : {}) as Partial<RecurringTask> & {
+        dueDate?: string;
+      };
+      if (request.method !== 'GET') sent.push({ path: pathname, body });
+      const view = searchParams.get('view');
+      const isIn = (item: { archivedAt: string | null }) =>
+        !view || (view === 'archived') === (item.archivedAt !== null);
+      if (collection === 'tasks') {
+        const found = tasks.find((item) => item.id === id);
+        if (id && !found) return reply(404, { message: 'Task not found' });
+        if (found) {
+          Object.assign(found, body);
+          return reply(200, found);
+        }
+        const isHistory = searchParams.has('recurringTaskId');
+        return replyPage(
+          tasks.filter(
+            (item) =>
+              isHistory === (item.completedAt !== null) &&
+              (isHistory || view === item.action),
+          ),
+          searchParams,
+        );
+      }
+      if (collection !== 'recurring-tasks') {
+        return reply(200, { items: [], total: 0 });
+      }
+      if (id === 'dates') return reply(200, { dates });
+      if (!id && request.method === 'POST') {
+        const created = { ...plants, ...body, id: 'c9' };
+        recurring.push(created);
+        return reply(201, created);
+      }
+      const found = recurring.find((item) => item.id === id);
+      if (!found) return replyPage(recurring.filter(isIn), searchParams);
+      if (step === 'pause') {
+        Object.assign(found, {
+          pausedAt: time,
+          upcoming: null,
+          resumesOn: '2999-04-27',
+        });
+        tasks.length = 0;
+      } else if (step === 'resume' || step === 'restore') {
+        Object.assign(found, {
+          pausedAt: null,
+          archivedAt: null,
+          upcoming: { ...upcoming, dueDate: body.dueDate ?? upcoming.dueDate },
+        });
+      } else if (step === 'archive') found.archivedAt = time;
+      else if (request.method === 'PATCH') {
+        Object.assign(found, {
+          ...body,
+          schedule: { ...found.schedule, ...body.schedule },
+        });
+      }
+      return reply(200, found);
+    });
+  }
+
+  const openRecurring = async (name: RegExp) => {
+    await openApp();
+    await openView('Recurring');
+    await fireEvent.press(await screen.findByRole('button', { name }));
+  };
+  const choose = async (name: string) =>
+    fireEvent.press(await screen.findByRole('radio', { name }));
+
+  beforeEach(() => {
+    startSession('session');
+    sent = [];
+    dates = ['2999-05-01', '2999-06-01'];
+  });
+
+  it('describes them in words, with stopped ones below', async () => {
+    serveRecurring([
+      { ...plants },
+      {
+        ...plants,
+        id: 'c3',
+        title: 'Test the alarm',
+        upcoming: { ...upcoming, dueDate: inDays(-1), action: 'waiting' },
+        lastDoneOn: null,
+      },
+      { ...plants, id: 'c4', title: 'Mow', upcoming: null, pausedAt: time },
+      { ...bins },
+    ]);
+    await openApp();
+    await openView('Recurring');
+    expect(
+      await screen.findByRole('button', {
+        name: 'Water the plants, Every month on the 27th, next due 27 Feb 2999, Scheduled, Last done 27 Jan 2026',
+      }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', {
+        name: /^Test the alarm, .*, overdue, Waiting$/,
+      }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: /^Mow, .*, paused, / }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('3 recurring tasks')).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('heading', { name: 'Stopped' }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', {
+        name: 'Clean the bins, Every month on the 27th, stopped 1 Mar 2026',
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('creates one, after asking for its first date', async () => {
+    const recurring: RecurringTask[] = [];
+    serveRecurring(recurring);
+    await openApp();
+    await openView('Recurring');
+    expect(await screen.findByText(/^Nothing is repeating/)).toBeOnTheScreen();
+    expect(screen.queryByRole('heading', { name: 'Stopped' })).toBeNull();
+    await press('New task');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Title'),
+      'Descale the kettle',
+    );
+    // It always starts in Scheduled.
+    expect(screen.queryByLabelText(/^Action:/)).toBeNull();
+    expect(screen.queryByLabelText(/^Due date:/)).toBeNull();
+    await press('Repeat: Every week');
+    await choose('Custom…');
+    await fireEvent.changeText(await screen.findByLabelText('Every'), '0');
+    expect(screen.getByText('Enter a number from 1 to 365')).toBeOnTheScreen();
+    await fireEvent.changeText(screen.getByLabelText('Every'), '3');
+    await press('Create');
+    expect(
+      await screen.findByText('A repeating task needs a first due date'),
+    ).toBeOnTheScreen();
+    await press('First due date: none');
+    await press('Today');
+    expect(
+      await screen.findByText(/^Every 3 weeks on .* Next: 1 May 2999, /),
+    ).toBeOnTheScreen();
+    await press('Create');
+    expect(
+      await screen.findByRole('button', { name: /^Descale the kettle/ }),
+    ).toBeOnTheScreen();
+    expect(sent).toEqual([
+      {
+        path: '/recurring-tasks',
+        body: {
+          id: 'image-1',
+          title: 'Descale the kettle',
+          description: null,
+          priority: null,
+          projectId: null,
+          areaId: null,
+          schedule: {
+            repeatFrom: 'schedule',
+            every: 3,
+            unit: 'week',
+            startsOn: today(),
+          },
+        },
+      },
+    ]);
+  });
+
+  it('makes an existing task repeat, starting from its due date', async () => {
+    const plain = { ...water, recurrence: null, action: 'next' } as Task;
+    serveRecurring([], [plain]);
+    await openApp();
+    await fireEvent.press(await screen.findByLabelText(/^Water the plants,/));
+    await press('Repeats: Doesn’t repeat');
+    await press('Repeat: Every week');
+    await choose('Every month');
+    await press('Repeat');
+    await waitFor(() =>
+      expect(sent).toMatchObject([
+        {
+          path: '/recurring-tasks',
+          body: {
+            taskId: 'a1',
+            schedule: { unit: 'month', every: 1, startsOn: '2999-02-27' },
+          },
+        },
+      ]),
+    );
+    expect(
+      await screen.findByLabelText('Repeats: Doesn’t repeat'),
+    ).toBeOnTheScreen();
+  });
+
+  it('marks its tasks, which lead to it, and shows its history', async () => {
+    serveRecurring(
+      [{ ...plants }],
+      [
+        { ...water },
+        {
+          ...water,
+          id: 'a2',
+          status: 'done',
+          completedAt: time,
+          finishedOn: '2026-01-28',
+          recurrence: { ...recurrence, scheduledOn: '2026-01-27' },
+        },
+      ],
+    );
+    await openApp();
+    await openView('Scheduled');
+    expect(await screen.findByTestId('repeat-icon')).toBeOnTheScreen();
+    await fireEvent.press(
+      screen.getByLabelText(/^Water the plants, .*, repeats$/),
+    );
+    await press('Repeats: Every month on the 27th');
+    expect(
+      await screen.findByRole('button', {
+        name: 'Done, 28 Jan 2026, Due 27 Jan 2026',
+      }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', {
+        name: /^Open the upcoming task, due 27 Feb 2999/,
+      }),
+    ).toBeOnTheScreen();
+  });
+
+  it('changes the settings with a button, after showing the new dates', async () => {
+    serveRecurring([{ ...plants }]);
+    await openRecurring(/^Water the plants/);
+    await press('Edit');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Title'),
+      'Feed the plants',
+    );
+    await press('Repeat: Every month');
+    await choose('Every year');
+    expect(
+      await screen.findByText(/^Every year on 27 January\. Next: 1 May 2999/),
+    ).toBeOnTheScreen();
+    await press('Save');
+    expect(
+      await screen.findByRole('heading', { name: 'Feed the plants' }),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Every year on 27 January')).toBeOnTheScreen();
+    expect(sent).toEqual([
+      {
+        path: '/recurring-tasks/c1',
+        body: { title: 'Feed the plants', schedule: { unit: 'year' } },
+      },
+    ]);
+  });
+
+  it('keeps what was typed when saving fails, and asks before discarding it', async () => {
+    const alert = jest.spyOn(Alert, 'alert').mockImplementation();
+    serveRecurring([{ ...plants }]);
+    await openRecurring(/^Water the plants/);
+    await press('Edit');
+    await fireEvent.changeText(await screen.findByLabelText('Title'), 'Feed');
+    mockApi.mockResolvedValueOnce(reply(500, {}));
+    await press('Save');
+    expect(
+      await screen.findByText("Couldn't update recurring task"),
+    ).toBeOnTheScreen();
+    expect(screen.getByDisplayValue('Feed')).toBeOnTheScreen();
+    await act(() => router.back());
+    expect(alert).toHaveBeenCalledWith(
+      'Discard your changes?',
+      'They have not been saved.',
+      expect.anything(),
+    );
+    alert.mockRestore();
+  });
+
+  it('pauses, and resumes on the date that was suggested', async () => {
+    serveRecurring([{ ...plants }]);
+    await openRecurring(/^Water the plants/);
+    await press('Pause');
+    expect(
+      await screen.findByText('It is hidden while this is paused.'),
+    ).toBeOnTheScreen();
+    await press('Resume');
+    await press('Use 27 Apr 2999');
+    expect(
+      await screen.findByRole('button', { name: /due 27 Apr 2999/ }),
+    ).toBeOnTheScreen();
+    expect(sent.at(-1)).toEqual({
+      path: '/recurring-tasks/c1/resume',
+      body: { dueDate: '2999-04-27' },
+    });
+  });
+
+  it('stops after asking, and can be restored', async () => {
+    serveRecurring([{ ...plants }]);
+    await openRecurring(/^Water the plants/);
+    await press('Stop');
+    await press('Stop repeating');
+    expect(await screen.findByText(/^This is the last one/)).toBeOnTheScreen();
+    // Its task is still open, so there is no date to ask for.
+    await press('Restore');
+    expect(
+      await screen.findByRole('button', { name: 'Pause' }),
+    ).toBeOnTheScreen();
+    expect(sent.map(({ path }) => path)).toEqual([
+      '/recurring-tasks/c1/archive',
+      '/recurring-tasks/c1/restore',
+    ]);
+  });
+
+  it('leads from a task that has been hidden to its recurring task', async () => {
+    serveRecurring([{ ...plants }], [{ ...water }]);
+    await openRecurring(/^Water the plants/);
+    await press(
+      (await screen.findByRole('button', { name: /^Open the upcoming/ })).props
+        .accessibilityLabel as string,
+    );
+    await press('Repeats: Every month on the 27th');
+    await press('Pause');
+    await screen.findByText('It is hidden while this is paused.');
+    await act(() => router.back());
+    expect(
+      await screen.findByText(/^This task is hidden for now/),
+    ).toBeOnTheScreen();
+    await press('Open the recurring task');
+    expect(
+      await screen.findByRole('button', { name: 'Resume' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('copes with values added to the API after the app was built', async () => {
+    const newer = {
+      ...plants,
+      schedule: { ...schedule, unit: 'fortnight' },
+      upcoming: { ...upcoming, action: 'delegated' },
+    } as unknown as RecurringTask;
+    serveRecurring([newer]);
+    await openRecurring(/^Water the plants/);
+    expect(
+      await screen.findByRole('button', { name: /^Open the upcoming/ }),
+    ).toBeOnTheScreen();
+  });
+
+  it('shows them without a connection, but does not edit them', async () => {
+    serveRecurring([{ ...plants }, { ...bins }]);
+    const app = await openApp();
+    await waitFor(() => expect(mockSaved).toContain('Clean the bins'), {
+      timeout: 5000,
+    });
+    await app.unmount();
+    mockSaved = (mockSaved ?? '').replace(
+      /"dataUpdatedAt":(\d+)/g,
+      (_, updated) => `"dataUpdatedAt":${Number(updated) - 3_600_000}`,
+    );
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+    await openApp();
+    await openView('Recurring');
+    expect(await screen.findByLabelText(/^Clean the bins/)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText(/^Water the plants/));
+    expect(await screen.findByRole('button', { name: 'Edit' })).toBeDisabled();
   });
 });
 
