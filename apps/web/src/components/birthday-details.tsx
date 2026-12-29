@@ -1,12 +1,9 @@
 'use client';
 
-import {
-  describeNext,
-  EMPTY,
-  formatBirthday,
-} from '@personal-assistant/shared';
+import type { Birthday } from '@personal-assistant/api-client';
+import { describeNext, EMPTY, NAME_MAX } from '@personal-assistant/shared';
 import { ArchiveBirthdayButton } from '@/components/archive-birthday-button';
-import { EditBirthdayForm } from '@/components/birthday-form';
+import { BirthDateCell } from '@/components/birthday-form';
 import {
   DetailsPage,
   DetailsSkeleton,
@@ -14,7 +11,9 @@ import {
   Property,
   TabTitle,
 } from '@/components/details-page';
+import { TextCell } from '@/components/editable-cells';
 import { LoadError } from '@/components/load-error';
+import { useUpdateBirthday } from '@/hooks/use-birthday-mutations';
 import { useBirthdays } from '@/hooks/use-lists';
 
 export function BirthdayDetails({ id }: { id: string }) {
@@ -26,20 +25,18 @@ export function BirthdayDetails({ id }: { id: string }) {
       <DetailsPage
         item="birthday"
         name={birthday.name}
-        title={
-          <span className="font-semibold wrap-anywhere">{birthday.name}</span>
-        }
+        title={<BirthdayName birthday={birthday} />}
         archiveButton={<ArchiveBirthdayButton birthday={birthday} />}
         properties={
           <>
-            <Property name="Birthday">{formatBirthday(birthday)}</Property>
+            <Property name="Birthday">
+              <BirthDateCell birthday={birthday} />
+            </Property>
             <Property name="Next">{describeNext(birthday) ?? EMPTY}</Property>
           </>
         }
         times={birthday}
-      >
-        <EditBirthdayForm key={id} birthday={birthday} />
-      </DetailsPage>
+      />
     );
   }
   if (birthdays.data) return <NotFound item="birthday" />;
@@ -50,5 +47,19 @@ export function BirthdayDetails({ id }: { id: string }) {
     </>
   ) : (
     <DetailsSkeleton item="birthday" />
+  );
+}
+
+function BirthdayName({ birthday }: { birthday: Birthday }) {
+  const save = useUpdateBirthday(birthday, 'name');
+  return (
+    <TextCell
+      label="Name"
+      value={birthday.name}
+      maxLength={NAME_MAX}
+      className="font-semibold"
+      isSaving={save.isPending}
+      onSave={(name, onSuccess) => save.mutate({ name }, { onSuccess })}
+    />
   );
 }

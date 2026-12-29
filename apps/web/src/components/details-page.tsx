@@ -48,7 +48,8 @@ export const DetailsPage = ({
   properties?: ReactNode;
   times: ItemTimes;
   hasLists?: boolean;
-  children: ReactNode;
+  /** Leave out if the item is only properties. */
+  children?: ReactNode;
 }) => (
   <article className="flex animate-in flex-col gap-8 fade-in-0">
     <TabTitle item={item} name={name} />
@@ -62,28 +63,34 @@ export const DetailsPage = ({
     <div
       className={cn(
         'flex flex-col gap-8',
-        !hasLists &&
+        children &&
+          !hasLists &&
           'wide:grid wide:grid-cols-[minmax(0,42rem)_21rem] wide:items-start wide:justify-between wide:gap-12',
       )}
     >
       {properties && (
         <dl
           className={cn(
-            'grid grid-cols-[6.5rem_1fr] items-center gap-y-1 border-b pb-8 text-sm pointer-coarse:gap-y-3 sm:grid-cols-[8rem_1fr]',
-            hasLists
-              ? // Each name is above its value.
-                'wide:flex wide:items-start wide:gap-12 wide:pb-6 wide:*:block wide:*:min-w-0'
-              : 'wide:order-last wide:grid-cols-[6rem_1fr] wide:rounded-lg wide:border wide:bg-card wide:px-5 wide:py-4',
+            'grid grid-cols-[6.5rem_1fr] items-center gap-y-1 text-sm pointer-coarse:gap-y-3 sm:grid-cols-[8rem_1fr]',
+            // The line above the times is enough when nothing is in between.
+            children && 'border-b pb-8',
+            children &&
+              (hasLists
+                ? // Each name is above its value.
+                  'wide:flex wide:items-start wide:gap-12 wide:pb-6 wide:*:block wide:*:min-w-0'
+                : 'wide:order-last wide:grid-cols-[6rem_1fr] wide:rounded-lg wide:border wide:bg-card wide:px-5 wide:py-4'),
           )}
         >
           {properties}
         </dl>
       )}
-      <div
-        className={cn('flex min-w-0 flex-col', hasLists ? 'gap-10' : 'gap-8')}
-      >
-        {children}
-      </div>
+      {children && (
+        <div
+          className={cn('flex min-w-0 flex-col', hasLists ? 'gap-10' : 'gap-8')}
+        >
+          {children}
+        </div>
+      )}
     </div>
     <Times item={times} />
   </article>
