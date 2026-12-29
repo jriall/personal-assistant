@@ -1,4 +1,6 @@
 import { useRouter } from 'expo-router';
+import { View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { AddButton } from '@/components/add-button';
 import { ArchiveViews, type ItemView } from '@/components/archive-views';
 import { BirthdayRow } from '@/components/birthday-row';
@@ -10,17 +12,26 @@ import { birthdayPages, birthdaysQuery } from '@/lib/api';
 /** Birthdays, always the soonest first. */
 export function BirthdayListScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   return (
-    <ArchiveViews
-      addButton={
-        <AddButton
-          label="New birthday"
-          onPress={() => router.navigate('/birthdays/new')}
-        />
-      }
+    // Other lists have the tab bar below them, which keeps them above Android's
+    // navigation bar.
+    <View
+      testID="birthday-screen"
+      className="flex-1 bg-background"
+      style={{ paddingBottom: insets.bottom }}
     >
-      {(view) => <BirthdayList key={view} view={view} />}
-    </ArchiveViews>
+      <ArchiveViews
+        addButton={
+          <AddButton
+            label="New birthday"
+            onPress={() => router.navigate('/birthdays/new')}
+          />
+        }
+      >
+        {(view) => <BirthdayList key={view} view={view} />}
+      </ArchiveViews>
+    </View>
   );
 }
 
