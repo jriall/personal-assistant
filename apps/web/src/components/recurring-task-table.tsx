@@ -6,16 +6,15 @@ import {
   EMPTY,
   formatDate,
   fromDate,
-  isUpcomingOverdue,
-  upcomingDate,
+  upcomingDue,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Section } from '@/components/details-page';
+import { DueDate } from '@/components/due-date';
 import { ItemRow, ItemTable, type Column } from '@/components/item-table';
 import { Pill } from '@/components/pill';
 import { RestoreButton } from '@/components/recurring-task-buttons';
 import { listRecurringTasks } from '@/lib/api';
-import { cn } from '@/lib/utils';
 
 // The API's own order is the next due first, and there is no other. The columns
 // of both lists line up.
@@ -128,15 +127,11 @@ const RecurringTaskTable = ({
 /** When the upcoming task is due, or why there is none. */
 export function NextDue({
   recurring: { upcoming, pausedAt },
+  isFull,
 }: {
   recurring: RecurringTask;
+  isFull?: boolean;
 }) {
   if (!upcoming) return pausedAt ? <Pill color="amber">Paused</Pill> : EMPTY;
-  const isOverdue = isUpcomingOverdue(upcoming);
-  return (
-    <span className={cn('whitespace-nowrap', isOverdue && 'text-destructive')}>
-      {formatDate(upcomingDate(upcoming))}
-      {isOverdue && <span className="ml-2 font-medium">Overdue</span>}
-    </span>
-  );
+  return <DueDate due={upcomingDue(upcoming)} isFull={isFull} />;
 }

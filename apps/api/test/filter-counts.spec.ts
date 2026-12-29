@@ -140,15 +140,15 @@ it('counts projects by status, due date and area', async () => {
 
   expect(await count('/projects/counts?view=active')).toEqual({
     status: { all: 6, not_started: 3, in_progress: 2, done: 1 },
-    // One due today is both overdue and due within a week.
-    due: { all: 6, overdue: 2, within_week: 2, none: 1 },
+    // One due today is due within a week, but not overdue.
+    due: { all: 6, overdue: 1, within_week: 2, none: 1 },
     area: { all: 6, [home]: 2, none: 4 },
   });
   expect(
     await count('/projects/counts?view=active&status=not_started&due=overdue'),
   ).toEqual({
-    status: { all: 2, not_started: 2 },
-    due: { all: 3, overdue: 2, within_week: 1, none: 1 },
-    area: { all: 2, [home]: 1, none: 1 },
+    status: { all: 1, not_started: 1 },
+    due: { all: 3, overdue: 1, within_week: 1, none: 1 },
+    area: { all: 1, [home]: 1 },
   });
 });

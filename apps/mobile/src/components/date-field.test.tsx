@@ -9,12 +9,7 @@ const onChange = jest.fn();
 
 async function open(value: string | null) {
   await render(
-    <DateField
-      label="Due date"
-      value={value}
-      isOverdue={false}
-      onChange={onChange}
-    />,
+    <DateField label="Due date" value={value} onChange={onChange} />,
   );
   await fireEvent.press(screen.getByRole('button', { name: /^Due date/ }));
 }

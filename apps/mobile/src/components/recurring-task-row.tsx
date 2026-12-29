@@ -5,8 +5,7 @@ import {
   describeSchedule,
   formatDate,
   fromDate,
-  isUpcomingOverdue,
-  upcomingDate,
+  upcomingDue,
 } from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
 import { Pressable, View } from 'react-native';
@@ -27,8 +26,7 @@ export function RecurringTaskRow({
   const { id, title, description, upcoming, pausedAt, archivedAt, lastDoneOn } =
     recurring;
   const schedule = describeSchedule(recurring.schedule);
-  const isOverdue = upcoming !== null && isUpcomingOverdue(upcoming, today);
-  const next = upcoming && upcomingDate(upcoming);
+  const next = upcoming && upcomingDue(upcoming, today);
   // Undefined for an action added to the API after this app was built.
   const action: string | undefined = upcoming
     ? actionLabels[upcoming.action]
@@ -45,8 +43,7 @@ export function RecurringTaskRow({
         schedule,
         isPaused && 'paused',
         stoppedOn && `stopped ${stoppedOn}`,
-        next && `next due ${formatDate(next)}`,
-        isOverdue && 'overdue',
+        next && `next due ${next.spokenLabel}`,
         action,
         lastDone,
         descriptionLabel(description),
@@ -62,7 +59,7 @@ export function RecurringTaskRow({
       <Text className="text-sm">{schedule}</Text>
       <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
         {isPaused && <Pill color="amber" label="Paused" />}
-        {next && <DueDate date={next} isOverdue={isOverdue} />}
+        {next && <DueDate due={next} />}
         {upcoming && action && (
           <Pill color={actionColors[upcoming.action]} label={action} />
         )}

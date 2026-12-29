@@ -104,7 +104,7 @@ function Details({
             <PriorityCell task={task} />
           </Property>
           <Property name="Due date">
-            <DueDateCell task={task} />
+            <DueDateCell task={task} isFull />
           </Property>
           {task.finishedOn && (
             <Property name={task.status === 'done' ? 'Done on' : 'Skipped on'}>

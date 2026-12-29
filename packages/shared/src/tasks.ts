@@ -1,6 +1,7 @@
 import type { Task, TaskView } from '@personal-assistant/api-client';
 import type { PillColor } from './options';
 import { today } from './dates';
+import { describeDue } from './due-dates';
 
 /** The most characters the API accepts, including Markdown symbols. */
 export const DESCRIPTION_MAX = 20_000;
@@ -94,15 +95,21 @@ export const findView = (name: string | null) =>
 export const actionForNewTask = (view: TaskView): Task['action'] =>
   view in actionLabels ? (view as Task['action']) : 'inbox';
 
-/** Due today counts as overdue. Finished and archived tasks never are. */
-export const isOverdue = (
-  task: Pick<Task, 'dueDate' | 'completedAt' | 'archivedAt'>,
+/** Null without a due date. */
+export const taskDue = (
+  {
+    dueDate,
+    completedAt,
+    archivedAt,
+  }: Pick<Task, 'dueDate' | 'completedAt' | 'archivedAt'>,
   currentDate = today(),
 ) =>
-  task.dueDate !== null &&
-  task.dueDate <= currentDate &&
-  task.completedAt === null &&
-  task.archivedAt === null;
+  dueDate === null
+    ? null
+    : describeDue(dueDate, {
+        isOpen: completedAt === null && archivedAt === null,
+        currentDate,
+      });
 
 export const DUE_DATE_NEEDED = 'A scheduled task needs a due date';
 

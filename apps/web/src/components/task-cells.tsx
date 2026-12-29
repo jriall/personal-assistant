@@ -7,7 +7,6 @@ import {
   available,
   DUE_DATE_NEEDED,
   EMPTY,
-  isOverdue,
   nameOf,
   needsDueDate,
   NONE,
@@ -17,6 +16,7 @@ import {
   priorityLabels,
   statusColors,
   statusLabels,
+  taskDue,
   toOptions,
 } from '@personal-assistant/shared';
 import { useRef, useState } from 'react';
@@ -35,6 +35,12 @@ import {
 
 type Props = { task: Task };
 
+/** For lists, where only what is unusual has a colour. */
+type Quiet = {
+  /** The value to show as plain text. */
+  quiet?: string;
+};
+
 export function TitleCell({ task, className }: Props & { className?: string }) {
   const save = useUpdateTask(task, 'title');
   return (
@@ -49,13 +55,15 @@ export function TitleCell({ task, className }: Props & { className?: string }) {
   );
 }
 
-export function DueDateCell({ task }: Props) {
+export function DueDateCell({ task, isFull }: Props & { isFull?: boolean }) {
   const save = useUpdateTask(task, 'due date');
+  const dueDate = currentValue(save, task, 'dueDate');
   return (
     <DateCell
       label={`Due date of ${task.title}`}
-      value={currentValue(save, task, 'dueDate')}
-      isOverdue={isOverdue(task)}
+      value={dueDate}
+      due={taskDue({ ...task, dueDate })}
+      isFull={isFull}
       onSave={(dueDate) => save.mutate({ dueDate })}
     />
   );
@@ -76,7 +84,7 @@ export function FinishedOnCell({ task }: Props) {
 }
 
 /** Scheduling a task that has no due date asks for one, and saves both. */
-export function ActionCell({ task }: Props) {
+export function ActionCell({ task, quiet }: Props & Quiet) {
   const button = useRef<HTMLButtonElement>(null);
   const [isAsking, setIsAsking] = useState(false);
   const save = useUpdateTask(task, 'action');
@@ -92,6 +100,7 @@ export function ActionCell({ task }: Props) {
           'action',
         )}
         options={toOptions(actionLabels, actionColors)}
+        quiet={quiet}
         onSave={(action) => {
           if (needsDueDate({ ...task, action })) setIsAsking(true);
           else save.mutate({ action });
@@ -111,12 +120,13 @@ export function ActionCell({ task }: Props) {
   );
 }
 
-export const StatusCell = ({ task }: Props) => (
+export const StatusCell = ({ task, quiet }: Props & Quiet) => (
   <ChoiceCell
     task={task}
     field="status"
     name="status"
     options={toOptions(statusLabels, statusColors)}
+    quiet={quiet}
   />
 );
 
@@ -203,7 +213,8 @@ function ChoiceCell<Field extends ChoiceField>({
   field,
   name,
   options,
-}: {
+  quiet,
+}: Quiet & {
   task: Task;
   field: Field;
   name: string;
@@ -215,6 +226,7 @@ function ChoiceCell<Field extends ChoiceField>({
       label={`${name.charAt(0).toUpperCase()}${name.slice(1)} of ${task.title}`}
       value={currentValue(save, task, field)}
       options={options}
+      quiet={quiet}
       onSave={(value) => save.mutate({ [field]: value })}
     />
   );

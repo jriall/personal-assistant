@@ -82,10 +82,14 @@ export const OptionList = <Value extends string | number | null>({
 
 export const OptionLabel = ({
   option,
+  isQuiet,
 }: {
   option: Option<string | number | null>;
+  isQuiet?: boolean;
 }) =>
-  option.color ? (
+  isQuiet ? (
+    <Text className="text-xs text-muted-foreground">{option.label}</Text>
+  ) : option.color ? (
     <Pill color={option.color} label={option.label} />
   ) : (
     <Text className="shrink">{option.label}</Text>

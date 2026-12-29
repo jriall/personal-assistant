@@ -70,7 +70,7 @@ function dueSql(due: ProjectDue, currentDate: string): Prisma.Sql {
   const date = Prisma.sql`${currentDate}::date`;
   switch (due) {
     case 'overdue':
-      return Prisma.sql`(${isOpen} AND p.due_date <= ${date})`;
+      return Prisma.sql`(${isOpen} AND p.due_date < ${date})`;
     case 'within_week':
       return Prisma.sql`(
         ${isOpen} AND p.due_date BETWEEN ${date} AND ${date} + 7

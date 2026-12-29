@@ -20,6 +20,7 @@ export function TaskList({
       {(task) => (
         <TaskRow
           task={task}
+          view={query.view}
           // Its place is left out to keep the rows short.
           today={today}
         />

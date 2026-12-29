@@ -118,7 +118,6 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         values={fields}
         projects={projects}
         areas={areas}
-        isOverdue={false}
         isRepeating={repeat !== null}
         dueDateError={
           showsMissing && isDueDateMissing ? DUE_DATE_NEEDED : undefined

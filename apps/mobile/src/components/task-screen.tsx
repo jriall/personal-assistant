@@ -1,7 +1,7 @@
 import type { Area, Project, Task } from '@personal-assistant/api-client';
 import {
   describeSchedule,
-  isOverdue,
+  taskDue,
   pastShortcuts,
   RequestError,
   TITLE_MAX,
@@ -168,7 +168,7 @@ function TaskEditor({
           values={values}
           projects={projects}
           areas={areas}
-          isOverdue={isOverdue(values, today)}
+          due={taskDue(values, today)}
           onChange={change}
         />
         {task.finishedOn && (

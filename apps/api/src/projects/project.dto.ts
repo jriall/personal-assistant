@@ -113,7 +113,7 @@ export class ListProjects extends Paging {
   @OptionalEnum(
     ProjectDue,
     'ProjectDue',
-    'Overdue includes today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date',
+    'Overdue is before today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date',
   )
   due?: ProjectDue;
 

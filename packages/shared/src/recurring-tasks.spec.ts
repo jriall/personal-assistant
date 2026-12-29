@@ -7,7 +7,7 @@ import {
   describeDates,
   describeFollowing,
   describeSchedule,
-  isUpcomingOverdue,
+  upcomingDue,
   upcomingDate,
 } from './recurring-tasks';
 
@@ -80,9 +80,9 @@ it('uses the scheduled date when there is no due date', () => {
   const undated = { ...snoozed, dueDate: null };
   expect(upcomingDate(snoozed)).toBe('2027-01-30');
   expect(upcomingDate(undated)).toBe('2027-01-27');
-  expect(isUpcomingOverdue(snoozed, '2027-01-29')).toBe(false);
-  expect(isUpcomingOverdue(snoozed, '2027-01-30')).toBe(true);
-  expect(isUpcomingOverdue(undated, '2027-01-29')).toBe(true);
+  expect(upcomingDue(snoozed, '2027-01-29').urgency).toBeNull();
+  expect(upcomingDue(snoozed, '2027-01-30').urgency).toBe('today');
+  expect(upcomingDue(undated, '2027-01-29').urgency).toBe('overdue');
 });
 
 it('says what follows a task that has been finished', () => {

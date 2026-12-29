@@ -43,7 +43,7 @@ export function ProjectDetails({ id }: { id: string }) {
               <ProjectStatusCell project={project} />
             </Property>
             <Property name="Due date">
-              <ProjectDueDateCell project={project} />
+              <ProjectDueDateCell project={project} isFull />
             </Property>
             <Property name="Area">
               <ProjectAreaCell project={project} areas={areas.data} />

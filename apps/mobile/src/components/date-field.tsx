@@ -6,6 +6,7 @@ import {
   today,
   upcomingShortcuts,
   type DateShortcut,
+  type Due,
 } from '@personal-assistant/shared';
 import {
   addDays,
@@ -20,6 +21,7 @@ import {
 import { ChevronLeftIcon, ChevronRightIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
+import { FullDueDate } from '@/components/due-date';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
@@ -30,7 +32,7 @@ import { cn } from '@/lib/utils';
 export function DateField({
   label,
   value,
-  isOverdue,
+  due,
   shortcuts,
   defaultsToToday,
   isRequired,
@@ -40,7 +42,8 @@ export function DateField({
   label: string;
   /** A date without a time, as YYYY-MM-DD. */
   value: string | null;
-  isOverdue?: boolean;
+  /** Marks the date if it needs attention. */
+  due?: Due | null;
   shortcuts?: DateShortcut[];
   /** Says that today is used if no date is chosen. */
   defaultsToToday?: boolean;
@@ -56,22 +59,18 @@ export function DateField({
     <>
       <Field
         label={label}
-        value={
-          shown === EMPTY ? 'none' : `${shown}${isOverdue ? ', overdue' : ''}`
-        }
+        value={due?.spokenLabel ?? (shown === EMPTY ? 'none' : shown)}
         hasError={error !== undefined}
         onPress={() => setIsOpen(true)}
       >
-        <Text
-          className={cn(
-            isOverdue && 'text-destructive',
-            !value && defaultsToToday && 'text-muted-foreground',
-          )}
-        >
-          {shown}
-        </Text>
-        {isOverdue && (
-          <Text className="ml-2 font-medium text-destructive">Overdue</Text>
+        {due ? (
+          <FullDueDate due={due} />
+        ) : (
+          <Text
+            className={cn(!value && defaultsToToday && 'text-muted-foreground')}
+          >
+            {shown}
+          </Text>
         )}
       </Field>
       {error && (

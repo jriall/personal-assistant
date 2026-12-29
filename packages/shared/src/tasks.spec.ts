@@ -1,19 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { actionForNewTask, findView, isOverdue, needsDueDate } from './tasks';
+import { actionForNewTask, findView, needsDueDate, taskDue } from './tasks';
 
-describe('isOverdue', () => {
+describe('taskDue', () => {
   const task = { dueDate: '2026-07-03', completedAt: null, archivedAt: null };
   const time = '2026-07-01T09:00:00.000Z';
 
   it.each([
-    ['the day before it is due', task, '2026-07-02', false],
-    ['the day it is due', task, '2026-07-03', true],
-    ['the day after', task, '2026-07-04', true],
-    ['no due date', { ...task, dueDate: null }, '2026-07-04', false],
-    ['finished', { ...task, completedAt: time }, '2026-07-04', false],
-    ['archived', { ...task, archivedAt: time }, '2026-07-04', false],
+    ['the day before it is due', task, '2026-07-02', null],
+    ['the day it is due', task, '2026-07-03', 'today'],
+    ['the day after', task, '2026-07-04', 'overdue'],
+    ['finished', { ...task, completedAt: time }, '2026-07-04', null],
+    ['archived', { ...task, archivedAt: time }, '2026-07-04', null],
   ])('%s', (_, checked, currentDate, expected) => {
-    expect(isOverdue(checked, currentDate)).toBe(expected);
+    expect(taskDue(checked, currentDate)?.urgency).toBe(expected);
+  });
+
+  it('is null without a due date', () => {
+    expect(taskDue({ ...task, dueDate: null }, '2026-07-04')).toBeNull();
   });
 });
 

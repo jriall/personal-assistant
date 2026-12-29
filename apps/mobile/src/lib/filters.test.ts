@@ -41,7 +41,7 @@ it('needs a project to match every filter', () => {
 it.each([
   ['due in 8 days', {}, '2026-06-25', []],
   ['due in 7 days', {}, '2026-06-26', ['within_week']],
-  ['due today', {}, '2026-07-03', ['overdue', 'within_week']],
+  ['due today', {}, '2026-07-03', ['within_week']],
   ['due yesterday', {}, '2026-07-04', ['overdue']],
   ['done', { status: 'done' as const }, '2026-07-03', []],
   ['archived', { archivedAt: time }, '2026-07-03', []],

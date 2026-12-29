@@ -3,7 +3,7 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import {
   available,
-  isProjectOverdue,
+  projectDue,
   projectStatusOptions,
 } from '@personal-assistant/shared';
 import { ArchiveButton } from '@/components/archive-button';
@@ -33,25 +33,37 @@ export function ProjectNameCell({
   );
 }
 
-export function ProjectStatusCell({ project }: Props) {
+export function ProjectStatusCell({
+  project,
+  quiet,
+}: Props & {
+  /** The value to show as plain text, in a list. */
+  quiet?: string;
+}) {
   const save = useUpdateProject(project, 'status');
   return (
     <SelectCell
       label={`Status of ${project.name}`}
       value={currentValue(save, project, 'status')}
       options={projectStatusOptions}
+      quiet={quiet}
       onSave={(status) => save.mutate({ status })}
     />
   );
 }
 
-export function ProjectDueDateCell({ project }: Props) {
+export function ProjectDueDateCell({
+  project,
+  isFull,
+}: Props & { isFull?: boolean }) {
   const save = useUpdateProject(project, 'due date');
+  const dueDate = currentValue(save, project, 'dueDate');
   return (
     <DateCell
       label={`Due date of ${project.name}`}
-      value={currentValue(save, project, 'dueDate')}
-      isOverdue={isProjectOverdue(project)}
+      value={dueDate}
+      due={projectDue({ ...project, dueDate })}
+      isFull={isFull}
       onSave={(dueDate) => save.mutate({ dueDate })}
     />
   );

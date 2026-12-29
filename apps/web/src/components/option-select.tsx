@@ -16,6 +16,7 @@ export function OptionSelect<Value extends string | number | null>({
   value,
   options,
   count,
+  quiet,
   onChange,
   ...trigger
 }: {
@@ -23,6 +24,8 @@ export function OptionSelect<Value extends string | number | null>({
   options: Option<Value>[];
   /** Shown after each option, unless it returns undefined. */
   count?: (value: Value) => number | undefined;
+  /** The value that the button shows without a colour, because it is usual. */
+  quiet?: string;
   onChange: (value: Value) => void;
 } & Pick<
   ComponentProps<typeof SelectTrigger>,
@@ -40,7 +43,14 @@ export function OptionSelect<Value extends string | number | null>({
       }}
     >
       <SelectTrigger {...trigger}>
-        <SelectValue>{chosen && <OptionLabel option={chosen} />}</SelectValue>
+        <SelectValue>
+          {chosen && (
+            <OptionLabel
+              option={chosen}
+              isQuiet={quiet !== undefined && value === quiet}
+            />
+          )}
+        </SelectValue>
       </SelectTrigger>
       <SelectContent
         className="bg-background"
@@ -141,8 +151,19 @@ const listLabels = (chosen: Option<string>[]) =>
     .sort((a, b) => a.localeCompare(b))
     .join(', ') || EMPTY;
 
-const OptionLabel = ({ option }: { option: Option<string | number | null> }) =>
-  option.color ? (
+const OptionLabel = ({
+  option,
+  isQuiet,
+}: {
+  option: Option<string | number | null>;
+  isQuiet?: boolean;
+}) =>
+  isQuiet ? (
+    // As high as a pill, so that changing it does not move the row.
+    <span className="inline-block py-0.5 text-xs text-muted-foreground">
+      {option.label}
+    </span>
+  ) : option.color ? (
     <Pill color={option.color}>{option.label}</Pill>
   ) : option.spokenLabel ? (
     <span role="img" aria-label={option.spokenLabel}>

@@ -3,11 +3,13 @@
 import {
   EMPTY,
   formatDate,
-  type Option,
   type DateShortcut,
+  type Due,
+  type Option,
 } from '@personal-assistant/shared';
 import { useRef, useState, type KeyboardEvent, type Ref } from 'react';
 import { DatePicker } from '@/components/date-picker';
+import { DueDate } from '@/components/due-date';
 import { MultiSelect, OptionSelect } from '@/components/option-select';
 import { Input } from '@/components/ui/input';
 import { cn } from '@/lib/utils';
@@ -112,14 +114,17 @@ export function TextCell({
 export function DateCell({
   label,
   value,
-  isOverdue,
+  due,
+  isFull,
   shortcuts,
   isRequired,
   onSave,
 }: {
   label: string;
   value: string | null;
-  isOverdue?: boolean;
+  /** Shown instead of the date, for a date that something is due. */
+  due?: Due | null;
+  isFull?: boolean;
   shortcuts?: DateShortcut[];
   /** Whether the date can be changed but not removed. */
   isRequired?: boolean;
@@ -132,16 +137,17 @@ export function DateCell({
       shortcuts={shortcuts}
       isRequired={isRequired}
       onChange={onSave}
-      aria-label={`${label}: ${value ? formatDate(value) : 'none'}`}
+      aria-label={`${label}: ${due?.spokenLabel ?? (value ? formatDate(value) : 'none')}`}
       data-empty={value ? undefined : ''}
-      className={cn(
-        content,
-        'whitespace-nowrap',
-        isOverdue && 'text-destructive',
-      )}
+      className={cn(content, 'whitespace-nowrap')}
     >
-      {value ? formatDate(value) : EMPTY}
-      {isOverdue && <span className="ml-2 font-medium">Overdue</span>}
+      {due ? (
+        <DueDate due={due} isFull={isFull} />
+      ) : value ? (
+        formatDate(value)
+      ) : (
+        EMPTY
+      )}
     </DatePicker>
   );
 }
@@ -151,12 +157,14 @@ export function SelectCell<Value extends string | number | null>({
   label,
   value,
   options,
+  quiet,
   onSave,
 }: {
   ref?: Ref<HTMLButtonElement>;
   label: string;
   value: Value;
   options: Option<Value>[];
+  quiet?: string;
   onSave: (value: Value) => void;
 }) {
   return (
@@ -167,6 +175,7 @@ export function SelectCell<Value extends string | number | null>({
       className={cn(content, dropdown)}
       value={value}
       options={options}
+      quiet={quiet}
       onChange={onSave}
     />
   );

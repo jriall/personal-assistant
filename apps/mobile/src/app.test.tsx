@@ -627,6 +627,14 @@ describe('task lists', () => {
     expect(
       screen.getByLabelText('Later, Next, In progress, due 3 Jul 2999'),
     ).toBeOnTheScreen();
+    expect(screen.getByText(/^\d+ days overdue$/)).toBeOnTheScreen();
+  });
+
+  it('does not call a task overdue on the day it is due', async () => {
+    serveTasks({ ...task, dueDate: today() });
+    await openApp();
+    expect(await screen.findByText('Today')).toBeOnTheScreen();
+    expect(screen.queryByText(/overdue/)).toBeNull();
   });
 
   it('copes with values added to the API after the app was built', async () => {
@@ -1565,7 +1573,7 @@ describe('adding projects and areas', () => {
     await press('Create');
     expect(
       await screen.findByRole('button', {
-        name: /^Shed, In progress, due .*, overdue, area Garden$/,
+        name: /^Shed, In progress, due .*, today, area Garden$/,
       }),
     ).toBeOnTheScreen();
     expect(projects[0]).toMatchObject({

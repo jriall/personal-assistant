@@ -2248,7 +2248,7 @@ export interface operations {
                 view?: components["schemas"]["ItemView"];
                 areaId?: string;
                 status?: components["schemas"]["ProjectStatus"];
-                /** @description Overdue includes today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date */
+                /** @description Overdue is before today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date */
                 due?: components["schemas"]["ProjectDue"];
                 /** @description Newest first unless given */
                 sort?: components["schemas"]["ProjectSort"];
@@ -2347,7 +2347,7 @@ export interface operations {
                 view?: components["schemas"]["ItemView"];
                 areaId?: string;
                 status?: components["schemas"]["ProjectStatus"];
-                /** @description Overdue includes today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date */
+                /** @description Overdue is before today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date */
                 due?: components["schemas"]["ProjectDue"];
             };
             header?: {

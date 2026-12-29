@@ -1,5 +1,9 @@
 import type { Area, Project } from '@personal-assistant/api-client';
-import { available, projectStatusOptions } from '@personal-assistant/shared';
+import {
+  available,
+  projectStatusOptions,
+  type Due,
+} from '@personal-assistant/shared';
 import { View } from 'react-native';
 import { DateField } from '@/components/date-field';
 import { OptionField } from '@/components/option-field';
@@ -10,12 +14,13 @@ export type ProjectFieldValues = Pick<Project, 'status' | 'dueDate' | 'areaId'>;
 export const ProjectFields = ({
   values,
   areas,
-  isOverdue,
+  due,
   onChange,
 }: {
   values: ProjectFieldValues;
   areas: Area[];
-  isOverdue: boolean;
+  /** Leave out for a new one. */
+  due?: Due | null;
   /** `property` names what changed. */
   onChange: (changes: Partial<ProjectFieldValues>, property: string) => void;
 }) => (
@@ -29,7 +34,7 @@ export const ProjectFields = ({
     <DateField
       label="Due date"
       value={values.dueDate}
-      isOverdue={isOverdue}
+      due={due}
       onChange={(dueDate) => onChange({ dueDate }, 'due date')}
     />
     <OptionField

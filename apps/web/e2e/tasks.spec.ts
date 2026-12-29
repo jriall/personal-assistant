@@ -107,6 +107,17 @@ test.describe('signed in', () => {
     await expect(row).toBeVisible();
     await expect(page).toHaveTitle('Tasks');
 
+    // The circle finishes it, and opens it again.
+    const done = row.getByRole('checkbox', { name: 'Done: Buy oat milk' });
+    await done.click();
+    await expect(page.getByText('Your inbox is empty.')).toBeVisible();
+    await page.getByRole('link', { name: 'Completed' }).click();
+    await expect(done).toBeChecked();
+    await done.click();
+    await expect(page.getByText('No completed tasks yet.')).toBeVisible();
+    await page.getByRole('link', { name: 'Inbox' }).click();
+    await expect(done).not.toBeChecked();
+
     await row.getByRole('button', { name: 'Archive Buy oat milk' }).click();
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
     await page.getByRole('link', { name: 'Archived' }).click();
@@ -192,7 +203,7 @@ test.describe('signed in', () => {
 
     await page.getByRole('link', { name: 'Recurring' }).click();
     const row = page.getByRole('row', { name: /Water the plants/ });
-    await expect(row).toContainText('Overdue');
+    await expect(row).toContainText('Today');
     // White space in the row opens it.
     await row
       .getByRole('cell')
@@ -311,18 +322,18 @@ test.describe('signed in', () => {
 
     await dueDate.click();
     await picker.getByRole('button', { name: 'Today', exact: true }).click();
-    await expect(dueDate).toHaveText('2 Jul 2026Overdue');
+    await expect(dueDate).toHaveText('Today');
     expect(await positions()).toEqual(before);
     await dueDate.click();
     await picker.getByRole('button', { name: 'Friday, 3 July 2026' }).click();
-    await expect(dueDate).toHaveText('3 Jul 2026');
+    await expect(dueDate).toHaveText('Tomorrow');
     // Clicking away closes the calendar, and does not also open the task.
     await dueDate.click();
     await picker.getByRole('button', { name: /next month/i }).click();
     await clickAway();
     await expect(picker).toBeHidden();
     await expect(page).toHaveURL('/tasks');
-    await expect(dueDate).toHaveText('3 Jul 2026');
+    await expect(dueDate).toHaveText('Tomorrow');
     await dueDate.click();
     await picker.getByRole('button', { name: 'Clear' }).click();
     await expect(dueDate).toHaveText('—');
@@ -334,7 +345,7 @@ test.describe('signed in', () => {
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
     await page.getByRole('link', { name: 'Scheduled' }).click();
     await expect(page).toHaveURL('/tasks?view=scheduled');
-    await expect(dueDate).toHaveText('3 Jul 2026');
+    await expect(dueDate).toHaveText('Tomorrow');
     await page.reload();
     await expect(row).toBeVisible();
     await page.goBack();
@@ -374,11 +385,12 @@ test.describe('signed in', () => {
     ).toBeVisible();
     const dueDate = kitchen.getByRole('button', { name: 'Due date' });
     await dueDate.click();
-    await page
+    const date = page
       .getByRole('dialog', { name: 'Due date of' })
-      .getByRole('button', { name: 'Today', exact: true })
-      .click();
-    await expect(dueDate).toContainText('Overdue');
+      .getByLabel('Date', { exact: true });
+    await date.fill('1/1/2020');
+    await date.press('Enter');
+    await expect(dueDate).toContainText('days overdue');
 
     const filter = async (name: string, option: string) => {
       await page.getByRole('combobox', { name: `Filter by ${name}` }).click();
@@ -402,7 +414,7 @@ test.describe('signed in', () => {
       page.getByText('Nothing matches these filters.'),
     ).toBeVisible();
     await filter('due date', 'Any due date');
-    await expect(dueDate).not.toContainText('Overdue');
+    await expect(dueDate).not.toContainText('overdue');
     await expect(page).toHaveURL('/projects');
 
     await kitchen.getByRole('combobox', { name: 'Area' }).click();
@@ -694,7 +706,7 @@ test.describe('signed in', () => {
     await expect(picker.getByRole('alert')).toBeVisible();
     await keyboard.type(' 2026');
     await keyboard.press('Enter');
-    await expect(dueDate).toHaveText(/^3 Jul 2026/);
+    await expect(dueDate).toHaveAccessibleName(/3 Jul 2026/);
     await expect(dueDate).toBeFocused();
     await keyboard.press('Enter');
     await tabTo(picker.getByRole('button', { name: 'Friday, 3 July 2026' }));
@@ -703,13 +715,13 @@ test.describe('signed in', () => {
       picker.getByRole('button', { name: 'Saturday, 4 July 2026' }),
     ).toBeFocused();
     await keyboard.press('Enter');
-    await expect(dueDate).toHaveText(/^4 Jul 2026/);
+    await expect(dueDate).toHaveAccessibleName(/4 Jul 2026/);
     await expect(dueDate).toBeFocused();
     await keyboard.press('Enter');
     await keyboard.type('5 Jul 2026');
     await keyboard.press('Escape');
     await expect(picker).toBeHidden();
-    await expect(dueDate).toHaveText(/^4 Jul 2026/);
+    await expect(dueDate).toHaveAccessibleName(/4 Jul 2026/);
     await expect(dueDate).toBeFocused();
 
     const open = page.getByRole('link', { name: 'Open Call the bank today' });

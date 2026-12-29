@@ -1,12 +1,11 @@
-import type { Project, Task } from '@personal-assistant/api-client';
+import type { Project, Task, TaskView } from '@personal-assistant/api-client';
 import {
   actionLabels,
   available,
-  formatDate,
-  isOverdue,
   nameOf,
   priorityLabels,
   statusLabels,
+  taskDue,
 } from '@personal-assistant/shared';
 import {
   CircleCheckIcon,
@@ -34,10 +33,13 @@ import { colors } from '@/lib/theme';
 /** A task, which opens when tapped anywhere but on a property. */
 export function TaskRow({
   task: saved,
+  view,
   projects = [],
   today,
 }: {
   task: Task;
+  /** The list it is in, whose own action needs no colour. */
+  view?: TaskView;
   /** To show its project. Leave out where it is not needed. */
   projects?: Project[];
   today: string;
@@ -56,8 +58,7 @@ export function TaskRow({
     ? ['done', 'not_doing'].includes(pending.status)
     : task.completedAt !== null;
   const project = nameOf(projects, task.projectId);
-  const overdue = isOverdue(task, today);
-  const due = task.dueDate && formatDate(task.dueDate);
+  const due = taskDue(task, today);
   // Undefined for a value added to the API after this app was built.
   const action: string | undefined = actionLabels[task.action];
   const status: string | undefined = statusLabels[task.status];
@@ -94,8 +95,7 @@ export function TaskRow({
           action,
           status,
           priority && `${priority} priority`,
-          due && `due ${due}`,
-          overdue && 'overdue',
+          due && `due ${due.spokenLabel}`,
           project && `project ${project}`,
           task.recurrence && 'repeats',
           descriptionLabel(task.description),
@@ -116,20 +116,15 @@ export function TaskRow({
           isRecurring={task.recurrence !== null}
         />
         <View className="min-h-10 flex-row flex-wrap items-center gap-x-3">
-          <OptionProperty
-            label="Action"
+          {/* What decides which task to do comes first. */}
+          <DateProperty
+            label="Due date"
             itemName={task.title}
-            value={task.action}
-            options={actionOptions}
-            onChange={(action) => change({ action }, 'action')}
-          />
-          <OptionProperty
-            label="Status"
-            itemName={task.title}
-            value={task.status}
-            options={statusOptions}
-            onChange={(status) => change({ status }, 'status')}
-          />
+            value={task.dueDate}
+            onChange={(dueDate) => change({ dueDate }, 'due date')}
+          >
+            {due && <DueDate due={due} />}
+          </DateProperty>
           <OptionProperty
             label="Priority"
             itemName={task.title}
@@ -137,16 +132,22 @@ export function TaskRow({
             options={priorityOptions}
             onChange={(priority) => change({ priority }, 'priority')}
           />
-          <DateProperty
-            label="Due date"
+          <OptionProperty
+            label="Action"
             itemName={task.title}
-            value={task.dueDate}
-            onChange={(dueDate) => change({ dueDate }, 'due date')}
-          >
-            {task.dueDate && (
-              <DueDate date={task.dueDate} isOverdue={overdue} />
-            )}
-          </DateProperty>
+            value={task.action}
+            options={actionOptions}
+            quiet={view}
+            onChange={(action) => change({ action }, 'action')}
+          />
+          <OptionProperty
+            label="Status"
+            itemName={task.title}
+            value={task.status}
+            options={statusOptions}
+            quiet="not_started"
+            onChange={(status) => change({ status }, 'status')}
+          />
           {project && (
             <OptionProperty
               label="Project"
