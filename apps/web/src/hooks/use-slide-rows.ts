@@ -1,13 +1,14 @@
 import { useLayoutEffect, useRef } from 'react';
+import { fadeIn, slideFrom } from '@/lib/motion';
 
-const DURATION = 200;
+type Rows = { listKey: string; tops: Map<HTMLElement, number> };
 
 /**
  * Slides the rows of a table into place after a change moves them, so that
- * they do not jump. Give the result to the table's body.
+ * they do not jump, and fades in new ones. Give the result to the table's body.
  */
 export function useSlideRows(
-  /** What the rows show. */
+  /** What the rows show, or undefined until it has loaded. */
   items: unknown,
   /**
    * Which filter and sort the items are for. Different ones replace the rows
@@ -16,33 +17,34 @@ export function useSlideRows(
   listKey: string,
 ) {
   const ref = useRef<HTMLTableSectionElement>(null);
-  const before = useRef({ listKey, tops: new Map<HTMLElement, number>() });
+  const before = useRef<Rows>(null);
 
   useLayoutEffect(() => {
+    if (items === undefined) return;
     const body = ref.current;
-    if (!body) return;
-    const measure = () =>
-      new Map([...body.rows].map((row) => [row, row.offsetTop] as const));
-    const tops = measure();
-    if (
-      before.current.listKey === listKey &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      for (const [row, top] of tops) {
-        const distance = (before.current.tops.get(row) ?? top) - top;
-        if (distance === 0) continue;
-        row.animate(
-          { transform: [`translateY(${distance}px)`, 'translateY(0)'] },
-          // Added to a slide that has not finished, so that it does not jump.
-          { duration: DURATION, easing: 'ease-out', composite: 'add' },
-        );
+    // An empty list has no table.
+    const measure = () => ({
+      listKey,
+      tops: new Map(
+        [...(body?.rows ?? [])].map((row) => [row, row.offsetTop] as const),
+      ),
+    });
+    const now = measure();
+    if (before.current?.listKey === listKey) {
+      for (const [row, top] of now.tops) {
+        const topBefore = before.current.tops.get(row);
+        if (topBefore === undefined) fadeIn(row);
+        else if (topBefore !== top) {
+          slideFrom(row, `translateY(${topBefore - top}px)`);
+        }
       }
     }
-    before.current = { listKey, tops };
+    before.current = now;
+    if (!body) return;
 
     // Rows also move when text wraps differently, such as in a narrower window.
     const observer = new ResizeObserver(() => {
-      before.current = { listKey, tops: measure() };
+      before.current = measure();
     });
     observer.observe(body);
     return () => observer.disconnect();

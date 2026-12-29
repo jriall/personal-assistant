@@ -139,7 +139,7 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   }
   const { items, total } = query.data;
   return (
-    <div {...container} className="outline-none">
+    <div {...container} className="animate-in outline-none fade-in-0">
       {items.length === 0 && isPlainWhenEmpty ? (
         <p className="text-sm text-muted-foreground">{empty}</p>
       ) : items.length === 0 ? (

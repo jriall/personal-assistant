@@ -50,7 +50,7 @@ export const DetailsPage = ({
   hasLists?: boolean;
   children: ReactNode;
 }) => (
-  <article className="flex flex-col gap-8">
+  <article className="flex animate-in flex-col gap-8 fade-in-0">
     <TabTitle item={item} name={name} />
     <div className="flex items-start gap-x-2 gap-y-4 max-sm:flex-wrap">
       <h1 className="min-w-0 flex-1 text-3xl sm:mr-2 sm:text-4xl">{title}</h1>

@@ -3,8 +3,10 @@
 import type { Notification } from '@personal-assistant/api-client';
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
+import { Collapse } from '@/components/collapse';
 import { Button } from '@/components/ui/button';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
+import { useLeaving } from '@/hooks/use-leaving';
 import {
   useDismissNotifications,
   useIsDismissing,
@@ -19,7 +21,7 @@ const EDGES = ['mx-2', 'mx-4'];
  * Notifications, as a stack of cards that expands to show them all. Called
  * "Alerts", because the messages about changes already use "Notifications".
  */
-export function NotificationStack() {
+export function NotificationStack({ className }: { className?: string }) {
   const notifications = useNotifications();
   const dismiss = useDismissNotifications();
   const isDismissing = useIsDismissing();
@@ -28,61 +30,72 @@ export function NotificationStack() {
   const isExpanded = wasExpanded && count > 1;
   // Otherwise the next ones to arrive would already be expanded.
   if (wasExpanded && count < 2 && !isDismissing) setIsExpanded(false);
-  const keepFocus = useKeepFocus(`${count} ${isExpanded}`);
+  const { rows, remove } = useLeaving(
+    isExpanded ? notifications : notifications.slice(0, 1),
+  );
+  const keepFocus = useKeepFocus(`${count} ${isExpanded} ${rows.length}`);
 
-  if (count === 0) return null;
-  const shown = isExpanded ? notifications : notifications.slice(0, 1);
   return (
-    <section
-      aria-label="Alerts"
-      {...keepFocus}
-      className="flex flex-col gap-2 outline-none"
-    >
-      {isExpanded && (
-        <div className="flex items-center justify-end gap-2">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => dismiss.mutate(notifications.map(({ id }) => id))}
-          >
-            Dismiss all
-          </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-expanded
-            onClick={() => setIsExpanded(false)}
-          >
-            Show less
-            <ChevronUpIcon aria-hidden />
-          </Button>
-        </div>
-      )}
-      <div>
-        <ul className="flex flex-col gap-2">
-          {shown.map((notification) => (
-            <Card
-              key={notification.id}
-              notification={notification}
-              count={isExpanded ? 1 : count}
-              onExpand={() => setIsExpanded(true)}
-              onDismiss={() => dismiss.mutate([notification.id])}
-            />
+    <Collapse isOpen={count > 0}>
+      <section
+        aria-label="Alerts"
+        {...keepFocus}
+        className={cn('outline-none', className)}
+      >
+        <Collapse isOpen={isExpanded}>
+          <div className="flex items-center justify-end gap-2 pb-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => dismiss.mutate(notifications.map(({ id }) => id))}
+            >
+              Dismiss all
+            </Button>
+            <Button
+              variant="ghost"
+              size="sm"
+              aria-expanded
+              onClick={() => setIsExpanded(false)}
+            >
+              Show less
+              <ChevronUpIcon aria-hidden />
+            </Button>
+          </div>
+        </Collapse>
+        <ul>
+          {rows.map(({ item, isOpen, isNew }, index) => (
+            <li key={item.id}>
+              <Collapse
+                isOpen={isOpen}
+                isNew={isNew}
+                onClosed={() => remove(item.id)}
+              >
+                {/* Space belongs to the card, so that it closes with it. */}
+                <div className={cn(index > 0 && 'pt-2')}>
+                  <Card
+                    notification={item}
+                    count={isExpanded ? 1 : count}
+                    onExpand={() => setIsExpanded(true)}
+                    onDismiss={() => dismiss.mutate([item.id])}
+                  />
+                </div>
+              </Collapse>
+            </li>
           ))}
         </ul>
         {!isExpanded &&
-          EDGES.slice(0, count - 1).map((margin) => (
+          EDGES.slice(0, Math.max(count - 1, 0)).map((margin) => (
             <div
               key={margin}
               aria-hidden
               className={cn(
-                'h-2 rounded-b-xl border border-t-0 bg-card',
+                'h-2 animate-in rounded-b-xl border border-t-0 bg-card fade-in-0',
                 margin,
               )}
             />
           ))}
-      </div>
-    </section>
+      </section>
+    </Collapse>
   );
 }
 
@@ -98,7 +111,7 @@ const Card = ({
   onExpand: () => void;
   onDismiss: () => void;
 }) => (
-  <li className="relative flex items-center gap-3 rounded-xl border bg-card py-3 pr-3 pl-4">
+  <div className="relative flex items-center gap-3 rounded-xl border bg-card py-3 pr-3 pl-4">
     <span aria-hidden className="text-xl">
       {emoji}
     </span>
@@ -127,5 +140,5 @@ const Card = ({
     >
       <XIcon aria-hidden />
     </Button>
-  </li>
+  </div>
 );
