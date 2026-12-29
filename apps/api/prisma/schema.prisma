@@ -28,6 +28,8 @@ model User {
   images    Image[]
   events    Event[]
 
+  recurringTasks RecurringTask[]
+
   @@map("users")
 }
 
@@ -95,6 +97,8 @@ model Area {
   notes    Note[]
   images   Image[]
 
+  recurringTasks RecurringTask[]
+
   @@index([userId, createdAt])
   @@map("areas")
 }
@@ -127,6 +131,8 @@ model Project {
   notes  Note[]
   images Image[]
 
+  recurringTasks RecurringTask[]
+
   @@index([userId, createdAt])
   @@map("projects")
 }
@@ -154,8 +160,55 @@ enum TaskPriority {
   low
 }
 
-/// The migrations also add checks that Prisma cannot express: see
-/// `add_task_fields`.
+/// Whether a recurring task follows the calendar, or counts from the day the
+/// last one was finished.
+enum RepeatFrom {
+  schedule
+  completion
+}
+
+enum RepeatUnit {
+  day
+  week
+  month
+  year
+}
+
+/// A template and a schedule. Each time it is due is a task of its own, called
+/// an occurrence, which copies the text and place from here. The migration also
+/// adds checks that Prisma cannot express: see `create_recurring_tasks`.
+model RecurringTask {
+  id          String        @id @default(uuid(7)) @db.Uuid
+  userId      String        @map("user_id") @db.Uuid
+  user        User          @relation(fields: [userId], references: [id], onDelete: Restrict)
+  title       String
+  description String?
+  priority    TaskPriority?
+  projectId   String?       @map("project_id") @db.Uuid
+  project     Project?      @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  /// Only without a project. Otherwise the project's area applies.
+  areaId      String?       @map("area_id") @db.Uuid
+  area        Area?         @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  repeatFrom  RepeatFrom    @map("repeat_from")
+  /// Such as 3 in "every 3 months".
+  repeatEvery Int           @map("repeat_every")
+  repeatUnit  RepeatUnit    @map("repeat_unit")
+  /// The date that the pattern counts from.
+  startsOn    DateTime      @map("starts_on") @db.Date
+  pausedAt    DateTime?     @map("paused_at") @db.Timestamptz(3)
+  /// Set when it is stopped, so that nothing follows its last occurrence.
+  archivedAt  DateTime?     @map("archived_at") @db.Timestamptz(3)
+  createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  occurrences Task[]
+
+  @@index([userId, createdAt])
+  @@map("recurring_tasks")
+}
+
+/// The migrations also add checks and an index that Prisma cannot express: see
+/// `add_task_fields` and `create_recurring_tasks`.
 model Task {
   id          String        @id @default(uuid(7)) @db.Uuid
   userId      String        @map("user_id") @db.Uuid
@@ -176,8 +229,22 @@ model Task {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
+  /// The next five are only for an occurrence of a recurring task.
+  recurringTaskId String?        @map("recurring_task_id") @db.Uuid
+  recurringTask   RecurringTask? @relation(fields: [recurringTaskId], references: [id], onDelete: Restrict)
+  /// Its number, counting from 1.
+  occurrence      Int?
+  /// The date that the schedule gave. Snoozing only changes the due date.
+  scheduledOn     DateTime?      @map("scheduled_on") @db.Date
+  /// The day it was really done or skipped, which can be before `completedAt`.
+  finishedOn      DateTime?      @map("finished_on") @db.Date
+  /// Set while it is hidden, because the one before was reopened or the
+  /// recurring task is paused. Every query must leave these out.
+  withdrawnAt     DateTime?      @map("withdrawn_at") @db.Timestamptz(3)
+
   images Image[]
 
+  @@unique([recurringTaskId, occurrence])
   @@index([userId, createdAt])
   @@map("tasks")
 }

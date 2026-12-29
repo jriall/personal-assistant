@@ -7,6 +7,7 @@ const tables = {
   book: Prisma.sql`books`,
   note: Prisma.sql`notes`,
   birthday: Prisma.sql`birthdays`,
+  recurring_task: Prisma.sql`recurring_tasks`,
 };
 export type ItemType = keyof typeof tables;
 

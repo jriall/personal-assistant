@@ -8,6 +8,7 @@ export async function clearDatabase(prisma: PrismaService) {
   await prisma.note.deleteMany();
   await prisma.book.deleteMany();
   await prisma.task.deleteMany();
+  await prisma.recurringTask.deleteMany();
   await prisma.project.deleteMany();
   await prisma.area.deleteMany();
   await prisma.user.deleteMany();

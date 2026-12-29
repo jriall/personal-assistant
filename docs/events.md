@@ -1,6 +1,6 @@
 # Events
 
-The `events` table is a history for analytics: every change to tasks, projects, areas, books, notes, birthdays and images, and also searches, what Claude reads, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
+The `events` table is a history for analytics: every change to tasks, recurring tasks, projects, areas, books, notes, birthdays and images, and also searches, what Claude reads, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
 
 ## What an event holds
 
@@ -10,6 +10,19 @@ The `events` table is a history for analytics: every change to tasks, projects, 
 - `request_id`: shared by everything that one request did.
 - `time_zone`: the device's time zone, not the user's own setting. Empty if the app did not say, as Claude does not. The code calls it `deviceTimeZone`.
 - `data`: for an item, `state` is what it was like afterwards, and `changes` has the old and new value of each field that differs. `created` and `snapshot` events have no `changes`, and neither does `image.restored`.
+
+## Recurring tasks
+
+Each occurrence of a recurring task is a task, so it has the events that tasks have. In its `state`:
+
+- `recurringTaskId` and `occurrence`: which recurring task it came from, and its number, counting from 1.
+- `scheduledOn`: the date that the schedule gave. Snoozing changes only `dueDate`.
+- `finishedOn`: the day it was really done or skipped, which can be before `completedAt`, the moment that was recorded.
+- `withdrawnAt`: set while it is hidden, because the one before was reopened or the recurring task is paused.
+
+These are empty for other tasks, and missing from events recorded before recurring tasks were added.
+
+The recurring task itself has `recurring_task.created`, `updated`, `paused`, `resumed`, `archived` and `restored`. Archived means that it was stopped, and restored that it was started again. `repeatEvery` and `repeatUnit` are such as 3 and `month`, and `repeatFrom` is `schedule` for set dates, or `completion` if it counts from when the last one was finished.
 
 ## Events that are not changes
 

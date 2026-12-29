@@ -55,6 +55,15 @@ async function change(path: string, input: object) {
   return body as Item;
 }
 
+/** What events also say about a task, which is empty unless it repeats. */
+const NOT_RECURRING = {
+  recurringTaskId: null,
+  occurrence: null,
+  scheduledOn: null,
+  finishedOn: null,
+  withdrawnAt: null,
+};
+
 /** What an event should say about an item that the API returned. */
 function stateOf(item: Item) {
   const text = ['title', 'name', 'author', 'description'];
@@ -123,16 +132,18 @@ describe.each([
       `${type}.archived`,
       `${type}.restored`,
     ]);
-    expect(events.map(({ data }) => data.state)).toEqual(
-      [created, updated, archived, restored].map(stateOf),
-    );
+    const states = [created, updated, archived, restored].map((item) => ({
+      ...stateOf(item),
+      ...(type === 'task' && NOT_RECURRING),
+    }));
+    expect(events.map(({ data }) => data.state)).toEqual(states);
     expect(events[0]?.data).not.toHaveProperty('changes');
     // A migration that replaces the view can leave a type out by mistake, which
     // would look the same as having no mismatches.
     expect(
       await app.prisma.$queryRaw`
         SELECT state FROM item_states WHERE item_id = ${created.id}::uuid`,
-    ).toEqual([{ state: stateOf(restored) }]);
+    ).toEqual([{ state: states[3] }]);
     expect(Object.keys(events[1]?.data.changes ?? {}).sort()).toEqual(changed);
     const { archivedAt } = archived;
     expect(events[2]?.data.changes).toEqual({

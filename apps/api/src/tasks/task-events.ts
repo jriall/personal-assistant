@@ -20,6 +20,12 @@ interface TaskState {
   completedAt: Date | null;
   archivedAt: Date | null;
   createdAt: Date;
+  // The rest are only for an occurrence of a recurring task.
+  recurringTaskId: string | null;
+  occurrence: number | null;
+  scheduledOn: string | null;
+  finishedOn: string | null;
+  withdrawnAt: Date | null;
 }
 
 export interface TaskCreatedEvent extends BaseEvent {
@@ -62,6 +68,11 @@ const toState = (task: TaskRow): TaskState => ({
   completedAt: task.completedAt,
   archivedAt: task.archivedAt,
   createdAt: task.createdAt,
+  recurringTaskId: task.recurringTaskId,
+  occurrence: task.occurrence,
+  scheduledOn: task.scheduledOn && fromDatabaseDate(task.scheduledOn),
+  finishedOn: task.finishedOn && fromDatabaseDate(task.finishedOn),
+  withdrawnAt: task.withdrawnAt,
 });
 
 /** The text behind each length, which is only compared and never recorded. */
