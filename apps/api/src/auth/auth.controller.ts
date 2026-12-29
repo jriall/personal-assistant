@@ -168,7 +168,7 @@ export class AuthController {
     @CurrentSession() session: Session,
     @Res({ passthrough: true }) response: Response,
   ) {
-    await this.sessions.revoke(session.id);
+    await this.sessions.end(session, 'signed_out');
     this.cookies.clearSession(response);
   }
 }

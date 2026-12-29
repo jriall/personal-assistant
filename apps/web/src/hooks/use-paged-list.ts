@@ -12,15 +12,22 @@ import {
 } from '@tanstack/react-query';
 import { useState } from 'react';
 
-/** A list that loads a page at a time. */
+/**
+ * A list that loads a page at a time. `list` is told whether some of it has
+ * already been loaded.
+ */
 export function usePagedList<Item extends { id: string }>(
   queryKey: unknown[],
-  list: (paging: Paging) => Promise<Page<Item>>,
+  list: (paging: Paging, isRefresh: boolean) => Promise<Page<Item>>,
 ) {
   const [isLoadingMore, setIsLoadingMore] = useState(false);
   const query = useInfiniteQuery({
     queryKey,
-    queryFn: ({ pageParam }) => list({ limit: PAGE_SIZE, offset: pageParam }),
+    queryFn: ({ pageParam, client }) =>
+      list(
+        { limit: PAGE_SIZE, offset: pageParam },
+        client.getQueryData(queryKey) !== undefined,
+      ),
     initialPageParam: 0,
     getNextPageParam: (_, pages: Page<Item>[]) => nextOffset(pages),
     select: ({ pages }) => joinPages(pages),

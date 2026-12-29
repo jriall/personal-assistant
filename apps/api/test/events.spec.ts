@@ -290,6 +290,42 @@ describe('images', () => {
   });
 });
 
+describe('searches', () => {
+  const search = (input: object) => send('post', '/search', input).expect(200);
+
+  it('are recorded without what was searched for', async () => {
+    await app.prisma.task.createMany({
+      data: ['A', 'B'].map((name) => ({
+        userId: app.ownerId,
+        title: `${PRIVATE} ${name}`,
+      })),
+    });
+    await search({ text: PRIVATE, limit: 1 });
+    await search({ text: 'Zanzibat a a' });
+    await search({ text: 'nothing' });
+    const events = await findEvents();
+    const about = { name: 'search.performed', source: 'android', itemId: null };
+    expect(events).toMatchObject([about, about, about]);
+    expect(events.map(({ data }) => data)).toEqual([
+      { textLength: 8, wordCount: 1, resultCount: 2, isFuzzy: false },
+      { textLength: 12, wordCount: 2, resultCount: 2, isFuzzy: true },
+      { textLength: 7, wordCount: 1, resultCount: 0, isFuzzy: false },
+    ]);
+    const rows = await app.prisma.$queryRaw`
+      SELECT events::text AS row FROM events`;
+    expect(JSON.stringify(rows)).not.toMatch(/zanzib/i);
+    await app.prisma.task.deleteMany({ where: { userId: app.ownerId } });
+  });
+
+  it('are recorded once, however often the results are loaded', async () => {
+    await search({ text: 'A', limit: 1, isRefresh: false });
+    await search({ text: 'A', limit: 1, offset: 1 });
+    await search({ text: 'A', limit: 1, isRefresh: true });
+    await send('post', '/search', { text: '' }).expect(400);
+    expect(await findEvents()).toHaveLength(1);
+  });
+});
+
 describe('where a change came from', () => {
   it('is the Android app for a token, with the time zone it sends', async () => {
     const zones = ['Asia/Hong_Kong', PRIVATE, undefined];

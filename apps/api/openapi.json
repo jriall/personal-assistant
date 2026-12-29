@@ -4761,6 +4761,11 @@
             "minLength": 1,
             "maxLength": 200,
             "description": "Words to find, in any order"
+          },
+          "isRefresh": {
+            "type": "boolean",
+            "default": false,
+            "description": "Send true to load results again that are already on screen, which is not counted as another search"
           }
         },
         "required": [

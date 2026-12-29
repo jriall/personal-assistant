@@ -7,6 +7,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { rememberSource } from '../request-context/request-context.js';
 import { GoogleService, type SignInAttempt } from './google.service.js';
 import { hash, sameEmail, SessionService } from './session.service.js';
 
@@ -37,7 +38,9 @@ export class AuthService {
     deviceName?: string,
   ): Promise<string> {
     const user = await this.findOwner(await this.google.finish(query, attempt));
-    return this.sessions.create(user.id, deviceName);
+    // The guard could not tell, because nobody was signed in yet.
+    rememberSource('web');
+    return this.sessions.create(user.id, 'web', deviceName);
   }
 
   /** Exchanges an ID token from the Android app for a new session token. */
@@ -48,7 +51,8 @@ export class AuthService {
     const claims = await this.google.verifyIdToken(idToken);
     const user = await this.findOwner(claims);
     await this.useOnce(idToken, claims);
-    return this.sessions.create(user.id, deviceName);
+    rememberSource('android');
+    return this.sessions.create(user.id, 'android', deviceName);
   }
 
   private async findOwner(claims: Claims) {

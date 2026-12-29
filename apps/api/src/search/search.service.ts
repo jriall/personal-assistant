@@ -1,9 +1,11 @@
 import { Injectable } from '@nestjs/common';
+import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import type { Search, SearchResult, SearchResults } from './search.dto.js';
 import { excerpt } from './excerpt.js';
+import { searchPerformedEvent } from './search-events.js';
 
 /**
  * How alike two words must be, from 0 to 1. Lower values find worse spelling
@@ -133,11 +135,14 @@ const roughly = (words: string[]): Matching => ({
 /** Only finds what belongs to the user. */
 @Injectable()
 export class SearchService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly events: EventsService,
+  ) {}
 
   async search(
     userId: string,
-    { text, ...paging }: Search,
+    { text, isRefresh, ...paging }: Search,
   ): Promise<SearchResults> {
     const words = [...new Set(text.normalize('NFC').split(/\s+/))];
     const find = async ({ where, best }: Matching) => {
@@ -164,7 +169,7 @@ export class SearchService {
     const exact = await find(exactly(words));
     const isFuzzy = exact.total === 0;
     const { items, total } = isFuzzy ? await find(roughly(words)) : exact;
-    return {
+    const results = {
       items: items.map(({ description, ...item }) => ({
         ...item,
         excerpt: description && excerpt(description, words),
@@ -172,5 +177,11 @@ export class SearchService {
       total,
       isFuzzy: isFuzzy && total > 0,
     };
+    // Loading more results, or the same ones again, is not another search.
+    if (!paging.offset && !isRefresh) {
+      const event = searchPerformedEvent(text, words, results);
+      await this.events.record(this.prisma, userId, event);
+    }
+    return results;
   }
 }

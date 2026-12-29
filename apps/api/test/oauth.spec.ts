@@ -50,6 +50,11 @@ describe('oauth', () => {
     );
   };
 
+  const findEvents = async () =>
+    (await app.prisma.event.findMany({ orderBy: { id: 'asc' } })).map(
+      ({ name, source, data }) => ({ name, source, data }),
+    );
+
   /** Neither token works any more. */
   const expectEnded = async (tokens: Tokens) => {
     expect((await useToken(tokens.access_token)).status).toBe(401);
@@ -134,8 +139,19 @@ describe('oauth', () => {
     });
     const { access_token } = await claudeCode.connect();
     expect((await useToken(access_token)).status).toBe(200);
-    expect(await listConnections()).toMatchObject([
-      { deviceName: 'Claude Code' },
+    const connections = await listConnections();
+    expect(connections).toMatchObject([{ deviceName: 'Claude Code' }]);
+    // The owner approved it in the web app, or here with a token.
+    expect(await findEvents()).toEqual([
+      {
+        name: 'session.started',
+        source: 'android',
+        data: {
+          sessionId: connections[0]?.id,
+          client: 'claude',
+          appName: 'Claude Code',
+        },
+      },
     ]);
   });
 
@@ -173,6 +189,7 @@ describe('oauth', () => {
 
   it('replaces the refresh token each time', async () => {
     const first = await attempt.connect();
+    const [connection] = await listConnections();
     const response = await attempt.refresh(first.refresh_token);
     const second = (await response.json()) as Tokens;
     expect((await useToken(second.access_token)).status).toBe(200);
@@ -180,6 +197,14 @@ describe('oauth', () => {
     expect((await attempt.refresh(first.refresh_token)).status).toBe(400);
     await expectEnded(second);
     expect(await listConnections()).toEqual([]);
+    const [, ...ended] = await findEvents();
+    expect(ended).toEqual([
+      {
+        name: 'session.ended',
+        source: 'claude',
+        data: { sessionId: connection?.id, reason: 'revoked' },
+      },
+    ]);
   });
 
   it('gives tokens only once for a code, and only to who asked', async () => {

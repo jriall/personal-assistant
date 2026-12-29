@@ -41,7 +41,11 @@ export function usePagedList<Item extends { id: string }>(
 
   const paged = useInfiniteQuery({
     queryKey,
-    queryFn: ({ pageParam }) => list({ limit: PAGE_SIZE, offset: pageParam }),
+    queryFn: ({ pageParam, client }) =>
+      list(
+        { limit: PAGE_SIZE, offset: pageParam },
+        client.getQueryData(queryKey) !== undefined,
+      ),
     initialPageParam: 0,
     getNextPageParam: (_, pages) => nextOffset(pages),
     select: ({ pages }) => joinPages(pages),

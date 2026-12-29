@@ -7,7 +7,10 @@ import {
   Provider,
   type KoaContextWithOIDC,
 } from 'oidc-provider';
-import { SESSION_LIFETIME_MS } from '../auth/session.service.js';
+import {
+  SESSION_LIFETIME_MS,
+  SessionService,
+} from '../auth/session.service.js';
 import type { Env } from '../config/env.js';
 import { describeError } from '../errors/describe-error.js';
 import { reportError } from '../errors/error-reports.js';
@@ -91,12 +94,13 @@ function createPolicy() {
 function createProvider(
   config: ConfigService<Env, true>,
   prisma: PrismaService,
+  sessions: SessionService,
   fetchApp: typeof fetch,
 ) {
   const logger = new Logger('OAuth');
   const { issuer, mcp } = toAddresses(config);
   const provider = new Provider(issuer, {
-    adapter: (kind) => new OAuthAdapter(prisma, kind),
+    adapter: (kind) => new OAuthAdapter(prisma, sessions, kind),
     fetch: fetchApp,
 
     // Signs nothing, because apps cannot ask who the user is, but the library
@@ -214,6 +218,6 @@ function createProvider(
 
 export const OAUTH_PROVIDER: FactoryProvider<Provider> = {
   provide: Provider,
-  inject: [ConfigService, PrismaService, APP_FETCH],
+  inject: [ConfigService, PrismaService, SessionService, APP_FETCH],
   useFactory: createProvider,
 };

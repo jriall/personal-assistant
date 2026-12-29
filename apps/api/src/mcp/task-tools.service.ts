@@ -3,6 +3,7 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { CurrentSession } from '../auth/auth.guard.js';
 import { createValidationPipe } from '../errors/validation.js';
+import { EventsService } from '../events/events.service.js';
 import { TaskAction, TaskPriority } from '../generated/prisma/enums.js';
 import { Permission } from '../oauth/permissions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -16,6 +17,10 @@ import {
   type Names,
 } from './mcp-task.js';
 import { answer } from './answer.js';
+import {
+  claudeTaskOpenedEvent,
+  claudeTasksListedEvent,
+} from './claude-events.js';
 
 const LIMIT_MAX = 50;
 
@@ -39,6 +44,7 @@ export class TaskTools {
   constructor(
     private readonly tasks: TasksService,
     private readonly prisma: PrismaService,
+    private readonly events: EventsService,
   ) {}
 
   /** Adds the allowed tools to a server that only answers this user. */
@@ -92,6 +98,17 @@ export class TaskTools {
             query,
           );
           const names = await this.findNames(userId, items);
+          await this.events.record(
+            this.prisma,
+            userId,
+            claudeTasksListedEvent({
+              view,
+              limit,
+              offset,
+              returnedCount: items.length,
+              totalCount: total,
+            }),
+          );
           return {
             tasks: items.map((task) => toListedTask(task, names)),
             total,
@@ -114,7 +131,10 @@ export class TaskTools {
       ({ id }) =>
         answer(async () => {
           const task = await this.tasks.get(userId, id);
-          return toOpenedTask(task, await this.findNames(userId, [task]));
+          const names = await this.findNames(userId, [task]);
+          const event = claudeTaskOpenedEvent(id);
+          await this.events.record(this.prisma, userId, event);
+          return toOpenedTask(task, names);
         }),
     );
   }

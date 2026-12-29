@@ -141,7 +141,13 @@ test('write a note, file it in a project, and find it again', async ({
 
   // Search finds it by a word in its text, and its project by a wrong spelling.
   const addresses: string[] = [];
-  page.on('request', (request) => addresses.push(request.url()));
+  const searches: { text: string; isRefresh: boolean }[] = [];
+  page.on('request', (request) => {
+    addresses.push(request.url());
+    if (request.url().endsWith('/api/search')) {
+      searches.push(request.postDataJSON() as (typeof searches)[number]);
+    }
+  });
   await page.request.patch(`/api/notes/${id}`, {
     data: { description: 'Duck egg for the **walls**' },
     headers,
@@ -170,6 +176,10 @@ test('write a note, file it in a project, and find it again', async ({
   await expect(results.getByRole('link')).toHaveText([/Kitchen/]);
   await page.goBack();
   await expect(input).toHaveValue('walls paint');
+  // Only what was typed counts as a search, and not going back to it.
+  await expect.poll(() => searches.length).toBeGreaterThanOrEqual(4);
+  const counted = searches.filter(({ isRefresh }) => !isRefresh);
+  expect(counted.map(({ text }) => text)).toEqual(['walls paint', 'kitchn']);
   await page.reload();
   await expect(input).toHaveValue('walls paint');
   await expect(results.getByRole('link')).toHaveText([/Paint colours/]);

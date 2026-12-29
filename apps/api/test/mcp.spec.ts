@@ -219,7 +219,11 @@ describe('mcp', () => {
     expect((await listTasks()).tasks).toMatchObject([
       { title: 'Call the bank' },
     ]);
-    expect(await app.prisma.event.findMany()).toMatchObject([
+    expect(
+      await app.prisma.event.findMany({
+        where: { itemType: 'task' },
+      }),
+    ).toMatchObject([
       { name: 'task.created', source: 'claude', deviceTimeZone: null },
     ]);
   });
@@ -250,6 +254,29 @@ describe('mcp', () => {
     expect(isError).toBe(true);
     expect(JSON.stringify(content)).toContain(reason);
     expect((await listTasks()).total).toBe(0);
+  });
+
+  it('records what Claude read, and not what failed', async () => {
+    const { id } = await createTask({ title: 'Private' });
+    await app.prisma.event.deleteMany();
+    await call('list_tasks', { view: 'inbox', limit: 10 });
+    await call('get_task', { id });
+    await call('get_task', { id: UNKNOWN_ID });
+    await call('list_tasks', { view: 'nonsense' });
+    const events = await app.prisma.event.findMany({ orderBy: { id: 'asc' } });
+    expect(events).toMatchObject([
+      { name: 'claude.tasks_listed', source: 'claude', itemId: null },
+      {
+        name: 'claude.task_opened',
+        source: 'claude',
+        itemType: 'task',
+        itemId: id,
+      },
+    ]);
+    expect(events.map(({ data }) => data)).toEqual([
+      { view: 'inbox', limit: 10, offset: 0, returnedCount: 1, totalCount: 1 },
+      {},
+    ]);
   });
 
   it('logs an unexpected error without telling Claude about it', async () => {

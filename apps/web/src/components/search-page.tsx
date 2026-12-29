@@ -69,8 +69,8 @@ export function SearchPage() {
 }
 
 function Results({ text }: { text: string }) {
-  const paged = usePagedList(['search', text], (paging) =>
-    searchItems({ text, ...paging }),
+  const paged = usePagedList(['search', text], (paging, isRefresh) =>
+    searchItems({ text, isRefresh, ...paging }),
   );
   const { query } = paged;
   // Load More goes away at the end.

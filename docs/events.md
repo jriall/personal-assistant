@@ -1,6 +1,6 @@
 # Events
 
-The `events` table is a history of every change to tasks, projects, areas, books, notes and images, for analytics. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
+The `events` table is a history for analytics: every change to tasks, projects, areas, books, notes and images, and also searches, what Claude reads, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
 
 ## What an event holds
 
@@ -10,6 +10,15 @@ The `events` table is a history of every change to tasks, projects, areas, books
 - `request_id`: shared by everything that one request did.
 - `time_zone`: the device's time zone, not the user's own setting. Empty if the app did not say, as Claude does not. The code calls it `deviceTimeZone`.
 - `data`: for an item, `state` is what it was like afterwards, and `changes` has the old and new value of each field that differs. `created` and `snapshot` events have no `changes`, and neither does `image.restored`.
+
+## Events that are not changes
+
+- `search.performed`: how long the text was and how many different words it had, how many items were found, and whether they were only similar. Never the text. Loading more results, or the same ones again, does not count, but reloading the web page does. Android apps from before `isRefresh` was added do not say when they load the same ones again, so they count too often.
+- `claude.tasks_listed` and `claude.task_opened`: what Claude read. Failed attempts are not recorded. What it creates is an ordinary event, such as `task.created`.
+- `session.started`: signing in, or connecting Claude. `client` is the app that can now use the account, and `source` is where that was approved, so connecting Claude has `claude` and `web`. Signing in to the web app has no time zone, because Google sends the browser back, not our own page.
+- `session.ended`: `reason` is `signed_out`, `removed` if it was ended from the list of devices, or `revoked` if Claude disconnected or one of its used codes or tokens was sent again. Sessions that expire are not recorded, so one without this event may have ended after 30 days without use.
+
+Only `claude.task_opened` is about an item, and it has no `state`.
 
 ## Reading them
 

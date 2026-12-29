@@ -8,7 +8,7 @@ import { requestContext } from '../request-context/request-context.js';
 export class EventsService {
   /**
    * Pass the transaction that makes the change, so that neither is saved
-   * without the other.
+   * without the other. Reading changes nothing, so it needs no transaction.
    */
   async record(
     db: Prisma.TransactionClient,
