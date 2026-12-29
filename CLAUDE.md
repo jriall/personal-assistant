@@ -51,6 +51,7 @@ pnpm monorepo in TypeScript.
 ## Security and privacy
 
 - Only the owner's Google account may sign in. The API owns authentication and supports browser cookies and mobile bearer tokens.
+- The user's name comes from Google each time they sign in, so it is null until then. It is only for showing who is signed in. Google is asked for the `profile` scope for this, and nothing else from it is saved.
 - Signing in on the phone must never need a browser, because the owner often blocks Chrome. Only `google-sign-in.ts` may import the sign-in library, which is new and has a single maintainer, so that it can be replaced.
 - Endpoints are private by default. Making one public must be explicit and justified.
 - Cloud Scheduler calls `POST /notification-checks` with a token that Google signs for its own service account. `NotificationChecksGuard` checks all of it, because the API's address is public: the signature, issuer, expiry, audience and exact account. The endpoint takes no input, returns nothing, is left out of the OpenAPI spec, and does not exist unless `NOTIFICATION_CHECKS_ACCOUNT` is set. For local development, a command runs the same check instead. Guard any other scheduled endpoint in the same way.

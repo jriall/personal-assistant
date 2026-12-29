@@ -63,6 +63,7 @@ export async function startFakeGoogle() {
       sub: 'google-user',
       email: 'owner@example.com',
       email_verified: true,
+      name: 'Test Owner',
       ...claims,
     })
       .setProtectedHeader({ alg: 'RS256', kid: 'key' })

@@ -5353,11 +5353,17 @@
           "email": {
             "type": "string",
             "format": "email"
+          },
+          "name": {
+            "type": "string",
+            "nullable": true,
+            "description": "From Google. Null until a sign-in has given it"
           }
         },
         "required": [
           "id",
-          "email"
+          "email",
+          "name"
         ]
       },
       "Session": {

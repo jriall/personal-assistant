@@ -11,6 +11,7 @@ import {
   type CreateProject,
   type CreateRecurringTask,
   type CreateTask,
+  type CurrentUser,
   type ImageItemType,
   type ListAreas,
   type ListBirthdays,
@@ -104,6 +105,12 @@ export async function signOut() {
     throw toRequestError(response.status, error);
   endSession();
 }
+
+export const currentUserQuery = queryOptions({
+  queryKey: ['current-user'],
+  queryFn: async (): Promise<CurrentUser> =>
+    unwrap(await client.GET('/auth/me')),
+});
 
 /** A list that is loaded a page at a time, for `usePagedList`. */
 export type Pages<Item> = {

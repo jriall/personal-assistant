@@ -44,7 +44,8 @@ export class GoogleService {
     };
     const url = oidc.buildAuthorizationUrl(client, {
       redirect_uri: this.callbackUrl,
-      scope: 'openid email',
+      // The profile is only for the user's name.
+      scope: 'openid email profile',
       state: attempt.state,
       nonce: attempt.nonce,
       code_challenge: await oidc.calculatePKCECodeChallenge(

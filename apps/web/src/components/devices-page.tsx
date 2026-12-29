@@ -1,11 +1,13 @@
 'use client';
 
 import { countLabel, formatTime } from '@personal-assistant/shared';
+import { useQuery } from '@tanstack/react-query';
 import { useRef } from 'react';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { LoadMore } from '@/components/load-more';
 import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import {
   Table,
   TableBody,
@@ -18,9 +20,9 @@ import {
 import { useChange } from '@/hooks/use-change';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
 import { usePagedList } from '@/hooks/use-paged-list';
-import { endSession, listSessions } from '@/lib/api';
+import { endSession, getCurrentUser, listSessions } from '@/lib/api';
 
-/** Where the user is signed in, so that they can sign out a lost phone. */
+/** Who is signed in, and where, so that they can sign out a lost phone. */
 export function DevicesPage() {
   const heading = useRef<HTMLHeadingElement>(null);
   const paged = usePagedList(['sessions'], listSessions);
@@ -48,6 +50,7 @@ export function DevicesPage() {
           most once an hour.
         </p>
       </div>
+      <SignedInUser />
       {query.data ? (
         <div {...container} className="outline-none">
           {/* On a phone, each device is a card instead of a row. */}
@@ -120,6 +123,29 @@ export function DevicesPage() {
       ) : (
         <ListSkeleton label="Loading devices" />
       )}
+    </div>
+  );
+}
+
+function SignedInUser() {
+  const query = useQuery({
+    queryKey: ['current-user'],
+    queryFn: getCurrentUser,
+  });
+  if (query.data) {
+    const { name, email } = query.data;
+    return (
+      <section aria-label="Signed in as" className="wrap-anywhere">
+        {name && <p className="text-lg font-medium">{name}</p>}
+        <p className="text-muted-foreground">{email}</p>
+      </section>
+    );
+  }
+  return query.error ? (
+    <LoadError title="Could not load your name and email" queries={[query]} />
+  ) : (
+    <div role="status" aria-label="Loading your name and email">
+      <Skeleton className="h-13 max-w-60" />
     </div>
   );
 }

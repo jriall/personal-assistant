@@ -46,6 +46,13 @@ class CurrentUser {
 
   @ApiProperty({ format: 'email' })
   email: string;
+
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: 'From Google. Null until a sign-in has given it',
+  })
+  name: string | null;
 }
 
 const ID_TOKEN_MAX = 5000;
@@ -155,7 +162,7 @@ export class AuthController {
   @ApiOkResponse({ type: CurrentUser })
   @ApiUnauthorizedResponse({ type: ApiError })
   me(@CurrentSession() { user }: Session): CurrentUser {
-    return { id: user.id, email: user.email };
+    return { id: user.id, email: user.email, name: user.name };
   }
 
   @Post('sign-out')

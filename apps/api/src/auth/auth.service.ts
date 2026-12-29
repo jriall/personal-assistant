@@ -18,7 +18,12 @@ import { hash, sameEmail, SessionService } from './session.service.js';
 const KEEP_USED_FOR_MS = 5 * 60 * 1000;
 
 /** What an ID token says about the user. */
-type Claims = { email?: unknown; email_verified?: unknown; exp?: number };
+type Claims = {
+  email?: unknown;
+  email_verified?: unknown;
+  name?: unknown;
+  exp?: number;
+};
 
 @Injectable()
 export class AuthService {
@@ -66,12 +71,15 @@ export class AuthService {
       throw new ForbiddenException('This account is not allowed to sign in');
     }
     const email = owner.toLowerCase();
+    // Google may leave the name out, which must not remove a saved one.
+    const name =
+      (typeof claims.name === 'string' && claims.name.trim()) || undefined;
     return this.prisma.user.upsert({
       where: { email },
-      create: { email },
+      create: { email, name },
       // Not empty, because Prisma would then look for the user before creating
       // it, and fail if another sign-in created it in between.
-      update: { email },
+      update: { email, name },
     });
   }
 
