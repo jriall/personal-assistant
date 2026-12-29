@@ -252,7 +252,7 @@ describe('where a change came from', () => {
     expect(events.map(({ source }) => source)).toEqual(
       zones.map(() => 'android'),
     );
-    expect(events.map(({ timeZone }) => timeZone)).toEqual([
+    expect(events.map(({ deviceTimeZone }) => deviceTimeZone)).toEqual([
       'Asia/Hong_Kong',
       null,
       null,

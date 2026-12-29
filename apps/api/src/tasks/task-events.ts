@@ -70,7 +70,9 @@ const toText = (task: TaskRow) => ({
   descriptionLength: task.description,
 });
 
-const about = (task: TaskRow) => ({ itemType: 'task', itemId: task.id });
+const about = (task: TaskRow) => ({
+  item: { type: 'task' as const, id: task.id },
+});
 
 export const taskCreatedEvent = (task: TaskRow): TaskCreatedEvent => ({
   name: 'task.created',

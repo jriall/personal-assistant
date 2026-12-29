@@ -66,7 +66,9 @@ const toText = (book: Book) => ({
   descriptionLength: book.description,
 });
 
-const about = (book: Book) => ({ itemType: 'book', itemId: book.id });
+const about = (book: Book) => ({
+  item: { type: 'book' as const, id: book.id },
+});
 
 export const bookCreatedEvent = (book: Book): BookCreatedEvent => ({
   name: 'book.created',

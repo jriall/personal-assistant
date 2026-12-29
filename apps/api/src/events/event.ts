@@ -1,3 +1,5 @@
+import type { ItemType } from '../prisma/lock-item.js';
+
 /**
  * What every event has. Each feature extends it for its own events, and keeps
  * them beside the code that records them. Events outlive that code, so do not
@@ -7,13 +9,15 @@ export interface BaseEvent {
   /** Such as `task.updated`. */
   name: string;
   /** The item that it is about, if there is one. */
-  itemType?: string;
-  itemId?: string;
+  item?: { type: ItemType | 'image'; id: string };
   /** Anything else about it. Never what the user wrote, only its length. */
   data: object;
 }
 
-/** The old and new value of each field that differs. */
+/**
+ * The old and new value of each field that differs. For new text that is as
+ * long as the old, both are the same length.
+ */
 export type Changes<State> = {
   [Field in keyof State]?: { from: State[Field]; to: State[Field] };
 };
