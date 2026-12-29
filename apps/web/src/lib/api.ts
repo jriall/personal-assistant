@@ -9,6 +9,7 @@ import {
   type CreateBook,
   type CreateNote,
   type CreateProject,
+  type CreateRecurringTask,
   type CreateTask,
   type ImageItemType,
   type ListAreas,
@@ -16,9 +17,12 @@ import {
   type ListBooks,
   type ListNotes,
   type ListProjects,
+  type ListRecurringTasks,
   type ListTasks,
   type Note,
+  type PreviewDates,
   type Project,
+  type RecurringTask,
   type Search,
   type Session,
   type Task,
@@ -27,6 +31,7 @@ import {
   type UpdateBook,
   type UpdateNote,
   type UpdateProject,
+  type UpdateRecurringTask,
   type UpdateTask,
 } from '@personal-assistant/api-client';
 import {
@@ -120,6 +125,82 @@ export async function archiveTask(id: string) {
 export async function restoreTask(id: string) {
   return unwrap(
     await client.POST('/tasks/{id}/restore', { params: { path: { id } } }),
+  );
+}
+
+/** Includes stopped ones, unless the query has a view. */
+export async function listRecurringTasks(
+  query: ListRecurringTasks & Paging,
+): Promise<Page<RecurringTask>> {
+  return unwrap(await client.GET('/recurring-tasks', { params: { query } }));
+}
+
+/** Also returns one that has stopped. */
+export async function getRecurringTask(id: string) {
+  return unwrap(
+    await client.GET('/recurring-tasks/{id}', { params: { path: { id } } }),
+  );
+}
+
+/** The next dates of a schedule, or of a change to an existing one. */
+export async function previewDates(query: PreviewDates) {
+  return unwrap(
+    await client.GET('/recurring-tasks/dates', { params: { query } }),
+  ).dates;
+}
+
+/** Trying again with the same ID cannot create it twice. */
+export async function createRecurringTask(body: CreateRecurringTask) {
+  return unwrap(await client.POST('/recurring-tasks', { body }));
+}
+
+export async function updateRecurringTask(
+  id: string,
+  body: UpdateRecurringTask,
+) {
+  return unwrap(
+    await client.PATCH('/recurring-tasks/{id}', {
+      params: { path: { id } },
+      body,
+    }),
+  );
+}
+
+export async function pauseRecurringTask(id: string) {
+  return unwrap(
+    await client.POST('/recurring-tasks/{id}/pause', {
+      params: { path: { id } },
+    }),
+  );
+}
+
+/** Without a date, the API uses the one that it suggests. */
+export async function resumeRecurringTask(id: string, dueDate?: string) {
+  return unwrap(
+    await client.POST('/recurring-tasks/{id}/resume', {
+      params: { path: { id } },
+      body: { dueDate },
+    }),
+  );
+}
+
+/** Its upcoming task stays open as the last one. */
+export async function stopRecurringTask(id: string) {
+  return unwrap(
+    await client.POST('/recurring-tasks/{id}/archive', {
+      params: { path: { id } },
+      body: {},
+    }),
+  );
+}
+
+/** Without a date, the API uses the one that it suggests. */
+export async function restoreRecurringTask(id: string, dueDate?: string) {
+  return unwrap(
+    await client.POST('/recurring-tasks/{id}/restore', {
+      params: { path: { id } },
+      body: { dueDate },
+    }),
   );
 }
 

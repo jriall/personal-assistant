@@ -9,7 +9,8 @@ export const useCreateTask = () =>
 export const useUpdateTask = (task: Task, property: string) =>
   useChange(
     { verb: 'update', item: 'task', property },
-    ['tasks'],
+    // A recurring task shows its upcoming one, and finishing it shows the next.
+    ['tasks', 'recurring-tasks'],
     (body: UpdateTask) => updateTask(task.id, body),
   );
 
@@ -18,7 +19,7 @@ export function useArchiveOrRestoreTask(task: Task) {
   const isActive = task.archivedAt === null;
   return useChange(
     { verb: isActive ? 'archive' : 'restore', item: 'task' },
-    ['tasks'],
+    ['tasks', 'recurring-tasks'],
     () => (isActive ? archiveTask : restoreTask)(task.id),
   );
 }

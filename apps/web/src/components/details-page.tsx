@@ -4,10 +4,13 @@ import type { ReactNode } from 'react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
-type Item = 'task' | 'project' | 'area' | 'book' | 'note';
+type Item = 'task' | 'recurring task' | 'project' | 'area' | 'book' | 'note';
 
 const capitalise = (item: Item) =>
   `${item.charAt(0).toUpperCase()}${item.slice(1)}`;
+
+const listOf = (item: Item) =>
+  item === 'recurring task' ? '/tasks?view=recurring' : `/${item}s`;
 
 /**
  * The title of the browser tab. Rendered rather than set as Next.js metadata,
@@ -122,7 +125,7 @@ export const NotFound = ({ item }: { item: Item }) => (
     <h1 className="text-4xl font-semibold">
       {`${capitalise(item)} not found`}
     </h1>
-    <Link href={`/${item}s`} className="underline underline-offset-4">
+    <Link href={listOf(item)} className="underline underline-offset-4">
       {`Go to your ${item}s`}
     </Link>
   </div>

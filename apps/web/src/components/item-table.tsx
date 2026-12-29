@@ -49,10 +49,18 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   sortParams = defaultSortParams,
   actions = 'Open or archive',
   empty,
+  isPlainWhenEmpty = false,
   children,
 }: {
   /** What the list holds. */
-  name: 'tasks' | 'projects' | 'areas' | 'books' | 'notes' | 'birthdays';
+  name:
+    | 'tasks'
+    | 'recurring tasks'
+    | 'projects'
+    | 'areas'
+    | 'books'
+    | 'notes'
+    | 'birthdays';
   /** Says which items to list. The sort is added to it. */
   queryKey: [string, object];
   /** Asks the API for a page of the items, in order. */
@@ -64,6 +72,8 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   /** Names the column of buttons for screen readers. */
   actions?: string;
   empty: string;
+  /** For a list that is a small part of its page. */
+  isPlainWhenEmpty?: boolean;
   children: (item: Item) => ReactNode;
 }) {
   const { sort, changeSort } = useSort(
@@ -89,7 +99,9 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   const { items, total } = query.data;
   return (
     <div {...container} className="outline-none">
-      {items.length === 0 ? (
+      {items.length === 0 && isPlainWhenEmpty ? (
+        <p className="text-sm text-muted-foreground">{empty}</p>
+      ) : items.length === 0 ? (
         <div className="flex flex-col items-center gap-4 py-6 text-lg text-muted-foreground">
           <Ship />
           <p>{empty}</p>

@@ -24,9 +24,16 @@ import {
 } from '@/components/create-dialog';
 import { FormDatePicker } from '@/components/date-picker';
 import { OptionSelect } from '@/components/option-select';
+import {
+  RepeatFields,
+  RepeatPreview,
+  RepeatSelect,
+} from '@/components/repeat-fields';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
+import { useCreateRecurringTask } from '@/hooks/use-recurring-task-mutations';
 import { useCreateTask } from '@/hooks/use-task-mutations';
+import { toSchedule, type RepeatDraft } from '@/lib/repeat';
 
 type FormProps = {
   /** The action a new task starts with. */
@@ -64,37 +71,54 @@ function TaskForm({
     ifActive(projects, initialProjectId),
   );
   const [ownAreaId, setOwnAreaId] = useState(ifActive(areas, initialAreaId));
+  const [repeat, setRepeat] = useState<RepeatDraft | null>(null);
+  // Kept while the form is open, so that trying again cannot create two.
+  const [recurringId] = useState(() => crypto.randomUUID());
   const create = useCreateTask();
+  const createRecurring = useCreateRecurringTask();
   const project = projects.find(({ id }) => id === projectId);
 
   const isDueDateMissing = needsDueDate({ action, dueDate });
+  const schedule = repeat && toSchedule(repeat);
   const showDueDateError = showsMissing && isDueDateMissing;
 
   function submit() {
+    const text = {
+      title,
+      description: description.trim() || null,
+      priority,
+      projectId,
+      // A task in a project takes the project's area.
+      areaId: project ? null : ownAreaId,
+    };
+    if (repeat) {
+      if (!schedule) {
+        setShowsMissing(true);
+        if (!repeat.startsOn) dueDateButton.current?.focus();
+        return;
+      }
+      createRecurring.mutate(
+        { id: recurringId, ...text, schedule },
+        { onSuccess: onCreated },
+      );
+      return;
+    }
     if (isDueDateMissing) {
       setShowsMissing(true);
       dueDateButton.current?.focus();
       return;
     }
     create.mutate(
-      {
-        title,
-        description: description.trim() || null,
-        action,
-        status,
-        priority,
-        dueDate,
-        projectId,
-        // A task in a project takes the project's area.
-        areaId: project ? null : ownAreaId,
-      },
+      { ...text, action, status, dueDate },
       { onSuccess: onCreated },
     );
   }
 
   return (
     <CreateForm
-      canSubmit={title.trim() !== '' && !create.isPending}
+      canSubmit={
+        title.trim() !== '' && !create.isPending && !createRecurring.isPending
+      }
       onSubmit={submit}
     >
       <FormField id="title" label="Title">
@@ -117,24 +141,29 @@ function TaskForm({
         />
       </FormField>
       <div className="grid grid-cols-2 gap-4">
-        <FormField id="action" label="Action">
-          <OptionSelect
-            id="action"
-            className="w-full"
-            value={action}
-            options={toOptions(actionLabels, actionColors)}
-            onChange={setAction}
-          />
-        </FormField>
-        <FormField id="status" label="Status">
-          <OptionSelect
-            id="status"
-            className="w-full"
-            value={status}
-            options={toOptions(statusLabels, statusColors)}
-            onChange={setStatus}
-          />
-        </FormField>
+        {/* A recurring task always starts as a scheduled one. */}
+        {!repeat && (
+          <>
+            <FormField id="action" label="Action">
+              <OptionSelect
+                id="action"
+                className="w-full"
+                value={action}
+                options={toOptions(actionLabels, actionColors)}
+                onChange={setAction}
+              />
+            </FormField>
+            <FormField id="status" label="Status">
+              <OptionSelect
+                id="status"
+                className="w-full"
+                value={status}
+                options={toOptions(statusLabels, statusColors)}
+                onChange={setStatus}
+              />
+            </FormField>
+          </>
+        )}
         <FormField id="priority" label="Priority">
           <OptionSelect
             id="priority"
@@ -144,26 +173,28 @@ function TaskForm({
             onChange={setPriority}
           />
         </FormField>
-        <FormField id="due-date" label="Due date">
-          <FormDatePicker
-            ref={dueDateButton}
-            id="due-date"
-            label="Due date"
-            value={dueDate}
-            onChange={setDueDate}
-            aria-invalid={showDueDateError}
-            aria-describedby={showDueDateError ? 'due-date-error' : undefined}
-          />
-          {showDueDateError && (
-            <p
-              id="due-date-error"
-              role="alert"
-              className="text-sm text-destructive"
-            >
-              {DUE_DATE_NEEDED}
-            </p>
-          )}
-        </FormField>
+        {!repeat && (
+          <FormField id="due-date" label="Due date">
+            <FormDatePicker
+              ref={dueDateButton}
+              id="due-date"
+              label="Due date"
+              value={dueDate}
+              onChange={setDueDate}
+              aria-invalid={showDueDateError}
+              aria-describedby={showDueDateError ? 'due-date-error' : undefined}
+            />
+            {showDueDateError && (
+              <p
+                id="due-date-error"
+                role="alert"
+                className="text-sm text-destructive"
+              >
+                {DUE_DATE_NEEDED}
+              </p>
+            )}
+          </FormField>
+        )}
         <FormField id="project" label="Project">
           <OptionSelect
             id="project"
@@ -184,6 +215,25 @@ function TaskForm({
           />
         </FormField>
       </div>
+      <div className="grid grid-cols-2 gap-4">
+        <RepeatSelect
+          value={repeat}
+          startsOn={dueDate}
+          onChange={(next) => {
+            setRepeat(next);
+            setShowsMissing(false);
+          }}
+        />
+        {repeat && (
+          <RepeatFields
+            value={repeat}
+            onChange={setRepeat}
+            startsOnButton={dueDateButton}
+            showsMissing={showsMissing}
+          />
+        )}
+      </div>
+      {schedule && <RepeatPreview schedule={schedule} query={schedule} />}
     </CreateForm>
   );
 }

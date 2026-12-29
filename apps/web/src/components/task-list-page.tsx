@@ -7,14 +7,22 @@ import {
   NO_MATCHES,
   views,
 } from '@personal-assistant/shared';
-import { ArchiveIcon, CircleCheckIcon, type LucideIcon } from 'lucide-react';
+import {
+  ArchiveIcon,
+  CircleCheckIcon,
+  RepeatIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { CreateTask } from '@/components/create-task';
 import { PlaceFilterSelect } from '@/components/filter-select';
 import { ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
+import { RecurringTaskLists } from '@/components/recurring-task-table';
 import { TaskTable } from '@/components/task-table';
 import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas, useProjects } from '@/hooks/use-lists';
+
+const RECURRING = 'recurring';
 
 const icons: Partial<Record<TaskView, LucideIcon>> = {
   completed: CircleCheckIcon,
@@ -24,6 +32,8 @@ const icons: Partial<Record<TaskView, LucideIcon>> = {
 export function TaskListPage() {
   const address = useListAddress('/tasks');
   const { view, empty } = findView(address.get('view'));
+  // Not one of the shared views, because the Android app does not have it yet.
+  const isRecurring = address.get('view') === RECURRING;
   const projects = useProjects();
   const areas = useAreas();
 
@@ -34,6 +44,15 @@ export function TaskListPage() {
   const area = areas.data?.find(({ id }) => id === address.get('area'));
   const isFiltered = project !== undefined || area !== undefined;
   const queries = [projects, areas];
+
+  const tabs = views.map((tab) => ({
+    label: tab.label,
+    address: address.withParam('view', tab.view),
+    isCurrent: !isRecurring && tab.view === view,
+    icon: icons[tab.view],
+    startsRight: tab.view === 'completed',
+  }));
+  const firstOnRight = tabs.findIndex(({ startsRight }) => startsRight);
 
   return (
     <ListPage
@@ -51,8 +70,7 @@ export function TaskListPage() {
         )
       }
       filters={
-        projects.data &&
-        areas.data && (
+        !isRecurring && projects.data && areas.data ? (
           <>
             <PlaceFilterSelect
               name="project"
@@ -67,17 +85,22 @@ export function TaskListPage() {
               onChange={(id) => address.set('area', id)}
             />
           </>
-        )
+        ) : null
       }
-      tabs={views.map((tab) => ({
-        label: tab.label,
-        address: address.withParam('view', tab.view),
-        isCurrent: tab.view === view,
-        icon: icons[tab.view],
-        startsRight: tab.view === 'completed',
-      }))}
+      tabs={[
+        ...tabs.slice(0, firstOnRight),
+        {
+          label: 'Recurring',
+          address: address.withParam('view', RECURRING),
+          isCurrent: isRecurring,
+          icon: RepeatIcon,
+        },
+        ...tabs.slice(firstOnRight),
+      ]}
     >
-      {projects.data && areas.data ? (
+      {isRecurring ? (
+        <RecurringTaskLists />
+      ) : projects.data && areas.data ? (
         <TaskTable
           key={view}
           query={{ view, projectId: project?.id, areaId: area?.id }}
