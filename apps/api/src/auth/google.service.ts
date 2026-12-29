@@ -78,25 +78,43 @@ export class GoogleService {
   }
 
   /** Verifies an ID token that Google gave to the Android app. */
-  async verifyIdToken(idToken: string): Promise<JWTPayload> {
+  verifyIdToken(idToken: string): Promise<JWTPayload> {
+    // The app asks for a token meant for the API, not for the app itself.
+    const audience = this.config.get('GOOGLE_CLIENT_ID', { infer: true });
+    return this.verify(idToken, audience, 'Sign-in');
+  }
+
+  /**
+   * Verifies a token that Google gave to a service account, for one address of
+   * the API. The caller must check which account it is.
+   */
+  verifyServiceToken(token: string, audience: string): Promise<JWTPayload> {
+    return this.verify(token, audience, 'Authentication');
+  }
+
+  private async verify(
+    token: string,
+    audience: string,
+    /** What is being verified, for the log. */
+    subject: string,
+  ): Promise<JWTPayload> {
     const { jwks_uri: keysUrl } = (await this.getClient()).serverMetadata();
     if (!keysUrl) throw new Error('Google did not say where its keys are');
     // Kept, because it caches the keys.
     this.keys ??= createRemoteJWKSet(new URL(keysUrl));
     try {
-      const { payload } = await jwtVerify(idToken, this.keys, {
+      const { payload } = await jwtVerify(token, this.keys, {
         algorithms: ['RS256'],
         // Google uses its address both with and without "https://".
         issuer: [this.issuer, this.issuer.replace('https://', '')],
-        // The app asks for a token meant for the API, not for the app itself.
-        audience: this.config.get('GOOGLE_CLIENT_ID', { infer: true }),
+        audience,
         requiredClaims: ['exp'],
       });
       return payload;
     } catch (error) {
       if (isInvalidToken(error)) {
-        this.logger.warn(`Sign-in rejected: ${messageOf(error)}`);
-        throw new UnauthorizedException('Sign-in failed');
+        this.logger.warn(`${subject} rejected: ${messageOf(error)}`);
+        throw new UnauthorizedException(`${subject} failed`);
       }
       this.logger.error(`Google's keys are unavailable: ${messageOf(error)}`);
       throw new ServiceUnavailableException('Google sign-in is unavailable', {

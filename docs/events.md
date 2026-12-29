@@ -1,13 +1,13 @@
 # Events
 
-The `events` table is a history for analytics: every change to tasks, recurring tasks, projects, areas, books, notes, birthdays and images, and also searches, what Claude reads, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
+The `events` table is a history for analytics: every change to tasks, recurring tasks, projects, areas, books, notes, birthdays, images and notifications, and also searches, what Claude reads, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
 
 ## What an event holds
 
 - `name`: what happened, such as `task.updated`.
 - `item_type` and `item_id`: the item that it is about, if there is one.
-- `source`: which app it came from: `web`, `android` or `claude`. It is `system` for snapshots, and for changes made by hand, such as [recovering an image](images.md#recording-a-recovered-image).
-- `request_id`: shared by everything that one request did.
+- `source`: which app it came from: `web`, `android` or `claude`. It is `system` for work that nobody asked for, such as the scheduled check that creates notifications. It is also `system` for snapshots, and for changes made by hand, such as [recovering an image](images.md#recording-a-recovered-image).
+- `request_id`: shared by everything that one request or scheduled check did.
 - `time_zone`: the device's time zone, not the user's own setting. Empty if the app did not say, as Claude does not. The code calls it `deviceTimeZone`.
 - `data`: for an item, `state` is what it was like afterwards, and `changes` has the old and new value of each field that differs. `created` and `snapshot` events have no `changes`, and neither does `image.restored`.
 
@@ -23,6 +23,10 @@ Each occurrence of a recurring task is a task, so it has the events that tasks h
 These are empty for other tasks, and missing from events recorded before recurring tasks were added.
 
 The recurring task itself has `recurring_task.created`, `updated`, `paused`, `resumed`, `archived` and `restored`. Archived means that it was stopped, and restored that it was started again. `repeatEvery` and `repeatUnit` are such as 3 and `month`, and `repeatFrom` is `schedule` for set dates, or `completion` if it counts from when the last one was finished.
+
+## Notifications
+
+A notification has `notification.created`, whose `source` is `system`, and `notification.dismissed`, whose `source` is the app that it was dismissed in. Their `state` has only its `type`, such as `birthday_today`, `createdAt` and `dismissedAt`. It leaves out which birthday it was about, because that is in the notification's key and facts, and those hold the person's name too. Find them in the `notifications` table by its ID.
 
 ## Events that are not changes
 

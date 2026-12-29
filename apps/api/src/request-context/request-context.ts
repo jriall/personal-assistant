@@ -3,10 +3,11 @@ import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 
 /**
- * Which app sent a request, judged by how it signed in. Events that come
- * from the database itself say `system` instead, such as `task.snapshot`.
+ * Which app sent a request, judged by how it signed in. Work that no user asked
+ * for is `system`, such as a scheduled check, and so are events that come from
+ * the database itself, such as `task.snapshot`.
  */
-export type RequestSource = 'web' | 'android' | 'claude';
+export type RequestSource = 'web' | 'android' | 'claude' | 'system';
 
 type RequestContext = {
   requestId: string;
@@ -27,6 +28,10 @@ export function rememberRequest(
   const sentTimeZone = request.get('Time-Zone');
   current.run({ requestId: randomUUID(), sentTimeZone }, next);
 }
+
+/** Does work that no request asked for, such as a command run by hand. */
+export const runAsSystem = <Result>(work: () => Promise<Result>) =>
+  current.run({ requestId: randomUUID(), source: 'system' }, work);
 
 /** Throws outside a request, so that the tests find the mistake. */
 export function rememberSource(source: RequestSource) {

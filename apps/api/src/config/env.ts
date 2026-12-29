@@ -80,6 +80,17 @@ export class Env {
   @ValidateIf((env: Env) => !!env.MCP_ENABLED)
   @IsIn(['true', 'false'], { message: 'MCP_ENABLED must be true or false' })
   MCP_ENABLED?: string;
+
+  /**
+   * The only Google service account that may ask for notifications to be
+   * checked. Without it, there is no endpoint for that.
+   */
+  @ValidateIf((env: Env) => !!env.NOTIFICATION_CHECKS_ACCOUNT)
+  @Matches(/^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/, {
+    message:
+      "NOTIFICATION_CHECKS_ACCOUNT must be a service account's email address",
+  })
+  NOTIFICATION_CHECKS_ACCOUNT?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {

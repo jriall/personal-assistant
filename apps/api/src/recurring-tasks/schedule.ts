@@ -35,7 +35,7 @@ const FIRST_DATE = '0001-01-01';
 const LAST_DATE = '9999-12-31';
 
 const toTime = (date: string) => new Date(date).getTime();
-const daysBetween = (from: string, to: string) =>
+export const daysBetween = (from: string, to: string) =>
   Math.round((toTime(to) - toTime(from)) / DAY);
 
 const latest = (...dates: (string | null)[]) =>
@@ -51,7 +51,7 @@ function addDays(date: string, days: number): string {
 }
 
 /** Uses the last day of a month that is too short (D3). */
-function addMonths(date: string, months: number): string {
+export function addMonths(date: string, months: number): string {
   const [year = 0, month = 0, day = 0] = date.split('-').map(Number);
   const total = year * 12 + (month - 1) + months;
   const newYear = Math.floor(total / 12);

@@ -29,6 +29,7 @@ model User {
   events    Event[]
 
   recurringTasks RecurringTask[]
+  notifications  Notification[]
 
   @@map("users")
 }
@@ -334,6 +335,27 @@ model Birthday {
 
   @@index([userId])
   @@map("birthdays")
+}
+
+/// Something the user should know, shown until it is dismissed. Rules in
+/// `src/notifications` create them.
+model Notification {
+  id          String    @id @default(uuid(7)) @db.Uuid
+  userId      String    @map("user_id") @db.Uuid
+  user        User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// Such as `birthday_today`. Text, so that a new one needs no migration.
+  type        String
+  /// What it is about, such as `birthday_today:<birthday ID>:2027-03-03`. Stops
+  /// the same one from being created again, even after it is dismissed.
+  key         String
+  /// The facts that its wording is made from, as they were when it was created.
+  /// Its fields depend on the type.
+  data        Json
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  dismissedAt DateTime? @map("dismissed_at") @db.Timestamptz(3)
+
+  @@unique([userId, key])
+  @@map("notifications")
 }
 
 /// An image added to a task, project, area, book or note. Its two files are in

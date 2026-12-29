@@ -28,6 +28,20 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 To see what each request did, open its [trace](monitoring.md#traces).
 
+## Notifications
+
+The live app checks every hour what to notify about. Nothing does that locally, so run the same check by hand:
+
+```sh
+pnpm --filter @personal-assistant/api notifications:check
+```
+
+It uses the database in `apps/api/.env`, and creates only what is due and does not exist yet, so running it again changes nothing. To see a notification, add a birthday that is less than a month away first.
+
+The check's endpoint, `POST /notification-checks`, only exists when `NOTIFICATION_CHECKS_ACCOUNT` is set, and only accepts tokens that Google signed for that service account. Leave it empty locally.
+
+To add a kind of notification, use `defineNotification` in `apps/api/src/notifications` and add the result to `TYPES`. The apps show whatever the API sends, so they do not need to change.
+
 ## Changing the API
 
 - After editing `apps/api/prisma/schema.prisma`, run `pnpm --filter @personal-assistant/api db:migrate` to create a migration, apply it and regenerate the Prisma client.

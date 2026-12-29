@@ -16,6 +16,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "openapi": "vitest run test/openapi.spec.ts --update",
+    "notifications:check": "nest start --entryFile check-notifications",
     "db:migrate": "prisma migrate dev && prisma generate"
   },
   "dependencies": {
