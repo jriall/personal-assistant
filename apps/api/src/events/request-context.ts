@@ -2,7 +2,10 @@ import { AsyncLocalStorage } from 'node:async_hooks';
 import { randomUUID } from 'node:crypto';
 import type { NextFunction, Request, Response } from 'express';
 
-/** Which app a change came from, judged by how it signed in. */
+/**
+ * Which app a change came from, judged by how it signed in. Changes made by hand
+ * in the database are recorded as `system`: see docs/images.md.
+ */
 export type EventSource = 'web' | 'android' | 'claude';
 
 type RequestContext = {

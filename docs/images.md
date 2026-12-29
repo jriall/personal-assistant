@@ -51,6 +51,8 @@ gcloud storage restore "gs://personal-assistant-518815-images/<file_key>/*"
 UPDATE images SET deleted_at = NULL, files_deleted_at = NULL WHERE id = '<image ID>';
 ```
 
+Then [record it](#recording-a-recovered-image).
+
 **After [restoring a backup](backups.md#restoring-a-backup)**, compare the bucket with the database. These list the files that are there and those that can be recovered:
 
 ```sh
@@ -76,3 +78,14 @@ SELECT file_key FROM images WHERE deleted_at IS NULL;
   SELECT '<imageId>', user_id, id, '<file_key>', <width>, <height>, <size>, '<timeCreated>'
   FROM tasks WHERE id = '<itemId>';
   ```
+
+  Then [record it](#recording-a-recovered-image).
+
+### Recording a recovered image
+
+The API records every change in `events`, but cannot see one made by hand. Otherwise, the history would still say that the image was deleted, or not mention it:
+
+```sql
+INSERT INTO events (user_id, source, name, item_type, item_id)
+SELECT user_id, 'system', 'image.restored', 'image', id FROM images WHERE id = '<image ID>';
+```

@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { lockItem } from '../src/prisma/lock-item.js';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 
 type Item = {
@@ -24,6 +25,15 @@ async function list(path: string) {
 
 const archive = (path: string, id: string) =>
   send('post', `${path}/${id}/archive`).expect(200);
+
+/** Waits until a request is held up by a change that is still being saved. */
+const waitForLock = () =>
+  vi.waitFor(async () => {
+    const waiting = await app.prisma.$queryRaw<unknown[]>`
+      SELECT 1 FROM pg_stat_activity
+      WHERE datname = current_database() AND wait_event_type = 'Lock'`;
+    expect(waiting).toHaveLength(1);
+  });
 
 describe.each([
   { path: '/areas', kind: 'areas', extra: {} },
@@ -287,12 +297,7 @@ describe("a project's area", () => {
       const moveBack = send('patch', path, { areaId: old.id }).then(
         (response) => response,
       );
-      await vi.waitFor(async () => {
-        const waiting = await app.prisma.$queryRaw<unknown[]>`
-          SELECT 1 FROM pg_stat_activity
-          WHERE datname = current_database() AND wait_event_type = 'Lock'`;
-        expect(waiting).toHaveLength(1);
-      });
+      await waitForLock();
       // Wrapped, because returning a promise here would wait for it.
       return { moveBack };
     });
@@ -318,6 +323,40 @@ describe("a project's area", () => {
     expect(body).toMatchObject(input);
   });
 });
+
+it.each([
+  { path: '/tasks', name: 'title', field: 'projectId', into: 'projects' },
+  { path: '/notes', name: 'title', field: 'projectId', into: 'projects' },
+  { path: '/projects', name: 'name', field: 'areaId', into: 'areas' },
+  { path: '/books', name: 'title', field: 'areaIds', into: 'areas' },
+] as const)(
+  'nothing in $path can join one of the $into while it is being archived',
+  async ({ path, name, field, into }) => {
+    const { id } = await create(`/${into}`);
+    const value = field === 'areaIds' ? [id] : id;
+
+    const { adding } = await app.prisma.$transaction(async (db) => {
+      await lockItem(
+        db,
+        app.ownerId,
+        into === 'projects' ? 'project' : 'area',
+        id,
+      );
+      const change = { where: { id }, data: { archivedAt: new Date() } };
+      await (into === 'projects'
+        ? db.project.update(change)
+        : db.area.update(change));
+      const adding = send('post', path, { [name]: 'A', [field]: value }).then(
+        (response) => response,
+      );
+      await waitForLock();
+      return { adding };
+    });
+
+    expect((await adding).status).toBe(400);
+    expect(await list(path)).toEqual([]);
+  },
+);
 
 it('gives users the London time zone by default', async () => {
   const where = { email: 'owner@example.com' };

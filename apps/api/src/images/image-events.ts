@@ -28,6 +28,8 @@ export interface ImageDeletedEvent extends BaseEvent {
   };
 }
 
+// `image.restored` is only ever added by hand, without data: see docs/images.md.
+
 const toState = (image: Image): ImageState => ({
   taskId: image.taskId,
   projectId: image.projectId,

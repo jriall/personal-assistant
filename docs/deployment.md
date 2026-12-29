@@ -23,6 +23,8 @@ gcloud run services update-traffic personal-assistant-api --to-revisions <revisi
 
 Do the same for `personal-assistant-web` if it is affected. The database is not rolled back, but earlier code still works with it, because migrations must be compatible with the version already running.
 
+Versions from before events were added do not record changes in `events`, so going back to one leaves a gap in the history that cannot be filled.
+
 **Afterwards, send traffic to the latest version again**, once the fix has been released. Until then, releases appear to succeed but do not go live:
 
 ```sh
@@ -61,6 +63,8 @@ terraform apply changes.tfplan
 ```
 
 Read the plan before applying it. Releases change the images, which Terraform ignores.
+
+Apply changes that depend on a migration only after it has been released. For example, the backup script counts the rows of each table, so every backup fails if it is applied before a table exists.
 
 ## Secrets
 
