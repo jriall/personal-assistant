@@ -123,6 +123,8 @@ test('write a note, file it in a project, and find it again', async ({
     ['Areas', 'Home'],
   ] as const) {
     await page.getByRole('link', { name: list, exact: true }).click();
+    // The page being left has a link with the same name.
+    await expect(page.getByRole('heading', { name: list })).toBeVisible();
     await page.getByRole('link', { name: `Open ${name}` }).press('Enter');
     const notes = page.getByRole('region', { name: 'Notes' });
     await expect(
