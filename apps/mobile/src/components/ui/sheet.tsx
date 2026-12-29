@@ -13,8 +13,8 @@ import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 
 const OPENING = 250;
-/** Faster, because the choice has been made. */
-const CLOSING = 200;
+/** Short, because nothing behind it can be tapped until it has gone. */
+const CLOSING = 150;
 
 type Content = {
   title: string;
