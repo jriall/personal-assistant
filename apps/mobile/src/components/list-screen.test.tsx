@@ -15,6 +15,7 @@ jest.mock('@/lib/api', () => ({
   areasQuery: { queryKey: ['areas'], queryFn: () => [] },
   areaListQuery: () => ({ queryKey: ['areas'] }),
   areaPages: () => ({ queryKey: ['areas', 'pages'] }),
+  projectsQuery: { queryKey: ['projects', 'all'], queryFn: () => [] },
   projectListQuery: () => ({ queryKey: ['projects'] }),
   projectPages: () => ({ queryKey: ['projects', 'pages'] }),
 }));

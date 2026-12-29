@@ -35,6 +35,7 @@ export function BookListScreen() {
   const areas = useQuery(areasQuery);
   const router = useRouter();
   const { view, empty } = findBookView(current);
+  const saved = useSavedList(booksQuery({ view }));
   return (
     <View className="flex-1 bg-background">
       <ListHeader>
@@ -51,6 +52,11 @@ export function BookListScreen() {
           <PlaceFilterControl
             name="area"
             items={areas.data}
+            count={(id) =>
+              saved?.items.filter(
+                ({ areaIds }) => id === null || areaIds.includes(id),
+              ).length
+            }
             value={areaId}
             onChange={setAreaId}
           />

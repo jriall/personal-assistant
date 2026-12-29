@@ -15,7 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { AddButton } from '@/components/add-button';
-import { ArchiveViews } from '@/components/archive-views';
+import { ArchiveViews, type ItemView } from '@/components/archive-views';
 import { ItemList } from '@/components/item-list';
 import {
   FilterControl,
@@ -26,7 +26,13 @@ import { ListScreen } from '@/components/list-screen';
 import { ProjectRow } from '@/components/project-row';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { useToday } from '@/hooks/use-today';
-import { areasQuery, projectListQuery, projectPages } from '@/lib/api';
+import {
+  areasQuery,
+  projectListQuery,
+  projectPages,
+  projectsQuery,
+} from '@/lib/api';
+import { matchesProject, type ProjectFilters } from '@/lib/filters';
 
 export function ProjectListScreen() {
   const [areaId, setAreaId] = useState<string | null>(null);
@@ -35,27 +41,38 @@ export function ProjectListScreen() {
   const [sort, setSort] = useState<Sort<ProjectSort>>({});
   const areas = useQuery(areasQuery);
   const router = useRouter();
+  const today = useToday();
+  const projects = useQuery(projectsQuery);
+  const count = (view: ItemView, changes: Partial<ProjectFilters>) =>
+    projects.data?.filter(
+      (project) =>
+        (project.archivedAt !== null) === (view === 'archived') &&
+        matchesProject(project, { areaId, status, due, ...changes }, today),
+    ).length;
   return (
     <ListScreen>
       <ArchiveViews
         onChange={() => setSort({})}
-        controls={
+        controls={(view) => (
           <>
             <FilterControl
               name="status"
               options={projectStatusFilters}
+              count={(value) => count(view, { status: value })}
               value={status}
               onChange={setStatus}
             />
             <FilterControl
               name="due date"
               options={projectDueFilters}
+              count={(value) => count(view, { due: value })}
               value={due}
               onChange={setDue}
             />
             <PlaceFilterControl
               name="area"
               items={areas.data}
+              count={(id) => count(view, { areaId: id })}
               value={areaId}
               onChange={setAreaId}
             />
@@ -65,7 +82,7 @@ export function ProjectListScreen() {
               onChange={setSort}
             />
           </>
-        }
+        )}
         addButton={
           <AddButton
             label="New project"

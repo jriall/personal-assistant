@@ -14,7 +14,14 @@ import { ItemList } from '@/components/item-list';
 import { PlaceFilterControl, SortControl } from '@/components/list-controls';
 import { NoteRow } from '@/components/note-row';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
-import { areasQuery, notePages, notesQuery, projectsQuery } from '@/lib/api';
+import {
+  areasQuery,
+  notePages,
+  notesQuery,
+  projectsQuery,
+  savedNotesQuery,
+} from '@/lib/api';
+import { matchesPlace } from '@/lib/filters';
 
 export function NoteListScreen() {
   const [projectId, setProjectId] = useState<string | null>(null);
@@ -23,15 +30,27 @@ export function NoteListScreen() {
   const projects = useQuery(projectsQuery);
   const areas = useQuery(areasQuery);
   const router = useRouter();
+  const saved = useSavedList(savedNotesQuery);
+  // Archived notes are not saved, so they have no counts.
+  const count = (
+    view: ItemView,
+    changes: { projectId?: string | null; areaId?: string | null },
+  ) =>
+    view === 'archived'
+      ? undefined
+      : saved?.items.filter((item) =>
+          matchesPlace(item, { projectId, areaId, ...changes }),
+        ).length;
   return (
     <ArchiveViews
       onChange={() => setSort({})}
-      controls={
+      controls={(view) => (
         <>
           <PlaceFilterControl
             name="project"
             hasNone
             items={projects.data}
+            count={(id) => count(view, { projectId: id })}
             value={projectId}
             onChange={setProjectId}
           />
@@ -39,12 +58,13 @@ export function NoteListScreen() {
             name="area"
             hasNone
             items={areas.data}
+            count={(id) => count(view, { areaId: id })}
             value={areaId}
             onChange={setAreaId}
           />
           <SortControl choices={noteSorts} sort={sort} onChange={setSort} />
         </>
-      }
+      )}
       addButton={
         <AddButton
           label="New note"

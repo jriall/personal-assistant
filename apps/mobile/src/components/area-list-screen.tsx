@@ -18,9 +18,9 @@ export function AreaListScreen() {
     <ListScreen>
       <ArchiveViews
         onChange={() => setSort({})}
-        controls={
+        controls={() => (
           <SortControl choices={areaSorts} sort={sort} onChange={setSort} />
-        }
+        )}
         addButton={
           <AddButton
             label="New area"
