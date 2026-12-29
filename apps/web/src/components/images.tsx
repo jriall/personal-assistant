@@ -155,7 +155,8 @@ export function Images({
               onFail={refresh}
               className="h-auto max-h-[75vh] w-auto max-w-full justify-self-center rounded-lg bg-muted object-contain"
             />
-            <DialogFooter>
+            {/* On the left, because notifications appear on the right. */}
+            <DialogFooter className="sm:justify-start">
               <DeleteImage kind={kind} id={openImage.id} />
             </DialogFooter>
           </DialogContent>
