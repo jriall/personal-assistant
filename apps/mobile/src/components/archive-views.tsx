@@ -3,6 +3,7 @@ import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { ListControls } from '@/components/list-controls';
 import { ListHeader } from '@/components/list-header';
+import { ViewContent } from '@/components/view-content';
 import { ViewTabs } from '@/components/view-tabs';
 
 export type ItemView = NonNullable<ListProjects['view']>;
@@ -40,7 +41,9 @@ export function ArchiveViews({
         />
         {controls && <ListControls>{controls(view)}</ListControls>}
       </ListHeader>
-      {children(view)}
+      <ViewContent tabs={tabs} current={view}>
+        {children(view)}
+      </ViewContent>
       {addButton}
     </View>
   );

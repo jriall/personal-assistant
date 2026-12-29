@@ -2,7 +2,6 @@ import type { LucideIcon } from 'lucide-react-native';
 import { useEffect, useState, type ReactNode } from 'react';
 import { Modal, Pressable, ScrollView, View } from 'react-native';
 import Animated, {
-  Easing,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
@@ -10,6 +9,7 @@ import Animated, {
 } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Text } from '@/components/ui/text';
+import { easeOut } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 
 const OPENING = 250;
@@ -75,7 +75,7 @@ function Panel({ title, action, isOpen, onClose, children }: Props) {
     progress.set(
       withTiming(isShown ? 1 : 0, {
         duration: isShown ? OPENING : CLOSING,
-        easing: Easing.out(Easing.cubic),
+        easing: easeOut,
       }),
     );
   }, [isShown, progress]);

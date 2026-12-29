@@ -82,7 +82,6 @@ export function NoteListScreen() {
     >
       {(view) => (
         <NoteList
-          key={view}
           view={view}
           query={{
             view,

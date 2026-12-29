@@ -13,6 +13,7 @@ import { View } from 'react-native';
 import { DoneCircle } from '@/components/done-circle';
 import { DueDate } from '@/components/due-date';
 import { Place } from '@/components/place';
+import { useSlidesAway } from '@/components/list-row';
 import { DateProperty, OptionProperty } from '@/components/row-property';
 import { descriptionLabel, RowTitle } from '@/components/row-title';
 import {
@@ -47,6 +48,7 @@ export function TaskRow({
       updateWithUndo({ ...saved, ...earlier }, changes, property),
   );
   const task = { ...saved, ...pending };
+  useSlidesAway(pending.status === 'done');
   const { change, dueDateSheet } = useAskForDueDate(task, save);
 
   // The API works this out from the status.

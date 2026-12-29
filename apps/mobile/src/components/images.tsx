@@ -17,8 +17,20 @@ import {
   Trash2Icon,
   XIcon,
 } from 'lucide-react-native';
-import { useState } from 'react';
-import { ActivityIndicator, Modal, Pressable, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Modal,
+  Pressable,
+  View,
+  type HostInstance,
+} from 'react-native';
+import Animated, {
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
@@ -32,12 +44,14 @@ import {
   type Upload,
 } from '@/hooks/use-images';
 import { apiUrl } from '@/lib/api';
+import { growImage, placeOf, type Rect } from '@/lib/grow';
 import { pickImages, type ImageSource } from '@/lib/image-files';
 import { toImageSource } from '@/lib/image-source';
+import { easeOut } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 import { showFailure } from '@/lib/toast';
 import { cn } from '@/lib/utils';
-import type { Size } from '@/lib/zoom';
+import { unzoomed, type Size } from '@/lib/zoom';
 
 const tile =
   'size-24 items-center justify-center overflow-hidden rounded-lg border border-border bg-muted';
@@ -54,7 +68,7 @@ export function Images({
   const { images } = item;
   const { uploads, add, retry, remove } = useImageUploads(kind, item.id);
   const { query, linksOf, refresh } = useImageLinks(kind, item.id, images);
-  const [openId, setOpenId] = useState<string | null>(null);
+  const [open, setOpen] = useState<{ id: string; from?: Rect } | null>(null);
   const [isChoosing, setIsChoosing] = useState(false);
   // Unknown for a moment at first.
   const isOffline = useNetworkState().isConnected === false;
@@ -76,7 +90,7 @@ export function Images({
     picking.mutate(source);
   };
 
-  const openIndex = images.findIndex(({ id }) => id === openId);
+  const openIndex = images.findIndex(({ id }) => id === open?.id);
   const openImage = images[openIndex];
   const nameOf = (index: number) => `image ${index + 1} of ${images.length}`;
   const waiting = uploads.filter(({ error }) => !error);
@@ -95,15 +109,13 @@ export function Images({
       {hasTiles && (
         <View className="flex-row flex-wrap gap-2">
           {images.map(({ id }, index) => (
-            <Pressable
+            <OpenTile
               key={id}
-              role="button"
-              accessibilityLabel={`Open ${nameOf(index)}`}
-              className={tile}
-              onPress={() => setOpenId(id)}
+              label={`Open ${nameOf(index)}`}
+              onOpen={(from) => setOpen({ id, from })}
             >
               {thumbnailOf(id)}
-            </Pressable>
+            </OpenTile>
           ))}
           {waiting.map(({ id }) => (
             <View
@@ -192,15 +204,40 @@ export function Images({
           kind={kind}
           id={openImage.id}
           size={openImage}
+          from={open?.from}
           name={nameOf(openIndex)}
           link={linksOf(openImage.id)?.url}
           isLoading={query.isFetching}
           isOffline={isOffline}
           onFail={refresh}
-          onClose={() => setOpenId(null)}
+          onClose={() => setOpen(null)}
         />
       )}
     </View>
+  );
+}
+
+/** A thumbnail, which says where it is when it is tapped. */
+function OpenTile({
+  label,
+  onOpen,
+  children,
+}: {
+  label: string;
+  onOpen: (from: Rect | undefined) => void;
+  children: React.ReactNode;
+}) {
+  const ref = useRef<HostInstance>(null);
+  return (
+    <Pressable
+      ref={ref}
+      role="button"
+      accessibilityLabel={label}
+      className={tile}
+      onPress={() => onOpen(placeOf(ref.current))}
+    >
+      {children}
+    </Pressable>
   );
 }
 
@@ -222,8 +259,14 @@ function Thumbnail({
   link,
   isLoading,
   onFail,
+  onLoad,
   fit = 'cover',
-}: PictureProps & { fit?: 'cover' | 'contain' }) {
+  transition = 150,
+}: PictureProps & {
+  onLoad?: () => void;
+  fit?: 'cover' | 'contain';
+  transition?: number;
+}) {
   const [failedUri, setFailedUri] = useState<string>();
   // Without a link, only the saved copy can be found: no such site can exist.
   const source = link
@@ -242,8 +285,9 @@ function Thumbnail({
       source={{ ...source, cacheKey: `thumbnail-${id}` }}
       cachePolicy="disk"
       contentFit={fit}
-      transition={150}
+      transition={transition}
       style={fill}
+      onLoad={onLoad}
       onError={() => {
         setFailedUri(source.uri);
         if (link) onFail();
@@ -252,11 +296,22 @@ function Thumbnail({
   );
 }
 
-/** The whole image, over its thumbnail while it loads. */
+const OPENING = 250;
+/** Short, because nothing behind it can be tapped until it has gone. */
+const CLOSING = 150;
+/** How long to wait for the thumbnail before opening without it. */
+const THUMBNAIL_WAIT = 150;
+
+/**
+ * The whole image, over its thumbnail while it loads. It grows out of the
+ * thumbnail that was tapped and shrinks back into it, or only fades if there is
+ * nothing to grow from.
+ */
 function Viewer({
   kind,
   id,
   size,
+  from,
   name,
   link,
   isLoading,
@@ -266,6 +321,8 @@ function Viewer({
 }: PictureProps & {
   kind: ImageItemType;
   size: Size;
+  /** Where its thumbnail is. */
+  from: Rect | undefined;
   name: string;
   isOffline: boolean;
   onClose: () => void;
@@ -286,19 +343,97 @@ function Viewer({
         ? 'Connect to see the whole image'
         : 'Could not load the whole image');
 
+  const isMotionReduced = useReducedMotion();
+  const zoom = useSharedValue(unzoomed);
+  // Unknown until it has been laid out.
+  const [box, setBox] = useState<Rect>();
+  // Undefined until the thumbnail has loaded, or has taken too long.
+  const [grows, setGrows] = useState(from ? undefined : false);
+  const [isClosing, setIsClosing] = useState(false);
+  const close = () => setIsClosing(true);
+  const isOpen = !isClosing && box !== undefined && grows !== undefined;
+  // From 0 when it is closed to 1 when it is open.
+  const progress = useSharedValue(0);
+  useEffect(() => {
+    // Follows the phone's reduced motion setting by itself.
+    progress.set(
+      withTiming(isOpen ? 1 : 0, {
+        duration: isOpen ? OPENING : CLOSING,
+        easing: easeOut,
+      }),
+    );
+  }, [isOpen, progress]);
+  // Timers, because an image that never opened or closed would block the app.
+  useEffect(() => {
+    if (grows !== undefined) return;
+    const timer = setTimeout(() => setGrows(false), THUMBNAIL_WAIT);
+    return () => clearTimeout(timer);
+  }, [grows]);
+  useEffect(() => {
+    if (!isClosing) return;
+    const timer = setTimeout(onClose, isMotionReduced ? 0 : CLOSING);
+    return () => clearTimeout(timer);
+  }, [isClosing, isMotionReduced, onClose]);
+
+  const fade = useAnimatedStyle(() => ({ opacity: progress.get() }));
+  // While it grows, the image itself is hidden behind the one that moves.
+  const content = useAnimatedStyle(() => ({
+    opacity: !grows ? progress.get() : progress.get() === 1 ? 1 : 0,
+  }));
+  const places = from && box && { from, box, image: size };
+  const frame = useAnimatedStyle(() => {
+    if (!places) return {};
+    const { x, y, width, height } = growImage(
+      progress.get(),
+      places,
+      zoom.get(),
+    ).frame;
+    return {
+      opacity: progress.get() === 1 ? 0 : 1,
+      left: x,
+      top: y,
+      width,
+      height,
+    };
+  });
+  const picture = useAnimatedStyle(() => {
+    if (!places) return {};
+    const { frame, picture, scale } = growImage(
+      progress.get(),
+      places,
+      zoom.get(),
+    );
+    return {
+      ...picture,
+      transform: [
+        { translateX: (frame.width - picture.width) / 2 },
+        { translateY: (frame.height - picture.height) / 2 },
+        { scale },
+      ],
+    };
+  });
+
   return (
     <Modal
+      transparent
       statusBarTranslucent
       navigationBarTranslucent
-      animationType="fade"
+      animationType="none"
       // Called by Android's back gesture.
-      onRequestClose={onClose}
+      onRequestClose={close}
     >
       <View
-        className="flex-1 bg-background"
+        className="flex-1"
         style={{ paddingTop: insets.top, paddingBottom: insets.bottom }}
+        pointerEvents={isClosing ? 'none' : 'auto'}
       >
-        <View className="flex-row items-center justify-between pl-4">
+        <Animated.View
+          style={[fill, { backgroundColor: colors.background }, fade]}
+        />
+        <Animated.View
+          style={fade}
+          className="flex-row items-center justify-between pl-4"
+        >
           <Text role="heading" className="text-lg font-semibold">
             {name.charAt(0).toUpperCase() + name.slice(1)}
           </Text>
@@ -306,17 +441,20 @@ function Viewer({
             role="button"
             accessibilityLabel="Close"
             className="size-14 items-center justify-center active:bg-accent"
-            onPress={onClose}
+            onPress={close}
           >
             <XIcon size={24} color={colors.foreground} />
           </Pressable>
-        </View>
-        <View
+        </Animated.View>
+        <Animated.View
           accessible
           accessibilityLabel={name}
+          testID="image-box"
+          style={content}
           className="flex-1 items-center justify-center"
+          onLayout={({ nativeEvent }) => setBox(nativeEvent.layout)}
         >
-          <Zoomable image={size}>
+          <Zoomable image={size} zoom={zoom}>
             {!isShown && (
               <Thumbnail
                 id={id}
@@ -347,8 +485,8 @@ function Viewer({
           {!isShown && !hasFailed && (
             <ActivityIndicator size="large" color={colors.ring} />
           )}
-        </View>
-        <View className="gap-3 p-4">
+        </Animated.View>
+        <Animated.View style={fade} className="gap-3 p-4">
           {problem && (
             <Text role="alert" className="text-center text-sm text-destructive">
               {problem}
@@ -363,7 +501,27 @@ function Viewer({
             <Trash2Icon size={16} color={colors.destructive} />
             <Text>Delete</Text>
           </Button>
-        </View>
+        </Animated.View>
+        {places && grows !== false && (
+          <Animated.View
+            aria-hidden
+            testID="growing-image"
+            pointerEvents="none"
+            style={[{ position: 'absolute', overflow: 'hidden' }, frame]}
+          >
+            <Animated.View style={picture}>
+              <Thumbnail
+                id={id}
+                link={undefined}
+                isLoading
+                transition={0}
+                // It may have waited too long by then.
+                onLoad={() => setGrows((current) => current ?? true)}
+                onFail={onFail}
+              />
+            </Animated.View>
+          </Animated.View>
+        )}
       </View>
       <ConfirmDialog
         title="Delete this image?"

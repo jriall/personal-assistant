@@ -28,7 +28,7 @@ export function AreaListScreen() {
           />
         }
       >
-        {(view) => <AreaList key={view} query={{ view, ...sort }} />}
+        {(view) => <AreaList query={{ view, ...sort }} />}
       </ArchiveViews>
     </ListScreen>
   );

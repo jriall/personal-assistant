@@ -50,6 +50,7 @@ import OpenRecurring from '@/app/recurring-tasks/[id]/index';
 import EditRecurring from '@/app/recurring-tasks/[id]/edit';
 import Search from '@/app/search';
 import SignIn from '@/app/sign-in';
+import { placeOf } from '@/lib/grow';
 import { requestIdToken } from '@/lib/google-sign-in';
 import { endSession, startSession } from '@/lib/session';
 
@@ -102,6 +103,11 @@ jest.mock('expo-file-system', () => ({
 jest.mock('react-native-worklets', () => ({
   ...jest.requireActual<object>('react-native-worklets'),
   getUIRuntimeHolder: () => ({}),
+}));
+// Tests have no real layout.
+jest.mock('@/lib/grow', () => ({
+  ...jest.requireActual<object>('@/lib/grow'),
+  placeOf: jest.fn(),
 }));
 jest.mock('expo-image', () => ({
   Image: Object.assign(
@@ -3608,6 +3614,26 @@ describe('images', () => {
       expect(screen.queryByLabelText('image 1 of 1')).toBeNull(),
     );
     expect(note.images).toEqual([]);
+  });
+
+  it('grows an image from its thumbnail, and closes it', async () => {
+    note.images = [saved('i1')];
+    await openNote();
+    const thumbnail = { x: 16, y: 500, width: 96, height: 96 };
+    jest.mocked(placeOf).mockReturnValueOnce(thumbnail);
+    await press('Open image 1 of 1');
+    await fireEvent(screen.getByTestId('image-box'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 100, width: 400, height: 600 } },
+    });
+    const growing = screen.getByTestId('growing-image', {
+      includeHiddenElements: true,
+    });
+    expect(growing).toHaveStyle({ left: 16, top: 500, width: 96, height: 96 });
+
+    await press('Close');
+    await waitFor(() =>
+      expect(screen.queryByLabelText('image 1 of 1')).toBeNull(),
+    );
   });
 
   it('shows a thumbnail even if finding a saved copy fails late', async () => {
