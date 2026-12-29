@@ -27,6 +27,8 @@ Versions from before events were added do not record changes in `events`, so goi
 
 Versions from before recurring tasks do not know about them. Once any exist, do not go back to one: it would show tasks that should be hidden, and finishing a recurring task would not create the next.
 
+Versions from before notifications have no endpoint for checking them, so an email follows after 3 hours. Birthdays on a day without any check are not notified.
+
 **Afterwards, send traffic to the latest version again**, once the fix has been released. Until then, releases appear to succeed but do not go live:
 
 ```sh

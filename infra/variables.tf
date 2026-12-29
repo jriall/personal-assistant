@@ -31,6 +31,12 @@ locals {
   web_url = "https://personal-assistant-web-${local.project_number}.${local.region}.run.app"
   api_url = "https://personal-assistant-api-${local.project_number}.${local.region}.run.app"
 
+  # The API's address as browsers see it, through the web app.
+  public_api_url = "${local.web_url}/api"
+
+  # Called directly, not through the web app.
+  notification_checks_url = "${local.api_url}/notification-checks"
+
   # Only used to create a service. Releases change the image, not Terraform.
   placeholder_image = "us-docker.pkg.dev/cloudrun/container/hello"
 }

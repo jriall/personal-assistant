@@ -55,7 +55,7 @@ resource "google_monitoring_alert_policy" "traffic" {
   notification_channels = [google_monitoring_notification_channel.owner.id]
 }
 
-# Signs that data may be lost, or that it is not being backed up.
+# Signs that something is wrong, such as lost data or missing backups.
 
 locals {
   backup_runs = "run_googleapis_com:job_completed_execution_count{monitored_resource=\"cloud_run_job\", job_name=\"${google_cloud_run_v2_job.backup.name}\"}"
@@ -78,6 +78,12 @@ locals {
       query        = "sum(increase(run_googleapis_com:request_count{monitored_resource=\"cloud_run_revision\", service_name=\"${google_cloud_run_v2_service.api.name}\", response_code_class=\"5xx\"}[10m])) > 4"
       advice       = "The database may be unreachable, or a release may be faulty. Check the API's log. See \"Rolling back a release\" in docs/deployment.md."
     }
+    # As with backups, a missing check has no data, so count that as zero.
+    notifications-missing = {
+      display_name = "No check for notifications for 3 hours"
+      query        = "(sum(increase(logging_googleapis_com:user_${google_logging_metric.notification_checks.name}{monitored_resource=\"cloud_run_revision\"}[3h])) or vector(0)) < 1"
+      advice       = "A birthday today is missed if every check fails until midnight. Check the schedule and the API's log. See \"Notification checks\" in docs/monitoring.md."
+    }
   }
 }
 
@@ -93,6 +99,9 @@ resource "google_monitoring_alert_policy" "health" {
       query               = each.value.query
       duration            = "0s"
       evaluation_interval = "60s"
+      # Google otherwise refuses an alert whose metric it does not know yet, and a
+      # new metric from logs can take minutes to appear.
+      disable_metric_validation = each.key == "notifications-missing" ? true : null
     }
   }
 

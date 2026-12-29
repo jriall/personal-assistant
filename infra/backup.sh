@@ -21,6 +21,7 @@ UNION ALL SELECT 'books', count(*) FROM books
 UNION ALL SELECT 'notes', count(*) FROM notes
 UNION ALL SELECT 'birthdays', count(*) FROM birthdays
 UNION ALL SELECT 'images', count(*) FROM images
+UNION ALL SELECT 'notifications', count(*) FROM notifications
 UNION ALL SELECT 'events', count(*) FROM events
 UNION ALL SELECT 'event_mismatches', count(*) FROM event_mismatches
 ORDER BY 1;
