@@ -60,7 +60,7 @@ When only files in `docs/` and Markdown files at the top of the repository have 
 
 GitHub blocks merging to `master` until they pass. The "Protect master" ruleset in the repository's settings lists the required checks by name, so update it when adding, renaming or removing a CI job. A required check that no longer runs blocks every pull request.
 
-The tests need the database running. The API's test files run four at a time, each with its own database: `personal_assistant_test`, `personal_assistant_2_test` and so on. These are created automatically.
+The tests need the database running. The API's test files run four at a time, each with its own database. These are created for each run and dropped at the end. Their names include a code for the folder that the repository is in, so tests can run in several Git worktrees at once. Two runs in the same folder cannot overlap, so the second stops with an error.
 
 The browser tests build the apps and run them on their own ports and database, so they can run alongside `pnpm dev`. Two tests run at a time, each against its own copy of the apps and its own database. Install the browser once, which asks for your password to add system libraries:
 
