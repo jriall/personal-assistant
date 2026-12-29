@@ -16,10 +16,10 @@ const mutationKey = ['dismiss-notifications'];
 /**
  * What to show, the newest first. Leaves out what is being dismissed, which
  * comes back by itself if that fails. Several can be dismissed at once, so the
- * list is never put back as it was before one of them.
+ * list is never put back as it was before one of them. Undefined until loaded.
  */
-export function useNotifications(): Notification[] {
-  const { data = [] } = useQuery({
+export function useNotifications(): Notification[] | undefined {
+  const { data } = useQuery({
     // Their wording is only right on the day they were loaded.
     queryKey: [...queryKey, useToday()],
     queryFn: listNotifications,
@@ -28,7 +28,7 @@ export function useNotifications(): Notification[] {
     filters: { mutationKey, status: 'pending' },
     select: ({ state }) => state.variables as string[],
   }).flat();
-  return data.filter(({ id }) => !dismissing.includes(id));
+  return data?.filter(({ id }) => !dismissing.includes(id));
 }
 
 /** Whether any are being dismissed, and could still come back. */
