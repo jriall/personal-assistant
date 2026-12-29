@@ -1,4 +1,5 @@
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import type { Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import { randomUUID } from 'node:crypto';
 import request from 'supertest';
@@ -43,6 +44,7 @@ export function useSignedInApp() {
     books: string;
     notes: string;
     birthdays: string;
+    notifications: string;
   };
 
   // Not through the API, so that each test starts without any events.
@@ -85,6 +87,9 @@ export function useSignedInApp() {
     const birthday = await prisma.birthday.create({
       data: { userId, name: 'Private', day: 1, month: 1 },
     });
+    const notification = await prisma.notification.create({
+      data: { userId, type: 'private', key: 'private', data: {} },
+    });
     others = {
       areas: area.id,
       projects: project.id,
@@ -92,6 +97,7 @@ export function useSignedInApp() {
       books: book.id,
       notes: note.id,
       birthdays: birthday.id,
+      notifications: notification.id,
     };
   });
 
@@ -104,6 +110,8 @@ export function useSignedInApp() {
     get prisma() {
       return prisma;
     },
+    /** One of the API's own services, for what no endpoint does. */
+    find: <Service>(service: Type<Service>): Service => app.get(service),
     /** Signs a user in on another device, and returns the token. */
     signIn,
     get ownerId() {

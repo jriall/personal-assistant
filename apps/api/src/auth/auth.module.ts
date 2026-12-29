@@ -18,6 +18,6 @@ import { SessionsController } from './sessions.controller.js';
     { provide: GOOGLE_ISSUER, useValue: 'https://accounts.google.com' },
     { provide: APP_GUARD, useClass: AuthGuard },
   ],
-  exports: [SessionService],
+  exports: [GoogleService, SessionService],
 })
 export class AuthModule {}

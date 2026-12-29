@@ -20,6 +20,8 @@ import { ImagesModule } from './images/images.module.js';
 import { rememberTrace } from './logging/request-trace.js';
 import { McpModule } from './mcp/mcp.module.js';
 import { NotesModule } from './notes/notes.module.js';
+import { NotificationChecksModule } from './notifications/notification-checks.module.js';
+import { NotificationsModule } from './notifications/notifications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { RecurringTasksModule } from './recurring-tasks/recurring-tasks.module.js';
@@ -40,11 +42,17 @@ import { TracingShutdown } from './tracing/tracing-shutdown.js';
     BooksModule,
     NotesModule,
     BirthdaysModule,
+    NotificationsModule,
     SearchModule,
     ImagesModule,
     ConditionalModule.registerWhen(
       McpModule,
       ({ MCP_ENABLED }) => MCP_ENABLED === 'true',
+      { debug: false },
+    ),
+    ConditionalModule.registerWhen(
+      NotificationChecksModule,
+      ({ NOTIFICATION_CHECKS_ACCOUNT }) => !!NOTIFICATION_CHECKS_ACCOUNT,
       { debug: false },
     ),
   ],

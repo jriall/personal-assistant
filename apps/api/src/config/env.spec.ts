@@ -11,6 +11,17 @@ const valid = {
 };
 
 describe('validateEnv', () => {
+  it.each([
+    ['someone@example.com', false],
+    ['scheduler@my-project.iam.gserviceaccount.com', true],
+    ['', true],
+  ])('checks the account %j for scheduled checks', (account, isValid) => {
+    const validate = () =>
+      validateEnv({ ...valid, NOTIFICATION_CHECKS_ACCOUNT: account });
+    if (isValid) expect(validate).not.toThrow();
+    else expect(validate).toThrow(/NOTIFICATION_CHECKS_ACCOUNT/);
+  });
+
   it('applies the default port', () => {
     expect(validateEnv(valid)).toEqual({ ...valid, PORT: 3001 });
   });
