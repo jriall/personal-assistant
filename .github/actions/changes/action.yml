@@ -1,0 +1,19 @@
+name: Find what changed
+description: Says whether anything other than documentation changed. Needs a checkout with a fetch-depth of 2.
+
+# Jobs run this themselves and skip their steps, rather than being skipped. The
+# name of a skipped matrix job never appears, so a required check would block.
+outputs:
+  code:
+    description: "'false' if only documentation changed, otherwise 'true'."
+    value: ${{ steps.compare.outputs.code }}
+
+runs:
+  using: composite
+  steps:
+    - id: compare
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/compare.sh" >> "$GITHUB_OUTPUT"
+      env:
+        # Empty for a pull request.
+        BEFORE: ${{ github.event_name == 'push' && github.event.before || '' }}

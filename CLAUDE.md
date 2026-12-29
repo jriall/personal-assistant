@@ -2,7 +2,7 @@
 
 A personal assistant for a single user, starting with to-dos and books, and growing to cover notes, reminders, integrations and summaries. It has two purposes: to be useful every day, and to be a place to learn infrastructure. Prefer simple solutions, except where the infrastructure is itself what we want to learn.
 
-This file holds long-term decisions and conventions. Setup and commands are in [README.md](README.md). The owner tracks what is left to do outside this repository.
+This file holds long-term decisions and conventions. [README.md](README.md) is a short overview, and setup, commands and guides are in [docs](docs/README.md). The owner tracks what is left to do outside this repository.
 
 ## Architecture
 
@@ -13,6 +13,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - `apps/mobile`: Android app, React Native with Expo, React Native Reusables (shadcn/ui for React Native) and Uniwind (Tailwind)
 - `packages/api-client`: typed client generated from the API's OpenAPI spec
 - `packages/shared`: labels, date rules and error wording that the web and Android apps have in common
+- `packages/migrate`: lists only Prisma, so that the image that applies migrations needs nothing else
 
 ### Boundaries
 
@@ -82,6 +83,14 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 - Each attempt to upload an image has its own `file_key`, so cleaning up after one can never remove another's files. The app chooses the image's ID, so trying again cannot add it twice.
 - Keep the Cloud Storage library's own retries off. In 9.1.0 they never stop while Cloud Storage is unavailable, and then crash the API. `ImageStorage` tries again once itself.
 - A note is placed like a task: it can have a project or its own area, and in a project it takes the project's area. `PlaceService` holds this rule for both. A note's description can be 100,000 characters, five times longer than others.
+- Change an existing item inside a transaction that first calls `lockItem`, so that simultaneous changes take turns and rules are checked against what is really saved. Call `holdItem` on anything else that a rule depends on, such as the project that a task is added to. Pass the transaction to everything called inside it.
+- Each service makes its own changes, then calls `EventsService.record` in the same transaction, so that if the event cannot be saved, neither is the change. `EventsService` only ever writes to `events`. Record every way of creating, changing, archiving, restoring or deleting an item, except for noting that a deleted image's files are gone. Nothing notices a missing call, so extend `events.spec.ts` with each new one.
+- Each feature defines its events beside its service, such as `task-events.ts`, as types that extend `BaseEvent`. Each event has its own type with a single name, and a function that builds it, such as `taskArchivedEvent`, even where that repeats another. An event does not need to be about an item: `reminder.sent` could have only its own `data`. Put anything specific to one event in `data`, not in a new column.
+- `events` is a history for analytics, and is only ever added to. It holds facts, such as a status going from one value to another. What counts as postponed or finished is for queries to decide, so that a definition can change later. Nothing else may depend on events, such as notifications, without a separate decision.
+- Events never hold what the user wrote, only its length, so copy each field by name. After adding a column to an item, decide whether its events should hold it.
+- An item's events copy its own columns as they are saved, so the area of something in a project is found through the project's events. Items from before events began have no `created` event. Until something about one is recorded, use its current row, and before its first event, use the `from` values of its changes. An event's `from` may not match the last event's `state`, if changes were made while an older version was running.
+- Events outlive the code. Do not rename an event or a field, or change what it means: add another. Put units in names, such as `durationMs`.
+- An event's `timeZone` is the device's, from the `Time-Zone` header that the shared API client sends. It is saved as sent, so one place can have an old and a new name, such as `Asia/Calcutta` and `Asia/Kolkata`: queries must treat them as the same. The user's own setting still decides what today is. Its `source` comes from how the request signed in, so `android` means any bearer token. Give another app its own source before letting it sign in that way. Only signed-in requests can record events so far: scheduled work first needs a way to say that its source is `system`, or `record` throws and undoes its change.
 - Search runs in PostgreSQL and reads the items themselves. There is no search index, because there is far too little text to need one, so there is nothing to keep up to date. It ignores capitals and accents and finds parts of words. Similar spellings in titles and authors are only used when nothing matches exactly. Anything new that the user can write should be added to `SearchService`. The Android app cannot search without a connection, because its copy leaves out completed and archived items, and would need its own version of these rules.
 - Search text is as private as what it finds, and Cloud Run logs the address of every request. Send it in the body of a request, never in an address that reaches a server. The web app keeps it after the `#`, which browsers do not send.
 - Tasks, books, notes, projects, areas and users are archived, never deleted. The database blocks deleting anything that is still in use, such as a user who has tasks.
@@ -110,7 +119,7 @@ pnpm monorepo in TypeScript. Some of these directories do not exist yet.
 
 - Work in small pull requests that the owner reviews. Do not commit directly to `master` or merge pull requests.
 - Write descriptive pull request descriptions: what the change does and how it works, the main decisions and why, what was left out, how it was tested, and where to focus the review.
-- Before pushing, run all the checks listed in the README. Do not weaken or skip a check to make it pass.
+- Before pushing, run all the checks listed in [docs/development.md](docs/development.md#checks). Do not weaken or skip a check to make it pass.
 - Check current library documentation and versions before installing or configuring anything. Do not rely on memory.
-- Update documentation in the same pull request as the change it describes. Lasting decisions belong here.
+- Update documentation in the same pull request as the change it describes. Lasting decisions belong here, and everything else in `docs/`. Keep the README a short overview.
 - Ask before making a decision that would be hard to reverse.

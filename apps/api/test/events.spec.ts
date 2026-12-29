@@ -1,0 +1,288 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import sharp from 'sharp';
+import { EventsService } from '../src/events/events.service.js';
+import { ImageStorage } from '../src/images/image-storage.js';
+import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
+
+const app = useSignedInApp();
+const { send } = app;
+
+type Item = Record<string, unknown> & { id: string };
+type Data = {
+  changes?: Record<string, object>;
+  state: Record<string, unknown>;
+};
+
+const PRIVATE = 'Zanzibar';
+
+const findEvents = async (itemId?: string) =>
+  (
+    await app.prisma.event.findMany({
+      where: { itemId },
+      orderBy: { id: 'asc' },
+    })
+  ).map((event) => ({ ...event, data: event.data as Data }));
+
+async function create(path: string, input: object) {
+  const { body } = await send('post', path, input).expect(201);
+  return body as Item;
+}
+
+async function change(path: string, input: object) {
+  const { body } = await send('patch', path, input).expect(200);
+  return body as Item;
+}
+
+/** What an event should say about an item that the API returned. */
+function stateOf(item: Item) {
+  const text = ['title', 'name', 'author', 'description'];
+  const ignored = ['id', 'images', 'updatedAt'];
+  return Object.fromEntries(
+    Object.entries(item)
+      .filter(([field]) => !ignored.includes(field))
+      .map(([field, value]) =>
+        text.includes(field)
+          ? [`${field}Length`, ((value as string | null) ?? '').length]
+          : [field, value],
+      ),
+  );
+}
+
+describe.each([
+  {
+    type: 'task',
+    input: { title: PRIVATE, dueDate: '2026-01-31', priority: 'high' },
+    update: { action: 'scheduled', status: 'done', description: PRIVATE },
+    changed: ['action', 'completedAt', 'descriptionLength', 'status'],
+  },
+  {
+    type: 'project',
+    input: { name: PRIVATE, dueDate: '2026-01-31' },
+    update: { status: 'in_progress', dueDate: null },
+    changed: ['dueDate', 'status'],
+  },
+  {
+    type: 'area',
+    input: { name: PRIVATE },
+    update: { name: `${PRIVATE}!` },
+    changed: ['nameLength'],
+  },
+  {
+    type: 'book',
+    input: { title: PRIVATE, author: PRIVATE },
+    // The API fills in the finish date.
+    update: { status: 'read', rating: 5, startDate: '2020-01-01' },
+    changed: ['finishDate', 'rating', 'startDate', 'status'],
+  },
+  {
+    type: 'note',
+    input: { title: PRIVATE },
+    update: { description: PRIVATE },
+    changed: ['descriptionLength'],
+  },
+])('the events of a $type', ({ type, input, update, changed }) => {
+  it('match what was saved after each kind of change', async () => {
+    const created = await create(`/${type}s`, input);
+    const path = `/${type}s/${created.id}`;
+    const updated = await change(path, update);
+    const archived = (await send('post', `${path}/archive`)).body as Item;
+    const restored = (await send('post', `${path}/restore`)).body as Item;
+
+    const events = await findEvents(created.id);
+    expect(events.map(({ name }) => name)).toEqual([
+      `${type}.created`,
+      `${type}.updated`,
+      `${type}.archived`,
+      `${type}.restored`,
+    ]);
+    expect(events.map(({ data }) => data.state)).toEqual(
+      [created, updated, archived, restored].map(stateOf),
+    );
+    expect(events[0]?.data).not.toHaveProperty('changes');
+    expect(Object.keys(events[1]?.data.changes ?? {}).sort()).toEqual(changed);
+    const { archivedAt } = archived;
+    expect(events[2]?.data.changes).toEqual({
+      archivedAt: { from: null, to: archivedAt },
+    });
+    expect(events[3]?.data.changes).toEqual({
+      archivedAt: { from: archivedAt, to: null },
+    });
+    for (const event of events) {
+      expect(event).toMatchObject({ itemType: type, itemId: created.id });
+    }
+  });
+
+  it('never hold what the user wrote', async () => {
+    const { id } = await create(`/${type}s`, input);
+    await change(`/${type}s/${id}`, update);
+    const rows = await app.prisma.$queryRaw<{ row: string }[]>`
+      SELECT events::text AS row FROM events`;
+    expect(rows).toHaveLength(2);
+    expect(JSON.stringify(rows)).not.toContain(PRIVATE);
+  });
+
+  it('leave out changes that did nothing or were refused', async () => {
+    const { id } = await create(`/${type}s`, input);
+    const path = `/${type}s/${id}`;
+    await change(path, input);
+    await send('post', `${path}/restore`).expect(200);
+    await send('patch', path, { status: 'nope', name: '' }).expect(400);
+    await send('post', `/${type}s/${UNKNOWN_ID}/archive`).expect(404);
+    expect(await findEvents()).toHaveLength(1);
+  });
+});
+
+it('notices new text of the same length', async () => {
+  const { id } = await create('/tasks', { title: 'Buy tea' });
+  await change(`/tasks/${id}`, { title: 'Buy ink' });
+  const [, event] = await findEvents(id);
+  expect(event?.data.changes).toEqual({
+    titleLength: { from: 7, to: 7 },
+  });
+});
+
+it('does not count an empty description as a change from none', async () => {
+  const { id } = await create('/tasks', { title: 'A' });
+  await change(`/tasks/${id}`, { description: '' });
+  expect(await findEvents(id)).toHaveLength(1);
+});
+
+it.each(['task', 'note'])(
+  "leaves the area of a %s in a project to the project's own events",
+  async (type) => {
+    const [home, work] = [
+      await create('/areas', { name: 'Home' }),
+      await create('/areas', { name: 'Work' }),
+    ];
+    const project = await create('/projects', { name: 'A', areaId: home.id });
+    const input = { title: 'A', projectId: project.id };
+    const { id } = await create(`/${type}s`, input);
+    await change(`/projects/${project.id}`, { areaId: work.id });
+    await change(`/${type}s/${id}`, { title: 'B!' });
+
+    const [created, updated] = await findEvents(id);
+    const place = { projectId: project.id, areaId: null };
+    expect(created?.data.state).toMatchObject(place);
+    expect(updated?.data.changes).toEqual({ titleLength: { from: 1, to: 2 } });
+    const [, moved] = await findEvents(project.id);
+    expect(moved?.data.changes).toEqual({
+      areaId: { from: home.id, to: work.id },
+    });
+  },
+);
+
+it("records a book's areas, whatever order they are sent in", async () => {
+  const first = await create('/areas', { name: 'B' });
+  const second = await create('/areas', { name: 'A' });
+  const both = [first.id, second.id].sort();
+  const { id } = await create('/books', { title: 'A', areaIds: [first.id] });
+  await change(`/books/${id}`, { areaIds: both });
+  await change(`/books/${id}`, { areaIds: both.toReversed() });
+  const events = await findEvents(id);
+  expect(events).toHaveLength(2);
+  expect(events[1]?.data.changes).toEqual({
+    areaIds: { from: [first.id], to: both },
+  });
+});
+
+describe('images', () => {
+  beforeAll(() => {
+    vi.spyOn(ImageStorage.prototype, 'save').mockResolvedValue(undefined);
+    vi.spyOn(ImageStorage.prototype, 'remove').mockResolvedValue(undefined);
+  });
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('are recorded once when added and once when deleted', async () => {
+    const task = await create('/tasks', { title: 'A' });
+    const file = await sharp({
+      create: { width: 6, height: 4, channels: 3, background: 'red' },
+    })
+      .png()
+      .toBuffer();
+    const path = `/images/${UNKNOWN_ID}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await app
+        .sendSignedOut('put', `${path}?itemType=task&itemId=${task.id}`)
+        .auth(app.token, { type: 'bearer' })
+        .attach('file', file, 'a.png')
+        .expect(200);
+    }
+    await send('delete', path).expect(204);
+    await send('delete', path).expect(204);
+
+    const events = await findEvents(UNKNOWN_ID);
+    expect(events.map(({ name }) => name)).toEqual([
+      'image.created',
+      'image.deleted',
+    ]);
+    const { sizeBytes, createdAt, deletedAt } =
+      await app.prisma.image.findUniqueOrThrow({ where: { id: UNKNOWN_ID } });
+    const state = {
+      taskId: task.id,
+      projectId: null,
+      areaId: null,
+      bookId: null,
+      noteId: null,
+      width: 6,
+      height: 4,
+      sizeBytes,
+      createdAt: createdAt.toISOString(),
+      deletedAt: null,
+    };
+    expect(events[0]?.data).toEqual({ state });
+    const to = deletedAt?.toISOString();
+    expect(events[1]?.data).toEqual({
+      changes: { deletedAt: { from: null, to } },
+      state: { ...state, deletedAt: to },
+    });
+  });
+});
+
+describe('where a change came from', () => {
+  it('is the Android app for a token, with the time zone it sends', async () => {
+    const zones = ['Asia/Hong_Kong', PRIVATE, undefined];
+    for (const zone of zones) {
+      const request = send('post', '/areas', { name: 'A' });
+      if (zone) request.set('Time-Zone', zone);
+      await request.expect(201);
+    }
+    const events = await findEvents();
+    expect(events.map(({ source }) => source)).toEqual(
+      zones.map(() => 'android'),
+    );
+    expect(events.map(({ timeZone }) => timeZone)).toEqual([
+      'Asia/Hong_Kong',
+      null,
+      null,
+    ]);
+    expect(new Set(events.map(({ requestId }) => requestId)).size).toBe(3);
+  });
+
+  it('is the web app for a cookie', async () => {
+    await app
+      .sendSignedOut('post', '/areas')
+      .set('Cookie', `session=${app.token}`)
+      .set('Origin', 'http://localhost:3000')
+      .send({ name: 'A' })
+      .expect(201);
+    expect(await findEvents()).toMatchObject([{ source: 'web' }]);
+  });
+});
+
+it('does not save a change whose event cannot be saved', async () => {
+  const task = await create('/tasks', { title: 'Before' });
+  const record = vi
+    .spyOn(EventsService.prototype, 'record')
+    .mockRejectedValue(new Error('Full'));
+  try {
+    await send('patch', `/tasks/${task.id}`, { title: 'After' }).expect(500);
+    await send('post', '/tasks', { title: 'New' }).expect(500);
+    expect(record).toHaveBeenCalledTimes(2);
+  } finally {
+    record.mockRestore();
+  }
+  const { body } = await send('get', '/tasks').expect(200);
+  expect(body).toMatchObject({ items: [task], total: 1 });
+});

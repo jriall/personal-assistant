@@ -1,5 +1,5 @@
-import { expect, test } from '@playwright/test';
-import { signIn } from './database';
+import { findEventOrigins, signIn } from './database';
+import { expect, test } from './test';
 
 test('track a book from wanting to read it to finishing it', async ({
   context,
@@ -41,6 +41,13 @@ test('track a book from wanting to read it to finishing it', async ({
   );
   await dialog.getByRole('button', { name: 'Create' }).click();
   await expect(page.getByText('Book created successfully')).toBeVisible();
+  // The time zone reaches the API through the web app.
+  const timeZone = await page.evaluate(
+    () => new Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
+  expect(await findEventOrigins('book.created')).toEqual([
+    { source: 'web', time_zone: timeZone },
+  ]);
 
   const row = page.getByRole('row', { name: /Dune/ });
   await expect(row).toContainText('Home, Work');

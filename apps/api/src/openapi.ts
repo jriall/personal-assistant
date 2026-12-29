@@ -7,6 +7,14 @@ export function createOpenApiDocument(app: INestApplication) {
     .setVersion('0.0.0')
     .addBearerAuth()
     .addSecurityRequirements('bearer')
+    .addGlobalParameters({
+      name: 'Time-Zone',
+      in: 'header',
+      required: false,
+      description:
+        "The device's IANA time zone, for the history of events. Anything else is ignored.",
+      schema: { type: 'string', example: 'Europe/London' },
+    })
     .build();
   return SwaggerModule.createDocument(app, config);
 }

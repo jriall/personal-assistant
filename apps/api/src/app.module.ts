@@ -12,6 +12,8 @@ import { BooksModule } from './books/books.module.js';
 import { validateEnv } from './config/env.js';
 import { ApiExceptionFilter } from './errors/api-exception.filter.js';
 import { createValidationPipe } from './errors/validation.js';
+import { EventsModule } from './events/events.module.js';
+import { rememberRequest } from './request-context/request-context.js';
 import { HealthController } from './health/health.controller.js';
 import { ImagesModule } from './images/images.module.js';
 import { rememberTrace } from './logging/request-trace.js';
@@ -27,6 +29,7 @@ import { TracingShutdown } from './tracing/tracing-shutdown.js';
   imports: [
     ConfigModule.forRoot({ isGlobal: true, validate: validateEnv }),
     PrismaModule,
+    EventsModule,
     AuthModule,
     AreasModule,
     ProjectsModule,
@@ -50,6 +53,8 @@ import { TracingShutdown } from './tracing/tracing-shutdown.js';
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
-    consumer.apply(rememberTrace, cookieParser()).forRoutes('{*path}');
+    consumer
+      .apply(rememberTrace, rememberRequest, cookieParser())
+      .forRoutes('{*path}');
   }
 }

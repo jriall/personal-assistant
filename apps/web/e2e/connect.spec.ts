@@ -1,8 +1,8 @@
 import { createHash, randomBytes } from 'node:crypto';
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { expect, test } from '@playwright/test';
 import { signIn } from './database';
+import { expect, test } from './test';
 
 test('connect Claude Code, then disconnect it', async ({
   context,

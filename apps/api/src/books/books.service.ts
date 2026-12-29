@@ -1,13 +1,22 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { AreasService } from '../areas/areas.service.js';
+import { hasChanges } from '../events/event.js';
+import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { imagesSql } from '../images/image-rows.js';
+import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import { today } from '../validation/today.js';
 import { changeDates, type ReadingDates } from './book-dates.js';
+import {
+  bookArchivedEvent,
+  bookCreatedEvent,
+  bookRestoredEvent,
+  bookUpdatedEvent,
+} from './book-events.js';
 import { sortColumns, viewQuery } from './book-views.js';
 import type {
   Book,
@@ -33,6 +42,7 @@ const NEW_BOOK: ReadingDates = {
 export class BooksService {
   constructor(
     private readonly prisma: PrismaService,
+    private readonly events: EventsService,
     private readonly areas: AreasService,
   ) {}
 
@@ -52,7 +62,9 @@ export class BooksService {
         },
         select: { id: true },
       });
-      return this.get(userId, id, db);
+      const book = await this.get(userId, id, db);
+      await this.events.record(db, userId, bookCreatedEvent(book));
+      return book;
     });
   }
 
@@ -118,18 +130,12 @@ export class BooksService {
     input: UpdateBook,
   ): Promise<Book> {
     return this.prisma.$transaction(async (db) => {
-      // The rules depend on the saved fields, so make simultaneous changes to
-      // the same book take turns.
-      await db.$queryRaw`
-        SELECT 1 FROM books
-        WHERE id = ${id}::uuid AND user_id = ${userId}::uuid
-        FOR UPDATE`;
-      const current = await this.get(userId, id, db);
+      const before = await this.lock(db, userId, id);
       const { title, author, description, rating } = input;
       const areaIds = await this.checkAreas(
         db,
         userId,
-        current.areaIds,
+        before.areaIds,
         input.areaIds,
       );
       await db.book.update({
@@ -139,34 +145,59 @@ export class BooksService {
           author,
           description,
           rating,
-          ...toData(changeDates(current, input, today(timeZone))),
+          ...toData(changeDates(before, input, today(timeZone))),
           areas: areaIds && {
             deleteMany: { areaId: { notIn: areaIds } },
             create: areaIds
-              .filter((areaId) => !current.areaIds.includes(areaId))
+              .filter((areaId) => !before.areaIds.includes(areaId))
               .map((areaId) => ({ areaId })),
           },
         },
       });
-      return this.get(userId, id, db);
+      const after = await this.get(userId, id, db);
+      const event = bookUpdatedEvent(before, after);
+      if (hasChanges(event)) await this.events.record(db, userId, event);
+      return after;
     });
   }
 
-  async archive(userId: string, id: string): Promise<Book> {
-    // Archiving twice, such as on a retry, keeps the original time.
-    await this.prisma.book.updateMany({
-      where: { id, userId, archivedAt: null },
-      data: { archivedAt: new Date() },
+  archive(userId: string, id: string): Promise<Book> {
+    return this.prisma.$transaction(async (db) => {
+      const before = await this.lock(db, userId, id);
+      // Archiving twice, such as on a retry, keeps the original time.
+      if (before.archivedAt) return before;
+      await db.book.update({
+        where: { id, userId },
+        data: { archivedAt: new Date() },
+      });
+      const after = await this.get(userId, id, db);
+      await this.events.record(db, userId, bookArchivedEvent(after));
+      return after;
     });
-    return this.get(userId, id);
   }
 
-  async restore(userId: string, id: string): Promise<Book> {
-    await this.prisma.book.updateMany({
-      where: { id, userId, archivedAt: { not: null } },
-      data: { archivedAt: null },
+  restore(userId: string, id: string): Promise<Book> {
+    return this.prisma.$transaction(async (db) => {
+      const before = await this.lock(db, userId, id);
+      if (!before.archivedAt) return before;
+      await db.book.update({
+        where: { id, userId },
+        data: { archivedAt: null },
+      });
+      const after = await this.get(userId, id, db);
+      await this.events.record(db, userId, bookRestoredEvent(before, after));
+      return after;
     });
-    return this.get(userId, id);
+  }
+
+  /** Makes simultaneous changes to the same book take turns, and returns it. */
+  private async lock(
+    db: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+  ): Promise<Book> {
+    await lockItem(db, userId, 'book', id);
+    return this.get(userId, id, db);
   }
 
   private async find(

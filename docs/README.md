@@ -1,0 +1,23 @@
+# Documentation
+
+Start with [Get started](../README.md#get-started) in the main README. The long-term decisions and conventions are in [CLAUDE.md](../CLAUDE.md).
+
+## Building it
+
+- [Development](development.md): setup, Google sign-in, running the app, changing the API and the checks
+- [Android app](android.md): installing, releasing and updating it
+- [Claude](mcp.md): the MCP server, and connecting Claude to it
+- [Images](images.md): how images are stored, and recovering them
+
+## Running it
+
+- [Deployment](deployment.md): releases, rolling back, infrastructure and secrets
+- [Monitoring](monitoring.md): traces, logs, error reports, and unexpected traffic or costs
+- [Backups](backups.md): how the database is backed up, and restoring it
+
+## When something goes wrong
+
+- [A release is faulty](deployment.md#rolling-back-a-release)
+- [Data is lost or damaged](backups.md#restoring-a-backup)
+- [An image is missing](images.md#recovering-images)
+- [There is unexpected traffic or cost](monitoring.md#unexpected-traffic-or-costs)

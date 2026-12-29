@@ -34,6 +34,7 @@ export function useSignedInApp() {
   let app: NestExpressApplication;
   let prisma: PrismaService;
   let token: string;
+  let ownerId: string;
   let others: {
     areas: string;
     projects: string;
@@ -52,6 +53,7 @@ export function useSignedInApp() {
     const owner = await prisma.user.create({
       data: { email: 'owner@example.com' },
     });
+    ownerId = owner.id;
     token = await app.get(SessionService).create(owner.id);
     const { id: userId } = await prisma.user.create({
       data: { email: 'other@example.com' },
@@ -89,6 +91,9 @@ export function useSignedInApp() {
     /** Signs a user in on another device, and returns the token. */
     signIn: (userId: string, deviceName?: string) =>
       app.get(SessionService).create(userId, deviceName),
+    get ownerId() {
+      return ownerId;
+    },
     /** The signed-in owner's token. */
     get token() {
       return token;

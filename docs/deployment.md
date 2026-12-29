@@ -1,0 +1,78 @@
+# Deployment
+
+The app runs on Google Cloud Run in London (`europe-west2`), with its database on [Neon](https://neon.com).
+
+## Releases
+
+Merging to `master` releases the API and web app, unless only documentation has changed. The Android app is [released by hand](android.md#releasing-the-everyday-app). In `.github/workflows/ci.yml`, `release-images` builds and uploads the images while the checks run. Once both have finished, the `deploy` job applies database migrations, updates the API and then the web app, and checks that the live app responds. If a step fails, the later ones do not run and whatever was already live stays live.
+
+Several commits can be checked at once, but their releases take turns. A commit is not released if a newer one is already live, so running an old release again does nothing: [roll back](#rolling-back-a-release) instead.
+
+GitHub signs in to Google Cloud with a short-lived token that is only issued for pushes to `master`, so no Google credentials are stored in GitHub.
+
+## Rolling back a release
+
+Normally, revert the pull request and merge that, which releases the previous code. If it cannot wait, send traffic back to an earlier version, which takes seconds:
+
+```sh
+gcloud config set project personal-assistant-518815
+gcloud config set run/region europe-west2
+gcloud run revisions list --service personal-assistant-api
+gcloud run services update-traffic personal-assistant-api --to-revisions <revision>=100
+```
+
+Do the same for `personal-assistant-web` if it is affected. The database is not rolled back, but earlier code still works with it, because migrations must be compatible with the version already running.
+
+Versions from before events were added do not record changes in `events`, so going back to one leaves a gap in the history that cannot be filled.
+
+**Afterwards, send traffic to the latest version again**, once the fix has been released. Until then, releases appear to succeed but do not go live:
+
+```sh
+gcloud run services update-traffic personal-assistant-api --to-latest
+```
+
+## Production images
+
+The `Dockerfile` builds three images, chosen with `--target`:
+
+- `api`: the API. It needs the variables in `apps/api/.env.example`.
+- `web`: the web app. It needs `API_URL`, the API's address without `/api`. Reporting errors needs settings when it is built, as in `.github/workflows/ci.yml`.
+- `migrate`: applies database migrations and exits. It holds only Prisma, listed in `packages/migrate`, and the migrations. It needs `DATABASE_URL`, and runs before a new version of the API is released.
+
+```sh
+docker build --target api -t personal-assistant-api .
+```
+
+Settings and secrets are passed when a container starts and are never built in. CI builds all three on every pull request.
+
+## Infrastructure
+
+[Terraform](https://developer.hashicorp.com/terraform/install) in `infra/` defines everything on Google Cloud except secret values, the Google OAuth client and the bucket holding Terraform's own state. It is run by hand, because it needs far more access than a release does.
+
+```sh
+gcloud auth application-default login
+cp infra/terraform.tfvars.example infra/terraform.tfvars
+```
+
+Fill in `infra/terraform.tfvars`, which is not committed. Then, from `infra/`:
+
+```sh
+terraform init
+terraform plan -out=changes.tfplan
+terraform apply changes.tfplan
+```
+
+Read the plan before applying it. Releases change the images, which Terraform ignores.
+
+Apply changes that depend on a migration only after it has been released. For example, the backup script counts the rows of each table, so every backup fails if it is applied before a table exists.
+
+## Secrets
+
+Secret Manager holds two secrets. Add a new version by hand, then restart the API by running the `deploy` job of the latest release again:
+
+- `database-url`: Neon's direct connection string, not the pooled one. Its settings must include `sslmode=verify-full&sslaccept=strict`. The API reads the first setting and Prisma's migration tool reads the second; without it, migrations do not check the database's certificate.
+- `google-client-secret`: from the Google OAuth client, which also needs the redirect URI `<web address>/api/auth/google/callback`.
+
+## Staying awake
+
+Cloud Run stops a service that has had no requests for about 15 minutes, and the next visitor then waits for it to start. A Cloud Scheduler job, `personal-assistant-keep-awake`, sends a request through the web app to the API every 10 minutes to prevent this. Google can still stop them at any time, so an occasional slow start is normal. The job is defined in `infra/keep-awake.tf`.

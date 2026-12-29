@@ -88,6 +88,11 @@ jest.mock('expo-file-system', () => ({
     };
   },
 }));
+// Jest has no second thread, which the gesture library would set up.
+jest.mock('react-native-worklets', () => ({
+  ...jest.requireActual<object>('react-native-worklets'),
+  getUIRuntimeHolder: () => ({}),
+}));
 jest.mock('expo-image', () => ({
   Image: Object.assign(
     jest.requireActual<typeof import('react-native')>('react-native').View,
@@ -402,6 +407,9 @@ it('signs in with Google and sends the token with later requests', async () => {
     deviceName: expect.any(String) as string,
   });
   expect(list?.headers.get('Authorization')).toBe('Bearer session');
+  expect(list?.headers.get('Time-Zone')).toBe(
+    new Intl.DateTimeFormat().resolvedOptions().timeZone,
+  );
   expect(SecureStore.setItem).toHaveBeenCalledWith('session-token', 'session');
 });
 

@@ -88,7 +88,7 @@ describe('tracing', () => {
       return true;
     });
     Logger.overrideLogger(new CloudLogger('my-project'));
-    vi.spyOn(api.prisma.task, 'create').mockImplementationOnce(() => {
+    vi.spyOn(api.prisma, '$transaction').mockImplementationOnce(() => {
       throw new Error('Mistake');
     });
     try {
@@ -192,7 +192,7 @@ describe('tracing', () => {
 
   it("leaves out errors' messages", async () => {
     // As Prisma's can, the message repeats what the user wrote.
-    vi.spyOn(api.prisma.task, 'create').mockImplementationOnce(() => {
+    vi.spyOn(api.prisma, '$transaction').mockImplementationOnce(() => {
       throw new Error(`Invalid value: ${SECRET}`);
     });
     await api.send('post', '/tasks', { title: 'Other' }).expect(500);

@@ -9,6 +9,7 @@ import { ConfigService } from '@nestjs/config';
 import { Reflector } from '@nestjs/core';
 import type { Request, Response } from 'express';
 import type { Env } from '../config/env.js';
+import { rememberSource } from '../request-context/request-context.js';
 import { AuthCookies } from './auth-cookies.js';
 import { IS_PUBLIC } from './public.decorator.js';
 import { SessionService } from './session.service.js';
@@ -66,6 +67,8 @@ export class AuthGuard implements CanActivate {
     }
 
     request.session = session;
+    // Browsers use the cookie, and only the Android app has a token of its own.
+    rememberSource(authorization === undefined ? 'web' : 'android');
     return true;
   }
 }

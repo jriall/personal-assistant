@@ -25,6 +25,7 @@ model User {
   books    Book[]
   notes    Note[]
   images   Image[]
+  events   Event[]
 
   @@map("users")
 }
@@ -286,4 +287,31 @@ model Image {
   @@index([bookId])
   @@index([noteId])
   @@map("images")
+}
+
+/// Something that happened, kept to look back on. Only ever added to.
+/// The migration also adds a check that Prisma cannot express: see
+/// `create_events`.
+model Event {
+  /// Also puts them in order, because times can be the same.
+  id         BigInt   @id @default(autoincrement())
+  userId     String   @map("user_id") @db.Uuid
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// Shared by everything that one request did.
+  requestId  String?  @map("request_id") @db.Uuid
+  occurredAt DateTime @default(now()) @map("occurred_at") @db.Timestamptz(3)
+  /// The device's IANA time zone, if it said. Not the user's own setting.
+  timeZone   String?  @map("time_zone")
+  /// Which app it came from.
+  source     String
+  /// Such as `task.updated`. Text, so that a new one needs no migration.
+  name       String
+  itemType   String?  @map("item_type")
+  itemId     String?  @map("item_id") @db.Uuid
+  /// Its fields depend on the name. Never holds what the user wrote.
+  data       Json     @default("{}")
+
+  @@index([userId, occurredAt])
+  @@index([itemId, id])
+  @@map("events")
 }
