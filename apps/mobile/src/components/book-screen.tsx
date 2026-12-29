@@ -90,6 +90,7 @@ function BookEditor({
       <BookFields
         values={{ ...book, ...pending }}
         areas={areas}
+        canOpenAreas
         onChange={change}
       />
       <DescriptionInput

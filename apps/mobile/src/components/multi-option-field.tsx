@@ -1,6 +1,6 @@
 import { EMPTY, type Option } from '@personal-assistant/shared';
 import { SquareCheckIcon, SquareIcon } from 'lucide-react-native';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, View } from 'react-native';
 import { Field } from '@/components/field';
 import { Button } from '@/components/ui/button';
@@ -17,6 +17,7 @@ export function MultiOptionField({
   values,
   options,
   empty,
+  trailing,
   onChange,
 }: {
   label: string;
@@ -24,6 +25,8 @@ export function MultiOptionField({
   options: Option<string>[];
   /** Shown when there is nothing to choose from. */
   empty: string;
+  /** A button at the end of the row, for something else. */
+  trailing?: ReactNode;
   onChange: (values: string[]) => void;
 }) {
   // Null while the sheet is closed.
@@ -49,6 +52,7 @@ export function MultiOptionField({
         label={label}
         value={names || 'none'}
         onPress={() => setDraft(values)}
+        trailing={trailing}
       >
         <Text className="shrink">{names || EMPTY}</Text>
       </Field>

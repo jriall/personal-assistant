@@ -2,6 +2,7 @@
 
 import { RequestError } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
+import { AreaLinks } from '@/components/area-links';
 import {
   ArchiveBookButton,
   AuthorCell,
@@ -59,6 +60,7 @@ export function BookDetails({ id }: { id: string }) {
             </Property>
             <Property name="Areas">
               <BookAreasCell book={book} areas={areas.data} />
+              <AreaLinks ids={book.areaIds} areas={areas.data} />
             </Property>
           </>
         }

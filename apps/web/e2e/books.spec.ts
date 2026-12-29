@@ -113,9 +113,9 @@ test('track a book from wanting to read it to finishing it', async ({
   await page.keyboard.press('Escape');
   await expect(page.getByText('Book areas updated successfully')).toBeVisible();
 
-  // The book is on the page of its area.
-  await page.getByRole('link', { name: 'Areas', exact: true }).click();
-  await page.getByRole('link', { name: 'Open Home' }).press('Enter');
+  // It links to each of its areas, whose page lists it.
+  await page.getByRole('button', { name: 'Open an area' }).click();
+  await page.getByRole('menuitem', { name: 'Home' }).click();
   const books = page.getByRole('region', { name: 'Books' });
   await expect(books.getByRole('row', { name: /Dune/ })).toBeVisible();
   await books.getByRole('button', { name: 'Archive Dune' }).click();
