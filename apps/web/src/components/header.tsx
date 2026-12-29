@@ -27,8 +27,7 @@ export function Header() {
     onSuccess: () => window.location.assign('/sign-in'),
   });
   return (
-    // Dark ochre outlines would be too faint on black.
-    <header className="[--ring:var(--primary)]">
+    <header>
       <div className="bg-top-bar text-primary">
         <div className="mx-auto flex h-18 max-w-7xl items-center gap-8 px-6">
           <Link href={HOME} className="text-2xl font-semibold">

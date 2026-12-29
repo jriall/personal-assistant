@@ -83,7 +83,7 @@ function Editor({
   return (
     <BlockNoteView
       editor={editor}
-      theme="light"
+      theme="dark"
       className="description-editor"
       onBlur={() => void autosave.flush()}
       formattingToolbar={false}

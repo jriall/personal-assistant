@@ -1,3 +1,15 @@
+/* Moonlight behind the ship, or its black hull and rigging would be lost against
+   the page. It fades out before the edges, so that they do not show. */
+.glow {
+  background: radial-gradient(
+    closest-side,
+    rgb(150 172 190 / 0.6),
+    rgb(150 172 190 / 0.42) 45%,
+    rgb(150 172 190 / 0.14) 78%,
+    transparent
+  );
+}
+
 .layer {
   position: absolute;
 }
