@@ -13,6 +13,7 @@ import { Prisma } from '../generated/prisma/client.js';
 import { itemExists, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { cleanImage } from './clean-image.js';
+import { imageCreated, imageDeleted } from './image-events.js';
 import { imageSelect, itemColumns, itemImages } from './image-rows.js';
 import { ImageStorage, waitForAll } from './image-storage.js';
 import type { Image, ImageItem, ImageLinks } from './image.dto.js';
@@ -94,15 +95,16 @@ export class ImagesService {
   }
 
   async delete(userId: string, id: string): Promise<void> {
-    await this.events.changeItem(userId, 'image.deleted', id, async (db) => {
+    await this.prisma.$transaction(async (db) => {
       // Deleting twice, such as on a retry, keeps the original time.
-      await db.image.updateMany({
+      const { count } = await db.image.updateMany({
         where: { id, userId, deletedAt: null },
         data: { deletedAt: new Date() },
       });
       const image = await db.image.findUnique({ where: { id, userId } });
       // Also used for another user's image, so as not to reveal that it exists.
       if (!image) throw new NotFoundException('Image not found');
+      if (count > 0) await this.events.record(db, userId, imageDeleted(image));
     });
     await this.removeDeletedFiles(userId);
   }
@@ -138,9 +140,9 @@ export class ImagesService {
           height,
           sizeBytes: files.image.length,
         };
-        const image = await db.image.create({ data, select: imageSelect });
-        await this.events.itemCreated(db, userId, 'image', id);
-        return { image, isNew: true };
+        const image = await db.image.create({ data });
+        await this.events.record(db, userId, imageCreated(image));
+        return { image: { id, width, height }, isNew: true };
       });
       if (!isNew) await this.discard(userId, item, fileKey);
       return image;
@@ -206,8 +208,6 @@ export class ImagesService {
 
   private async removeFiles(userId: string, id: string, fileKey: string) {
     await this.storage.remove(fileKey);
-    // Not through `EventsService`, because this is only about cleaning up, and
-    // events leave out this column.
     await this.prisma.image.update({
       where: { id, userId },
       data: { filesDeletedAt: new Date() },
