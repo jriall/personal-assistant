@@ -107,7 +107,7 @@ function NoticeMessage({
         <Pressable
           role="button"
           accessibilityLabel="Close message"
-          className="size-12 items-center justify-center"
+          className="size-12 items-center justify-center rounded-full active:bg-accent"
           onPress={hideToast}
         >
           <XIcon size={18} color={colors.mutedForeground} />
@@ -149,7 +149,7 @@ function ErrorMessage({ title, reason }: { title: string; reason: string }) {
       <Pressable
         role="button"
         accessibilityLabel="Close message"
-        className="size-12 items-center justify-center"
+        className="size-12 items-center justify-center rounded-full active:bg-accent"
         onPress={hideToast}
       >
         <XIcon size={18} color={colors.mutedForeground} />
