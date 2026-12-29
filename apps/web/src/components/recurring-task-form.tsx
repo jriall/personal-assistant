@@ -4,16 +4,19 @@ import type {
   Area,
   Project,
   RecurringTask,
-  UpdateRecurringTask,
 } from '@personal-assistant/api-client';
 import {
   available,
+  changedSettings,
   DESCRIPTION_MAX,
   NONE,
   priorityColors,
   priorityLabels,
   TITLE_MAX,
   toOptions,
+  toRecurringTaskDraft,
+  toSchedule,
+  type RecurringTaskDraft,
 } from '@personal-assistant/shared';
 import { useRef, useState, type FormEvent } from 'react';
 import { FormField } from '@/components/create-dialog';
@@ -27,21 +30,6 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { useUpdateRecurringTask } from '@/hooks/use-recurring-task-mutations';
-import {
-  changedParts,
-  toRepeatDraft,
-  toSchedule,
-  type RepeatDraft,
-} from '@/lib/repeat';
-
-type Values = {
-  title: string;
-  description: string;
-  priority: RecurringTask['priority'];
-  projectId: string | null;
-  areaId: string | null;
-  repeat: RepeatDraft;
-};
 
 /**
  * Changes a recurring task. Saved with a button, unlike other items, because it
@@ -57,52 +45,26 @@ export function RecurringTaskForm({
   areas: Area[];
 }) {
   // Only what has been edited, so that the rest stays up to date.
-  const [edits, setEdits] = useState<Partial<Values>>({});
+  const [edits, setEdits] = useState<Partial<RecurringTaskDraft>>({});
   const [showsMissing, setShowsMissing] = useState(false);
   const startsOnButton = useRef<HTMLButtonElement>(null);
   const save = useUpdateRecurringTask(recurring);
 
-  const saved: Values = {
-    title: recurring.title,
-    description: recurring.description ?? '',
-    priority: recurring.priority,
-    projectId: recurring.projectId,
-    // In a project, this is the project's.
-    areaId: recurring.projectId ? null : recurring.areaId,
-    repeat: toRepeatDraft(recurring.schedule),
-  };
+  const saved = toRecurringTaskDraft(recurring);
   const values = { ...saved, ...edits };
-  const edit = (changes: Partial<Values>) =>
+  const edit = (changes: Partial<RecurringTaskDraft>) =>
     setEdits((current) => ({ ...current, ...changes }));
 
   const project = projects.find(({ id }) => id === values.projectId);
   const schedule = toSchedule(values.repeat);
-  const scheduleChanges = schedule
-    ? changedParts(recurring.schedule, schedule)
-    : {};
-  const isScheduleChanged = Object.keys(scheduleChanges).length > 0;
-
-  const changes: UpdateRecurringTask = {
-    ...(values.title.trim() !== saved.title && { title: values.title }),
-    ...(values.description.trim() !== saved.description.trim() && {
-      description: values.description.trim() || null,
-    }),
-    ...(values.priority !== saved.priority && { priority: values.priority }),
-    // They count as one, because only one can be set.
-    ...((values.projectId !== saved.projectId ||
-      values.areaId !== saved.areaId) && {
-      projectId: values.projectId,
-      areaId: values.projectId ? null : values.areaId,
-    }),
-    ...(isScheduleChanged && { schedule: scheduleChanges }),
-  };
-  const isChanged = !schedule || Object.keys(changes).length > 0;
+  const changes = changedSettings(recurring, values);
+  const isChanged = !changes || Object.keys(changes).length > 0;
   const canSave = isChanged && values.title.trim() !== '' && !save.isPending;
 
   function submit(event: FormEvent) {
     event.preventDefault();
     if (!canSave) return;
-    if (!schedule) {
+    if (!changes) {
       setShowsMissing(true);
       if (!values.repeat.startsOn) startsOnButton.current?.focus();
       return;
@@ -175,10 +137,10 @@ export function RecurringTaskForm({
           />
         </FormField>
       </div>
-      {schedule && isScheduleChanged && (
+      {schedule && changes?.schedule && (
         <RepeatPreview
           schedule={schedule}
-          query={{ ...scheduleChanges, recurringTaskId: recurring.id }}
+          query={{ ...changes.schedule, recurringTaskId: recurring.id }}
         />
       )}
       <div className="flex gap-2">
