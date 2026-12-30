@@ -1,6 +1,7 @@
 import type { ReadableSpan } from '@opentelemetry/sdk-trace';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Attempt } from './claude.js';
+import { startFakeOpenMeteo } from './fake-open-meteo.js';
 import { startTracing, stopTracing } from '../src/tracing/tracing.js';
 
 const SECRET = 'Private title';
@@ -16,6 +17,8 @@ await startTracing(
   },
   10,
 );
+const openMeteo = await startFakeOpenMeteo();
+process.env.WEATHER_ENDPOINT = openMeteo.address;
 // Imported afterwards, as main.ts does, because it loads the traced libraries.
 const { useSignedInApp } = await import('./signed-in-app.js');
 const { Logger } = await import('@nestjs/common');
@@ -60,6 +63,7 @@ describe('tracing', () => {
   });
 
   afterAll(stopTracing);
+  afterAll(openMeteo.stop);
 
   it('follows a request from its route to the database', async () => {
     await api.send('get', '/tasks').expect(200);
@@ -182,6 +186,33 @@ describe('tracing', () => {
     expect(sent()).not.toContain(fileKey);
     expect(sent()).not.toContain('X-Goog');
     expect(sent()).not.toContain(task.id);
+  });
+
+  it('leaves out where the user is, even from the request to Open-Meteo', async () => {
+    const location = { latitude: 48.8567, longitude: 2.3508 };
+    await api.send('post', '/weather', location).expect(200);
+    openMeteo.answer((response) => response.destroy());
+    await api.send('post', '/weather', location).expect(503);
+    openMeteo.reset();
+    await api
+      .send('post', '/weather', { ...location, latitude: 148.8567 })
+      .expect(400);
+    // Its own request is in the trace, so what it says has been checked.
+    await vi.waitFor(() => {
+      const outgoing = spans.filter(
+        ({ kind, attributes }) =>
+          kind === 2 && // a request from the API
+          attributes['server.port'] === Number(new URL(openMeteo.address).port),
+      );
+      expect(outgoing).toHaveLength(2);
+      const finished = spans.filter(
+        ({ kind, attributes }) =>
+          kind === 1 && attributes['http.route'] === '/weather',
+      );
+      expect(finished).toHaveLength(3);
+    });
+    expect(sent()).toContain('"server.address":"localhost"');
+    expect(sent()).not.toMatch(/48\.8|48\.9|2\.35|2\.4|latitude|longitude/);
   });
 
   it('leaves out codes from Google and other queries', async () => {

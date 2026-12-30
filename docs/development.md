@@ -42,6 +42,12 @@ The check's endpoint, `POST /notification-checks`, only exists when `NOTIFICATIO
 
 To add a kind of notification, use `defineNotification` in `apps/api/src/notifications` and add the result to `TYPES`. The apps show whatever the API sends, so they do not need to change. `describe` can also return a `taskTitle`, which offers to add that task.
 
+## Weather
+
+The weather comes from [Open-Meteo](https://open-meteo.com/en/docs), which is free for up to 10,000 requests a day that are not commercial, and needs no account. Its [licence](https://open-meteo.com/en/licence) requires a link to it wherever the weather is shown. Local development uses the real one, and the tests use `apps/api/test/fake-open-meteo.ts`. To use another stand-in, set `WEATHER_ENDPOINT` in `apps/api/.env`.
+
+To try it from the command line, use the middle of a city instead of where you are.
+
 ## Changing the API
 
 - After editing `apps/api/prisma/schema.prisma`, run `pnpm --filter @personal-assistant/api db:migrate` to create a migration, apply it and regenerate the Prisma client.

@@ -17,6 +17,7 @@ export default defineConfig({
       IMAGES_BUCKET: 'images',
       // Nothing is there. Tests that need it start their own.
       IMAGES_ENDPOINT: 'http://localhost:9',
+      WEATHER_ENDPOINT: 'http://localhost:9',
     },
   },
 });

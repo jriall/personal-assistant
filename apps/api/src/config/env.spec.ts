@@ -75,6 +75,21 @@ describe('validateEnv', () => {
     },
   );
 
+  it.each([undefined, '', 'http://localhost:4444'])(
+    'accepts weather address %s',
+    (WEATHER_ENDPOINT) => {
+      expect(validateEnv({ ...valid, WEATHER_ENDPOINT }).WEATHER_ENDPOINT).toBe(
+        WEATHER_ENDPOINT,
+      );
+    },
+  );
+
+  it('rejects a weather address with a path', () => {
+    expect(() =>
+      validateEnv({ ...valid, WEATHER_ENDPOINT: 'http://localhost:4444/v1' }),
+    ).toThrow(/WEATHER_ENDPOINT/);
+  });
+
   it.each([undefined, '', 'https://abc123@o1.ingest.de.sentry.io/42'])(
     'accepts Sentry DSN %s',
     (SENTRY_DSN) => {

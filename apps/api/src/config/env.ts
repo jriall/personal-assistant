@@ -54,6 +54,13 @@ export class Env {
   })
   IMAGES_ENDPOINT?: string;
 
+  /** A stand-in for Open-Meteo, which is used without it. */
+  @ValidateIf((env: Env) => !!env.WEATHER_ENDPOINT)
+  @Matches(/^http:\/\/[\w.-]+:\d+$/, {
+    message: 'WEATHER_ENDPOINT must look like http://<host>:<port>',
+  })
+  WEATHER_ENDPOINT?: string;
+
   /** Where to report errors. Nothing is reported without it. */
   @ValidateIf((env: Env) => !!env.SENTRY_DSN)
   @Matches(/^https:\/\/\w+@[\w.-]+\/\d+$/, {
