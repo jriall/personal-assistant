@@ -1,3 +1,4 @@
+import { serveCalendar } from './calendar';
 import { addInboxTasks, signIn, signInElsewhere } from './database';
 import { expect, test, type Locator, withCount } from './test';
 
@@ -612,6 +613,7 @@ test.describe('signed in', () => {
     });
     await add({ title: 'Read a map', action: 'next' });
     await add({ title: 'Sort this' });
+    await serveCalendar(page, 'Book fair');
     await page.getByRole('link', { name: 'Personal assistant' }).click();
 
     const summary = page.getByRole('status').filter({ hasText: 'due today' });
@@ -623,6 +625,9 @@ test.describe('signed in', () => {
       /Fix the gate.*overdue/,
       /Call the bank.*overdue/,
     ]);
+    await expect(
+      page.getByRole('region', { name: 'Calendar' }).getByRole('listitem'),
+    ).toHaveText(['All dayBook fair1 Market Hall, High Street']);
     await expect(
       page.getByRole('link', { name: '1 in the inbox' }),
     ).toBeVisible();
@@ -636,10 +641,12 @@ test.describe('signed in', () => {
       .getByRole('button', { name: 'Do tomorrow: Fix the gate' })
       .click();
     const comingUp = page.getByRole('region', { name: 'Coming up' });
-    await expect(comingUp).toContainText(/Tomorrow.*Fix the gate/);
+    await expect(comingUp).toContainText(
+      /Tomorrow.*19:00 Dinner.*Fix the gate/,
+    );
     await expect(due.getByRole('listitem')).toHaveText([/Call the bank/]);
     await page.getByRole('button', { name: 'Undo' }).first().click();
-    await expect(comingUp).toBeHidden();
+    await expect(comingUp).not.toContainText('Fix the gate');
     await due.getByRole('checkbox', { name: 'Done: Fix the gate' }).click();
     await expect(due.getByRole('listitem')).toHaveText([/Call the bank/]);
     await due.getByRole('checkbox', { name: 'Done: Call the bank' }).click();

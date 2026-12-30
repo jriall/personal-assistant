@@ -7,16 +7,19 @@ import {
   formatToday,
   greeting,
   listComingUp,
+  listEventsComingUp,
   summariseDay,
   type ComingUpDay,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import { CalendarToday } from '@/components/calendar-today';
 import { DueTasks } from '@/components/due-tasks';
+import { HomeSection } from '@/components/home-section';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { NotificationStack } from '@/components/notification-stack';
+import { useCalendar } from '@/hooks/use-calendar';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
 import { useToday } from '@/hooks/use-today';
 import {
@@ -61,6 +64,8 @@ export function HomePage() {
     // Many can be marked as being read, so only the latest started.
     queryFn: () => listBooks({ view: 'reading', limit: 3, offset: 0 }),
   });
+  // Not waited for, because Google can be slow.
+  const calendar = useCalendar();
   const nextTotal = useTaskTotal('next');
   const inboxTotal = useTaskTotal('inbox');
   // A task that is done leaves the page.
@@ -75,7 +80,12 @@ export function HomePage() {
   }
   const { due, upcoming } = divideDue(dueSoon.data ?? [], today);
   const done = doneToday.data ?? [];
-  const comingUp = listComingUp(upcoming, birthdays.data?.items ?? [], today);
+  const comingUp = listComingUp(
+    upcoming,
+    birthdays.data?.items ?? [],
+    today,
+    listEventsComingUp(calendar.data?.events ?? [], today),
+  );
   const moreNext =
     dueSoon.data && nextTotal !== undefined ? countMoreNext(nextTotal, due) : 0;
   return (
@@ -97,6 +107,7 @@ export function HomePage() {
         <NotificationStack className="pb-7" />
         <div className="flex flex-col gap-x-14 gap-y-8 wide:flex-row">
           <div {...container} className="min-w-0 flex-5 outline-none">
+            <CalendarToday className="pb-8" />
             {!dueSoon.data ? (
               <LoadError
                 title="Could not load your tasks"
@@ -145,7 +156,7 @@ const ComingUp = ({ days }: { days: ComingUpDay[] }) => (
     link={<HomeLink href="/tasks?view=scheduled">All scheduled</HomeLink>}
   >
     <dl className="border-t">
-      {days.map(({ date, label, birthdays, tasks }) => (
+      {days.map(({ date, label, birthdays, events, tasks }) => (
         <div key={date} className="flex gap-4 border-b py-2">
           <dt className="w-20 shrink-0 py-0.5 text-sm/6 text-muted-foreground pointer-coarse:py-2.5">
             {label}
@@ -158,6 +169,14 @@ const ComingUp = ({ days }: { days: ComingUpDay[] }) => (
                 className="py-0.5 wrap-anywhere pointer-coarse:py-2.5"
               >
                 <span aria-hidden>🎂 </span>
+                {text}
+              </span>
+            ))}
+            {events.map(({ id, text }) => (
+              <span
+                key={id}
+                className="py-0.5 wrap-anywhere pointer-coarse:py-2.5"
+              >
                 {text}
               </span>
             ))}
@@ -206,25 +225,6 @@ const Reading = ({ items, total }: { items: Book[]; total: number }) => (
       ))}
     </ul>
   </HomeSection>
-);
-
-const HomeSection = ({
-  title,
-  link,
-  children,
-}: {
-  title: string;
-  /** To everything that the section shows part of. */
-  link?: ReactNode;
-  children: ReactNode;
-}) => (
-  <section aria-label={title}>
-    <div className="flex min-h-9 items-center justify-between gap-4">
-      <h2 className="text-lg font-semibold">{title}</h2>
-      {link}
-    </div>
-    <div className="pt-1">{children}</div>
-  </section>
 );
 
 const HomeLink = ({ href, children }: { href: string; children: string }) => (
