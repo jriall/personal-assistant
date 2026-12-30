@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import {
   BookOpenIcon,
+  HouseIcon,
   ListTodoIcon,
   StickyNoteIcon,
 } from 'lucide-react-native';
@@ -31,6 +32,15 @@ export default function TabsLayout() {
     >
       <Tabs.Screen
         name="index"
+        options={{
+          title: 'Home',
+          tabBarIcon: ({ color, size }) => (
+            <HouseIcon color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="tasks"
         options={{
           title: 'Tasks',
           tabBarIcon: ({ color, size }) => (
