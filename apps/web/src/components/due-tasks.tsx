@@ -12,7 +12,8 @@ import { usePostponeTask } from '@/hooks/use-task-mutations';
 import { cn } from '@/lib/utils';
 
 /**
- * Tasks to tick off, open or do tomorrow, with only what is unusual about each.
+ * Tasks to tick off, open or move to tomorrow, with only what is unusual about
+ * each.
  * Finished ones can only be opened, or opened again with the circle.
  */
 export function DueTasks({ tasks }: { tasks: Task[] }) {
@@ -52,14 +53,14 @@ function PostponeButton({ task }: { task: Task }) {
       variant="ghost"
       size="sm"
       className="text-muted-foreground"
-      aria-label={`Do tomorrow: ${task.title}`}
+      aria-label={`Move to tomorrow: ${task.title}`}
       // Disabling it would lose keyboard focus.
       aria-disabled={postpone.isPending}
       onClick={() => {
         if (!postpone.isPending) postpone.mutate();
       }}
     >
-      Do tomorrow
+      Move to tomorrow
     </Button>
   );
 }

@@ -656,9 +656,9 @@ test.describe('signed in', () => {
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(due.getByRole('listitem')).toHaveCount(2);
 
-    // Doing one tomorrow moves it to what is coming up.
+    // Moving one to tomorrow puts it in what is coming up.
     await due
-      .getByRole('button', { name: 'Do tomorrow: Fix the gate' })
+      .getByRole('button', { name: 'Move to tomorrow: Fix the gate' })
       .click();
     const comingUp = page.getByRole('region', { name: 'Coming up' });
     await expect(comingUp).toContainText(
