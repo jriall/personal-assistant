@@ -72,6 +72,7 @@
   },
   "jest": {
     "preset": "jest-expo",
+    "maxWorkers": 4,
     "resolver": "react-native-reanimated/jest/resolver",
     "setupFiles": [
       "<rootDir>/jest-setup.js",
