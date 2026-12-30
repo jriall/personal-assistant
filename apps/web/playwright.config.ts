@@ -15,7 +15,11 @@ export default defineConfig({
   fullyParallel: true,
   workers: stacks.length,
   reporter: [['list'], ['html', { open: 'never' }]],
-  use: { trace: 'retain-on-failure' },
+  use: {
+    trace: 'retain-on-failure',
+    // Playwright hides scroll bars, which would also hide what they move.
+    launchOptions: { ignoreDefaultArgs: ['--hide-scrollbars'] },
+  },
   projects: [{ name: 'desktop', use: devices['Desktop Chrome'] }],
   webServer: stacks.flatMap((stack) => [
     {
