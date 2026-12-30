@@ -33,6 +33,7 @@ import {
   getForegroundPermissionsAsync,
   type LocationPermissionResponse,
 } from 'expo-location';
+import { performAndroidHapticsAsync } from 'expo-haptics';
 import * as SecureStore from 'expo-secure-store';
 import { AccessibilityInfo } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
@@ -159,6 +160,10 @@ jest.mock('expo-image-picker', () => ({
 jest.mock('expo-image-manipulator', () => ({
   SaveFormat: { JPEG: 'jpeg', WEBP: 'webp' },
   ImageManipulator: { manipulate: jest.fn() },
+}));
+jest.mock('expo-haptics', () => ({
+  AndroidHaptics: { Confirm: 'confirm' },
+  performAndroidHapticsAsync: jest.fn(async () => undefined),
 }));
 let mockImageCount = 0;
 jest.mock('expo-crypto', () => ({
@@ -560,6 +565,7 @@ afterEach(async () => {
   mockImageCount = 0;
   mockIsConnected = true;
   jest.mocked(captureException).mockClear();
+  jest.mocked(performAndroidHapticsAsync).mockClear();
   jest.mocked(SecureStore.setItem).mockClear();
   jest.mocked(SecureStore.deleteItemAsync).mockClear();
 });
@@ -3415,6 +3421,7 @@ describe('habits', () => {
     await press('Add one: Stretch');
     expect(await screen.findByText('1 of 2 today')).toBeOnTheScreen();
     expect(screen.queryByText(/: target met/)).toBeNull();
+    expect(performAndroidHapticsAsync).not.toHaveBeenCalled();
     await press('Add one: Stretch');
     expect(
       await screen.findByText('Stretch: target met, 3 days in a row'),
@@ -3427,6 +3434,8 @@ describe('habits', () => {
     await press('Undo');
     expect(await screen.findByText('1 of 2 today')).toBeOnTheScreen();
     expect(stretch.totals).toEqual({ [today()]: 1 });
+    // Only for meeting the target, not for Undo.
+    expect(performAndroidHapticsAsync).toHaveBeenCalledTimes(1);
   });
 
   it('fills in a day of an earlier week', async () => {

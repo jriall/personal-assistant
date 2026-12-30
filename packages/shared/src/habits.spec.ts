@@ -17,6 +17,7 @@ import {
   describeSpan,
   describeTarget,
   describeWeek,
+  finishesHabitDay,
   formatShare,
   formatShortAmount,
   groupHabits,
@@ -205,6 +206,23 @@ it('says what a press does', () => {
   const progress = { ...habit.progress, nextAmount: 0 };
   expect(describePress({ ...habit, progress })).toBe('Undo today');
 });
+
+it.each([
+  ['day', 0, 2, false],
+  ['day', 2, 3, true],
+  ['day', 3, 4, false],
+  ['day', 3, 0, false],
+  ['week', 0, 1, true],
+  ['week', 1, 2, false],
+  ['month', 1, 0, false],
+] as const)(
+  'knows what finishes a habit for the day: a %s, from %d to %d',
+  (targetPeriod, from, amount, isFinished) => {
+    expect(
+      finishesHabitDay({ targetAmount: 3, targetPeriod }, { from, amount }),
+    ).toBe(isFinished);
+  },
+);
 
 it('mentions a streak once it is longer than one', () => {
   expect(describeMet(habit)).toBe('Swim: target met, 4 weeks in a row');

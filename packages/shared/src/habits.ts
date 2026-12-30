@@ -162,6 +162,18 @@ export function describePress({
     : 'Mark done today';
 }
 
+/**
+ * Whether a change to the total of a day finishes the habit for that day: a
+ * daily target is met, or a weekly or monthly habit is done for the first time.
+ */
+export const finishesHabitDay = (
+  { targetAmount, targetPeriod }: Pick<Habit, 'targetAmount' | 'targetPeriod'>,
+  { amount, from }: { amount: number; from: number },
+) =>
+  targetPeriod === 'day'
+    ? from < targetAmount && amount >= targetAmount
+    : from === 0 && amount > 0;
+
 /** "Go to the gym: target met, 4 weeks in a row" */
 export function describeMet({ name, progress: { current, streak } }: Habit) {
   const row =

@@ -15,10 +15,9 @@ import { LeaveForm } from '@/components/leave-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
-import { useItemChange } from '@/hooks/use-item-change';
 import { useLoadedToday } from '@/hooks/use-loaded-today';
+import { useSetHabitDay } from '@/hooks/use-set-habit-day';
 import { habitsQuery } from '@/lib/api';
-import { setDay } from '@/lib/habit-changes';
 import { colors } from '@/lib/theme';
 
 /**
@@ -50,7 +49,7 @@ function AmountForm({
   date: string;
   saved: number;
 }) {
-  const { mutate, isPending, isSuccess } = useItemChange();
+  const { set, isPending, isSuccess } = useSetHabitDay(habit);
   const [text, setText] = useState(String(saved));
   const amount = parseAmount(text);
   const label = `How much (${habit.unit})`;
@@ -59,7 +58,7 @@ function AmountForm({
     if (amount === undefined) return;
     // It would cover a message about a failure.
     Keyboard.dismiss();
-    mutate(setDay(habit, { date, amount, from: saved }));
+    set({ date, amount, from: saved });
   }
 
   return (
