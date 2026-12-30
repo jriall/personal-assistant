@@ -19,6 +19,8 @@ export default {
         { key: 'X-Content-Type-Options', value: 'nosniff' },
         // Links in descriptions do not reveal where they were followed from.
         { key: 'Referrer-Policy', value: 'same-origin' },
+        // For the weather. No other site may use the location through a page.
+        { key: 'Permissions-Policy', value: 'geolocation=(self)' },
       ],
     },
   ],
