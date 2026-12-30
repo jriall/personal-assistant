@@ -24,11 +24,11 @@ const outcomeSql = (status: Prisma.Sql) => Prisma.sql`
 /**
  * Everything the user has, with the text to search. Recurring tasks are left
  * out, because their occurrences have the same text. `heading` is the title and
- * author. Nothing is stored for searching, so there is nothing to keep up to
- * date. A search took about a second with 25,000 items and 20 MB of text, so
+ * author, and `names` are those of its attachments, if wanted. Nothing is stored
+ * for searching, so there is nothing to keep up to date. A search took about a second with 25,000 items and 20 MB of text, so
  * consider an index before there is that much.
  */
-const itemsSql = (userId: string) => {
+const itemsSql = (userId: string, withAttachments: boolean) => {
   const columns = (
     title: Prisma.Sql,
     author: Prisma.Sql,
@@ -40,10 +40,23 @@ const itemsSql = (userId: string) => {
   const none = Prisma.sql`NULL::text`;
   const oneArea = Prisma.sql`array_remove(ARRAY[a.name], NULL)`;
   const owner = Prisma.sql`${userId}::uuid`;
+  const noNames = Prisma.sql`ARRAY[]::text[] AS names`;
+  /** Takes the column of `attachments` that refers to the item, and its ID. */
+  const names = (column: Prisma.Sql, itemId: Prisma.Sql) =>
+    withAttachments
+      ? Prisma.sql`
+        ARRAY(
+          SELECT att.name FROM attachments att
+          WHERE ${column} = ${itemId} AND att.user_id = ${owner}
+            AND att.deleted_at IS NULL
+          ORDER BY att.created_at, att.id
+        ) AS names`
+      : noNames;
   return Prisma.sql`
     SELECT
       'task' AS type, t.id,
       ${columns(Prisma.sql`t.title`, none, Prisma.sql`t.description`)},
+      ${names(Prisma.sql`att.task_id`, Prisma.sql`t.id`)},
       p.name AS project, ${oneArea} AS areas,
       ${outcomeSql(Prisma.sql`t.status`)} AS outcome,
       NULL::jsonb AS birthday, t.archived_at, t.updated_at
@@ -56,6 +69,7 @@ const itemsSql = (userId: string) => {
     SELECT
       'note', n.id,
       ${columns(Prisma.sql`n.title`, none, Prisma.sql`n.description`)},
+      ${names(Prisma.sql`att.note_id`, Prisma.sql`n.id`)},
       p.name, ${oneArea}, NULL, NULL, n.archived_at, n.updated_at
     FROM notes n
     LEFT JOIN projects p ON p.id = n.project_id
@@ -66,6 +80,7 @@ const itemsSql = (userId: string) => {
     SELECT
       'project', p.id,
       ${columns(Prisma.sql`p.name`, none, Prisma.sql`p.description`)},
+      ${names(Prisma.sql`att.project_id`, Prisma.sql`p.id`)},
       NULL, ${oneArea}, ${outcomeSql(Prisma.sql`p.status`)},
       NULL, p.archived_at, p.updated_at
     FROM projects p
@@ -75,6 +90,7 @@ const itemsSql = (userId: string) => {
     SELECT
       'area', a.id,
       ${columns(Prisma.sql`a.name`, none, Prisma.sql`a.description`)},
+      ${names(Prisma.sql`att.area_id`, Prisma.sql`a.id`)},
       NULL, ARRAY[]::text[], NULL, NULL, a.archived_at, a.updated_at
     FROM areas a
     WHERE a.user_id = ${owner}
@@ -82,6 +98,7 @@ const itemsSql = (userId: string) => {
     SELECT
       'book', b.id,
       ${columns(Prisma.sql`b.title`, Prisma.sql`b.author`, Prisma.sql`b.description`)},
+      ${names(Prisma.sql`att.book_id`, Prisma.sql`b.id`)},
       NULL,
       ARRAY(
         SELECT a.name FROM book_areas ba JOIN areas a ON a.id = ba.area_id
@@ -94,6 +111,7 @@ const itemsSql = (userId: string) => {
     SELECT
       'birthday', b.id,
       ${columns(Prisma.sql`b.name`, none, none)},
+      ${noNames},
       NULL, ARRAY[]::text[], NULL,
       jsonb_build_object('day', b.day, 'month', b.month, 'year', b.year),
       b.archived_at, b.updated_at
@@ -112,6 +130,16 @@ type Matching = { where: Prisma.Sql; best: Prisma.Sql };
 const inHeading = (word: string) =>
   Prisma.sql`strpos(heading, ${wordSql(word)}) > 0`;
 const inBody = (word: string) => Prisma.sql`strpos(body, ${wordSql(word)}) > 0`;
+const inName = (word: string) =>
+  Prisma.sql`strpos(${foldSql(Prisma.sql`name`)}, ${wordSql(word)}) > 0`;
+/** The names of attachments that have any of the words. */
+const namesWithAny = (words: string[]) => Prisma.sql`
+  ARRAY(
+    SELECT name FROM unnest(names) WITH ORDINALITY AS each_name (name, position)
+    WHERE ${Prisma.join(words.map(inName), ' OR ')} ORDER BY position
+  )`;
+const inNames = (word: string) =>
+  Prisma.sql`EXISTS (SELECT FROM unnest(names) AS name WHERE ${inName(word)})`;
 const similarity = (word: string) =>
   Prisma.sql`word_similarity(${wordSql(word)}, heading)`;
 
@@ -121,7 +149,10 @@ const allInHeading = (words: string[]) =>
 /** Has every word, each of which can be part of a longer one. */
 const exactly = (words: string[]): Matching => ({
   where: Prisma.join(
-    words.map((word) => Prisma.sql`(${inHeading(word)} OR ${inBody(word)})`),
+    words.map(
+      (word) =>
+        Prisma.sql`(${inHeading(word)} OR ${inBody(word)} OR ${inNames(word)})`,
+    ),
     ' AND ',
   ),
   best: Prisma.sql`${allInHeading(words)} DESC`,
@@ -129,13 +160,14 @@ const exactly = (words: string[]): Matching => ({
 
 /**
  * Also accepts words that are only similar to one in the title or author.
- * Comparing descriptions like this is slow, and finds too much.
+ * Comparing descriptions like this is slow, and finds too much, and so would
+ * comparing the names of attachments.
  */
 const roughly = (words: string[]): Matching => ({
   where: Prisma.join(
     words.map(
       (word) =>
-        Prisma.sql`(${similarity(word)} >= ${MIN_SIMILARITY}::real OR ${inHeading(word)} OR ${inBody(word)})`,
+        Prisma.sql`(${similarity(word)} >= ${MIN_SIMILARITY}::real OR ${inHeading(word)} OR ${inBody(word)} OR ${inNames(word)})`,
     ),
     ' AND ',
   ),
@@ -153,19 +185,26 @@ export class SearchService {
   async search(
     userId: string,
     { text, isRefresh, ...paging }: Search,
+    /** Whether to find items by the names of their attachments, and return them. */
+    { withAttachments }: { withAttachments: boolean },
   ): Promise<SearchResults> {
     const words = [...new Set(text.normalize('NFC').split(/\s+/))];
     const find = async ({ where, best }: Matching) => {
       // OFFSET 0 changes nothing except that PostgreSQL then prepares the text
       // of each item once, instead of again for every word.
       const matches = Prisma.sql`
-        FROM (${itemsSql(userId)} OFFSET 0) items WHERE ${where}`;
+        FROM (${itemsSql(userId, withAttachments)} OFFSET 0) items WHERE ${where}`;
       const items = this.prisma.$queryRaw<Match[]>`
         SELECT
           type, id, title, author, project, areas, outcome, birthday,
           archived_at AS "archivedAt",
-          CASE WHEN NOT ${allInHeading(words)} THEN description END
-            AS description
+          CASE WHEN ${allInHeading(words)} THEN ARRAY[]::text[]
+            ELSE ${namesWithAny(words)} END AS "attachmentNames",
+          -- Its start would explain nothing if only an attachment has the words.
+          CASE WHEN NOT ${allInHeading(words)} AND (
+            (${Prisma.join(words.map(inBody), ' OR ')})
+            OR NOT (${Prisma.join(words.map(inNames), ' OR ')})
+          ) THEN description END AS description
         ${matches}
         ORDER BY ${best}, archived_at IS NOT NULL, updated_at DESC, id DESC
         ${pageSql(paging)}`;

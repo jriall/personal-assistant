@@ -1402,6 +1402,31 @@ describe('mcp', () => {
     }
   });
 
+  it('neither finds nor shows the names of attachments', async () => {
+    const note = await createNote({ title: 'Kitchen', description: 'Fitted' });
+    const { userId } = await app.prisma.note.findUniqueOrThrow({
+      where: { id: note.id },
+    });
+    await app.prisma.attachment.create({
+      data: {
+        id: randomUUID(),
+        userId,
+        noteId: note.id,
+        fileKey: randomUUID(),
+        name: 'Boiler.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 1,
+      },
+    });
+    for (const text of ['boiler', 'kitchen boiler']) {
+      const { structuredContent } = await call('search', { text });
+      expect(structuredContent).toMatchObject({ results: [], total: 0 });
+    }
+    const found = await call('search', { text: 'fitted' });
+    expect(found.structuredContent).toMatchObject({ total: 1 });
+    expect(JSON.stringify(found)).not.toContain('Boiler');
+  });
+
   it('says when a search only finds similar spellings', async () => {
     await createBook({ title: 'Dune', author: 'Frank Herbert' });
     const { structuredContent } = await call('search', { text: 'Herbret' });

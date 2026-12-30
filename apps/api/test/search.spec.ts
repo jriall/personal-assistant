@@ -1,7 +1,14 @@
+import { randomUUID } from 'node:crypto';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { useSignedInApp } from './signed-in-app.js';
 
-type Result = { type: string; id: string; title: string; excerpt: string };
+type Result = {
+  type: string;
+  id: string;
+  title: string;
+  excerpt: string | null;
+  attachmentNames: string[];
+};
 type Results = { items: Result[]; total: number; isFuzzy: boolean };
 
 const app = useSignedInApp();
@@ -69,6 +76,7 @@ it('finds every type of item, and describes it', async () => {
     birthday: null,
     archivedAt: null,
     excerpt: null,
+    attachmentNames: [],
   };
   const inArea = { ...plain, areas: ['Paint area'] };
   expect(await search('paint')).toEqual({
@@ -252,4 +260,89 @@ it.each([
   expect(pages.map(({ total }) => total)).toEqual([5, 5, 5, 5]);
   const ids = pages.flatMap(({ items }) => items.map(({ id }) => id));
   expect(new Set(ids).size).toBe(5);
+});
+
+describe('names of attachments', () => {
+  /** Adds only the row, because searching never reads the file. */
+  async function attach(
+    itemType: 'task' | 'project' | 'area' | 'book' | 'note',
+    itemId: string,
+    name: string,
+    more: object = {},
+  ) {
+    const { id: userId } = await app.prisma.user.findUniqueOrThrow({
+      where: { email: 'owner@example.com' },
+    });
+    await app.prisma.attachment.create({
+      data: {
+        id: randomUUID(),
+        userId,
+        [`${itemType}Id`]: itemId,
+        fileKey: randomUUID(),
+        name,
+        mimeType: 'application/pdf',
+        sizeBytes: 1,
+        ...more,
+      },
+    });
+  }
+
+  it.each(['task', 'project', 'area', 'book', 'note'] as const)(
+    'find a %s',
+    async (itemType) => {
+      const named = ['project', 'area'].includes(itemType);
+      const id = await add(
+        `/${itemType}s`,
+        named ? { name: 'Kitchen' } : { title: 'Kitchen' },
+      );
+      await attach(itemType, id, 'Boiler manual.pdf');
+      await attach(itemType, id, 'Receipt.pdf');
+      expect(await search('BOILER')).toMatchObject({
+        items: [{ id, attachmentNames: ['Boiler manual.pdf'] }],
+        total: 1,
+        isFuzzy: false,
+      });
+    },
+  );
+
+  it('count together with the title and description', async () => {
+    const id = await add('/notes', {
+      title: 'Kitchen',
+      description: 'Fitted in **May**',
+    });
+    await attach('note', id, 'Boiler.pdf');
+    expect((await search('kitchen may boiler')).items).toMatchObject([
+      { excerpt: 'Fitted in May', attachmentNames: ['Boiler.pdf'] },
+    ]);
+    // The description explains nothing here.
+    expect((await search('kitchen boiler')).items).toMatchObject([
+      { excerpt: null, attachmentNames: ['Boiler.pdf'] },
+    ]);
+    // Nor does either here.
+    expect((await search('kitchen')).items).toMatchObject([
+      { excerpt: null, attachmentNames: [] },
+    ]);
+    expect(await titles('kitchen boiler receipt')).toEqual([]);
+  });
+
+  it('ignore accents', async () => {
+    const id = await add('/notes', { title: 'Kitchen' });
+    await attach('note', id, 'Café menu.pdf');
+    expect(await titles('café')).toEqual(['Kitchen']);
+    expect(await titles('cafe menu.pdf')).toEqual(['Kitchen']);
+  });
+
+  it('come after titles, and need the right spelling', async () => {
+    const id = await add('/notes', { title: 'Boiler' });
+    await attach('note', await add('/notes', { title: 'New' }), 'Boiler.pdf');
+    expect(await titles('boiler')).toEqual(['Boiler', 'New']);
+    await app.send('patch', `/notes/${id}`, { title: 'Old' }).expect(200);
+    expect(await titles('boilre')).toEqual([]);
+  });
+
+  it('leave out deleted ones', async () => {
+    const id = await add('/notes', { title: 'Kitchen' });
+    await attach('note', id, 'Boiler.pdf', { deletedAt: new Date() });
+    expect(await titles('boiler')).toEqual([]);
+  });
 });

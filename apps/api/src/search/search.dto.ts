@@ -113,9 +113,16 @@ export class SearchResult {
     type: String,
     nullable: true,
     description:
-      'Part of the description, as plain text. Null if the title and author have every word',
+      'Part of the description, as plain text. Null if the title and author have every word, or only an attachment has any',
   })
   excerpt: string | null;
+
+  @ApiProperty({
+    type: [String],
+    description:
+      'The names of its attachments that have any of the words. Empty if the title and author have every word',
+  })
+  attachmentNames: string[];
 }
 
 export class SearchResults extends Page {

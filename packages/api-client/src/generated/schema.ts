@@ -1020,7 +1020,7 @@ export interface paths {
         put?: never;
         /**
          * Search tasks, projects, areas, books and notes
-         * @description Finds items with every word in the title, author or description, including finished and archived ones. If there are none, finds titles and authors with similar words. The best matches come first.
+         * @description Finds items with every word in the title, author, description or names of attachments, including finished and archived ones. If there are none, finds titles and authors with similar words. The best matches come first.
          */
         post: operations["SearchController_search"];
         delete?: never;
@@ -2168,8 +2168,10 @@ export interface components {
              * @description Null while it is active
              */
             archivedAt: string | null;
-            /** @description Part of the description, as plain text. Null if the title and author have every word */
+            /** @description Part of the description, as plain text. Null if the title and author have every word, or only an attachment has any */
             excerpt: string | null;
+            /** @description The names of its attachments that have any of the words. Empty if the title and author have every word */
+            attachmentNames: string[];
         };
         SearchResults: {
             /** @description How many items match, including any that were not returned */

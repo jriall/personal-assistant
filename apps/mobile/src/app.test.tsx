@@ -4470,6 +4470,7 @@ describe('search', () => {
     birthday: null,
     archivedAt: null,
     excerpt: 'Blue walls',
+    attachmentNames: [],
   };
   /** What each search asked for. */
   const searches: object[] = [];
@@ -4518,6 +4519,7 @@ describe('search', () => {
         outcome: 'done',
         archivedAt: time,
         excerpt: null,
+        attachmentNames: ['Paint.pdf'],
       },
     ]);
     await openSearch();
@@ -4529,7 +4531,9 @@ describe('search', () => {
       { text: 'paint', isRefresh: false, limit: 25, offset: 0 },
     ]);
     expect(
-      screen.getByLabelText('Task, Buy paint, Done, Archived, project House'),
+      screen.getByLabelText(
+        'Task, Buy paint, Done, Archived, project House, attachment Paint.pdf',
+      ),
     ).toBeOnTheScreen();
     await press('Note, Paint colours, project House, area Home, Blue walls');
     const title = await screen.findByLabelText('Title');

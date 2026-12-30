@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 
-/** The name of the project or area that something is in. */
+/** A name with an icon, such as that of the project that something is in. */
 export const Place = ({
   icon: Icon,
   name,

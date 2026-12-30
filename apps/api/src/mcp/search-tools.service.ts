@@ -77,6 +77,9 @@ export class SearchTools {
           const { items, total, isFuzzy } = await this.searches.search(
             userId,
             await validateInput(Search, input),
+            // Claude may not know their names, and finding an item by one would
+            // reveal it.
+            { withAttachments: false },
           );
           await this.events.record(
             this.prisma,

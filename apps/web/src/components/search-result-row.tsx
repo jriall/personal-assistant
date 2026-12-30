@@ -10,6 +10,7 @@ import {
   FolderIcon,
   LayersIcon,
   ListTodoIcon,
+  PaperclipIcon,
   StickyNoteIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -28,6 +29,7 @@ const icons: Record<SearchResult['type'], LucideIcon> = {
 /** Something that was found, which opens when clicked. */
 export function SearchResultRow({ result }: { result: SearchResult }) {
   const { type, id, title, author, project, areas, birthday, excerpt } = result;
+  const { attachmentNames } = result;
   const Icon = icons[type];
   const details = [
     birthday && formatBirthday(birthday),
@@ -60,6 +62,16 @@ export function SearchResultRow({ result }: { result: SearchResult }) {
             </span>
           )}
           {excerpt && <span className="text-sm break-words">{excerpt}</span>}
+          {attachmentNames.map((name, index) => (
+            <span key={index} className="flex items-center gap-2 text-sm">
+              <PaperclipIcon
+                role="img"
+                aria-label="Attachment"
+                className="size-4 shrink-0 text-muted-foreground"
+              />
+              <span className="min-w-0 wrap-anywhere">{name}</span>
+            </span>
+          ))}
         </span>
       </Link>
     </li>

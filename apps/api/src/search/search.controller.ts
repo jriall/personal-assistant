@@ -26,7 +26,7 @@ export class SearchController {
   @ApiOperation({
     summary: 'Search tasks, projects, areas, books and notes',
     description:
-      'Finds items with every word in the title, author or description, including finished and archived ones. If there are none, finds titles and authors with similar words. The best matches come first.',
+      'Finds items with every word in the title, author, description or names of attachments, including finished and archived ones. If there are none, finds titles and authors with similar words. The best matches come first.',
   })
   @ApiOkResponse({ type: SearchResults })
   @ApiBadRequestResponse({ type: ApiError })
@@ -35,6 +35,6 @@ export class SearchController {
     @CurrentSession() { userId }: Session,
     @Body() input: Search,
   ): Promise<SearchResults> {
-    return this.searches.search(userId, input);
+    return this.searches.search(userId, input, { withAttachments: true });
   }
 }
