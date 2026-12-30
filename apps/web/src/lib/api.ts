@@ -476,3 +476,10 @@ export async function dismissNotifications(ids: string[]) {
   });
   if (!response.ok) throw toRequestError(response.status, error);
 }
+
+/** Adds the task that a notification suggests, and dismisses it. */
+export async function addNotificationTask(id: string) {
+  return unwrap(
+    await client.POST('/notifications/{id}/task', { params: { path: { id } } }),
+  );
+}

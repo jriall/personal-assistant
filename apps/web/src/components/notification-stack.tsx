@@ -1,13 +1,18 @@
 'use client';
 
-import type { Notification } from '@personal-assistant/api-client';
+import type {
+  Notification,
+  NotificationItem,
+} from '@personal-assistant/api-client';
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { Collapse } from '@/components/collapse';
 import { Button } from '@/components/ui/button';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
 import { useLeaving } from '@/hooks/use-leaving';
 import {
+  useAddNotificationTask,
   useDismissNotifications,
   useIsDismissing,
   useNotifications,
@@ -25,6 +30,7 @@ export function NotificationStack({ className }: { className?: string }) {
   const loaded = useNotifications();
   const notifications = loaded ?? [];
   const dismiss = useDismissNotifications();
+  const addTask = useAddNotificationTask();
   const isDismissing = useIsDismissing();
   const [wasExpanded, setIsExpanded] = useState(false);
   const count = notifications.length;
@@ -84,6 +90,7 @@ export function NotificationStack({ className }: { className?: string }) {
                     notification={item}
                     count={isExpanded ? 1 : count}
                     onExpand={() => setIsExpanded(true)}
+                    onAddTask={() => addTask.mutate([item.id])}
                     onDismiss={() => dismiss.mutate([item.id])}
                   />
                 </div>
@@ -107,23 +114,56 @@ export function NotificationStack({ className }: { className?: string }) {
   );
 }
 
+/** The page of an item, such as `/birthdays/…`. */
+const toAddress = ({ type, id }: NotificationItem) =>
+  `/${type.replaceAll('_', '-')}s/${id}`;
+
 const Card = ({
-  notification: { emoji, text },
+  notification: { emoji, text, item, taskTitle },
   count,
   onExpand,
+  onAddTask,
   onDismiss,
 }: {
   notification: Notification;
   /** How many the card stands for. More than one can be expanded. */
   count: number;
   onExpand: () => void;
+  onAddTask: () => void;
   onDismiss: () => void;
 }) => (
   <div className="relative flex items-center gap-3 rounded-xl border bg-card py-3 pr-3 pl-4">
     <span aria-hidden className="text-xl">
       {emoji}
     </span>
-    <p className="min-w-0 flex-1 wrap-anywhere">{text}</p>
+    <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
+      <p className="min-w-0 wrap-anywhere sm:flex-1">
+        {item && count === 1 ? (
+          <Link
+            href={toAddress(item)}
+            // Covers the whole card, as the button that expands it does.
+            className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
+          >
+            {text}
+          </Link>
+        ) : (
+          text
+        )}
+      </p>
+      {taskTitle && (
+        <Button
+          variant="secondary"
+          size="sm"
+          aria-label={`Add task: ${taskTitle}`}
+          title={taskTitle}
+          // Above what covers the card.
+          className="relative z-1"
+          onClick={onAddTask}
+        >
+          Add task
+        </Button>
+      )}
+    </div>
     {count > 1 && (
       <Button
         variant="ghost"

@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Notification } from '@personal-assistant/api-client';
+import type { Notification, Task } from '@personal-assistant/api-client';
 import {
   focusManager,
   QueryClient,
@@ -7,7 +7,11 @@ import {
 } from '@tanstack/react-query';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { dismissNotifications, listNotifications } from '@/lib/api';
+import {
+  addNotificationTask,
+  dismissNotifications,
+  listNotifications,
+} from '@/lib/api';
 import { NotificationStack } from './notification-stack';
 import { toast } from './ui/toast';
 
@@ -25,8 +29,8 @@ const notification = (id: string): Notification => ({
   type: 'birthday_today',
   emoji: '🎂',
   text: `${id} turns 36 today`,
-  item: null,
-  taskTitle: null,
+  item: { type: 'birthday', id: `${id}-birthday` },
+  taskTitle: id === 'Ada' ? 'Buy a gift for Ada' : null,
   createdAt: '2027-05-03T00:02:00Z',
 });
 
@@ -94,6 +98,10 @@ beforeEach(() => {
   dismissals = [];
   vi.mocked(listNotifications).mockImplementation(list);
   vi.mocked(dismissNotifications).mockImplementation(dismissSaved);
+  vi.mocked(addNotificationTask).mockImplementation(async (id) => {
+    await dismissSaved([id]);
+    return {} as Task;
+  });
   vi.spyOn(toast, 'add').mockReturnValue('toast');
   root = createRoot(document.body.appendChild(document.createElement('div')));
 });
@@ -113,7 +121,7 @@ it('takes no space when there is nothing to show', async () => {
 });
 
 it('shows one card without a way to expand it', async () => {
-  await show('Ada');
+  await show('Grace');
   expect(document.querySelectorAll('button')).toHaveLength(1);
 });
 
@@ -153,6 +161,49 @@ it('dismisses the top card while collapsed, without a message', async () => {
   await settle();
   expect(cards()).toEqual(['Grace']);
   expect(toast.add).not.toHaveBeenCalled();
+});
+
+it('opens what a card is about, unless it stands for several', async () => {
+  const links = () =>
+    [...document.querySelectorAll('li a')].map((a) => a.getAttribute('href'));
+  await show('Ada', 'Grace');
+  expect(links()).toEqual([]);
+  button('Show all 2').click();
+  await showsCards('Ada', 'Grace');
+  expect(links()).toEqual([
+    '/birthdays/Ada-birthday',
+    '/birthdays/Grace-birthday',
+  ]);
+});
+
+it('adds the suggested task, and says so once it is saved', async () => {
+  await show('Ada', 'Grace');
+  button('Add task: Buy a gift for Ada').click();
+  await showsCards('Grace');
+  expect(() => button('Add task: Buy a gift for Ada')).toThrow();
+  await hasDismissals(1);
+  expect(toast.add).not.toHaveBeenCalled();
+  dismissals[0]?.finish(true);
+  await vi.waitFor(() =>
+    expect(toast.add).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ title: 'Task created successfully' }),
+    ),
+  );
+  await settle();
+  expect(cards()).toEqual(['Grace']);
+  expect(dismissNotifications).not.toHaveBeenCalled();
+});
+
+it('returns the card if its task cannot be added, and says why', async () => {
+  await show('Ada');
+  button('Add task: Buy a gift for Ada').click();
+  await hasDismissals(1);
+  await vi.waitFor(() => expect(cards()).toEqual([]));
+  dismissals[0]?.finish(false);
+  await showsCards('Ada');
+  expect(toast.add).toHaveBeenCalledExactlyOnceWith(
+    expect.objectContaining({ type: 'error', title: "Couldn't create task" }),
+  );
 });
 
 it('dismisses all of the cards on screen, and only those', async () => {

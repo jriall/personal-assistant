@@ -74,20 +74,33 @@ export async function addInboxTasks(count: number) {
   }
 }
 
-/** Adds a notification for a birthday today, as the hourly check would. */
-export async function addBirthdayNotification(name: string) {
+/** Adds a notification for a birthday, as the hourly check would. */
+export async function addBirthdayNotification(
+  name: string,
+  {
+    birthdayId = randomUUID(),
+    daysAhead = 0,
+  }: { birthdayId?: string; daysAhead?: number } = {},
+) {
   const client = createClient();
   await client.connect();
   try {
     await client.query(
       `INSERT INTO notifications (id, user_id, type, key, data)
-       SELECT $1::uuid, id, 'birthday_today', $1::text, jsonb_build_object(
-         'birthdayId', $1::text,
+       SELECT $1::uuid, id, $5::text, $1::text, jsonb_build_object(
+         'birthdayId', $3::text,
          'name', $2::text,
-         'date', to_char(now() AT TIME ZONE time_zone, 'YYYY-MM-DD'),
+         'date', to_char(
+           (now() AT TIME ZONE time_zone)::date + $4::int, 'YYYY-MM-DD'),
          'age', NULL)
        FROM users`,
-      [randomUUID(), name],
+      [
+        randomUUID(),
+        name,
+        birthdayId,
+        daysAhead,
+        daysAhead > 0 ? 'birthday_soon' : 'birthday_today',
+      ],
     );
   } finally {
     await client.end();
