@@ -25,6 +25,11 @@ export default defineConfig({
       url: overIPv6(stack.storageUrl),
     },
     {
+      command: `exec node -e "import('./test/fake-open-meteo.ts').then((fake) => fake.startFakeOpenMeteo({ port: ${stack.weatherPort}, host: '::' }))"`,
+      cwd: '../api',
+      url: overIPv6(stack.weatherUrl),
+    },
+    {
       command:
         'pnpm exec prisma migrate deploy && exec node --import ../web/e2e/fake-claude.ts dist/main.js',
       cwd: '../api',
@@ -38,6 +43,7 @@ export default defineConfig({
         OWNER_EMAIL: 'owner@example.com',
         IMAGES_BUCKET: 'e2e',
         IMAGES_ENDPOINT: stack.storageUrl,
+        WEATHER_ENDPOINT: stack.weatherUrl,
         MCP_ENABLED: 'true',
         ...noTraces,
       },

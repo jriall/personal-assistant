@@ -19,6 +19,7 @@ import { HomeSection } from '@/components/home-section';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { NotificationStack } from '@/components/notification-stack';
+import { Weather } from '@/components/weather';
 import { useCalendar } from '@/hooks/use-calendar';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
 import { useToday } from '@/hooks/use-today';
@@ -102,6 +103,7 @@ export function HomePage() {
             {summariseDay(due, done.length, today)}
           </p>
         )}
+        <Weather />
       </div>
       <div>
         <NotificationStack className="pb-7" />

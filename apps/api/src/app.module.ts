@@ -29,6 +29,7 @@ import { RecurringTasksModule } from './recurring-tasks/recurring-tasks.module.j
 import { SearchModule } from './search/search.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 import { TracingShutdown } from './tracing/tracing-shutdown.js';
+import { WeatherModule } from './weather/weather.module.js';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { TracingShutdown } from './tracing/tracing-shutdown.js';
     CalendarModule,
     SearchModule,
     ImagesModule,
+    WeatherModule,
     ConditionalModule.registerWhen(
       McpModule,
       ({ MCP_ENABLED }) => MCP_ENABLED === 'true',
