@@ -112,7 +112,7 @@ describe('oauth', () => {
       fetchFn: throughWebApp,
     });
     const client = await connect();
-    expect((await client.listTools()).tools).toHaveLength(18);
+    expect((await client.listTools()).tools).toHaveLength(19);
     await client.close();
   });
 
@@ -130,6 +130,7 @@ describe('oauth', () => {
     expect(text).toContain('"name":"list_tasks"');
     for (const tool of [
       'create_task',
+      'update_task',
       'list_projects',
       'list_areas',
       'list_notes',
@@ -142,6 +143,19 @@ describe('oauth', () => {
       'update_birthday',
     ]) {
       expect(text).not.toContain(`"name":"${tool}"`);
+    }
+  });
+
+  it('only allows changing tasks with permission to read them', async () => {
+    for (const [scope, isAllowed] of [
+      ['tasks:read tasks:update', true],
+      ['tasks:read tasks:create', false],
+      ['tasks:create tasks:update', false],
+    ] as const) {
+      const claude = new Attempt(address, { token: app.token });
+      const { access_token } = await claude.connect({ scope });
+      const { text } = await useToken(access_token);
+      expect(text.includes('"name":"update_task"')).toBe(isAllowed);
     }
   });
 
@@ -413,6 +427,7 @@ describe('oauth', () => {
       scopes_supported: [
         'tasks:read',
         'tasks:create',
+        'tasks:update',
         'projects:read',
         'areas:read',
         'notes:read',
