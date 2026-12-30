@@ -1,1 +1,1 @@
-export { TaskListScreen as default } from '@/components/task-list-screen';
+export { HomeScreen as default } from '@/components/home-screen';

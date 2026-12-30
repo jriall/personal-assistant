@@ -33,6 +33,7 @@ export function TaskRow({
   view,
   projects = [],
   today,
+  isBrief = false,
 }: {
   task: Task;
   /** The list it is in, whose own action needs no colour. */
@@ -40,6 +41,8 @@ export function TaskRow({
   /** To show its project. Leave out where it is not needed. */
   projects?: Project[];
   today: string;
+  /** Shows only what decides which task to do today. */
+  isBrief?: boolean;
 }) {
   const router = useRouter();
   // What was chosen is shown while it is being saved.
@@ -118,22 +121,26 @@ export function TaskRow({
             options={priorityOptions}
             onChange={(priority) => change({ priority }, 'priority')}
           />
-          <OptionProperty
-            label="Action"
-            itemName={task.title}
-            value={task.action}
-            options={actionOptions}
-            quiet={view}
-            onChange={(action) => change({ action }, 'action')}
-          />
-          <OptionProperty
-            label="Status"
-            itemName={task.title}
-            value={task.status}
-            options={statusOptions}
-            quiet="not_started"
-            onChange={(status) => change({ status }, 'status')}
-          />
+          {!isBrief && (
+            <>
+              <OptionProperty
+                label="Action"
+                itemName={task.title}
+                value={task.action}
+                options={actionOptions}
+                quiet={view}
+                onChange={(action) => change({ action }, 'action')}
+              />
+              <OptionProperty
+                label="Status"
+                itemName={task.title}
+                value={task.status}
+                options={statusOptions}
+                quiet="not_started"
+                onChange={(status) => change({ status }, 'status')}
+              />
+            </>
+          )}
           {project && (
             <OptionProperty
               label="Project"

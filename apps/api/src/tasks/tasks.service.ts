@@ -119,7 +119,7 @@ function matchesSql(
   const filters = [
     Prisma.sql`t.user_id = ${userId}::uuid`,
     Prisma.sql`t.withdrawn_at IS NULL`,
-    ...(view ? [viewQuery(view, today(timeZone)).where] : []),
+    ...(view ? [viewQuery(view, timeZone).where] : []),
     ...(projectId ? [Prisma.sql`t.project_id = ${projectId}::uuid`] : []),
     ...(areaId ? [Prisma.sql`a.id = ${areaId}::uuid`] : []),
     ...(recurringTaskId
@@ -200,7 +200,7 @@ export class TasksService {
       ...paging
     }: ListTasks,
   ): Promise<TaskList> {
-    const orderBy = view && viewQuery(view, today(timeZone)).orderBy;
+    const orderBy = view && viewQuery(view, timeZone).orderBy;
     const order = [
       ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
       ...(orderBy ? [orderBy] : []),

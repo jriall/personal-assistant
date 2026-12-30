@@ -29,8 +29,9 @@ import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
 import Areas from '@/app/areas/index';
 import Books from '@/app/(tabs)/books';
-import Tasks from '@/app/(tabs)/index';
+import Home from '@/app/(tabs)/index';
 import Notes from '@/app/(tabs)/notes';
+import Tasks from '@/app/(tabs)/tasks';
 import Projects from '@/app/projects/index';
 import NewArea from '@/app/areas/new';
 import OpenArea from '@/app/areas/[id]';
@@ -371,16 +372,29 @@ function serve({
 
 const owner = { id: 'u1', email: 'owner@example.com', name: 'Test Owner' };
 
+const inDays = (days: number) => {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  return fromDate(date);
+};
+
 /** Answers like the API, keeping changes to these tasks. */
 function serveTasks(...tasks: Task[]) {
   const isIn = (view: string | null) => (item: Task) =>
     view === 'archived'
       ? item.archivedAt !== null
-      : item.archivedAt === null &&
-        (view === 'active' ||
-          (view === 'completed'
-            ? item.completedAt !== null
-            : item.completedAt === null && item.action === view));
+      : view === 'done_today'
+        ? item.archivedAt === null && item.status === 'done'
+        : view === 'due_soon'
+          ? item.archivedAt === null &&
+            item.completedAt === null &&
+            item.dueDate !== null &&
+            item.dueDate <= inDays(7)
+          : item.archivedAt === null &&
+            (view === 'active' ||
+              (view === 'completed'
+                ? item.completedAt !== null
+                : item.completedAt === null && item.action === view));
 
   mockApi.mockImplementation(async (request) => {
     const { pathname, searchParams } = new URL(request.url);
@@ -439,46 +453,51 @@ const openView = async (name: string) =>
   fireEvent.press(await screen.findByRole('tab', { name }));
 const press = async (name: string) =>
   fireEvent.press(await screen.findByRole('button', { name }));
-const tabs = ['Tasks', 'Notes', 'Books'];
+const tabs = ['Home', 'Tasks', 'Notes', 'Books'];
 /** Opens a tab, or a page from the menu, which only the tabs have. */
 async function openPage(name: string) {
   const index = tabs.indexOf(name);
-  if (index !== -1) return press(`${name}, tab, ${index + 1} of 3`);
+  if (index !== -1) return press(`${name}, tab, ${index + 1} of 4`);
   await press('Menu');
   await press(name);
 }
 const circle = (title: string) =>
   screen.findByRole('checkbox', { name: `Done: ${title}` });
 
-const openApp = () =>
-  renderRouter({
-    _layout: RootLayout,
-    '(tabs)/_layout': TabsLayout,
-    '(tabs)/index': Tasks,
-    '(tabs)/notes': Notes,
-    '(tabs)/books': Books,
-    account: Account,
-    search: Search,
-    'tasks/new': NewTask,
-    'tasks/[id]': OpenTask,
-    'tasks/[id]/repeat': RepeatTask,
-    'recurring-tasks/[id]/index': OpenRecurring,
-    'recurring-tasks/[id]/edit': EditRecurring,
-    'projects/index': Projects,
-    'projects/new': NewProject,
-    'projects/[id]': OpenProject,
-    'areas/index': Areas,
-    'areas/new': NewArea,
-    'areas/[id]': OpenArea,
-    'notes/new': NewNote,
-    'notes/[id]': OpenNote,
-    'birthdays/index': Birthdays,
-    'birthdays/new': NewBirthday,
-    'birthdays/[id]': OpenBirthday,
-    'books/new': NewBook,
-    'books/[id]': OpenBook,
-    'sign-in': SignIn,
-  });
+/** Most tests start on the tasks, because the homepage has its own. */
+const openApp = (initialUrl = '/tasks') =>
+  renderRouter(
+    {
+      _layout: RootLayout,
+      '(tabs)/_layout': TabsLayout,
+      '(tabs)/index': Home,
+      '(tabs)/tasks': Tasks,
+      '(tabs)/notes': Notes,
+      '(tabs)/books': Books,
+      account: Account,
+      search: Search,
+      'tasks/new': NewTask,
+      'tasks/[id]': OpenTask,
+      'tasks/[id]/repeat': RepeatTask,
+      'recurring-tasks/[id]/index': OpenRecurring,
+      'recurring-tasks/[id]/edit': EditRecurring,
+      'projects/index': Projects,
+      'projects/new': NewProject,
+      'projects/[id]': OpenProject,
+      'areas/index': Areas,
+      'areas/new': NewArea,
+      'areas/[id]': OpenArea,
+      'notes/new': NewNote,
+      'notes/[id]': OpenNote,
+      'birthdays/index': Birthdays,
+      'birthdays/new': NewBirthday,
+      'birthdays/[id]': OpenBirthday,
+      'books/new': NewBook,
+      'books/[id]': OpenBook,
+      'sign-in': SignIn,
+    },
+    { initialUrl },
+  );
 
 beforeEach(() => {
   jest
@@ -504,7 +523,7 @@ afterEach(async () => {
 
 it('signs in with Google and sends the token with later requests', async () => {
   jest.mocked(requestIdToken).mockResolvedValue('id-token');
-  serveTasks(task);
+  serveTasks({ ...task, dueDate: today() });
   mockApi.mockResolvedValueOnce(reply(201, { token: 'session' }));
   await openApp();
   await fireEvent.press(await signInButton());
@@ -799,57 +818,47 @@ describe('notifications', () => {
 
   const pullToRefresh = () =>
     act(async () =>
-      screen.getByTestId('task-list').props.refreshControl?.props.onRefresh(),
+      screen.getByTestId('home').props.refreshControl?.props.onRefresh(),
     );
 
-  it('shows them above lists, and dismisses them everywhere', async () => {
+  it('shows them on the homepage and nowhere else, and dismisses them', async () => {
     serve({ notifications: [adaTurns], notes: [paint] });
-    await openApp();
+    await openApp('/');
     expect(await screen.findByText(adaTurns.text)).toBeOnTheScreen();
     await openPage('Notes');
     await screen.findByText('Paint colours');
+    expect(screen.queryByText(adaTurns.text)).toBeNull();
+    await openPage('Home');
     await press(`Dismiss: ${adaTurns.text}`);
     await waitFor(() =>
       expect(
         screen.queryByText(adaTurns.text, { includeHiddenElements: true }),
       ).toBeNull(),
     );
-    expect(screen.getByText('Paint colours')).toBeOnTheScreen();
+    expect(screen.getByText('Nothing is due today.')).toBeOnTheScreen();
   });
 
   it('loads them again on pulling to refresh', async () => {
     const notifications: Notification[] = [];
     serve({ notifications });
-    await openApp();
-    await screen.findByText('Nothing to do next.');
+    await openApp('/');
+    await screen.findByText('Nothing is due today.');
     notifications.push(adaTurns);
     await pullToRefresh();
     expect(await screen.findByText(adaTurns.text)).toBeOnTheScreen();
   });
 
-  it('shows the list even when they cannot be loaded', async () => {
-    serveTasks(task);
+  it('shows the tasks even when they cannot be loaded', async () => {
+    serveTasks({ ...task, dueDate: today() });
     const serveOthers = mockApi.getMockImplementation();
     mockApi.mockImplementation(async (request) =>
       request.url.endsWith('/notifications') || !serveOthers
         ? reply(500)
         : serveOthers(request),
     );
-    await openApp();
+    await openApp('/');
     expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
     expect(screen.queryByText(/^Could not refresh/)).toBeNull();
-  });
-
-  it('leaves them out of search', async () => {
-    serve({ notifications: [adaTurns] });
-    await openApp();
-    await screen.findByText(adaTurns.text);
-    await press('Search');
-    const input = await screen.findByLabelText('Search', { exact: true });
-    await fireEvent.changeText(input, 'milk');
-    await fireEvent(input, 'submitEditing');
-    expect(await screen.findByTestId('result-list')).toBeOnTheScreen();
-    expect(screen.queryByText(adaTurns.text)).toBeNull();
   });
 
   it.each([
@@ -859,7 +868,7 @@ describe('notifications', () => {
     'without a connection, uses a copy from %s only that day',
     async (_, offset, isShown) => {
       serve({ notifications: [adaTurns], notes: [paint] });
-      const app = await openApp();
+      const app = await openApp('/');
       await waitFor(
         () => {
           expect(mockSaved).toContain(adaTurns.text);
@@ -875,15 +884,161 @@ describe('notifications', () => {
       );
       mockApi.mockRejectedValue(new TypeError('Network request failed'));
 
-      await openApp();
-      await openPage('Notes');
-      expect(await screen.findByText('Paint colours')).toBeOnTheScreen();
+      await openApp('/');
+      expect(
+        await screen.findByText('Nothing is due today.'),
+      ).toBeOnTheScreen();
       expect(screen.queryAllByText(adaTurns.text)).toHaveLength(
         isShown ? 1 : 0,
       );
       expect(screen.queryByRole('button', { name: /^Dismiss/ })).toBeNull();
     },
   );
+});
+
+describe('the homepage', () => {
+  beforeEach(() => startSession('session'));
+
+  it('greets the user, and shows what is due', async () => {
+    serveTasks(
+      { ...task, dueDate: inDays(-1) },
+      { ...task, id: 'a2', title: 'Call Sam', dueDate: today() },
+      { ...task, id: 'a3', title: 'Later', dueDate: inDays(1) },
+      { ...task, id: 'a4', title: 'No date' },
+    );
+    await openApp('/');
+    expect(await screen.findByText(/^Good \w+, Test$/)).toBeOnTheScreen();
+    expect(
+      await screen.findByText('One thing is due today, and one is late.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Buy milk')).toBeOnTheScreen();
+    expect(screen.getByText('1 day overdue')).toBeOnTheScreen();
+    expect(screen.getByText('Call Sam')).toBeOnTheScreen();
+    expect(screen.queryByText('No date')).toBeNull();
+    // The list it is in says nothing about what to do today.
+    expect(screen.queryByRole('button', { name: /^Action of/ })).toBeNull();
+  });
+
+  it('finishes a task, which can be undone, and opens one', async () => {
+    serveTasks({ ...task, dueDate: today() });
+    await openApp('/');
+    await fireEvent.press(await circle('Buy milk'));
+    expect(
+      await screen.findByText(
+        'That’s everything for today. You finished one thing.',
+      ),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('Done today')).toBeOnTheScreen();
+    expect(await circle('Buy milk')).toBeChecked();
+    await press('Undo');
+    expect(await screen.findByText('To do today')).toBeOnTheScreen();
+    expect(await circle('Buy milk')).not.toBeChecked();
+    await fireEvent.press(screen.getByLabelText(/^Buy milk, /));
+    expect(await screen.findByDisplayValue('Buy milk')).toBeOnTheScreen();
+  });
+
+  it('moves a task to tomorrow by tapping its date', async () => {
+    const saved = { ...task, dueDate: today() };
+    serveTasks(saved);
+    await openApp('/');
+    await fireEvent.press(
+      await screen.findByRole('button', { name: /^Due date of Buy milk/ }),
+    );
+    await press('Tomorrow');
+    expect(await screen.findByText('Nothing is due today.')).toBeOnTheScreen();
+    expect(saved.dueDate).toBe(inDays(1));
+    expect(await screen.findByText('Coming up')).toBeOnTheScreen();
+    await press('Buy milk');
+    expect(await screen.findByDisplayValue('Buy milk')).toBeOnTheScreen();
+  });
+
+  it('shows birthdays that are coming up, and the latest three books', async () => {
+    serve({
+      birthdays: [
+        { ...ada, nextDate: inDays(1), nextAge: 36 },
+        {
+          ...ada,
+          id: 'd2',
+          name: 'Archived',
+          nextDate: inDays(1),
+          archivedAt: time,
+        },
+        { ...ada, id: 'd3', name: 'Later', nextDate: inDays(8) },
+      ],
+      books: ['One', 'Two', 'Three', 'Four'].map((title) => ({
+        ...dune,
+        id: title,
+        title,
+        author: 'Someone',
+      })),
+    });
+    await openApp('/');
+    expect(await screen.findByLabelText('Ada turns 36')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^(Archived|Later) turns/)).toBeNull();
+    expect(
+      screen.getAllByRole('button', { name: /, by Someone$/ }),
+    ).toHaveLength(3);
+    await press('One, by Someone');
+    expect(await screen.findByDisplayValue('One')).toBeOnTheScreen();
+  });
+
+  it('leaves out what was done on the day of an old copy', async () => {
+    serveTasks({ ...task, status: 'done', completedAt: time });
+    const app = await openApp('/');
+    await screen.findByText('Done today');
+    await waitFor(() => expect(mockSaved).toContain('done_today'), {
+      timeout: 5000,
+    });
+    await app.unmount();
+    const loadedAt = new Date().setHours(0, 0, 0, 0) - 1;
+    mockSaved = (mockSaved ?? '').replace(
+      /"dataUpdatedAt":\d+/g,
+      `"dataUpdatedAt":${loadedAt}`,
+    );
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+    await openApp('/');
+    expect(await screen.findByText('Nothing is due today.')).toBeOnTheScreen();
+    expect(screen.queryByText('Done today')).toBeNull();
+  });
+
+  it('shows the saved tasks and name without a connection', async () => {
+    serveTasks({ ...task, dueDate: today() });
+    const app = await openApp('/');
+    await waitFor(
+      () => {
+        expect(mockSaved).toContain('due_soon');
+        expect(mockSaved).toContain('Test Owner');
+      },
+      { timeout: 5000 },
+    );
+    await app.unmount();
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+    await openApp('/');
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    expect(screen.getByText(/, Test$/)).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        /^Could not refresh your tasks/,
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
+  });
+
+  it('says when nothing can be loaded, and can try again', async () => {
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+    await openApp('/');
+    expect(
+      await screen.findByText(
+        'Could not load your tasks',
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
+    serveTasks({ ...task, dueDate: today() });
+    await press('Try again');
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+  });
 });
 
 describe('without a connection', () => {
@@ -1411,7 +1566,7 @@ describe('the menu', () => {
     await waitFor(() =>
       expect(screen.queryByRole('heading', { name: 'Menu' })).toBeNull(),
     );
-    expect(screen).toHavePathname('/');
+    expect(screen).toHavePathname('/tasks');
   });
 });
 

@@ -289,7 +289,7 @@ export interface paths {
         };
         /**
          * List tasks, optionally sorted and limited to a view, project, area, actions or statuses
-         * @description Unless a sort is given, Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.
+         * @description Unless a sort is given, Next is sorted by priority, Scheduled by due date, due soon by due date and then priority, and Completed and done today by most recently finished. Everything else is newest first.
          */
         get: operations["TasksController_list"];
         put?: never;
@@ -1204,7 +1204,7 @@ export interface components {
             updatedAt: string;
         };
         /** @enum {string} */
-        TaskView: "inbox" | "next" | "waiting" | "scheduled" | "someday" | "completed" | "archived" | "active";
+        TaskView: "inbox" | "next" | "waiting" | "scheduled" | "someday" | "completed" | "archived" | "active" | "due_soon" | "done_today";
         /** @enum {string} */
         TaskSort: "title" | "status" | "priority" | "dueDate" | "project" | "area" | "action";
         TaskList: {
@@ -2644,7 +2644,7 @@ export interface operations {
                 limit?: number;
                 /** @description How many items to skip */
                 offset?: number;
-                /** @description Next also shows scheduled tasks that are due, and active is everything not archived. Without a view, every task is returned, including archived ones */
+                /** @description Next also shows scheduled tasks that are due, and active is everything not archived. Due soon is every open task due in the next 7 days or overdue, and done today leaves out those not done. Without a view, every task is returned, including archived ones */
                 view?: components["schemas"]["TaskView"];
                 projectId?: string;
                 /** @description Includes tasks in projects that belong to the area */
@@ -2757,7 +2757,7 @@ export interface operations {
     TasksController_count: {
         parameters: {
             query?: {
-                /** @description Next also shows scheduled tasks that are due, and active is everything not archived. Without a view, every task is returned, including archived ones */
+                /** @description Next also shows scheduled tasks that are due, and active is everything not archived. Due soon is every open task due in the next 7 days or overdue, and done today leaves out those not done. Without a view, every task is returned, including archived ones */
                 view?: components["schemas"]["TaskView"];
                 projectId?: string;
                 /** @description Includes tasks in projects that belong to the area */

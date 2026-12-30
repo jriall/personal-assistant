@@ -4,10 +4,11 @@ import { fadeIn, slideFrom } from '@/lib/motion';
 type Rows = { listKey: string; tops: Map<HTMLElement, number> };
 
 /**
- * Slides the rows of a table into place after a change moves them, so that
- * they do not jump, and fades in new ones. Give the result to the table's body.
+ * Slides the rows of a list or table into place after a change moves them, so that
+ * they do not jump, and fades in new ones. Give the result to what holds them,
+ * such as the table's body.
  */
-export function useSlideRows(
+export function useSlideRows<Container extends HTMLElement>(
   /** What the rows show, or undefined until it has loaded. */
   items: unknown,
   /**
@@ -16,7 +17,7 @@ export function useSlideRows(
    */
   listKey: string,
 ) {
-  const ref = useRef<HTMLTableSectionElement>(null);
+  const ref = useRef<Container>(null);
   const before = useRef<Rows>(null);
 
   useLayoutEffect(() => {
@@ -26,7 +27,9 @@ export function useSlideRows(
     const measure = () => ({
       listKey,
       tops: new Map(
-        [...(body?.rows ?? [])].map((row) => [row, row.offsetTop] as const),
+        [...(body?.children ?? [])].flatMap((row) =>
+          row instanceof HTMLElement ? [[row, row.offsetTop] as const] : [],
+        ),
       ),
     });
     const now = measure();

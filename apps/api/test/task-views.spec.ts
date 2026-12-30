@@ -128,6 +128,57 @@ describe('views', () => {
     expect(await titles('?view=active')).toEqual(['Active', 'Done']);
   });
 
+  it('due_soon shows open tasks due within 7 days, whatever their list', async () => {
+    await addTasks({
+      'In 7 days': { action: 'waiting', dueDate: '2026-07-09' },
+      'In 8 days': scheduled('2026-07-10'),
+      'Tomorrow, low': { ...scheduled(TOMORROW), priority: 'low' },
+      'Tomorrow, high': {
+        action: 'someday',
+        dueDate: TOMORROW,
+        priority: 'high',
+      },
+      Today: { dueDate: TODAY, status: 'in_progress' },
+      Overdue: { action: 'next', dueDate: YESTERDAY },
+      Done: { dueDate: TODAY, status: 'done' },
+      'Not doing': { dueDate: TODAY, status: 'not_doing' },
+      Archived: { dueDate: TODAY },
+      'No date': { action: 'next' },
+    });
+    await archive('Archived');
+    expect(await titles('?view=due_soon')).toEqual([
+      'Overdue',
+      'Today',
+      'Tomorrow, high',
+      'Tomorrow, low',
+      'In 7 days',
+    ]);
+  });
+
+  it('done_today shows what was done today, the latest first', async () => {
+    await addTasks({
+      First: {},
+      Second: {},
+      'Not doing': {},
+      Archived: {},
+      Yesterday: {},
+      Unfinished: {},
+    });
+    const finish = async (title: string, status: string, time: string) => {
+      setTime(time);
+      const task = await app.prisma.task.findFirstOrThrow({ where: { title } });
+      await send('patch', `/tasks/${task.id}`, { status }).expect(200);
+    };
+    // Midnight in London is 23:00 UTC.
+    await finish('Yesterday', 'done', '2026-07-02T22:59:59Z');
+    await finish('First', 'done', '2026-07-02T23:00:00Z');
+    await finish('Second', 'done', '2026-07-03T09:00:00Z');
+    await finish('Not doing', 'not_doing', '2026-07-03T10:00:00Z');
+    await finish('Archived', 'done', '2026-07-03T11:00:00Z');
+    await archive('Archived');
+    expect(await titles('?view=done_today')).toEqual(['Second', 'First']);
+  });
+
   it('shows every task without a view', async () => {
     await addTasks({ Done: { status: 'done' }, Archived: {}, Active: {} });
     await archive('Archived');

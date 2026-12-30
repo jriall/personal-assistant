@@ -115,6 +115,20 @@ export async function listTasks(
   return unwrap(await client.GET('/tasks', { params: { query } }));
 }
 
+/** Every open task that is late or due in the next week, the soonest first. */
+export async function listTasksDueSoon(): Promise<Task[]> {
+  return unwrap(
+    await client.GET('/tasks', { params: { query: { view: 'due_soon' } } }),
+  ).items;
+}
+
+/** Every task that was done today, the latest first. */
+export async function listTasksDoneToday(): Promise<Task[]> {
+  return unwrap(
+    await client.GET('/tasks', { params: { query: { view: 'done_today' } } }),
+  ).items;
+}
+
 /** How many tasks each choice of a filter would list. */
 export async function countTasks(query: CountTasks): Promise<TaskCounts> {
   return unwrap(await client.GET('/tasks/counts', { params: { query } }));

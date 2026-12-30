@@ -34,6 +34,10 @@ function itemsOf<Item>(data: unknown): Item[] | undefined {
   return (data as InfiniteData<Page<Item>>).pages.flatMap(({ items }) => items);
 }
 
+/** For the greeting, which would otherwise change once the name had loaded. */
+const isCurrentUser = ({ queryKey: [name], state }: Query) =>
+  name === 'current-user' && state.data !== undefined;
+
 const isRecentList = ({ queryKey: [name], state }: Query) =>
   [
     'tasks',
@@ -88,7 +92,8 @@ export const createPersistOptions = (): Omit<
   // A new version of the app may expect different data.
   buster: String(Constants.expoConfig?.extra?.commit ?? 'development'),
   dehydrateOptions: {
-    shouldDehydrateQuery: isRecentList,
+    shouldDehydrateQuery: (query) =>
+      isRecentList(query) || isCurrentUser(query),
     shouldDehydrateMutation: () => false,
   },
 });

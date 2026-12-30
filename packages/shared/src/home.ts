@@ -1,0 +1,155 @@
+import type { Birthday, Task } from '@personal-assistant/api-client';
+import { addDays, format } from 'date-fns';
+import { fromDate, toDate, today } from './dates';
+
+/** "Good morning, James". Leaves out the name when it is not known. */
+export function greeting(name: string | null | undefined, now = new Date()) {
+  const hour = now.getHours();
+  const part = hour < 12 ? 'morning' : hour < 18 ? 'afternoon' : 'evening';
+  const firstName = name?.trim().split(/\s+/)[0];
+  return `Good ${part}${firstName ? `, ${firstName}` : ''}`;
+}
+
+/** "Wednesday 30 December" */
+export const formatToday = (date: string) =>
+  format(toDate(date), 'EEEE d MMMM');
+
+/**
+ * Divides the tasks that are due soon into those to do today, which includes
+ * late ones, and those coming up. The API does not, so that a saved copy is
+ * still right the next day.
+ */
+export function divideDue(tasks: Task[], currentDate = today()) {
+  const isDue = ({ dueDate }: Task) =>
+    dueDate !== null && dueDate <= currentDate;
+  return {
+    due: tasks.filter(isDue),
+    upcoming: tasks.filter((task) => !isDue(task)),
+  };
+}
+
+const words = [
+  'no',
+  'one',
+  'two',
+  'three',
+  'four',
+  'five',
+  'six',
+  'seven',
+  'eight',
+  'nine',
+  'ten',
+];
+
+/** "three", or "12" */
+const inWords = (count: number) => words[count] ?? String(count);
+
+const capitalise = (text: string) =>
+  `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+
+const things = (count: number) =>
+  `${inWords(count)} ${count === 1 ? 'thing' : 'things'}`;
+
+const isOrAre = (count: number) => (count === 1 ? 'is' : 'are');
+
+/**
+ * "Four things are due today, and one is late.", or "That's everything for
+ * today. You finished three things."
+ */
+export function summariseDay(
+  due: Pick<Task, 'dueDate'>[],
+  doneCount: number,
+  currentDate = today(),
+) {
+  if (due.length === 0 && doneCount > 0) {
+    return `That’s everything for today. You finished ${things(doneCount)}.`;
+  }
+  const late = due.filter(
+    ({ dueDate }) => dueDate !== null && dueDate < currentDate,
+  ).length;
+  const dueToday = due.length - late;
+  if (dueToday === 0) {
+    return late === 0
+      ? 'Nothing is due today.'
+      : `Nothing is due today, but ${things(late)} ${isOrAre(late)} late.`;
+  }
+  const start = `${capitalise(things(dueToday))} ${isOrAre(dueToday)} due today`;
+  return late === 0
+    ? `${start}.`
+    : `${start}, and ${inWords(late)} ${isOrAre(late)} late.`;
+}
+
+/**
+ * How many tasks the Next list has besides those already shown as due. Those
+ * due in other lists, such as Waiting, are not in it.
+ */
+export const countMoreNext = (nextTotal: number, due: Pick<Task, 'action'>[]) =>
+  Math.max(
+    0,
+    nextTotal -
+      due.filter(({ action }) => action === 'next' || action === 'scheduled')
+        .length,
+  );
+
+/** The day after a date. */
+export const dayAfter = (date: string) => fromDate(addDays(toDate(date), 1));
+
+/** How many days after today are coming up. The API's `due_soon` has the same. */
+const COMING_UP_DAYS = 7;
+
+export type ComingUpDay = {
+  date: string;
+  /** "Tomorrow", or "Monday". */
+  label: string;
+  birthdays: { id: string; text: string }[];
+  tasks: Task[];
+};
+
+function labelDay(date: string, currentDate: string) {
+  if (date === currentDate) return 'Today';
+  if (date === dayAfter(currentDate)) return 'Tomorrow';
+  // The last day has the same name as today.
+  return format(
+    toDate(date),
+    date === fromDate(addDays(toDate(currentDate), COMING_UP_DAYS))
+      ? 'EEE d MMM'
+      : 'EEEE',
+  );
+}
+
+/**
+ * The next days that have something in them. Today is only there for a
+ * birthday, because what is due today is listed by itself.
+ */
+export function listComingUp(
+  /** From `divideDue`, the soonest first. */
+  upcoming: Task[],
+  birthdays: Pick<Birthday, 'id' | 'name' | 'nextDate' | 'nextAge'>[],
+  currentDate = today(),
+): ComingUpDay[] {
+  const last = fromDate(addDays(toDate(currentDate), COMING_UP_DAYS));
+  const days = new Map<string, ComingUpDay>();
+  const day = (date: string) => {
+    const found = days.get(date) ?? {
+      date,
+      label: labelDay(date, currentDate),
+      birthdays: [],
+      tasks: [],
+    };
+    days.set(date, found);
+    return found;
+  };
+  for (const { id, name, nextDate, nextAge } of birthdays) {
+    // An old copy can have dates that have passed.
+    if (nextDate < currentDate || nextDate > last) continue;
+    // Someone born today is not turning 0.
+    const text = nextAge ? `${name} turns ${nextAge}` : `${name}’s birthday`;
+    day(nextDate).birthdays.push({ id, text });
+  }
+  for (const task of upcoming) {
+    if (task.dueDate && task.dueDate <= last)
+      day(task.dueDate).tasks.push(task);
+  }
+  return [...days.values()].sort((a, b) => a.date.localeCompare(b.date));
+}
