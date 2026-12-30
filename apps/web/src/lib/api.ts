@@ -12,6 +12,7 @@ import {
   type CountTasks,
   type CreateArea,
   type CreateBirthday,
+  type CreateHabit,
   type CreateBook,
   type CreateNote,
   type CreateProject,
@@ -20,7 +21,11 @@ import {
   type CurrentUser,
   type ImageItemType,
   type ListAreas,
+  type Habit,
+  type HabitDays,
+  type HabitDaysRange,
   type ListBirthdays,
+  type ListHabits,
   type ListBooks,
   type ListNotes,
   type ListProjects,
@@ -478,6 +483,56 @@ export async function archiveBirthday(id: string) {
 export async function restoreBirthday(id: string) {
   return unwrap(
     await client.POST('/birthdays/{id}/restore', { params: { path: { id } } }),
+  );
+}
+
+/** All of them, because they are shown in groups. Never a page. */
+export async function listHabits(query: ListHabits): Promise<Habit[]> {
+  return unwrap(await client.GET('/habits', { params: { query } })).items;
+}
+
+/** What was recorded on each day of every active habit. */
+export async function listHabitDays(
+  query: HabitDaysRange,
+): Promise<HabitDays[]> {
+  return unwrap(await client.GET('/habits/days', { params: { query } })).items;
+}
+
+export async function createHabit(body: CreateHabit) {
+  return unwrap(await client.POST('/habits', { body }));
+}
+
+/** Sets the total of a day, instead of adding to it. */
+export async function setHabitDay(id: string, date: string, amount: number) {
+  return unwrap(
+    await client.PUT('/habits/{id}/days/{date}', {
+      params: { path: { id, date } },
+      body: { amount },
+    }),
+  );
+}
+
+export async function pauseHabit(id: string) {
+  return unwrap(
+    await client.POST('/habits/{id}/pause', { params: { path: { id } } }),
+  );
+}
+
+export async function resumeHabit(id: string) {
+  return unwrap(
+    await client.POST('/habits/{id}/resume', { params: { path: { id } } }),
+  );
+}
+
+export async function archiveHabit(id: string) {
+  return unwrap(
+    await client.POST('/habits/{id}/archive', { params: { path: { id } } }),
+  );
+}
+
+export async function restoreHabit(id: string) {
+  return unwrap(
+    await client.POST('/habits/{id}/restore', { params: { path: { id } } }),
   );
 }
 

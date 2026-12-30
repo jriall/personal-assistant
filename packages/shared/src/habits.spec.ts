@@ -1,0 +1,273 @@
+import type {
+  Habit,
+  HabitDay,
+  HabitResult,
+} from '@personal-assistant/api-client';
+import { describe, expect, it } from 'vitest';
+import {
+  describeHabitDay,
+  describeMet,
+  describePress,
+  describeTarget,
+  describeWeek,
+  formatShare,
+  groupHabits,
+  levelOf,
+  parseAmount,
+  previewHabit,
+  readHabitInput,
+  summariseHabits,
+  toHabitInput,
+  weekOf,
+} from './habits';
+
+const result: HabitResult = {
+  period: 'week',
+  startsOn: '2026-12-28',
+  endsOn: '2027-01-03',
+  amount: 1,
+  target: 3,
+  share: 1 / 3,
+  state: 'open',
+};
+const habit: Habit = {
+  id: '1',
+  name: 'Swim',
+  reason: null,
+  unit: null,
+  step: 1,
+  targetAmount: 3,
+  targetPeriod: 'week',
+  startedOn: '2026-10-01',
+  pausedOn: null,
+  progress: {
+    date: '2026-12-30',
+    todayAmount: 0,
+    nextAmount: 1,
+    current: result,
+    daysLeft: 5,
+    isNeededToday: false,
+    streak: 4,
+    bestStreak: 6,
+    consistency: 0.8,
+    total: 30,
+  },
+  archivedAt: null,
+  createdAt: '2026-10-01T09:00:00.000Z',
+  updatedAt: '2026-10-01T09:00:00.000Z',
+};
+const litres = { unit: 'litres', step: 0.25, targetAmount: 2 };
+const daily: Habit = {
+  ...habit,
+  name: 'Read',
+  targetPeriod: 'day',
+  targetAmount: 1,
+  progress: {
+    ...habit.progress,
+    current: { ...result, period: 'day', state: 'met', share: 1 },
+  },
+};
+
+it.each([
+  [1, 'day', null, 'Every day'],
+  [1, 'month', null, 'Once a month'],
+  [2, 'day', null, 'Twice a day'],
+  [3, 'week', null, '3 times a week'],
+  [2.5, 'day', 'litres', '2.5 litres a day'],
+] as const)('describes a target of %s a %s', (amount, period, unit, text) => {
+  expect(
+    describeTarget({ targetAmount: amount, targetPeriod: period, unit }),
+  ).toBe(text);
+});
+
+it('only calls what is complete 100%', () => {
+  expect([null, 0, 0.826, 0.999, 1].map(formatShare)).toEqual([
+    '—',
+    '0%',
+    '83%',
+    '99%',
+    '100%',
+  ]);
+  expect([0, 0.1, 0.5, 0.8, 1].map(levelOf)).toEqual([0, 1, 2, 3, 4]);
+});
+
+describe('a week', () => {
+  it('shows the current period, or how long it has been paused', () => {
+    expect(describeWeek(habit, [], true)).toEqual({
+      text: '1 of 3 this week',
+      share: 1 / 3,
+    });
+    expect(
+      describeWeek({ ...habit, pausedOn: '2026-12-21' }, [], true),
+    ).toEqual({ text: 'Since 21 Dec', share: 0 });
+  });
+
+  it('counts the days that were met of an earlier one', () => {
+    const day = (state: HabitResult['state']): HabitResult => ({
+      ...result,
+      period: 'day',
+      state,
+    });
+    expect(
+      describeWeek(daily, [day('met'), day('missed'), day('skipped')], false),
+    ).toEqual({ text: '1 of 2 days', share: 0.5 });
+    expect(describeWeek(daily, [day('skipped')], false).text).toBe('Paused');
+    expect(describeWeek(daily, [], false).text).toBe('—');
+  });
+
+  it('shows the total of an earlier week or month', () => {
+    const last = { ...result, amount: 1.5, target: 2 };
+    const water = { ...habit, ...litres };
+    expect(describeWeek(water, [last], false).text).toBe('1.5 of 2 litres');
+    expect(
+      describeWeek(
+        habit,
+        [{ ...last, period: 'month', startsOn: '2026-11-01' }],
+        false,
+      ).text,
+    ).toBe('1.5 of 2 in Nov');
+  });
+
+  it('starts on Monday', () => {
+    expect(weekOf('2027-01-03')).toEqual(weekOf('2026-12-28'));
+    expect(weekOf('2026-12-30', -1)[0]).toBe('2026-12-21');
+    expect(weekOf('2026-12-30')[6]).toBe('2027-01-03');
+  });
+});
+
+describe('a day', () => {
+  const day: HabitDay = {
+    date: '2026-12-29',
+    amount: 0,
+    share: 0,
+    nextAmount: 1,
+    isPaused: false,
+    canRecord: true,
+  };
+  const describeDay = (changes: Partial<HabitDay>, of = habit, target = 1) =>
+    describeHabitDay({ ...day, ...changes }, of, [
+      { ...result, period: 'day', startsOn: '2026-12-29', target },
+    ]).split(': ')[1];
+
+  it('says what was recorded', () => {
+    expect(describeHabitDay(day, habit, [])).toBe(
+      'Tuesday 29 December: nothing',
+    );
+    expect(describeDay({ amount: 1 })).toBe('done');
+    expect(describeDay({ amount: 2 })).toBe('done 2 times');
+    expect(describeDay({ amount: 1 }, daily, 2)).toBe('1 of 2');
+    const water = { ...daily, ...litres };
+    expect(describeDay({ amount: 0.5 }, water, 2)).toBe('0.5 of 2 litres');
+    expect(
+      describeHabitDay({ ...day, amount: 5 }, { ...habit, unit: 'km' }, []),
+    ).toBe('Tuesday 29 December: 5 km');
+  });
+
+  it('says why there is nothing', () => {
+    expect(describeDay({ isPaused: true })).toBe('paused');
+    expect(describeDay({ canRecord: false })).toBe('before it started');
+    expect(
+      describeHabitDay(
+        { ...day, date: '2026-12-31', canRecord: false },
+        habit,
+        [],
+      ),
+    ).toBe('Thursday 31 December: not yet');
+  });
+});
+
+it('says what a press does', () => {
+  expect(describePress(habit)).toBe('Mark done today');
+  expect(describePress({ ...daily, targetAmount: 2 })).toBe('Add one');
+  expect(describePress({ ...daily, ...litres })).toBe('Add 0.25 litres');
+  const progress = { ...habit.progress, nextAmount: 0 };
+  expect(describePress({ ...habit, progress })).toBe('Undo today');
+});
+
+it('mentions a streak once it is longer than one', () => {
+  expect(describeMet(habit)).toBe('Swim: target met, 4 weeks in a row');
+  const progress = { ...habit.progress, streak: 1 };
+  expect(describeMet({ ...habit, progress })).toBe('Swim: target met');
+});
+
+it('summarises and groups habits, with paused ones apart', () => {
+  const paused = { ...daily, id: '3', pausedOn: '2026-12-21' };
+  expect(
+    groupHabits([habit, daily, paused]).map(({ title, habits }) => [
+      title,
+      habits.length,
+    ]),
+  ).toEqual([
+    ['Every day', 1],
+    ['Every week', 1],
+    ['Paused', 1],
+  ]);
+  expect(summariseHabits([habit, daily, paused])).toBe(
+    '1 of 2 targets met so far. Your longest daily streak is Read, at 4 days.',
+  );
+  expect(summariseHabits([habit])).toBe('0 of 1 target met so far.');
+  expect(summariseHabits([paused])).toBe('All of your habits are paused.');
+});
+
+describe('the form', () => {
+  it.each([
+    ['2', 2],
+    [' 0.25 ', 0.25],
+    ['.5', 0.5],
+    ['0', 0],
+    ['', undefined],
+    ['.', undefined],
+    ['1.234', undefined],
+    ['-1', undefined],
+    ['1e3', undefined],
+    ['1000001', undefined],
+  ])('reads %j as %s', (text, amount) => {
+    expect(parseAmount(text)).toBe(amount);
+  });
+
+  it('needs a name, a target and a unit for an amount', () => {
+    const input = { ...toHabitInput(), name: ' Swim ' };
+    expect(readHabitInput(input)).toEqual({
+      name: 'Swim',
+      reason: null,
+      unit: null,
+      targetAmount: 1,
+      targetPeriod: 'day',
+    });
+    expect(readHabitInput({ ...input, name: ' ' })).toBeUndefined();
+    expect(readHabitInput({ ...input, target: '0' })).toBeUndefined();
+    expect(readHabitInput({ ...input, target: '1.5' })).toBeUndefined();
+    const amount = { ...input, isAmount: true, target: '1.5' };
+    expect(readHabitInput(amount)).toBeUndefined();
+    expect(readHabitInput({ ...amount, unit: 'km', step: '' })).toBeUndefined();
+    expect(readHabitInput({ ...amount, unit: 'km' })).toMatchObject({
+      unit: 'km',
+      step: 1,
+      targetAmount: 1.5,
+    });
+  });
+
+  it('starts from a saved habit', () => {
+    const water = { ...habit, ...litres };
+    expect(readHabitInput(toHabitInput(water))).toEqual({
+      name: 'Swim',
+      reason: null,
+      targetPeriod: 'week',
+      ...litres,
+    });
+  });
+
+  it('explains the target', () => {
+    const input = toHabitInput();
+    expect(previewHabit(input)).toBe(
+      'Every day. Your streak counts days in a row.',
+    );
+    expect(previewHabit({ ...input, target: '3', period: 'week' })).toBe(
+      '3 times a week. Any days will do. Your streak counts weeks in a row.',
+    );
+    expect(previewHabit({ ...input, target: '' })).toBe('Choose a target.');
+    expect(previewHabit({ ...input, isAmount: true })).toBe(
+      'Choose a target, its unit and what each press adds.',
+    );
+  });
+});

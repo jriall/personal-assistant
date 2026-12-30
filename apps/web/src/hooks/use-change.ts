@@ -15,6 +15,7 @@ type Affected = (
   | 'books'
   | 'notes'
   | 'birthdays'
+  | 'habits'
   | 'sessions'
 )[];
 

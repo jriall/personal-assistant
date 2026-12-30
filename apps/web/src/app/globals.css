@@ -53,6 +53,9 @@
   --color-pill-red: var(--pill-red);
   --color-pill-amber: var(--pill-amber);
   --color-pill-sage: var(--pill-sage);
+  --color-level-1: var(--level-1);
+  --color-level-2: var(--level-2);
+  --color-level-3: var(--level-3);
   --radius-sm: calc(var(--radius) * 0.6);
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
@@ -109,6 +112,12 @@
   --pill-red: #ef9482;
   --pill-amber: #eda55c;
   --pill-sage: #b3c698;
+
+  /* How much of a habit's target was met, between none, which is muted, and
+     all of it, which is the green of a pill. */
+  --level-1: #3f4f3f;
+  --level-2: #56755a;
+  --level-3: #70a076;
 }
 
 /* 150 ms is for fades and 200 ms for what moves. See also lib/motion.ts. */

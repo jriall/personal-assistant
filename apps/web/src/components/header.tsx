@@ -31,6 +31,7 @@ const mainPages = [
   },
   { path: '/notes', href: '/notes', label: 'Notes' },
   { path: '/books', href: '/books', label: 'Books' },
+  { path: '/habits', href: '/habits', label: 'Habits' },
 ];
 
 /** Opened less often, so they stand out less. */
@@ -60,13 +61,16 @@ export function Header() {
           <nav
             aria-label="Main"
             // A line of its own, unless there is room beside the name.
-            className="order-last flex w-full items-center justify-between gap-2 overflow-x-auto sm:justify-start sm:gap-6 wide:order-none wide:w-auto wide:overflow-visible"
+            className="order-last flex w-full items-center justify-between gap-1.5 overflow-x-auto sm:justify-start sm:gap-6 wide:order-none wide:w-auto wide:overflow-visible"
           >
-            <PageLinks pages={mainPages} className="text-sm sm:text-lg" />
+            <PageLinks
+              pages={mainPages}
+              className="text-[0.8rem] min-[25rem]:text-sm sm:text-lg"
+            />
             <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
             <PageLinks
               pages={otherPages}
-              className="text-sm text-muted-foreground aria-[current]:text-primary sm:text-base"
+              className="text-[0.8rem] text-muted-foreground aria-[current]:text-primary min-[25rem]:text-sm sm:text-base"
             />
           </nav>
           <Link
