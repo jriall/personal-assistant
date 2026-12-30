@@ -9,6 +9,7 @@ Start with [Get started](../README.md#get-started) in the main README. The long-
 - [Claude](mcp.md): the MCP server, and connecting Claude to it
 - [Calendar](calendar.md): showing a Google calendar, and testing that it can be read
 - [Images](images.md): how images are stored, and recovering them
+- [Attachments](attachments.md): how attachments are stored, and recovering them
 - [Events](events.md): the history of changes, and how to read it
 
 ## Running it
@@ -22,4 +23,5 @@ Start with [Get started](../README.md#get-started) in the main README. The long-
 - [A release is faulty](deployment.md#rolling-back-a-release)
 - [Data is lost or damaged](backups.md#restoring-a-backup)
 - [An image is missing](images.md#recovering-images)
+- [An attachment is missing](attachments.md#recovering-attachments)
 - [There is unexpected traffic or cost](monitoring.md#unexpected-traffic-or-costs)

@@ -15,6 +15,7 @@ export default defineConfig({
       OWNER_EMAIL: 'owner@example.com',
       MCP_ENABLED: 'true',
       IMAGES_BUCKET: 'images',
+      ATTACHMENTS_BUCKET: 'attachments',
       // Nothing is there. Tests that need it start their own.
       IMAGES_ENDPOINT: 'http://localhost:9',
       // Otherwise .env could make the tests ask for a real calendar.

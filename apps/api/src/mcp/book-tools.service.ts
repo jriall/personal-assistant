@@ -23,7 +23,7 @@ import {
 } from './mcp-book.js';
 import { NamesService } from './names.service.js';
 import { pageInput } from './page-input.js';
-import { validateInput } from './validate-input.js';
+import { validateInput } from '../errors/validate-input.js';
 
 /** The tools that let Claude read and create books, and change their status. */
 @Injectable()

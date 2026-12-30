@@ -12,7 +12,7 @@ export class UploadQueue {
   async run<Result>(handle: () => Promise<Result>): Promise<Result> {
     if (this.isBusy) {
       throw new HttpException(
-        'Another image is being added. Try again in a moment',
+        'Another file is being added. Try again in a moment',
         HttpStatus.TOO_MANY_REQUESTS,
       );
     }

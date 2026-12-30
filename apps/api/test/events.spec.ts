@@ -8,6 +8,7 @@ import {
   vi,
 } from 'vitest';
 import sharp from 'sharp';
+import { AttachmentStorage } from '../src/attachments/attachment-storage.js';
 import { EventsService } from '../src/events/events.service.js';
 import { ImageStorage } from '../src/images/image-storage.js';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
@@ -70,6 +71,7 @@ function stateOf(item: Item) {
   const ignored = [
     'id',
     'images',
+    'attachments',
     'updatedAt',
     'recurrence',
     'nextDate',
@@ -317,6 +319,64 @@ describe('images', () => {
       changes: { deletedAt: { from: null, to } },
       state: { ...state, deletedAt: to },
     });
+  });
+});
+
+describe('attachments', () => {
+  beforeAll(() => {
+    vi.spyOn(AttachmentStorage.prototype, 'save').mockResolvedValue(undefined);
+    vi.spyOn(AttachmentStorage.prototype, 'remove').mockResolvedValue(
+      undefined,
+    );
+  });
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('are recorded without their names', async () => {
+    const note = await create('/notes', { title: 'A' });
+    const path = `/attachments/${UNKNOWN_ID}`;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      await app
+        .sendSignedOut('put', `${path}?itemType=note&itemId=${note.id}`)
+        .auth(app.token, { type: 'bearer' })
+        .field('name', `${PRIVATE} 😀.pdf`)
+        .attach('file', Buffer.from('%PDF-1.7'), 'a.pdf')
+        .expect(200);
+    }
+    await send('delete', path).expect(204);
+    await send('delete', path).expect(204);
+
+    const events = await findEvents(UNKNOWN_ID);
+    expect(events.map(({ name }) => name)).toEqual([
+      'attachment.created',
+      'attachment.deleted',
+    ]);
+    const { createdAt, deletedAt } =
+      await app.prisma.attachment.findUniqueOrThrow({
+        where: { id: UNKNOWN_ID },
+      });
+    const state = {
+      taskId: null,
+      projectId: null,
+      areaId: null,
+      bookId: null,
+      noteId: note.id,
+      nameLength: 15,
+      mimeType: 'application/pdf',
+      sizeBytes: 8,
+      createdAt: createdAt.toISOString(),
+      deletedAt: null,
+    };
+    expect(events[0]?.data).toEqual({ state });
+    const to = deletedAt?.toISOString();
+    expect(events[1]?.data).toEqual({
+      changes: { deletedAt: { from: null, to } },
+      state: { ...state, deletedAt: to },
+    });
+    expect(JSON.stringify(events.map(({ data }) => data))).not.toContain(
+      PRIVATE,
+    );
   });
 });
 

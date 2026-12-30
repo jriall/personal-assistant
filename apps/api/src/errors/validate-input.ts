@@ -1,9 +1,12 @@
 import type { Type } from '@nestjs/common';
-import { createValidationPipe } from '../errors/validation.js';
+import { createValidationPipe } from './validation.js';
 
 const validation = createValidationPipe();
 
-/** Applies the same checks to a tool's input as to the body of a request. */
+/**
+ * Applies the same checks as to the body of a request, for input that does not
+ * arrive as one, such as that of a tool.
+ */
 export const validateInput = async <Input>(
   type: Type<Input>,
   input: object,

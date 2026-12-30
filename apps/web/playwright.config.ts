@@ -46,6 +46,7 @@ export default defineConfig({
         GOOGLE_CLIENT_SECRET: 'e2e',
         OWNER_EMAIL: 'owner@example.com',
         IMAGES_BUCKET: 'e2e',
+        ATTACHMENTS_BUCKET: 'e2e-attachments',
         IMAGES_ENDPOINT: stack.storageUrl,
         WEATHER_ENDPOINT: stack.weatherUrl,
         MCP_ENABLED: 'true',

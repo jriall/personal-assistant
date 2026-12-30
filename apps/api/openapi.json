@@ -5940,7 +5940,7 @@
     },
     "/images/{id}": {
       "put": {
-        "description": "The app chooses the ID, and can safely try again with the same one. Takes a still JPEG, PNG or WebP image of up to 8 MB and 50 megapixels. Only one image can be added at a time.",
+        "description": "The app chooses the ID, and can safely try again with the same one. Takes a still JPEG, PNG or WebP image of up to 8 MB and 50 megapixels. Only one image or attachment can be added at a time.",
         "operationId": "ImagesController_add",
         "parameters": [
           {
@@ -6070,7 +6070,7 @@
             }
           },
           "429": {
-            "description": "Another image is being added",
+            "description": "Another file is being added",
             "content": {
               "application/json": {
                 "schema": {
@@ -6236,6 +6236,369 @@
         "summary": "Get links to all the images of an item",
         "tags": [
           "images"
+        ]
+      }
+    },
+    "/attachments/{id}": {
+      "put": {
+        "description": "The app chooses the ID, and can safely try again with the same one. Takes a PDF of up to 20 MB. Only one attachment or image can be added at a time.",
+        "operationId": "AttachmentsController_add",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemType",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/UploadItemType"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "name",
+                  "file"
+                ],
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "The name of the file, without folders. The name in the file’s own part is ignored"
+                  },
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Attachment"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The item has 20 attachments, or the ID is already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Another file is being added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add an attachment to an item",
+        "tags": [
+          "attachments"
+        ]
+      },
+      "delete": {
+        "operationId": "AttachmentsController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Delete an attachment",
+        "tags": [
+          "attachments"
+        ]
+      }
+    },
+    "/attachments/{id}/open": {
+      "get": {
+        "description": "Goes to a new link, which soon expires.",
+        "operationId": "AttachmentsController_open",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Where the file is"
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Open an attachment in a browser",
+        "tags": [
+          "attachments"
+        ]
+      }
+    },
+    "/attachments/{id}/link": {
+      "get": {
+        "description": "Anyone who has the link can see the file until it expires, so do not store or log it.",
+        "operationId": "AttachmentsController_link",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttachmentLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a link to an attachment",
+        "tags": [
+          "attachments"
         ]
       }
     },
@@ -6752,6 +7115,33 @@
           "height"
         ]
       },
+      "Attachment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string",
+            "description": "With its ending, such as manual.pdf"
+          },
+          "mimeType": {
+            "type": "string",
+            "description": "Judged by its content. Others can be added, so allow for ones you do not know",
+            "example": "application/pdf"
+          },
+          "sizeBytes": {
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "mimeType",
+          "sizeBytes"
+        ]
+      },
       "Area": {
         "type": "object",
         "properties": {
@@ -6771,6 +7161,13 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/Image"
+            }
+          },
+          "attachments": {
+            "description": "Oldest first. A link to open one is a separate request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
             }
           },
           "archivedAt": {
@@ -6793,6 +7190,7 @@
           "name",
           "description",
           "images",
+          "attachments",
           "archivedAt",
           "createdAt",
           "updatedAt"
@@ -6935,6 +7333,13 @@
               "$ref": "#/components/schemas/Image"
             }
           },
+          "attachments": {
+            "description": "Oldest first. A link to open one is a separate request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            }
+          },
           "archivedAt": {
             "type": "string",
             "format": "date-time",
@@ -6958,6 +7363,7 @@
           "dueDate",
           "areaId",
           "images",
+          "attachments",
           "archivedAt",
           "createdAt",
           "updatedAt"
@@ -7332,6 +7738,13 @@
               "$ref": "#/components/schemas/Image"
             }
           },
+          "attachments": {
+            "description": "Oldest first. A link to open one is a separate request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            }
+          },
           "completedAt": {
             "type": "string",
             "format": "date-time",
@@ -7380,6 +7793,7 @@
           "projectId",
           "areaId",
           "images",
+          "attachments",
           "completedAt",
           "finishedOn",
           "recurrence",
@@ -7950,6 +8364,13 @@
               "$ref": "#/components/schemas/Image"
             }
           },
+          "attachments": {
+            "description": "Oldest first. A link to open one is a separate request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            }
+          },
           "archivedAt": {
             "type": "string",
             "format": "date-time",
@@ -7976,6 +8397,7 @@
           "finishDate",
           "areaIds",
           "images",
+          "attachments",
           "archivedAt",
           "createdAt",
           "updatedAt"
@@ -8148,6 +8570,13 @@
               "$ref": "#/components/schemas/Image"
             }
           },
+          "attachments": {
+            "description": "Oldest first. A link to open one is a separate request",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Attachment"
+            }
+          },
           "archivedAt": {
             "type": "string",
             "format": "date-time",
@@ -8170,6 +8599,7 @@
           "projectId",
           "areaId",
           "images",
+          "attachments",
           "archivedAt",
           "createdAt",
           "updatedAt"
@@ -9343,6 +9773,23 @@
         "required": [
           "expiresAt",
           "items"
+        ]
+      },
+      "AttachmentLink": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the link stops working"
+          },
+          "url": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "url"
         ]
       },
       "WeatherLocation": {

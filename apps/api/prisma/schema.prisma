@@ -20,15 +20,16 @@ model User {
   createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  sessions  Session[]
-  areas     Area[]
-  projects  Project[]
-  tasks     Task[]
-  books     Book[]
-  notes     Note[]
-  birthdays Birthday[]
-  images    Image[]
-  events    Event[]
+  sessions    Session[]
+  areas       Area[]
+  projects    Project[]
+  tasks       Task[]
+  books       Book[]
+  notes       Note[]
+  birthdays   Birthday[]
+  images      Image[]
+  attachments Attachment[]
+  events      Event[]
 
   recurringTasks RecurringTask[]
   notifications  Notification[]
@@ -95,11 +96,12 @@ model Area {
   createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  projects Project[]
-  tasks    Task[]
-  books    BookArea[]
-  notes    Note[]
-  images   Image[]
+  projects    Project[]
+  tasks       Task[]
+  books       BookArea[]
+  notes       Note[]
+  images      Image[]
+  attachments Attachment[]
 
   recurringTasks RecurringTask[]
 
@@ -131,9 +133,10 @@ model Project {
   createdAt   DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  tasks  Task[]
-  notes  Note[]
-  images Image[]
+  tasks       Task[]
+  notes       Note[]
+  images      Image[]
+  attachments Attachment[]
 
   recurringTasks RecurringTask[]
 
@@ -248,6 +251,8 @@ model Task {
 
   images Image[]
 
+  attachments Attachment[]
+
   @@unique([recurringTaskId, occurrence])
   @@index([userId, createdAt])
   @@map("tasks")
@@ -278,8 +283,9 @@ model Book {
   createdAt   DateTime   @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt   DateTime   @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  areas  BookArea[]
-  images Image[]
+  areas       BookArea[]
+  images      Image[]
+  attachments Attachment[]
 
   @@index([userId, createdAt])
   @@map("books")
@@ -316,6 +322,8 @@ model Note {
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   images Image[]
+
+  attachments Attachment[]
 
   @@index([userId, updatedAt])
   @@map("notes")
@@ -479,6 +487,47 @@ model Image {
   @@index([bookId])
   @@index([noteId])
   @@map("images")
+}
+
+/// A file on an item. Its content is in Cloud Storage. The migration also adds
+/// checks that Prisma cannot express: see `create_attachments`.
+model Attachment {
+  /// Chosen by the app, so that trying an upload again cannot add it twice.
+  id            String    @id @db.Uuid
+  userId        String    @map("user_id") @db.Uuid
+  user          User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// Exactly one of these five is set.
+  taskId        String?   @map("task_id") @db.Uuid
+  task          Task?     @relation(fields: [taskId], references: [id], onDelete: Restrict)
+  projectId     String?   @map("project_id") @db.Uuid
+  project       Project?  @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  areaId        String?   @map("area_id") @db.Uuid
+  area          Area?     @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  bookId        String?   @map("book_id") @db.Uuid
+  book          Book?     @relation(fields: [bookId], references: [id], onDelete: Restrict)
+  noteId        String?   @map("note_id") @db.Uuid
+  note          Note?     @relation(fields: [noteId], references: [id], onDelete: Restrict)
+  /// Where its file is. New for each attempt to upload it, so that cleaning up
+  /// after one attempt cannot remove the file of another.
+  fileKey       String    @unique @map("file_key") @db.Uuid
+  /// With its ending. Never put this in logs, traces or events.
+  name          String
+  /// Text, so that adding a type needs no migration.
+  mimeType      String    @map("mime_type")
+  sizeBytes     Int       @map("size_bytes")
+  createdAt     DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// The row is kept, so that a fall in the number of rows means lost data.
+  deletedAt     DateTime? @map("deleted_at") @db.Timestamptz(3)
+  /// Empty for a deleted attachment whose file still needs to be removed.
+  fileDeletedAt DateTime? @map("file_deleted_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([taskId])
+  @@index([projectId])
+  @@index([areaId])
+  @@index([bookId])
+  @@index([noteId])
+  @@map("attachments")
 }
 
 /// Something that happened, kept to look back on. Only ever added to.

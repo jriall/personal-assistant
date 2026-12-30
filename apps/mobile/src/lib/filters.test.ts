@@ -10,6 +10,7 @@ const project: Project = {
   dueDate: '2026-07-03',
   areaId: 'r1',
   images: [],
+  attachments: [],
   archivedAt: null,
   createdAt: time,
   updatedAt: time,

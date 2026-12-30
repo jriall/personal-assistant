@@ -35,7 +35,6 @@ import { uploadReader } from '../uploads/read-upload.js';
 import { Image, ImageLinks } from './image.dto.js';
 import { ImagesService } from './images.service.js';
 
-/** The web app's server cuts off requests over 10 MB without an error. */
 const readUpload = uploadReader(8 * 1024 * 1024, {
   tooLarge: 'Images can be up to 8 MB',
   invalid: 'Send one image, as a form’s “file”',
@@ -51,7 +50,7 @@ export class ImagesController {
   @ApiOperation({
     summary: 'Add an image to an item',
     description:
-      'The app chooses the ID, and can safely try again with the same one. Takes a still JPEG, PNG or WebP image of up to 8 MB and 50 megapixels. Only one image can be added at a time.',
+      'The app chooses the ID, and can safely try again with the same one. Takes a still JPEG, PNG or WebP image of up to 8 MB and 50 megapixels. Only one image or attachment can be added at a time.',
   })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -72,7 +71,7 @@ export class ImagesController {
   @ApiPayloadTooLargeResponse({ type: ApiError })
   @ApiTooManyRequestsResponse({
     type: ApiError,
-    description: 'Another image is being added',
+    description: 'Another file is being added',
   })
   add(
     @CurrentSession() { userId }: Session,

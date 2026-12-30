@@ -7,6 +7,7 @@ import { ConditionalModule, ConfigModule } from '@nestjs/config';
 import { APP_FILTER, APP_PIPE } from '@nestjs/core';
 import cookieParser from 'cookie-parser';
 import { AreasModule } from './areas/areas.module.js';
+import { AttachmentsModule } from './attachments/attachments.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BirthdaysModule } from './birthdays/birthdays.module.js';
 import { BooksModule } from './books/books.module.js';
@@ -50,6 +51,7 @@ import { WeatherModule } from './weather/weather.module.js';
     CalendarModule,
     SearchModule,
     ImagesModule,
+    AttachmentsModule,
     WeatherModule,
     ConditionalModule.registerWhen(
       McpModule,

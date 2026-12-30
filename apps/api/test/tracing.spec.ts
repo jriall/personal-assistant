@@ -193,6 +193,33 @@ describe('tracing', () => {
     expect(sent()).not.toContain(task.id);
   });
 
+  it('leaves out links to attachments, and their names', async () => {
+    const { body: task } = await api
+      .send('post', '/tasks', { title: 'Other' })
+      .expect(201);
+    const { id, fileKey } = await api.prisma.attachment.create({
+      data: {
+        id: crypto.randomUUID(),
+        userId: api.ownerId,
+        taskId: task.id,
+        fileKey: crypto.randomUUID(),
+        name: `${SECRET}.pdf`,
+        mimeType: 'application/pdf',
+        sizeBytes: 1,
+      },
+    });
+    const { headers } = await api
+      .send('get', `/attachments/${id}/open`)
+      .expect(302);
+    expect(headers.location).toContain(fileKey);
+    await api.send('get', `/tasks/${task.id}`).expect(200);
+    await traceOf('/attachments/:id/open');
+    await traceOf('/tasks/:id');
+    for (const secret of [fileKey, 'X-Goog', id, SECRET]) {
+      expect(sent()).not.toContain(secret);
+    }
+  });
+
   it("leaves out the calendar's ID and events", async () => {
     google.events.push({
       id: 'private-event',

@@ -47,7 +47,13 @@ export class Env {
   })
   IMAGES_BUCKET: string;
 
-  /** A stand-in for Cloud Storage, which is used without it. */
+  /** The Cloud Storage bucket that holds attachments. */
+  @Matches(/^[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]$/, {
+    message: 'ATTACHMENTS_BUCKET must be the name of a bucket',
+  })
+  ATTACHMENTS_BUCKET: string;
+
+  /** A stand-in for Cloud Storage, for both buckets, which is used without it. */
   @ValidateIf((env: Env) => !!env.IMAGES_ENDPOINT)
   @Matches(/^http:\/\/[\w.-]+:\d+$/, {
     message: 'IMAGES_ENDPOINT must look like http://<host>:<port>',

@@ -2,7 +2,7 @@ import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { AppModule } from './app.module.js';
-import { setBodyLimit } from './body-limit.js';
+import { setRequestLimits } from './request-limits.js';
 import type { Env } from './config/env.js';
 import { CloudLogger } from './logging/cloud-logger.js';
 
@@ -14,7 +14,7 @@ const app = await NestFactory.create<NestExpressApplication>(AppModule, {
   abortOnError: false,
   logger: project ? new CloudLogger(project) : undefined,
 });
-setBodyLimit(app);
+setRequestLimits(app);
 app.enableShutdownHooks();
 const config = app.get<ConfigService<Env, true>>(ConfigService);
 await app.listen(config.get('PORT', { infer: true }));

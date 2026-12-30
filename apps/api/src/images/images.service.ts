@@ -12,6 +12,7 @@ import { isDuplicate } from '../prisma/is-duplicate.js';
 import { itemExists, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { waitForAll } from '../uploads/cloud-storage.js';
+import type { Upload } from '../uploads/read-upload.js';
 import { itemColumns, type UploadItem } from '../uploads/upload-item.js';
 import { UploadQueue } from '../uploads/upload-queue.js';
 import { cleanImage } from './clean-image.js';
@@ -49,7 +50,7 @@ export class ImagesService {
     id: string,
     item: UploadItem,
     /** Only called once the image is allowed, as it takes time and memory. */
-    readUpload: () => Promise<Buffer>,
+    readUpload: () => Promise<Upload>,
   ): Promise<Image> {
     const startedAt = Date.now();
     await this.checkItem(this.prisma, userId, item);
@@ -58,7 +59,7 @@ export class ImagesService {
     await this.checkRoom(this.prisma, userId, item);
 
     const image = await this.queue.run(async () =>
-      this.save(userId, id, item, await readUpload()),
+      this.save(userId, id, item, (await readUpload()).content),
     );
     // Otherwise it is left for next time, so that a slow upload still succeeds.
     if (Date.now() - startedAt < CLEANUP_BEFORE) {

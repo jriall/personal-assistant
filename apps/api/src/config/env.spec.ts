@@ -8,6 +8,7 @@ const valid = {
   GOOGLE_CLIENT_SECRET: 'secret',
   OWNER_EMAIL: 'owner@example.com',
   IMAGES_BUCKET: 'my-images',
+  ATTACHMENTS_BUCKET: 'my-attachments',
 };
 
 describe('validateEnv', () => {

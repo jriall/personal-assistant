@@ -9,25 +9,24 @@ import { GoogleAuth, JWT } from 'google-auth-library';
 import type { Env } from '../config/env.js';
 
 /**
- * Every request to the API must finish within 30 seconds. The library's own
- * retries must stay off: in 9.1.0 they ignore every limit, so when Cloud Storage
- * is unavailable they never stop, and then crash the API.
+ * The library's own retries must stay off: in 9.1.0 they ignore every limit, so
+ * when Cloud Storage is unavailable they never stop, and then crash the API.
  */
-const LIMITS: StorageOptions = {
-  timeout: 5000,
-  retryOptions: { autoRetry: false },
-};
+const NO_RETRIES: StorageOptions = { retryOptions: { autoRetry: false } };
 
 /** Connects to a private bucket, or to one in the stand-in if there is one. */
 export function openBucket(
   config: ConfigService<Env, true>,
   name: string,
+  /** For each request, in milliseconds. */
+  timeout: number,
 ): Bucket {
+  const limits = { ...NO_RETRIES, timeout };
   const endpoint = config.get('IMAGES_ENDPOINT', { infer: true });
   // On Cloud Run, this signs in as the API's own account, and asks Google to
   // sign links.
   const storage = new Storage(
-    endpoint ? { ...LIMITS, ...standIn(endpoint) } : LIMITS,
+    endpoint ? { ...limits, ...standIn(endpoint) } : limits,
   );
   return storage.bucket(name);
 }
@@ -42,14 +41,19 @@ export async function saveFile(
   content: Buffer,
   {
     contentType,
+    contentDisposition,
     labels,
-  }: { contentType: string; labels: Record<string, string> },
+  }: {
+    contentType: string;
+    contentDisposition?: string;
+    labels: Record<string, string>;
+  },
 ) {
   const save = () =>
     bucket.file(name).save(content, {
       resumable: false,
       contentType,
-      metadata: { metadata: labels },
+      metadata: { contentDisposition, metadata: labels },
       preconditionOpts: { ifGenerationMatch: 0 },
     });
   try {
