@@ -1,4 +1,4 @@
-import type { Image, ImageItemType } from '@personal-assistant/api-client';
+import type { Image, UploadItemType } from '@personal-assistant/api-client';
 import {
   keepPreviousData,
   useMutation,
@@ -24,7 +24,7 @@ export type Upload = {
 };
 
 /** Adds images one at a time, because the API refuses more than that. */
-export function useImageUploads(kind: ImageItemType, itemId: string) {
+export function useImageUploads(kind: UploadItemType, itemId: string) {
   const queryClient = useQueryClient();
   const [uploads, setUploads] = useState<Upload[]>([]);
   const { mutateAsync } = useMutation({
@@ -101,7 +101,7 @@ export function useImageUploads(kind: ImageItemType, itemId: string) {
 
 /** Links to an item's images, which are only ever kept in memory. */
 export function useImageLinks(
-  kind: ImageItemType,
+  kind: UploadItemType,
   itemId: string,
   images: Image[],
 ) {
@@ -126,7 +126,7 @@ export function useImageLinks(
 }
 
 /** The viewer shows why it failed, because it covers messages. */
-export function useDeleteImage(kind: ImageItemType) {
+export function useDeleteImage(kind: UploadItemType) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: deleteImage,

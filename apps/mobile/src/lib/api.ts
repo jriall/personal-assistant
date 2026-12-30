@@ -19,7 +19,7 @@ import {
   type HabitDaysRange,
   type HabitResult,
   type HabitsHistory,
-  type ImageItemType,
+  type UploadItemType,
   type ListAreas,
   type ListBirthdays,
   type ListBooks,
@@ -644,7 +644,7 @@ const UPLOAD_TIMEOUT = 30_000;
 
 /** Adds the image in a file. The same ID can safely be sent again. */
 export async function addImage(
-  itemType: ImageItemType,
+  itemType: UploadItemType,
   itemId: string,
   id: string,
   uri: string,
@@ -665,7 +665,7 @@ export async function addImage(
 }
 
 /** Anyone who has a link can see the image, so never save or log them. */
-export const getImageLinks = async (itemType: ImageItemType, itemId: string) =>
+export const getImageLinks = async (itemType: UploadItemType, itemId: string) =>
   unwrap(
     await client.GET('/images/links', {
       params: { query: { itemType, itemId } },

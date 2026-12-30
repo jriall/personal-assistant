@@ -19,7 +19,7 @@ import {
   type CreateRecurringTask,
   type CreateTask,
   type CurrentUser,
-  type ImageItemType,
+  type UploadItemType,
   type ListAreas,
   type Habit,
   type HabitDays,
@@ -415,7 +415,7 @@ const UPLOAD_TIMEOUT = 30_000;
 
 /** Trying again with the same ID cannot add the image twice. */
 export async function addImage(
-  itemType: ImageItemType,
+  itemType: UploadItemType,
   itemId: string,
   id: string,
   file: File,
@@ -436,7 +436,7 @@ export async function addImage(
 }
 
 /** Links that let anyone see the images for 10 minutes. Never store or log. */
-export async function getImageLinks(itemType: ImageItemType, itemId: string) {
+export async function getImageLinks(itemType: UploadItemType, itemId: string) {
   return unwrap(
     await client.GET('/images/links', {
       params: { query: { itemType, itemId } },

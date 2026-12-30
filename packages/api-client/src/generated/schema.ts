@@ -2096,7 +2096,7 @@ export interface components {
             isFuzzy: boolean;
         };
         /** @enum {string} */
-        ImageItemType: "task" | "project" | "area" | "book" | "note";
+        UploadItemType: "task" | "project" | "area" | "book" | "note";
         ImageLink: {
             /** Format: uuid */
             id: string;
@@ -5938,7 +5938,7 @@ export interface operations {
     ImagesController_add: {
         parameters: {
             query: {
-                itemType: components["schemas"]["ImageItemType"];
+                itemType: components["schemas"]["UploadItemType"];
                 itemId: string;
             };
             header?: {
@@ -6084,7 +6084,7 @@ export interface operations {
     ImagesController_link: {
         parameters: {
             query: {
-                itemType: components["schemas"]["ImageItemType"];
+                itemType: components["schemas"]["UploadItemType"];
                 itemId: string;
             };
             header?: {

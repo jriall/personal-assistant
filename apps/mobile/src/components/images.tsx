@@ -1,4 +1,4 @@
-import type { Image, ImageItemType } from '@personal-assistant/api-client';
+import type { Image, UploadItemType } from '@personal-assistant/api-client';
 import {
   errorMessage,
   ImageFileError,
@@ -62,7 +62,7 @@ export function Images({
   kind,
   item,
 }: {
-  kind: ImageItemType;
+  kind: UploadItemType;
   item: { id: string; images: Image[] };
 }) {
   const { images } = item;
@@ -319,7 +319,7 @@ function Viewer({
   onFail,
   onClose,
 }: PictureProps & {
-  kind: ImageItemType;
+  kind: UploadItemType;
   size: Size;
   /** Where its thumbnail is. */
   from: Rect | undefined;
