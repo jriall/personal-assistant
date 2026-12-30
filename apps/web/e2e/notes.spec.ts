@@ -111,6 +111,41 @@ test('write a note, file it in a project, and find it again', async ({
   await expect(thumbnail).toBeHidden();
   await expect(page.getByRole('button', { name: 'Add images' })).toBeFocused();
 
+  // It can also have PDFs, which open in the browser's own viewer.
+  const pdf = Buffer.from('%PDF-1.7 not much of one');
+  const attach = async (name: string, buffer: Buffer) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: 'Add attachments' }).click();
+    await (await chooser).setFiles({ name, mimeType: '', buffer });
+  };
+  await attach('page.html', pdf);
+  await expect(page.getByText(/^page.html: Only PDFs/)).toBeVisible();
+  await page.getByRole('button', { name: 'Dismiss page.html' }).click();
+  await attach('Zoë’s paint.pdf', pdf);
+  const attachment = page.getByRole('link', {
+    name: 'Open Zoë’s paint.pdf, 1 KB',
+  });
+  await expect(attachment).toHaveAttribute('target', '_blank');
+  const opened = await page.request.get(
+    (await attachment.getAttribute('href')) ?? '',
+  );
+  expect(await opened.body()).toEqual(pdf);
+  expect(opened.headers()).toMatchObject({
+    'content-type': 'application/pdf',
+    'content-disposition':
+      "inline; filename*=UTF-8''Zo%C3%AB%E2%80%99s%20paint.pdf",
+  });
+  const remove = page.getByRole('button', { name: 'Delete Zoë’s paint.pdf' });
+  await remove.click();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(remove).toBeFocused();
+  await remove.click();
+  await page.getByRole('button', { name: 'Delete attachment' }).click();
+  await expect(attachment).toBeHidden();
+  await expect(
+    page.getByRole('button', { name: 'Add attachments' }),
+  ).toBeFocused();
+
   // The longest note is larger than servers accept by default.
   const longest = '😀'.repeat(100_000);
   const id = page.url().split('/').at(-1);
@@ -135,6 +170,23 @@ test('write a note, file it in a project, and find it again', async ({
     },
   );
   expect(upload.status()).toBe(200);
+  // And the largest attachment, which arrives whole.
+  const largestPdf = Buffer.alloc(20 * 1024 * 1024, pdf);
+  const added = await page.request.put(
+    `/api/attachments/${randomUUID()}?itemType=note&itemId=${id}`,
+    {
+      multipart: {
+        name: 'largest.pdf',
+        file: {
+          name: 'largest.pdf',
+          mimeType: 'application/pdf',
+          buffer: largestPdf,
+        },
+      },
+      headers,
+    },
+  );
+  expect(await added.json()).toMatchObject({ sizeBytes: largestPdf.length });
 
   // It is on the pages of its project and that project's area.
   for (const [list, name] of [

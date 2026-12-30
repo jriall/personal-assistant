@@ -97,6 +97,7 @@ export type CountNotes = NonNullable<
 export type Notification = components['schemas']['Notification'];
 export type Calendar = components['schemas']['Calendar'];
 export type CalendarEvent = components['schemas']['CalendarEvent'];
+export type Attachment = components['schemas']['Attachment'];
 export type Image = components['schemas']['Image'];
 export type UploadItemType = components['schemas']['UploadItemType'];
 export type ImageLinks = components['schemas']['ImageLinks'];

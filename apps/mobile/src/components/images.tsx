@@ -1,9 +1,8 @@
 import type { Image, UploadItemType } from '@personal-assistant/api-client';
 import {
   errorMessage,
-  ImageFileError,
   IMAGES_MAX,
-  RequestError,
+  isBadFile,
 } from '@personal-assistant/shared';
 import { useMutation } from '@tanstack/react-query';
 import { Image as Picture } from 'expo-image';
@@ -562,13 +561,9 @@ function FailedUpload({
   onRetry: () => void;
   onRemove: () => void;
 }) {
-  // The image itself is the problem, so trying again would not help.
-  const isBadFile =
-    error instanceof ImageFileError ||
-    (error instanceof RequestError && [400, 413].includes(error.status));
   return (
     <Problem text={`Couldn't add image. ${error ? errorMessage(error) : ''}`}>
-      {!isBadFile && (
+      {!isBadFile(error) && (
         <Button
           variant="secondary"
           accessibilityLabel="Retry adding image"

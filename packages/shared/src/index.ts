@@ -1,3 +1,4 @@
+export * from './attachments';
 export * from './autosave';
 export * from './birthdays';
 export * from './books';
@@ -21,4 +22,5 @@ export * from './search';
 export * from './ships';
 export * from './sorts';
 export * from './tasks';
+export * from './uploads';
 export * from './weather';

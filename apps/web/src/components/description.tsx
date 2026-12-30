@@ -2,7 +2,8 @@
 
 import dynamic from 'next/dynamic';
 import { useState } from 'react';
-import type { Image } from '@personal-assistant/api-client';
+import type { Attachment, Image } from '@personal-assistant/api-client';
+import { Attachments } from '@/components/attachments';
 import { ErrorAlert } from '@/components/error-alert';
 import { Images } from '@/components/images';
 import { Button } from '@/components/ui/button';
@@ -53,14 +54,21 @@ const FormEditor = dynamic(
   },
 );
 
-/** An item's images, then its description, which can be edited and saves itself. */
+/**
+ * An item's images and attachments, then its description, which can be edited
+ * and saves itself.
+ */
 export const Description = (props: {
   kind: DescribedKind;
-  item: DescribedItem & { images: Image[] };
+  item: DescribedItem & { images: Image[]; attachments: Attachment[] };
 }) => (
   // Wider lines would be hard to read.
   <div className="flex max-w-2xl flex-col gap-6">
-    <Images key={props.item.id} {...props} />
+    {/* While both are empty, their buttons share a line. */}
+    <div className="flex flex-wrap gap-x-6 gap-y-4">
+      <Images key={`${props.item.id} images`} {...props} />
+      <Attachments key={`${props.item.id} attachments`} {...props} />
+    </div>
     <DescriptionEditor key={`${props.item.id} text`} {...props} />
   </div>
 );
