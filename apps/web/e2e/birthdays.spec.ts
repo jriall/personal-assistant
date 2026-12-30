@@ -56,23 +56,18 @@ test('add, change and archive a birthday, and dismiss alerts', async ({
     .click({ position: { x: 2, y: 2 } });
   await expect(page).toHaveTitle('Birthday - Ada');
 
-  // An alert opens its birthday, and can add a task to buy a gift.
-  const birthdayId = new URL(page.url()).pathname.split('/').pop();
-  await addBirthdayNotification('Ada', { birthdayId, daysAhead: 9 });
+  // An alert before a birthday can add a task to buy a gift.
+  await addBirthdayNotification('Ada', 9);
   await page.goto('/tasks?view=next');
-  await alerts
-    .getByRole('link', { name: /Ada’s birthday is in 9 days/ })
-    .click();
-  await expect(page).toHaveTitle('Birthday - Ada');
-  await page.goBack();
   await alerts
     .getByRole('button', { name: 'Add task: Buy a gift for Ada' })
     .click();
   await expect(alerts).toBeHidden();
   await expect(
     page.getByRole('row', { name: /Buy a gift for Ada/ }),
-  ).toContainText('Today');
-  await page.goto(`/birthdays/${birthdayId}`);
+  ).toContainText('Next');
+  await page.goBack();
+  await expect(page).toHaveTitle('Birthday - Ada');
 
   const details = page.getByRole('article');
   const date = page.getByRole('dialog', { name: 'Birthday', exact: true });

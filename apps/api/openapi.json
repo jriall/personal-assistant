@@ -4656,7 +4656,7 @@
     },
     "/notifications/{id}/task": {
       "post": {
-        "description": "The task is in Next and due today.",
+        "description": "The task is in Next, without a due date.",
         "operationId": "NotificationsController_addTask",
         "parameters": [
           {
@@ -7171,24 +7171,6 @@
           }
         }
       },
-      "NotificationItem": {
-        "type": "object",
-        "properties": {
-          "type": {
-            "type": "string",
-            "example": "birthday",
-            "description": "What kind it is. Others may be added, so expect any value"
-          },
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "type",
-          "id"
-        ]
-      },
       "Notification": {
         "type": "object",
         "properties": {
@@ -7210,16 +7192,6 @@
             "example": "Ada turns 36 today",
             "description": "What to show. It depends on the date, so it is only right on the day it was loaded"
           },
-          "item": {
-            "nullable": true,
-            "description": "What it is about, to open. It may have been archived since",
-            "type": "object",
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/NotificationItem"
-              }
-            ]
-          },
           "taskTitle": {
             "type": "string",
             "nullable": true,
@@ -7236,7 +7208,6 @@
           "type",
           "emoji",
           "text",
-          "item",
           "taskTitle",
           "createdAt"
         ]

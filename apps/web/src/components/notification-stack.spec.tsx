@@ -29,7 +29,6 @@ const notification = (id: string): Notification => ({
   type: 'birthday_today',
   emoji: '🎂',
   text: `${id} turns 36 today`,
-  item: { type: 'birthday', id: `${id}-birthday` },
   taskTitle: id === 'Ada' ? 'Buy a gift for Ada' : null,
   createdAt: '2027-05-03T00:02:00Z',
 });
@@ -161,19 +160,6 @@ it('dismisses the top card while collapsed, without a message', async () => {
   await settle();
   expect(cards()).toEqual(['Grace']);
   expect(toast.add).not.toHaveBeenCalled();
-});
-
-it('opens what a card is about, unless it stands for several', async () => {
-  const links = () =>
-    [...document.querySelectorAll('li a')].map((a) => a.getAttribute('href'));
-  await show('Ada', 'Grace');
-  expect(links()).toEqual([]);
-  button('Show all 2').click();
-  await showsCards('Ada', 'Grace');
-  expect(links()).toEqual([
-    '/birthdays/Ada-birthday',
-    '/birthdays/Grace-birthday',
-  ]);
 });
 
 it('adds the suggested task, and says so once it is saved', async () => {

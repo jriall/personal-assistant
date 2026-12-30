@@ -1,11 +1,7 @@
 'use client';
 
-import type {
-  Notification,
-  NotificationItem,
-} from '@personal-assistant/api-client';
+import type { Notification } from '@personal-assistant/api-client';
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react';
-import Link from 'next/link';
 import { useState } from 'react';
 import { Collapse } from '@/components/collapse';
 import { Button } from '@/components/ui/button';
@@ -114,12 +110,8 @@ export function NotificationStack({ className }: { className?: string }) {
   );
 }
 
-/** The page of an item, such as `/birthdays/…`. */
-const toAddress = ({ type, id }: NotificationItem) =>
-  `/${type.replaceAll('_', '-')}s/${id}`;
-
 const Card = ({
-  notification: { emoji, text, item, taskTitle },
+  notification: { emoji, text, taskTitle },
   count,
   onExpand,
   onAddTask,
@@ -137,26 +129,14 @@ const Card = ({
       {emoji}
     </span>
     <div className="flex min-w-0 flex-1 flex-col items-start gap-2 sm:flex-row sm:items-center sm:gap-3">
-      <p className="min-w-0 wrap-anywhere sm:flex-1">
-        {item && count === 1 ? (
-          <Link
-            href={toAddress(item)}
-            // Covers the whole card, as the button that expands it does.
-            className="outline-none after:absolute after:inset-0 after:rounded-xl focus-visible:after:ring-3 focus-visible:after:ring-ring/50"
-          >
-            {text}
-          </Link>
-        ) : (
-          text
-        )}
-      </p>
+      <p className="min-w-0 wrap-anywhere sm:flex-1">{text}</p>
       {taskTitle && (
         <Button
           variant="secondary"
           size="sm"
           aria-label={`Add task: ${taskTitle}`}
           title={taskTitle}
-          // Above what covers the card.
+          // Above what covers a card that can be expanded.
           className="relative z-1"
           onClick={onAddTask}
         >

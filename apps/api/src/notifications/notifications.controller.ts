@@ -57,7 +57,7 @@ export class NotificationsController {
   @Post(':id/task')
   @ApiOperation({
     summary: 'Add the task that a notification suggests, and dismiss it',
-    description: 'The task is in Next and due today.',
+    description: 'The task is in Next, without a due date.',
   })
   @ApiCreatedResponse({ type: Task })
   @ApiBadRequestResponse({ type: ApiError })
