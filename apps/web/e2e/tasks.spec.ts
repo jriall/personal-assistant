@@ -592,6 +592,7 @@ test.describe('signed in', () => {
   });
 
   test('see and finish what is due on the homepage', async ({
+    context,
     page,
     baseURL,
   }) => {
@@ -620,6 +621,25 @@ test.describe('signed in', () => {
     await expect(summary).toHaveText(
       'Nothing is due today, but two things are late.',
     );
+
+    // The browser has to allow the location before there is any weather.
+    await expect(
+      page.getByRole('button', { name: 'Show weather' }),
+    ).toBeVisible();
+    const weather = page.waitForRequest('**/api/weather');
+    await context.setGeolocation({ latitude: 48.8567, longitude: 2.3508 });
+    await context.grantPermissions(['geolocation']);
+    await expect(
+      page.getByText('9° and dry, with rain from 4 pm'),
+    ).toBeVisible();
+    await expect(
+      page.getByRole('link', { name: 'Weather data by Open-Meteo.com' }),
+    ).toBeVisible();
+    expect((await weather).postDataJSON()).toEqual({
+      latitude: 48.9,
+      longitude: 2.4,
+    });
+
     const due = page.getByRole('region', { name: 'To do today' });
     await expect(due.getByRole('listitem')).toHaveText([
       /Fix the gate.*overdue/,

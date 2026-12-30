@@ -20,3 +20,4 @@ export * from './search';
 export * from './ships';
 export * from './sorts';
 export * from './tasks';
+export * from './weather';

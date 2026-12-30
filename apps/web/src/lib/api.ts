@@ -44,6 +44,8 @@ import {
   type UpdateProject,
   type UpdateRecurringTask,
   type UpdateTask,
+  type Weather,
+  type WeatherLocation,
 } from '@personal-assistant/api-client';
 import {
   ConnectionError,
@@ -502,4 +504,9 @@ export async function addNotificationTask(id: string) {
 /** The shared calendar's events for the next week, if there is a calendar. */
 export async function getCalendar(): Promise<Calendar> {
   return unwrap(await client.GET('/calendar'));
+}
+
+/** The location goes in the body, because Cloud Run logs addresses. */
+export async function getWeather(body: WeatherLocation): Promise<Weather> {
+  return unwrap(await client.POST('/weather', { body }));
 }

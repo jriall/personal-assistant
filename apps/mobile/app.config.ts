@@ -62,8 +62,14 @@ export default {
   icon: `./assets/${variant.icon}.png`,
   android: {
     package: variant.id,
-    // expo-haptics adds it, but only needs it for methods that are not used.
-    blockedPermissions: ['android.permission.VIBRATE'],
+    blockedPermissions: [
+      // expo-haptics adds it, but only needs it for methods that are not used.
+      'android.permission.VIBRATE',
+      // expo-location adds the exact location, but the weather only needs an
+      // approximate one, and only while the app is open.
+      'android.permission.ACCESS_FINE_LOCATION',
+      'android.permission.ACCESS_BACKGROUND_LOCATION',
+    ],
     adaptiveIcon: {
       backgroundColor: variant.background,
       foregroundImage: `./assets/${variant.icon}-foreground.png`,

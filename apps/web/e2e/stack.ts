@@ -25,8 +25,8 @@ if (!new URL(firstDatabaseUrl).pathname.endsWith('_test')) {
 export const stacks = [stack(0), stack(1)];
 
 /**
- * Where to find one worker's own web app, API, image storage and database. The
- * API only accepts sessions of the one owner, so workers cannot share them.
+ * Where to find one worker's own web app, API, image storage, weather and
+ * database. The API only accepts sessions of the one owner, so workers cannot share them.
  */
 export function stack(index: number) {
   const port = firstPort + index * 10;
@@ -41,9 +41,11 @@ export function stack(index: number) {
     webPort: port,
     apiPort: port + 1,
     storagePort: port + 2,
+    weatherPort: port + 3,
     webUrl: `http://localhost:${port}`,
     apiUrl: `http://localhost:${port + 1}`,
     storageUrl: `http://localhost:${port + 2}`,
+    weatherUrl: `http://localhost:${port + 3}`,
     databaseUrl: databaseUrl.href,
   };
 }

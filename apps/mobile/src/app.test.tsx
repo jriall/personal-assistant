@@ -22,6 +22,10 @@ import {
   launchImageLibraryAsync,
   requestCameraPermissionsAsync,
 } from 'expo-image-picker';
+import {
+  getForegroundPermissionsAsync,
+  type LocationPermissionResponse,
+} from 'expo-location';
 import * as SecureStore from 'expo-secure-store';
 import { AccessibilityInfo } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
@@ -147,6 +151,14 @@ jest.mock('expo-image-manipulator', () => ({
 let mockImageCount = 0;
 jest.mock('expo-crypto', () => ({
   randomUUID: () => `image-${++mockImageCount}`,
+}));
+// Asking for the location has tests of its own.
+jest.mock('expo-location', () => ({
+  getForegroundPermissionsAsync: jest.fn(),
+  // The centre of Paris.
+  getLastKnownPositionAsync: async () => ({
+    coords: { latitude: 48.8567, longitude: 2.3508 },
+  }),
 }));
 let mockIsConnected = true;
 type NetworkListener = (state: { isConnected: boolean }) => void;
@@ -509,6 +521,10 @@ const openApp = (initialUrl = '/tasks') =>
   );
 
 beforeEach(() => {
+  jest.mocked(getForegroundPermissionsAsync).mockResolvedValue({
+    granted: false,
+    canAskAgain: true,
+  } as LocationPermissionResponse);
   jest
     .spyOn(AccessibilityInfo, 'getRecommendedTimeoutMillis')
     .mockImplementation(async (duration) => duration);
@@ -1115,6 +1131,37 @@ describe('the homepage', () => {
         { timeout: 5000 },
       ),
     ).toBeOnTheScreen();
+  });
+
+  it('shows the weather, but does not save it on the phone', async () => {
+    jest.mocked(getForegroundPermissionsAsync).mockResolvedValue({
+      granted: true,
+    } as LocationPermissionResponse);
+    serveTasks({ ...task, dueDate: today() });
+    const answer = mockApi.getMockImplementation();
+    const bodies: unknown[] = [];
+    mockApi.mockImplementation(async (request) => {
+      if (new URL(request.url).pathname !== '/weather')
+        return answer?.(request) ?? reply(500);
+      bodies.push(await request.json());
+      return reply(200, {
+        temperature: 9,
+        condition: 'cloudy',
+        isDay: true,
+        change: { hour: 16, condition: 'rain' },
+      });
+    });
+    await openApp('/');
+    expect(
+      await screen.findByText('9° and dry, with rain from 4 pm'),
+    ).toBeOnTheScreen();
+    expect(bodies).toEqual([{ latitude: 48.9, longitude: 2.4 }]);
+    await waitFor(() => expect(mockSaved).toContain('due_soon'), {
+      timeout: 5000,
+    });
+    // Longer than the wait between writes.
+    await act(() => jest.advanceTimersByTimeAsync(1500));
+    expect(mockSaved).not.toMatch(/weather|location|temperature|48\.|latitude/);
   });
 
   it('says when nothing can be loaded, and can try again', async () => {
