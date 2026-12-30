@@ -33,6 +33,8 @@ import {
   type UpdateProject,
   type UpdateRecurringTask,
   type UpdateTask,
+  type Weather,
+  type WeatherLocation,
 } from '@personal-assistant/api-client';
 import {
   ConnectionError,
@@ -527,6 +529,10 @@ export const addNotificationTask = async (id: string) =>
   unwrap(
     await client.POST('/notifications/{id}/task', { params: { path: { id } } }),
   );
+
+/** The location goes in the body, because Cloud Run logs addresses. */
+export const getWeather = async (body: WeatherLocation): Promise<Weather> =>
+  unwrap(await client.POST('/weather', { body }));
 
 /** Uploads can be slow, but the API stops any request after 30 seconds. */
 const UPLOAD_TIMEOUT = 30_000;
