@@ -6,6 +6,10 @@ terraform {
       source  = "hashicorp/google"
       version = "~> 8.12"
     }
+    cloudflare = {
+      source  = "cloudflare/cloudflare"
+      version = "~> 5.30"
+    }
   }
 
   # Created by hand, because it must exist before Terraform can run.
@@ -22,3 +26,6 @@ provider "google" {
   user_project_override = true
   billing_project       = local.project
 }
+
+# Reads its token from CLOUDFLARE_API_TOKEN.
+provider "cloudflare" {}

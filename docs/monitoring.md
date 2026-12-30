@@ -61,7 +61,7 @@ They are defined in `infra/monitoring.tf`, apart from the budget, which is in `i
 
 ## When the web app is down
 
-A Cloud Scheduler job, `personal-assistant-keep-awake`, sends a request through the web app to the API every 10 minutes. An email arrives about 35 minutes after the last one that worked, which means that three in a row failed or were never sent. One or two failures, such as slow starts, send nothing.
+A Cloud Scheduler job, `personal-assistant-keep-awake`, sends a request through Cloudflare and the web app to the API every 10 minutes. An email arrives about 35 minutes after the last one that worked, which means that three in a row failed or were never sent. One or two failures, such as slow starts, send nothing.
 
 Open the web app first, then look at the results of the latest requests:
 
@@ -71,6 +71,7 @@ gcloud logging read 'resource.type="cloud_scheduler_job" AND resource.labels.job
 
 - **5xx, or no reply**: the web app or the API is not starting, is returning errors or is too slow. Check the logs of both services. If it began with a release, [roll it back](deployment.md#rolling-back-a-release).
 - **403**: public access is off. This is expected if you [took the app offline](#unexpected-traffic-or-costs).
+- **Any of these, while the web app's [Cloud Run address](deployment.md#the-apps-address) loads**: the fault is with Cloudflare or the domain. Check [Cloudflare's status](https://www.cloudflarestatus.com) and that the domain has not expired.
 - **404**: a release may have changed the web app's `/api` forwarding or the API's `/health/live`.
 - **Nothing listed, or only old results**: the job has stopped, so the app may be fine. Check that it is not paused: `gcloud scheduler jobs describe personal-assistant-keep-awake --project personal-assistant-518815 --location europe-west2`.
 - **200**: it has recovered, or the results are not being counted. The alert closes by itself within minutes of a request that worked.

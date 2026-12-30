@@ -26,7 +26,7 @@ Claude connects with OAuth, which gives it its own tokens. They only work on the
 
 To connect Claude on the web, desktop and phone:
 
-1. On [Claude's connectors page](https://claude.ai/customize/connectors), add a custom connector with the address `https://personal-assistant-web-931112818529.europe-west2.run.app/api/mcp`.
+1. On [Claude's connectors page](https://claude.ai/customize/connectors), add a custom connector with the address `https://assistant.jamesriall.com/api/mcp`.
 2. For the sign-in method, choose **OAuth** with **Claude's OAuth client (CIMD)**, which needs no client ID or secret.
 3. Select **Connect**, then **Allow** on the page that opens.
 4. On the connector's own page, under **Tool permissions**, choose whether Claude asks before using each tool. Set `create_task`, `create_note`, `create_book` or `create_birthday` to **Always allow** to create items of that kind without approving each one.
