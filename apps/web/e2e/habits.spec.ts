@@ -53,6 +53,19 @@ test('add habits, fill in days and undo them', async ({
   await toasts.getByRole('button', { name: 'Undo' }).click();
   await expect(stretch).toContainText('1 of 2 today');
 
+  // The homepage has them too.
+  await page.getByRole('link', { name: 'Personal assistant' }).click();
+  const home = page.getByRole('region', { name: 'Habits' });
+  await expect(home.getByRole('listitem')).toHaveCount(2);
+  await expect(page.getByText('One daily habit is left.')).toBeVisible();
+  await home.getByRole('button', { name: 'Add one: Stretch' }).click();
+  await expect(home).toContainText('2 of 2 today');
+  await expect(page.getByText('One daily habit is left.')).toBeHidden();
+  await home.getByRole('button', { name: 'Undo today: Stretch' }).click();
+  await home.getByRole('button', { name: 'Add one: Stretch' }).click();
+  await expect(home).toContainText('1 of 2 today');
+  await home.getByRole('link', { name: 'All habits' }).click();
+
   // Pressing a day does the same.
   const today = stretch.getByRole('button', { name: /^Stretch, .*: 1 of 2$/ });
   await today.click();

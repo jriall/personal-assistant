@@ -162,6 +162,11 @@ for (const { name, ...viewport } of screens) {
         },
         headers: { origin: baseURL ?? '' },
       });
+      await page.goto('/');
+      const home = page.getByRole('region', { name: 'Habits' });
+      await expect(home).toContainText('0 of 12.5 km this month');
+      await expectToFit(page);
+      expect(await findSmall(home)).toEqual([]);
       await page.goto('/habits');
       const row = page.getByRole('main').getByRole('listitem');
       await expect(row).toContainText('0 of 12.5 km this month');

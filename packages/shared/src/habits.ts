@@ -395,3 +395,37 @@ export const levelLabels = [
   '80% or more',
   'All',
 ];
+
+/** How many daily habits still have something to do today. */
+export const countDailyLeft = (habits: Habit[]) =>
+  habits.filter(
+    ({ pausedOn, targetPeriod, progress }) =>
+      pausedOn === null &&
+      targetPeriod === 'day' &&
+      progress.current.state !== 'met',
+  ).length;
+
+/** What the homepage says about a habit, with only what is unusual as a note. */
+export function describeHabitToday(habit: Habit) {
+  const { targetAmount, unit, progress } = habit;
+  const { current, daysLeft, isNeededToday, todayAmount } = progress;
+  const isMet = current.state === 'met';
+  const isDaily = current.period === 'day';
+  const isOnce = unit === null && targetAmount === 1;
+  return {
+    isDoneToday: isMet || (!isDaily && todayAmount > 0),
+    isUrgent: isNeededToday,
+    note: isNeededToday
+      ? 'Needed today'
+      : !isMet && !isDaily && daysLeft <= 2
+        ? `${countLabel(daysLeft, 'day')} left`
+        : null,
+    progress: !isOnce
+      ? describeCurrent(habit)
+      : isMet
+        ? 'Done'
+        : isDaily
+          ? null
+          : `Once ${currentPeriods[current.period]}`,
+  };
+}

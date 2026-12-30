@@ -148,3 +148,17 @@ it('lists calendar events on the days that they start, in the next week', () => 
     ['Wed 6 Jan', ['Swimming'], 0],
   ]);
 });
+
+it('mentions the daily habits that are left', () => {
+  const due = [{ dueDate: '2026-12-30' }];
+  const summarise = (tasks: typeof due, doneCount: number, left: number) =>
+    summariseDay(tasks, doneCount, '2026-12-30', left);
+  expect(summarise(due, 0, 2)).toBe(
+    'One thing is due today. Two daily habits are left.',
+  );
+  // It is not everything for today yet.
+  expect(summarise([], 3, 1)).toBe(
+    'Your tasks for today are done. One daily habit is left.',
+  );
+  expect(summarise([], 3, 0)).toContain('That’s everything for today.');
+});

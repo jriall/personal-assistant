@@ -6,8 +6,10 @@ import type {
 import { describe, expect, it } from 'vitest';
 import {
   changedHabitParts,
+  countDailyLeft,
   describeConsistency,
   describeHabitDay,
+  describeHabitToday,
   describeMet,
   describePress,
   describeResult,
@@ -375,5 +377,55 @@ describe('the history', () => {
     expect(describeSpan({ ...past, share: null, isPaused: true }, habit)).toBe(
       'Week of 28 Dec: paused',
     );
+  });
+});
+
+describe('the homepage', () => {
+  const describeToday = (
+    progress: Partial<Habit['progress']>,
+    changes: Partial<Habit> = {},
+  ) =>
+    describeHabitToday({
+      ...habit,
+      ...changes,
+      progress: { ...habit.progress, ...progress },
+    });
+
+  it('only notes what is running out of time', () => {
+    expect(describeToday({})).toEqual({
+      isDoneToday: false,
+      isUrgent: false,
+      note: null,
+      progress: '1 of 3 this week',
+    });
+    expect(describeToday({ daysLeft: 2 }).note).toBe('2 days left');
+    expect(describeToday({ daysLeft: 2, isNeededToday: true })).toMatchObject({
+      isUrgent: true,
+      note: 'Needed today',
+    });
+    const met = { ...result, state: 'met' as const };
+    expect(describeToday({ daysLeft: 1, current: met })).toMatchObject({
+      isDoneToday: true,
+      note: null,
+    });
+    expect(describeToday({ todayAmount: 1 }).isDoneToday).toBe(true);
+  });
+
+  it('does not count what is only done once', () => {
+    const once = { targetAmount: 1 };
+    expect(describeToday({}, once).progress).toBe('Once this week');
+    expect(describeHabitToday(daily).progress).toBe('Done');
+    const current = { ...daily.progress.current, state: 'open' as const };
+    expect(describeToday({ current }, once).progress).toBeNull();
+  });
+
+  it('counts the daily habits that are left', () => {
+    const left = {
+      ...daily,
+      progress: { ...habit.progress, current: { ...result, period: 'day' } },
+    } as Habit;
+    expect(
+      countDailyLeft([habit, daily, left, { ...left, pausedOn: '2026-12-21' }]),
+    ).toBe(1);
   });
 });

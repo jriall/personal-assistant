@@ -2,6 +2,7 @@
 
 import type { Book } from '@personal-assistant/api-client';
 import {
+  countDailyLeft,
   countMoreNext,
   divideDue,
   formatToday,
@@ -15,12 +16,14 @@ import Link from 'next/link';
 import { CalendarToday } from '@/components/calendar-today';
 import { ComingUp } from '@/components/coming-up';
 import { DueTasks } from '@/components/due-tasks';
+import { HomeHabits } from '@/components/home-habits';
 import { HomeSection } from '@/components/home-section';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { NotificationStack } from '@/components/notification-stack';
 import { Weather } from '@/components/weather';
 import { useCalendar } from '@/hooks/use-calendar';
+import { useHabits } from '@/hooks/use-habits';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
 import { useToday } from '@/hooks/use-today';
 import {
@@ -71,7 +74,8 @@ export function HomePage() {
   const inboxTotal = useTaskTotal('inbox');
   // A task that is done leaves the page.
   const container = useKeepFocus(dueSoon.data);
-  const queries = [user, dueSoon, doneToday, birthdays, reading];
+  const habits = useHabits('active');
+  const queries = [user, dueSoon, doneToday, birthdays, reading, habits];
 
   // The time of day is the device's, which the server that first renders the
   // page does not know. Waiting for everything stops the page from moving as
@@ -81,6 +85,7 @@ export function HomePage() {
   }
   const { due, upcoming } = divideDue(dueSoon.data ?? [], today);
   const done = doneToday.data ?? [];
+  const running = habits.data?.filter(({ pausedOn }) => !pausedOn) ?? [];
   const comingUp = listComingUp(
     upcoming,
     birthdays.data?.items ?? [],
@@ -100,7 +105,7 @@ export function HomePage() {
         </h1>
         {dueSoon.data && (
           <p role="status" className="text-lg sm:text-xl">
-            {summariseDay(due, done.length, today)}
+            {summariseDay(due, done.length, today, countDailyLeft(running))}
           </p>
         )}
         <Weather />
@@ -142,6 +147,16 @@ export function HomePage() {
                 </HomeLink>
               )}
             </div>
+            {running.length > 0 && (
+              <div className="pt-7">
+                <HomeSection
+                  title="Habits"
+                  link={<HomeLink href="/habits">All habits</HomeLink>}
+                >
+                  <HomeHabits habits={running} />
+                </HomeSection>
+              </div>
+            )}
           </div>
           {(comingUp.length > 0 || !!reading.data?.total) && (
             <div className="flex min-w-0 flex-3 flex-col gap-8">
