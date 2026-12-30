@@ -17,6 +17,7 @@ import {
   type Habit,
   type HabitDays,
   type HabitDaysRange,
+  type HabitResult,
   type ImageItemType,
   type ListAreas,
   type ListBirthdays,
@@ -34,6 +35,7 @@ import {
   type UpdateArea,
   type UpdateBirthday,
   type UpdateBook,
+  type UpdateHabit,
   type UpdateNote,
   type UpdateProject,
   type UpdateRecurringTask,
@@ -535,8 +537,35 @@ export const habitDaysQuery = (query: HabitDaysRange) =>
       unwrap(await client.GET('/habits/days', { params: { query } })).items,
   });
 
+/** The results in the chart of one habit. */
+export const habitResultsQuery = (id: string) =>
+  queryOptions({
+    queryKey: ['habits', 'results', id],
+    queryFn: async (): Promise<HabitResult[]> =>
+      unwrap(
+        await client.GET('/habits/{id}/history', { params: { path: { id } } }),
+      ).results,
+  });
+
+/** What was recorded on each day of one habit, which can be archived. */
+export const daysOfHabitQuery = (id: string, query: HabitDaysRange) =>
+  queryOptions({
+    queryKey: ['habits', 'days-of', id, query],
+    queryFn: async (): Promise<HabitDays> =>
+      unwrap(
+        await client.GET('/habits/{id}/days', {
+          params: { path: { id }, query },
+        }),
+      ),
+  });
+
 export const createHabit = async (body: CreateHabit) =>
   unwrap(await client.POST('/habits', { body }));
+
+export const updateHabit = async (id: string, body: UpdateHabit) =>
+  unwrap(
+    await client.PATCH('/habits/{id}', { params: { path: { id } }, body }),
+  );
 
 /** Sets the total of a day, so sending it again is safe. */
 export const setHabitDay = async (id: string, date: string, amount: number) =>
@@ -553,6 +582,16 @@ export const pauseHabit = async (id: string) =>
 export const resumeHabit = async (id: string) =>
   unwrap(
     await client.POST('/habits/{id}/resume', { params: { path: { id } } }),
+  );
+
+export const archiveHabit = async (id: string) =>
+  unwrap(
+    await client.POST('/habits/{id}/archive', { params: { path: { id } } }),
+  );
+
+export const restoreHabit = async (id: string) =>
+  unwrap(
+    await client.POST('/habits/{id}/restore', { params: { path: { id } } }),
   );
 
 /** Every one not yet dismissed, the newest first. Never a page. */

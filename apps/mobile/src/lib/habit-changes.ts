@@ -1,6 +1,16 @@
-import type { CreateHabit, Habit } from '@personal-assistant/api-client';
+import type {
+  CreateHabit,
+  Habit,
+  UpdateHabit,
+} from '@personal-assistant/api-client';
 import { describeMet } from '@personal-assistant/shared';
-import { createHabit, pauseHabit, resumeHabit, setHabitDay } from './api';
+import {
+  createHabit,
+  pauseHabit,
+  resumeHabit,
+  setHabitDay,
+  updateHabit,
+} from './api';
 import type { ItemChange } from './item-changes';
 
 const item = 'habit';
@@ -8,6 +18,11 @@ const item = 'habit';
 export const create = (body: CreateHabit): ItemChange => ({
   change: { verb: 'create', item },
   run: () => createHabit(body),
+});
+
+export const update = (id: string, body: UpdateHabit): ItemChange => ({
+  change: { verb: 'update', item },
+  run: () => updateHabit(id, body),
 });
 
 const setTotal = (id: string, date: string, amount: number): ItemChange => ({
@@ -41,6 +56,11 @@ const pauseOnly = (id: string): ItemChange => ({
 const resumeOnly = (id: string): ItemChange => ({
   change: { verb: 'resume', item },
   run: () => resumeHabit(id),
+});
+
+export const pause = (id: string): ItemChange => ({
+  ...pauseOnly(id),
+  undo: resumeOnly(id),
 });
 
 /** Undo restores exactly what there was, because the API joins the pauses. */

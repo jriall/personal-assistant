@@ -1,9 +1,12 @@
+import type { Habit } from '@personal-assistant/api-client';
 import {
+  changedHabitParts,
   HABIT_REASON_MAX,
   HABIT_UNIT_MAX,
   habitPeriodOptions,
   NAME_MAX,
   previewHabit,
+  previewHabitChange,
   readHabitInput,
   toHabitInput,
   type HabitInput,
@@ -18,39 +21,56 @@ import { TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
-import { create } from '@/lib/habit-changes';
+import { create, update } from '@/lib/habit-changes';
 
-/** Adds a habit, then goes back. */
-export function HabitForm() {
+/**
+ * Adds a habit, or changes a saved one, then goes back. What a saved one counts
+ * stays the same, because past days would lose their meaning.
+ */
+export function HabitForm({ saved }: { saved?: Habit }) {
   const { mutate, isPending, isSuccess } = useItemChange();
   // The same each time it is sent, so that trying again cannot add two.
   const [id] = useState(() => randomUUID());
-  const [initial] = useState(() => toHabitInput());
+  const [initial] = useState(() => toHabitInput(saved));
   const [input, setInput] = useState(initial);
   const values = readHabitInput(input);
+  const changes = saved && changedHabitParts(saved, input);
+  const isChanged = saved
+    ? // Text that cannot be saved yet would still be lost.
+      !changes || Object.keys(changes).length > 0
+    : JSON.stringify(input) !== JSON.stringify(initial);
 
   function submit() {
     if (!values) return;
     // It would cover a message about a failure.
     Keyboard.dismiss();
-    mutate(create({ id, ...values }));
+    if (saved) {
+      if (changes) mutate(update(saved.id, changes));
+    } else mutate(create({ id, ...values }));
   }
 
+  const [label, pendingLabel] = saved
+    ? ['Save', 'Saving…']
+    : ['Create', 'Creating…'];
   return (
     <>
       <HabitFields
         input={input}
-        isNew
-        note={previewHabit(input)}
-        onChange={(changes) => setInput({ ...input, ...changes })}
+        isNew={!saved}
+        note={saved ? previewHabitChange(saved, input) : previewHabit(input)}
+        onChange={(edits) => setInput({ ...input, ...edits })}
       />
-      <Button disabled={!values || isPending || isSuccess} onPress={submit}>
-        <Text>{isPending ? 'Creating…' : 'Create'}</Text>
+      <Button
+        disabled={!values || !isChanged || isPending || isSuccess}
+        onPress={submit}
+      >
+        <Text>{isPending ? pendingLabel : label}</Text>
       </Button>
       <LeaveForm
         item="habit"
-        hasText={JSON.stringify(input) !== JSON.stringify(initial)}
+        hasText={isChanged}
         isSaved={isSuccess}
+        isNew={!saved}
       />
     </>
   );
@@ -63,13 +83,13 @@ const kinds: Option<'times' | 'amount'>[] = [
 
 const HabitFields = ({
   input,
-  isNew = false,
+  isNew,
   note,
   onChange,
 }: {
   input: HabitInput;
   /** What it counts cannot change later. */
-  isNew?: boolean;
+  isNew: boolean;
   /** What the choices mean. */
   note: string;
   onChange: (changes: Partial<HabitInput>) => void;
