@@ -1,8 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import {
   ConflictException,
-  HttpException,
-  HttpStatus,
   Injectable,
   Logger,
   NotFoundException,
@@ -13,11 +11,14 @@ import { Prisma } from '../generated/prisma/client.js';
 import { isDuplicate } from '../prisma/is-duplicate.js';
 import { itemExists, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { waitForAll } from '../uploads/cloud-storage.js';
+import { itemColumns, type UploadItem } from '../uploads/upload-item.js';
+import { UploadQueue } from '../uploads/upload-queue.js';
 import { cleanImage } from './clean-image.js';
 import { imageCreatedEvent, imageDeletedEvent } from './image-events.js';
-import { imageSelect, itemColumns, itemImages } from './image-rows.js';
-import { ImageStorage, waitForAll } from './image-storage.js';
-import type { Image, ImageItem, ImageLinks } from './image.dto.js';
+import { imageSelect, itemImages } from './image-rows.js';
+import { ImageStorage } from './image-storage.js';
+import type { Image, ImageLinks } from './image.dto.js';
 
 const IMAGES_MAX = 20;
 /** How many deleted images to clean up in one request. */
@@ -34,20 +35,19 @@ const LINK_LIFETIME = 10 * 60_000;
 @Injectable()
 export class ImagesService {
   private readonly logger = new Logger(ImagesService.name);
-  /** Only about this process, whose memory it protects. */
-  private isBusy = false;
 
   constructor(
     private readonly prisma: PrismaService,
     private readonly storage: ImageStorage,
     private readonly events: EventsService,
+    private readonly queue: UploadQueue,
   ) {}
 
   /** Adds an image, or returns it if an earlier attempt did. */
   async add(
     userId: string,
     id: string,
-    item: ImageItem,
+    item: UploadItem,
     /** Only called once the image is allowed, as it takes time and memory. */
     readUpload: () => Promise<Buffer>,
   ): Promise<Image> {
@@ -57,19 +57,9 @@ export class ImagesService {
     if (existing) return existing;
     await this.checkRoom(this.prisma, userId, item);
 
-    if (this.isBusy) {
-      throw new HttpException(
-        'Another image is being added. Try again in a moment',
-        HttpStatus.TOO_MANY_REQUESTS,
-      );
-    }
-    this.isBusy = true;
-    let image: Image;
-    try {
-      image = await this.save(userId, id, item, await readUpload());
-    } finally {
-      this.isBusy = false;
-    }
+    const image = await this.queue.run(async () =>
+      this.save(userId, id, item, await readUpload()),
+    );
     // Otherwise it is left for next time, so that a slow upload still succeeds.
     if (Date.now() - startedAt < CLEANUP_BEFORE) {
       await this.removeDeletedFiles(userId);
@@ -78,7 +68,7 @@ export class ImagesService {
   }
 
   /** Links to every image of an item, oldest first. */
-  async link(userId: string, item: ImageItem): Promise<ImageLinks> {
+  async link(userId: string, item: UploadItem): Promise<ImageLinks> {
     await this.checkItem(this.prisma, userId, item);
     const images = await this.prisma.image.findMany({
       ...itemImages,
@@ -121,7 +111,7 @@ export class ImagesService {
   private async save(
     userId: string,
     id: string,
-    item: ImageItem,
+    item: UploadItem,
     upload: Buffer,
   ): Promise<Image> {
     const files = await cleanImage(upload);
@@ -170,7 +160,7 @@ export class ImagesService {
    */
   private async discard(
     userId: string,
-    item: ImageItem,
+    item: UploadItem,
     fileKey: string,
   ): Promise<Image | null> {
     try {
@@ -229,7 +219,7 @@ export class ImagesService {
     db: Prisma.TransactionClient,
     userId: string,
     id: string,
-    item: ImageItem,
+    item: UploadItem,
   ): Promise<Image | null> {
     // Looks at every user's, because IDs are shared. The message is the same
     // whoever it belongs to, so as not to reveal that.
@@ -246,7 +236,7 @@ export class ImagesService {
   private async checkItem(
     db: Prisma.TransactionClient,
     userId: string,
-    { itemType, itemId }: ImageItem,
+    { itemType, itemId }: UploadItem,
   ) {
     // Also used for another user's item, so as not to reveal that it exists.
     if (!(await itemExists(db, userId, itemType, itemId))) {
@@ -257,7 +247,7 @@ export class ImagesService {
   private async checkRoom(
     db: Prisma.TransactionClient,
     userId: string,
-    item: ImageItem,
+    item: UploadItem,
   ) {
     const count = await db.image.count({
       where: { ...itemColumns(item), userId, deletedAt: null },

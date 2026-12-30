@@ -1,5 +1,4 @@
 import { Prisma } from '../generated/prisma/client.js';
-import type { ImageItem } from './image.dto.js';
 
 /** What the API returns about an image. */
 export const imageSelect = {
@@ -28,12 +27,3 @@ export const imagesSql = (column: Prisma.Sql, itemId: Prisma.Sql) =>
     FROM images i
     WHERE ${column} = ${itemId} AND i.deleted_at IS NULL
   ), '[]') AS images`;
-
-/** The columns that say which item an image belongs to. */
-export const itemColumns = ({ itemType, itemId }: ImageItem) => ({
-  taskId: itemType === 'task' ? itemId : null,
-  projectId: itemType === 'project' ? itemId : null,
-  areaId: itemType === 'area' ? itemId : null,
-  bookId: itemType === 'book' ? itemId : null,
-  noteId: itemType === 'note' ? itemId : null,
-});

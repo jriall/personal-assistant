@@ -1,26 +1,4 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { IsEnum, IsUUID } from 'class-validator';
-
-/** What an image can be added to. */
-export const ImageItemType = {
-  task: 'task',
-  project: 'project',
-  area: 'area',
-  book: 'book',
-  note: 'note',
-} as const;
-export type ImageItemType = (typeof ImageItemType)[keyof typeof ImageItemType];
-
-/** The item that images belong to. */
-export class ImageItem {
-  @ApiProperty({ enum: ImageItemType, enumName: 'ImageItemType' })
-  @IsEnum(ImageItemType)
-  itemType: ImageItemType;
-
-  @ApiProperty({ format: 'uuid' })
-  @IsUUID()
-  itemId: string;
-}
 
 export class Image {
   @ApiProperty({ format: 'uuid' })

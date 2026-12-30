@@ -30,9 +30,16 @@ import type { Request, Response } from 'express';
 import type { CurrentSession as Session } from '../auth/auth.guard.js';
 import { CurrentSession } from '../auth/current-session.decorator.js';
 import { ApiError } from '../errors/api-error.js';
-import { Image, ImageItem, ImageLinks } from './image.dto.js';
+import { UploadItem } from '../uploads/upload-item.js';
+import { uploadReader } from '../uploads/read-upload.js';
+import { Image, ImageLinks } from './image.dto.js';
 import { ImagesService } from './images.service.js';
-import { readUpload } from './read-upload.js';
+
+/** The web app's server cuts off requests over 10 MB without an error. */
+const readUpload = uploadReader(8 * 1024 * 1024, {
+  tooLarge: 'Images can be up to 8 MB',
+  invalid: 'Send one image, as a form’s “file”',
+});
 
 @ApiTags('images')
 @ApiUnauthorizedResponse({ type: ApiError })
@@ -70,7 +77,7 @@ export class ImagesController {
   add(
     @CurrentSession() { userId }: Session,
     @Param('id', ParseUUIDPipe) id: string,
-    @Query() item: ImageItem,
+    @Query() item: UploadItem,
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ): Promise<Image> {
@@ -91,7 +98,7 @@ export class ImagesController {
   @ApiNotFoundResponse({ type: ApiError })
   link(
     @CurrentSession() { userId }: Session,
-    @Query() item: ImageItem,
+    @Query() item: UploadItem,
   ): Promise<ImageLinks> {
     return this.images.link(userId, item);
   }

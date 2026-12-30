@@ -5956,7 +5956,7 @@
             "required": true,
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/ImageItemType"
+              "$ref": "#/components/schemas/UploadItemType"
             }
           },
           {
@@ -6168,7 +6168,7 @@
             "required": true,
             "in": "query",
             "schema": {
-              "$ref": "#/components/schemas/ImageItemType"
+              "$ref": "#/components/schemas/UploadItemType"
             }
           },
           {
@@ -9292,7 +9292,7 @@
           "isFuzzy"
         ]
       },
-      "ImageItemType": {
+      "UploadItemType": {
         "type": "string",
         "enum": [
           "task",
