@@ -1,4 +1,4 @@
-import type { Locator } from '@playwright/test';
+import type { Locator, Page } from '@playwright/test';
 import { serveCalendar } from './calendar';
 import { signIn } from './database';
 import { expect, test } from './test';
@@ -28,6 +28,14 @@ const findSmall = (container: Locator) =>
       }),
     );
 
+/** Checks that the page does not scroll sideways. */
+async function expectToFit(page: Page) {
+  const extra = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(extra).toBeLessThanOrEqual(0);
+}
+
 const screens = [
   { name: 'phone', width: 360, height: 780 },
   { name: 'tablet', width: 800, height: 1280 },
@@ -47,12 +55,6 @@ for (const { name, ...viewport } of screens) {
         });
       }
 
-      const expectToFit = async () => {
-        const extra = await page.evaluate(
-          () => document.documentElement.scrollWidth - window.innerWidth,
-        );
-        expect(extra).toBeLessThanOrEqual(0);
-      };
       await page.request.post('/api/tasks', {
         data: { title: `${title}, again`, dueDate: '2026-01-01' },
         headers: { origin: baseURL ?? '' },
@@ -64,7 +66,7 @@ for (const { name, ...viewport } of screens) {
       ).toBeVisible();
       const due = page.getByRole('region', { name: 'To do today' });
       await expect(due.getByRole('listitem')).toHaveCount(1);
-      await expectToFit();
+      await expectToFit(page);
       expect(await findSmall(page.getByRole('main'))).toEqual([]);
       await due.getByRole('checkbox').tap();
       await expect(due).toBeHidden();
@@ -81,7 +83,7 @@ for (const { name, ...viewport } of screens) {
       const row = page.getByRole('row', { name: /Fix the tap/ });
       await expect(row).toContainText('High');
       await expect(row.getByRole('button', { name: 'Due date' })).toBeHidden();
-      await expectToFit();
+      await expectToFit(page);
       expect(await findSmall(row)).toEqual([]);
       await row.getByRole('combobox', { name: 'Status' }).tap();
       await page.getByRole('option', { name: 'In progress' }).tap();
@@ -141,11 +143,44 @@ for (const { name, ...viewport } of screens) {
       await row.tap({ position: { x: box.width - 10, y: box.height - 20 } });
       await expect(page.getByRole('heading', { name: title })).toBeVisible();
       expect(await findSmall(page.getByRole('article'))).toEqual([]);
-      await expectToFit();
+      await expectToFit(page);
       await page.getByRole('button', { name: 'Account' }).tap();
       await page.getByRole('menuitem', { name: 'Devices' }).tap();
       await expect(page.getByText('This device')).toBeVisible();
-      await expectToFit();
+      await expectToFit(page);
+    });
+
+    test('fill in a habit', async ({ context, page, baseURL }) => {
+      await signIn(context, baseURL ?? '');
+      await page.request.post('/api/habits', {
+        data: {
+          id: crypto.randomUUID(),
+          name: 'Walk around the whole of the park before breakfast',
+          unit: 'km',
+          targetAmount: 12.5,
+          targetPeriod: 'month',
+        },
+        headers: { origin: baseURL ?? '' },
+      });
+      await page.goto('/habits');
+      const row = page.getByRole('main').getByRole('listitem');
+      await expect(row).toContainText('0 of 12.5 km this month');
+      await expectToFit(page);
+      expect(await findSmall(page.getByRole('main'))).toEqual([]);
+      // Every link to a page is in view, without scrolling them.
+      const birthdays = page.getByRole('link', { name: 'Birthdays' });
+      await expect(birthdays).toBeInViewport({ ratio: 1 });
+
+      await row.getByRole('button', { name: /: nothing$/ }).tap();
+      const amount = page.getByRole('dialog');
+      await expect.poll(() => findSmall(amount)).toEqual([]);
+      await amount.getByRole('button', { name: 'More' }).tap();
+      await amount.getByRole('button', { name: 'Save' }).tap();
+      await expect(row).toContainText('1 of 12.5 km this month');
+
+      await page.getByRole('button', { name: 'New habit' }).tap();
+      await page.getByRole('button', { name: 'An amount' }).tap();
+      await expect.poll(() => findSmall(page.getByRole('dialog'))).toEqual([]);
     });
   });
 }

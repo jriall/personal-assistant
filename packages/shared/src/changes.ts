@@ -23,6 +23,7 @@ export type Change = {
     | 'book'
     | 'note'
     | 'birthday'
+    | 'habit'
     | 'image'
     | 'device'
     | 'notification'

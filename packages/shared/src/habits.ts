@@ -1,0 +1,272 @@
+import type {
+  Habit,
+  HabitDay,
+  HabitDays,
+  HabitPeriod,
+  HabitResult,
+} from '@personal-assistant/api-client';
+import { addDays, startOfWeek } from 'date-fns';
+import { formatShort, fromDate, toDate } from './dates';
+import { formatToday } from './home';
+import { EMPTY, type Option } from './options';
+import { countLabel } from './paging';
+
+// The limits that the API has.
+export const HABIT_REASON_MAX = 500;
+export const HABIT_UNIT_MAX = 30;
+const AMOUNT_MAX = 1_000_000;
+
+const numberFormat = new Intl.NumberFormat('en-GB', {
+  maximumFractionDigits: 2,
+});
+
+/** "1,250.5" */
+export const formatAmount = (amount: number, unit: string | null = null) =>
+  `${numberFormat.format(amount)}${unit === null ? '' : ` ${unit}`}`;
+
+/** "83%". Only what is complete is 100%. */
+export const formatShare = (share: number | null) =>
+  share === null
+    ? EMPTY
+    : `${share < 1 ? Math.min(99, Math.round(share * 100)) : 100}%`;
+
+/** How well a target was met, from none to all of it, to choose a colour. */
+export const levelOf = (share: number): 0 | 1 | 2 | 3 | 4 =>
+  share <= 0 ? 0 : share < 0.5 ? 1 : share < 0.8 ? 2 : share < 1 ? 3 : 4;
+
+/** "Twice a week", or "2 litres a day" */
+export function describeTarget({
+  targetAmount: amount,
+  targetPeriod: period,
+  unit,
+}: Pick<Habit, 'targetAmount' | 'targetPeriod' | 'unit'>) {
+  if (unit !== null) return `${formatAmount(amount, unit)} a ${period}`;
+  if (amount === 1) return period === 'day' ? 'Every day' : `Once a ${period}`;
+  if (amount === 2) return `Twice a ${period}`;
+  return `${formatAmount(amount)} times a ${period}`;
+}
+
+/** "4 weeks" */
+export const formatStreak = (length: number, { targetPeriod }: Habit) =>
+  length === 0 ? 'None yet' : countLabel(length, targetPeriod);
+
+const currentPeriods = {
+  day: 'today',
+  week: 'this week',
+  month: 'this month',
+} satisfies Record<HabitPeriod, string>;
+
+/** "1 of 3 this week" */
+export const describeCurrent = ({
+  progress: {
+    current: { amount, target, period },
+  },
+  unit,
+}: Pick<Habit, 'progress' | 'unit'>) =>
+  `${formatAmount(amount)} of ${formatAmount(target, unit)} ${currentPeriods[period]}`;
+
+/**
+ * How a habit did in the week shown. That is the period it is in now for this
+ * week, and what each period came to for an earlier one.
+ */
+export function describeWeek(
+  habit: Habit,
+  results: HabitResult[],
+  isThisWeek: boolean,
+): { text: string; share: number } {
+  if (isThisWeek) {
+    return habit.pausedOn
+      ? { text: `Since ${formatShort(habit.pausedOn)}`, share: 0 }
+      : { text: describeCurrent(habit), share: habit.progress.current.share };
+  }
+  const last = results.at(-1);
+  if (!last) return { text: EMPTY, share: 0 };
+  if (last.period === 'day') {
+    const days = results.filter(
+      ({ period, state }) => period === 'day' && state !== 'skipped',
+    );
+    const met = days.filter(({ state }) => state === 'met').length;
+    return days.length === 0
+      ? { text: 'Paused', share: 0 }
+      : {
+          text: `${met} of ${countLabel(days.length, 'day')}`,
+          share: met / days.length,
+        };
+  }
+  const total = `${formatAmount(last.amount)} of ${formatAmount(last.target, habit.unit)}`;
+  return {
+    text:
+      last.period === 'month'
+        ? `${total} in ${formatShort(last.startsOn).split(' ')[1]}`
+        : total,
+    share: last.share,
+  };
+}
+
+/** "Wednesday 30 December: 1 of 2" */
+export function describeHabitDay(
+  day: HabitDay,
+  { unit, progress }: Pick<Habit, 'unit' | 'progress'>,
+  results: HabitDays['results'],
+) {
+  const daily = results.find(
+    ({ period, startsOn }) => period === 'day' && startsOn === day.date,
+  );
+  const describe = () => {
+    if (!day.canRecord) {
+      return day.date > progress.date ? 'not yet' : 'before it started';
+    }
+    if (day.amount === 0) return day.isPaused ? 'paused' : 'nothing';
+    if (daily && (unit !== null || daily.target > 1)) {
+      return `${formatAmount(day.amount)} of ${formatAmount(daily.target, unit)}`;
+    }
+    if (unit !== null) return formatAmount(day.amount, unit);
+    return day.amount === 1 ? 'done' : `done ${formatAmount(day.amount)} times`;
+  };
+  return `${formatToday(day.date)}: ${describe()}`;
+}
+
+/** What the button of a habit does when it is pressed. */
+export function describePress({
+  unit,
+  step,
+  targetAmount,
+  targetPeriod,
+  progress,
+}: Habit) {
+  if (progress.nextAmount === 0) return 'Undo today';
+  if (unit !== null) return `Add ${formatAmount(step, unit)}`;
+  return targetPeriod === 'day' && targetAmount > 1
+    ? 'Add one'
+    : 'Mark done today';
+}
+
+/** "Go to the gym: target met, 4 weeks in a row" */
+export function describeMet({ name, progress: { current, streak } }: Habit) {
+  const row =
+    streak > 1 ? `, ${countLabel(streak, current.period)} in a row` : '';
+  return `${name}: target met${row}`;
+}
+
+/** The habits in the groups that they are shown in, without empty ones. */
+export const groupHabits = (habits: Habit[]) =>
+  [
+    { title: 'Every day', period: 'day' },
+    { title: 'Every week', period: 'week' },
+    { title: 'Every month', period: 'month' },
+    { title: 'Paused', period: null },
+  ]
+    .map(({ title, period }) => ({
+      title,
+      habits: habits.filter(
+        ({ pausedOn, targetPeriod }) =>
+          (pausedOn === null ? targetPeriod : null) === period,
+      ),
+    }))
+    .filter((group) => group.habits.length > 0);
+
+/** "4 of 9 targets met so far. Your longest daily streak is Read, at 6 days." */
+export function summariseHabits(habits: Habit[]) {
+  const running = habits.filter(({ pausedOn }) => pausedOn === null);
+  if (running.length === 0) return 'All of your habits are paused.';
+  const met = running.filter(
+    ({ progress }) => progress.current.state === 'met',
+  ).length;
+  const [longest] = running
+    .filter(
+      ({ targetPeriod, progress }) =>
+        targetPeriod === 'day' && progress.streak > 1,
+    )
+    .sort((a, b) => b.progress.streak - a.progress.streak);
+  const start = `${met} of ${countLabel(running.length, 'target')} met so far.`;
+  return longest
+    ? `${start} Your longest daily streak is ${longest.name}, at ${countLabel(longest.progress.streak, 'day')}.`
+    : start;
+}
+
+/** The dates from Monday to Sunday, some weeks before or after a date. */
+export function weekOf(date: string, weeksAfter = 0) {
+  const monday = startOfWeek(toDate(date), { weekStartsOn: 1 });
+  return Array.from({ length: 7 }, (_, index) =>
+    fromDate(addDays(monday, weeksAfter * 7 + index)),
+  );
+}
+
+export const habitPeriodOptions: Option<HabitPeriod>[] = [
+  { value: 'day', label: 'a day' },
+  { value: 'week', label: 'a week' },
+  { value: 'month', label: 'a month' },
+];
+
+/** Undefined if it is not an amount that the API accepts. */
+export function parseAmount(text: string) {
+  const typed = text.trim();
+  const amount = Number(typed);
+  return /^\d*\.?\d{0,2}$/.test(typed) &&
+    /\d/.test(typed) &&
+    amount <= AMOUNT_MAX
+    ? amount
+    : undefined;
+}
+
+/** What has been typed and chosen in a form. */
+export type HabitInput = {
+  name: string;
+  reason: string;
+  /** Whether it counts an amount, and not how many times it was done. */
+  isAmount: boolean;
+  target: string;
+  unit: string;
+  period: HabitPeriod;
+  step: string;
+};
+
+export const toHabitInput = (saved?: Habit): HabitInput => ({
+  name: saved?.name ?? '',
+  reason: saved?.reason ?? '',
+  isAmount: !!saved && saved.unit !== null,
+  target: String(saved?.targetAmount ?? 1),
+  unit: saved?.unit ?? '',
+  period: saved?.targetPeriod ?? 'day',
+  step: String(saved?.step ?? 1),
+});
+
+/** The target to save, or undefined until all of it is filled in. */
+function readTarget({ isAmount, target, unit, period, step }: HabitInput) {
+  const targetAmount = parseAmount(target);
+  if (!targetAmount) return undefined;
+  if (!isAmount) {
+    return Number.isInteger(targetAmount)
+      ? { targetAmount, targetPeriod: period, unit: null }
+      : undefined;
+  }
+  const each = parseAmount(step);
+  return each && unit.trim()
+    ? { targetAmount, targetPeriod: period, unit: unit.trim(), step: each }
+    : undefined;
+}
+
+/** The habit to save, or undefined until everything needed is filled in. */
+export function readHabitInput(input: HabitInput) {
+  const name = input.name.trim();
+  const target = readTarget(input);
+  return name && target
+    ? { name, reason: input.reason.trim() || null, ...target }
+    : undefined;
+}
+
+/** "3 times a week. Any days will do. Your streak counts weeks in a row." */
+export function previewHabit(input: HabitInput) {
+  const target = readTarget(input);
+  if (!target) {
+    return input.isAmount
+      ? 'Choose a target, its unit and what each press adds.'
+      : 'Choose a target.';
+  }
+  const { period } = input;
+  return [
+    `${describeTarget(target)}.`,
+    ...(period === 'day' ? [] : ['Any days will do.']),
+    `Your streak counts ${period}s in a row.`,
+  ].join(' ');
+}
