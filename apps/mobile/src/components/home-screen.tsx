@@ -1,9 +1,13 @@
 import {
   divideDue,
   formatToday,
+  fromDate,
   greeting,
+  listComingUp,
   summariseDay,
+  type ComingUpDay,
 } from '@personal-assistant/shared';
+import type { Book } from '@personal-assistant/api-client';
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
@@ -15,13 +19,23 @@ import { LoadError } from '@/components/load-error';
 import { NotificationStack } from '@/components/notification-stack';
 import { RefreshError } from '@/components/refresh-error';
 import { TaskRow } from '@/components/task-row';
+import { RowPressable } from '@/components/ui/row-pressable';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useNewIds } from '@/hooks/use-new-ids';
 import { useToday } from '@/hooks/use-today';
-import { currentUserQuery, notificationsQuery, tasksQuery } from '@/lib/api';
+import {
+  birthdaysQuery,
+  booksQuery,
+  currentUserQuery,
+  notificationsQuery,
+  tasksQuery,
+} from '@/lib/api';
 import { slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
+
+/** Many can be marked as being read, so only the latest started are shown. */
+const BOOKS_SHOWN = 3;
 
 /** Where the app opens: what needs attention today. */
 export function HomeScreen() {
@@ -31,16 +45,28 @@ export function HomeScreen() {
   // All of them, because they are divided here and are never many. This is also
   // the copy to show without a connection.
   const dueSoon = useQuery(tasksQuery({ view: 'due_soon' }));
+  const doneToday = useQuery(tasksQuery({ view: 'done_today' }));
+  // The copies that are loaded ahead have everything.
+  const birthdays = useQuery(birthdaysQuery);
+  const reading = useQuery(booksQuery({ view: 'reading' }));
   const notifications = useQuery(notificationsQuery);
   // Only for a refresh that the user asked for.
   const [isRefreshing, setIsRefreshing] = useState(false);
-  const due = dueSoon.data && divideDue(dueSoon.data, today).due;
+  const divided = dueSoon.data && divideDue(dueSoon.data, today);
+  const due = divided?.due;
+  // A copy from another day says what was done then.
+  const done =
+    fromDate(new Date(doneToday.dataUpdatedAt)) === today
+      ? (doneToday.data ?? [])
+      : [];
   const newIds = useNewIds(due, 'due');
 
   async function refresh() {
     setIsRefreshing(true);
     await Promise.all(
-      [user, dueSoon, notifications].map((query) => query.refetch()),
+      [user, dueSoon, doneToday, birthdays, reading, notifications].map(
+        (query) => query.refetch(),
+      ),
     );
     setIsRefreshing(false);
   }
@@ -68,7 +94,9 @@ export function HomeScreen() {
             {greeting(user.data?.name)}
           </Text>
           {due && (
-            <Text className="text-lg">{summariseDay(due, 0, today)}</Text>
+            <Text className="text-lg">
+              {summariseDay(due, done.length, today)}
+            </Text>
           )}
         </View>
         <NotificationStack />
@@ -94,6 +122,25 @@ export function HomeScreen() {
                 ))}
               </HomeSection>
             )}
+            {due.length === 0 && done.length > 0 && (
+              <HomeSection title="Done today">
+                {done.map((task) => (
+                  <ListRow key={task.id} isNew={false} canSlide>
+                    <TaskRow task={task} today={today} isBrief />
+                  </ListRow>
+                ))}
+              </HomeSection>
+            )}
+            <ComingUp
+              days={listComingUp(
+                divided.upcoming,
+                (birthdays.data ?? []).filter(
+                  ({ archivedAt }) => archivedAt === null,
+                ),
+                today,
+              )}
+            />
+            <Reading books={(reading.data ?? []).slice(0, BOOKS_SHOWN)} />
           </>
         ) : dueSoon.error ? (
           <LoadError
@@ -123,6 +170,67 @@ export function HomeScreen() {
         }
       />
     </View>
+  );
+}
+
+function ComingUp({ days }: { days: ComingUpDay[] }) {
+  const router = useRouter();
+  if (days.length === 0) return null;
+  return (
+    <HomeSection title="Coming up">
+      {days.map(({ date, label, birthdays, tasks }) => (
+        <View key={date} className="flex-row border-b border-border pl-4">
+          <Text className="w-24 py-3 text-sm/6 text-muted-foreground">
+            {label}
+          </Text>
+          <View className="flex-1">
+            {/* These do not open, because their screens are only for changing
+                them. */}
+            {birthdays.map(({ id, text }) => (
+              <Text key={id} className="py-3 pr-4" accessibilityLabel={text}>
+                {`🎂 ${text}`}
+              </Text>
+            ))}
+            {tasks.map(({ id, title }) => (
+              <RowPressable
+                key={id}
+                accessibilityLabel={title}
+                className="min-h-12 justify-center py-3 pr-4"
+                onPress={() =>
+                  router.navigate({ pathname: '/tasks/[id]', params: { id } })
+                }
+              >
+                <Text>{title}</Text>
+              </RowPressable>
+            ))}
+          </View>
+        </View>
+      ))}
+    </HomeSection>
+  );
+}
+
+function Reading({ books }: { books: Book[] }) {
+  const router = useRouter();
+  if (books.length === 0) return null;
+  return (
+    <HomeSection title="Reading">
+      {books.map(({ id, title, author }) => (
+        <RowPressable
+          key={id}
+          accessibilityLabel={author ? `${title}, by ${author}` : title}
+          className="min-h-14 justify-center border-b border-border px-4 py-2"
+          onPress={() =>
+            router.navigate({ pathname: '/books/[id]', params: { id } })
+          }
+        >
+          <Text>{title}</Text>
+          {author && (
+            <Text className="text-sm text-muted-foreground">{author}</Text>
+          )}
+        </RowPressable>
+      ))}
+    </HomeSection>
   );
 }
 
