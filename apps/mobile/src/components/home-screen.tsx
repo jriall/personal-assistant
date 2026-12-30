@@ -1,4 +1,5 @@
 import {
+  countDailyLeft,
   divideDue,
   formatToday,
   fromDate,
@@ -7,7 +8,7 @@ import {
   listEventsComingUp,
   summariseDay,
 } from '@personal-assistant/shared';
-import type { Book } from '@personal-assistant/api-client';
+import type { Book, Habit } from '@personal-assistant/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
@@ -15,6 +16,7 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import { AddButton } from '@/components/add-button';
 import { CalendarToday } from '@/components/calendar-today';
 import { ComingUp } from '@/components/coming-up';
+import { HomeHabits, HomeHabitsLoading } from '@/components/home-habits';
 import { HomeSection } from '@/components/home-section';
 import { ListRow } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
@@ -26,6 +28,7 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { WaitingTaskRows } from '@/components/waiting-task-rows';
 import { Weather } from '@/components/weather';
+import { useLoadedToday } from '@/hooks/use-loaded-today';
 import { useNewIds } from '@/hooks/use-new-ids';
 import { useToday } from '@/hooks/use-today';
 import { useWaitingTasks } from '@/hooks/use-waiting-tasks';
@@ -34,6 +37,7 @@ import {
   booksQuery,
   calendarQuery,
   currentUserQuery,
+  habitsQuery,
   notificationsQuery,
   tasksQuery,
 } from '@/lib/api';
@@ -43,6 +47,9 @@ import { sendWaitingTasks } from '@/lib/waiting-tasks';
 
 /** Many can be marked as being read, so only the latest started are shown. */
 const BOOKS_SHOWN = 3;
+
+const isRunning = ({ archivedAt, pausedOn }: Habit) =>
+  archivedAt === null && pausedOn === null;
 
 /** Where the app opens: what needs attention today. */
 export function HomeScreen() {
@@ -58,6 +65,9 @@ export function HomeScreen() {
   const birthdays = useQuery(birthdaysQuery);
   const reading = useQuery(booksQuery({ view: 'reading' }));
   const notifications = useQuery(notificationsQuery);
+  const habitsLoad = useQuery(habitsQuery);
+  const habits = useLoadedToday(habitsLoad);
+  const running = habits.data?.filter(isRunning);
   // Not saved on the phone, so there may be nothing to show.
   const calendar = useQuery(calendarQuery);
   // Only for a refresh that the user asked for.
@@ -91,9 +101,15 @@ export function HomeScreen() {
     // Not waited for, because Google can be slow.
     void calendar.refetch();
     await Promise.all([
-      ...[user, dueSoon, doneToday, birthdays, reading, notifications].map(
-        (query) => query.refetch(),
-      ),
+      ...[
+        user,
+        dueSoon,
+        doneToday,
+        birthdays,
+        reading,
+        notifications,
+        habitsLoad,
+      ].map((query) => query.refetch()),
       sendWaitingTasks(queryClient),
     ]);
     setIsRefreshing(false);
@@ -123,7 +139,12 @@ export function HomeScreen() {
           </Text>
           {allDue && (
             <Text className="text-lg">
-              {summariseDay(allDue, done.length, today)}
+              {summariseDay(
+                allDue,
+                done.length,
+                today,
+                countDailyLeft(running ?? []),
+              )}
             </Text>
           )}
           <Weather />
@@ -166,6 +187,15 @@ export function HomeScreen() {
                   </ListRow>
                 ))}
               </HomeSection>
+            )}
+            {running ? (
+              <HomeHabits habits={running} canRecord={habits.canRecord} />
+            ) : (
+              !habitsLoad.error && (
+                <HomeHabitsLoading
+                  count={(habitsLoad.data ?? []).filter(isRunning).length}
+                />
+              )
             )}
             <ComingUp
               days={listComingUp(

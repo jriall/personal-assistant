@@ -3635,6 +3635,38 @@ describe('habits', () => {
     expect(await screen.findByLabelText('Times done: 0')).toBeOnTheScreen();
   });
 
+  it('shows habits on the homepage, except paused ones', async () => {
+    const stretch = savedHabit();
+    serveHabits(
+      stretch,
+      run(),
+      savedHabit({ id: 'h3', name: 'Paint', pausedOn: '2026-07-03' }),
+      savedHabit({ id: 'h4', name: 'Read', archivedAt: time }),
+    );
+    await openApp('/');
+    expect(
+      await screen.findByText('Nothing is due today. One daily habit is left.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Stretch, 0 of 2 today' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Paint')).toBeNull();
+    expect(screen.queryByText('Read')).toBeNull();
+    await press('Add one: Stretch');
+    await press('Stretch, 1 of 2 today');
+    await press('Add one');
+    expect(
+      await screen.findByText('Stretch: target met, 3 days in a row'),
+    ).toBeOnTheScreen();
+    await act(() => router.back());
+    expect(await screen.findByText('Nothing is due today.')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Undo today: Stretch' }),
+    ).toBeOnTheScreen();
+    await press('All habits');
+    expect(screen).toHavePathname('/habits');
+  });
+
   it('adds a habit that counts an amount', async () => {
     serveHabits();
     await openApp();
@@ -3709,7 +3741,19 @@ describe('habits', () => {
       );
       offline();
 
-      await openApp();
+      await openApp('/');
+      expect(
+        await screen.findByText(/^Nothing is due today\./),
+      ).toBeOnTheScreen();
+      await waitFor(
+        () => {
+          expect(screen.queryByLabelText('Loading your habits')).toBeNull();
+          expect(screen.queryAllByText('Stretch')).toHaveLength(
+            isShown ? 1 : 0,
+          );
+        },
+        { timeout: 5000 },
+      );
       await openPage('Habits');
       if (isShown) {
         // An old total could replace a newer one.
