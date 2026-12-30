@@ -167,8 +167,11 @@
   body {
     @apply bg-background text-foreground;
   }
+  /* Keeps room for the scroll bar on pages too short to need one, so that
+     nothing moves sideways between pages. */
   html {
     @apply font-sans;
+    scrollbar-gutter: stable;
   }
   button:not(:disabled) {
     cursor: pointer;

@@ -20,6 +20,23 @@ test('write a note, file it in a project, and find it again', async ({
   await expect(page).toHaveTitle('Notes');
   await expect(page.getByText('No notes yet.')).toBeVisible();
 
+  // Nothing moves sideways when a page becomes long enough to scroll.
+  const viewport = page.viewportSize();
+  if (!viewport) throw new Error('The page has no fixed size');
+  const measure = () =>
+    page.evaluate(() => ({
+      scrolls:
+        document.documentElement.scrollHeight >
+        document.documentElement.clientHeight,
+      right: document.querySelector('main')?.getBoundingClientRect().right,
+    }));
+  await page.setViewportSize({ ...viewport, height: 2000 });
+  const short = await measure();
+  expect(short.scrolls).toBe(false);
+  await page.setViewportSize({ ...viewport, height: 200 });
+  expect(await measure()).toEqual({ scrolls: true, right: short.right });
+  await page.setViewportSize(viewport);
+
   await page.getByRole('button', { name: 'New note' }).click();
   const dialog = page.getByRole('dialog', { name: 'New note' });
   await dialog.getByLabel('Title').fill('Paint colours');
