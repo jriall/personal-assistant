@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 
@@ -42,6 +43,44 @@ describe('tasks', () => {
     expect(body).toEqual(task);
   });
 
+  it('creates one task when the same ID is sent twice', async () => {
+    const id = randomUUID();
+    const input = { id, title: 'Buy milk' };
+    const [first, second] = await Promise.all([create(input), create(input)]);
+    expect(first).toMatchObject(input);
+    expect(second).toEqual(first);
+    expect(await list()).toEqual([first]);
+    expect(
+      await app.prisma.event.count({ where: { name: 'task.created' } }),
+    ).toBe(1);
+  });
+
+  it('returns the task as it is now when its ID is sent again later', async () => {
+    const { body: project } = await send('post', '/projects', {
+      name: 'House',
+    }).expect(201);
+    const { id: projectId } = project as { id: string };
+    const input = { id: randomUUID(), title: 'Buy milk', projectId };
+    await create(input);
+    await send('patch', `/tasks/${input.id}`, { title: 'Buy oat milk' });
+    // Nothing new could be added to it.
+    await send('post', `/projects/${projectId}/archive`).expect(200);
+    expect(await create(input)).toMatchObject({
+      id: input.id,
+      title: 'Buy oat milk',
+    });
+    expect(await list()).toHaveLength(1);
+  });
+
+  it("refuses the ID of another user's task, without revealing it", async () => {
+    const { body } = await send('post', '/tasks', {
+      id: app.others.tasks,
+      title: 'Buy milk',
+    }).expect(409);
+    expect(body).toMatchObject({ message: 'This ID is already used' });
+    expect(await list()).toEqual([]);
+  });
+
   it("lists the user's own tasks, newest first", async () => {
     const newer = await create();
     const older = await create();
@@ -53,6 +92,8 @@ describe('tasks', () => {
   });
 
   it.each([
+    ['a wrong ID', { id: 'a', title: 'a' }, 'id'],
+    ['a null ID', { id: null, title: 'a' }, 'id'],
     ['a missing title', {}, 'title'],
     ['a blank title', { title: '   ' }, 'title'],
     ['an overlong title', { title: 'a'.repeat(501) }, 'title'],

@@ -45,6 +45,10 @@ export class TasksController {
   @ApiCreatedResponse({ type: Task })
   @ApiBadRequestResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })
+  @ApiConflictResponse({
+    type: ApiError,
+    description: 'The ID is already used',
+  })
   create(
     @CurrentSession() { userId }: Session,
     @Body() input: CreateTask,

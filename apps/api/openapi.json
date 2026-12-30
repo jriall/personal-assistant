@@ -1579,6 +1579,16 @@
                 }
               }
             }
+          },
+          "409": {
+            "description": "The ID is already used",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
           }
         },
         "summary": "Create a task",
@@ -5906,6 +5916,11 @@
       "CreateTask": {
         "type": "object",
         "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "description": "Chosen by the client. Sending it again returns the task already created"
+          },
           "title": {
             "type": "string",
             "minLength": 1,

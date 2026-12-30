@@ -11,6 +11,7 @@ import type {
   RecurringTask as RecurringTaskRow,
   Task,
 } from '../generated/prisma/client.js';
+import { isDuplicate } from '../prisma/is-duplicate.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
@@ -637,7 +638,3 @@ const invalid = (field: string, message: string) =>
 
 // Also used for another user's, so as not to reveal that it exists.
 const notFound = () => new NotFoundException('Recurring task not found');
-
-const isDuplicate = (error: unknown) =>
-  error instanceof Prisma.PrismaClientKnownRequestError &&
-  error.code === 'P2002';
