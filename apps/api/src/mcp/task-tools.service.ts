@@ -226,8 +226,9 @@ export class TaskTools {
       {
         title: 'Change a task',
         description:
-          "Changes one of the user's tasks, such as its due date, or finishes it, and returns it without its description. Anything left out stays as it is, so give only what the user asked to change. If the task repeats, this changes only the current one, not its schedule or the ones after it. It cannot archive or restore a task.",
+          "Changes one of the user's tasks, such as its due date, or finishes it, and returns it without its description. Anything left out stays as it is, so give only what the user asked to change. If the task repeats, this changes only the current one, not its schedule or the ones after it. It cannot change the description, or archive or restore a task: if the user asks for that, tell them to do it in the app.",
         // Only the shape. `UpdateTask` has the limits, as for other clients.
+        // It leaves out the description, which Claude could only replace whole.
         inputSchema: z.strictObject({
           id: z
             .guid()
@@ -238,13 +239,6 @@ export class TaskTools {
             .string()
             .optional()
             .describe('Up to 500 characters of plain text'),
-          description: z
-            .string()
-            .nullable()
-            .optional()
-            .describe(
-              `Replaces all of the saved description, so read it with get_task first and keep what the user did not ask to change. Null removes it. ${MARKDOWN_FORMATS}`,
-            ),
           action: z
             .enum(TaskAction)
             .optional()

@@ -70,7 +70,7 @@ test('connect Claude Code, then disconnect it', async ({
     await expect(page.getByRole('listitem')).toHaveText([
       /^See all your tasks/,
       /^Create tasks/,
-      /^Change anything about your tasks/,
+      /^Change your tasks/,
       /^See all your projects/,
       /^See all your areas/,
       /^See all your notes/,

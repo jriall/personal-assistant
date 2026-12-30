@@ -581,7 +581,11 @@ describe('mcp', () => {
   it('changes and removes every other field of a task', async () => {
     const { id: areaId } = await createArea({ name: 'Home' });
     const { id: projectId } = await createProject({ name: 'Kitchen' });
-    const { id } = await createTask({ title: 'Paint', dueDate: '2026-01-02' });
+    const { id } = await createTask({
+      title: 'Paint',
+      description: 'Two **coats**',
+      dueDate: '2026-01-02',
+    });
     const update = async (input: object) => {
       const result = await call('update_task', { id, ...input });
       expect(result.isError).toBeFalsy();
@@ -594,14 +598,11 @@ describe('mcp', () => {
       status: 'done',
       priority: 'low',
     };
-    expect(
-      await update({ ...fields, description: 'Two **coats**', areaId }),
-    ).toMatchObject({
+    expect(await update({ ...fields, areaId })).toMatchObject({
       ...fields,
       area: 'Home',
       completedAt: expect.any(String) as string,
     });
-    expect(await getTask(id)).toMatchObject({ description: 'Two **coats**' });
     expect(await update({ status: 'not_started' })).toMatchObject({
       status: 'not_started',
       completedAt: null,
@@ -610,7 +611,6 @@ describe('mcp', () => {
     expect(await update({ projectId })).toMatchObject({ project: 'Kitchen' });
     expect(
       await update({
-        description: null,
         priority: null,
         dueDate: null,
         projectId: null,
@@ -618,7 +618,7 @@ describe('mcp', () => {
     ).toMatchObject({ priority: null, dueDate: null, project: null });
     expect(await getTask(id)).toMatchObject({
       title: 'Paint the walls',
-      description: null,
+      description: 'Two **coats**',
       action: 'next',
       priority: null,
       dueDate: null,
@@ -659,6 +659,7 @@ describe('mcp', () => {
   it.each([
     [{ status: 'finished' }, 'status: Invalid option'],
     [{ archivedAt: null }, 'Unrecognized key: \\"archivedAt\\"'],
+    [{ description: 'New' }, 'Unrecognized key: \\"description\\"'],
     [{ title: ' ' }, 'title: title should not be empty'],
     [{ dueDate: '2026-02-30' }, 'dueDate: dueDate must be a date'],
     [{ action: 'scheduled' }, 'dueDate: A scheduled task must have a due date'],

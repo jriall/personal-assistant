@@ -5,7 +5,7 @@ Claude can read and create tasks, notes, books and birthdays, change tasks, birt
 - `list_tasks`: lists tasks, without their descriptions. It can list only those in a project or area. `repeats` says how often a task repeats, if it does
 - `get_task`: gets one task in full
 - `create_task`: creates a task, in the inbox unless told otherwise. It can go in a project or an area. It cannot make a task repeat
-- `update_task`: changes anything about a task, such as its due date, and can finish or reopen it. If the task repeats, it changes only the current one, not the schedule or later ones. It cannot archive or restore a task
+- `update_task`: changes a task, such as its due date, and can finish or reopen it. If the task repeats, it changes only the current one, not the schedule or later ones. It cannot change the description, because it could only replace all of it, and cannot archive or restore a task
 - `list_projects` and `list_areas`: list projects or areas, with their descriptions
 - `get_project` and `get_area`: get one project or area
 - `list_notes`: lists notes, with the first 500 characters of each. It can list only those in a project or area
