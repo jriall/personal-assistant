@@ -6,7 +6,14 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
 type Item =
-  'task' | 'recurring task' | 'project' | 'area' | 'book' | 'note' | 'birthday';
+  | 'task'
+  | 'recurring task'
+  | 'project'
+  | 'area'
+  | 'book'
+  | 'note'
+  | 'birthday'
+  | 'habit';
 
 const capitalise = (item: Item) =>
   `${item.charAt(0).toUpperCase()}${item.slice(1)}`;

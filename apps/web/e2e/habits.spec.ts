@@ -78,6 +78,40 @@ test('add habits, fill in days and undo them', async ({
     page.getByRole('button', { name: 'Previous week' }),
   ).toHaveAttribute('aria-disabled', 'true');
 
+  // The page of one habit has the same days in a month, and its settings.
+  await run.getByRole('link', { name: 'Run' }).click();
+  await expect(page).toHaveTitle('Habit - Run');
+  const details = page.getByRole('article');
+  await expect(details.getByRole('group')).toHaveAccessibleName(/^So far/);
+  await expect(details).toContainText('2.25 of 7.5 km');
+  await details.getByRole('button', { name: 'Add 5 km' }).click();
+  await expect(details).toContainText('7.25 of 7.5 km');
+
+  await details.getByRole('button', { name: 'Edit' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit habit' });
+  await expect(edit.getByLabel('Unit')).toHaveValue('km');
+  await edit.getByLabel('Target').fill('7');
+  await expect(edit.getByRole('status')).toContainText('from this month');
+  await edit.getByRole('button', { name: 'Save' }).click();
+  await expect(edit).toBeHidden();
+  await expect(details).toContainText('7 km a month');
+  await expect(details).toContainText('1 month');
+
+  await details.getByRole('button', { name: 'Pause' }).click();
+  await expect(details.getByRole('status')).toContainText('Paused since');
+  await details.getByRole('button', { name: 'Resume' }).click();
+  await expect(details.getByRole('button', { name: 'Pause' })).toBeVisible();
+
+  // Nothing more can be recorded once it is archived.
+  await details.getByRole('button', { name: 'Archive' }).click();
+  await expect(details.getByRole('button', { name: 'Restore' })).toBeVisible();
+  await expect(
+    details.getByRole('button', { name: /^Run, .*: 7.25 km$/ }),
+  ).toBeDisabled();
+  await page.getByRole('link', { name: 'Habits' }).click();
+  await expect(stretch).toBeVisible();
+  await expect(run).toBeHidden();
   await page.getByRole('link', { name: 'Archived' }).click();
+  await run.getByRole('button', { name: 'Restore Run' }).click();
   await expect(page.getByText('Nothing is archived.')).toBeVisible();
 });

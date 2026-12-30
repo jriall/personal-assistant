@@ -181,6 +181,16 @@ for (const { name, ...viewport } of screens) {
       await page.getByRole('button', { name: 'New habit' }).tap();
       await page.getByRole('button', { name: 'An amount' }).tap();
       await expect.poll(() => findSmall(page.getByRole('dialog'))).toEqual([]);
+      await page.keyboard.press('Escape');
+
+      await row.getByRole('link').tap();
+      const details = page.getByRole('article');
+      await expect(details).toContainText('1 of 12.5 km');
+      await expect(
+        details.getByRole('button', { name: /: 1 km$/ }),
+      ).toBeVisible();
+      await expectToFit(page);
+      expect(await findSmall(details)).toEqual([]);
     });
   });
 }
