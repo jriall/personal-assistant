@@ -1,6 +1,6 @@
 'use client';
 
-import type { Birthday } from '@personal-assistant/api-client';
+import type { Birthday, BirthdaySort } from '@personal-assistant/api-client';
 import {
   describeNext,
   EMPTY,
@@ -13,11 +13,10 @@ import { archiveTabs, ListPage } from '@/components/list-page';
 import { useListAddress } from '@/hooks/use-list-address';
 import { listBirthdays } from '@/lib/api';
 
-// Always the soonest first, so there is nothing to sort by.
-const columns: Column<never>[] = [
-  { label: 'Name' },
-  { label: 'Birthday', width: 'w-48' },
-  { label: 'Next', width: 'w-64' },
+const columns: Column<BirthdaySort>[] = [
+  { label: 'Name', sortKey: 'name' },
+  { label: 'Birthday', sortKey: 'date', width: 'w-48' },
+  { label: 'Next', sortKey: 'nextDate', width: 'w-64' },
 ];
 
 export function BirthdayListPage() {
@@ -35,7 +34,7 @@ export function BirthdayListPage() {
         key={view}
         name="birthdays"
         queryKey={['birthdays', { view }]}
-        list={({ limit, offset }) => listBirthdays({ view, limit, offset })}
+        list={(options) => listBirthdays({ view, ...options })}
         columns={columns}
         empty={isArchived ? 'Nothing is archived.' : 'No birthdays yet.'}
       >

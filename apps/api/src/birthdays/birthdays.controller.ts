@@ -51,7 +51,7 @@ export class BirthdaysController {
 
   @Get()
   @ApiOperation({
-    summary: 'List birthdays, the soonest first',
+    summary: 'List birthdays, the soonest first unless sorted',
   })
   @ApiOkResponse({ type: BirthdayList })
   @ApiBadRequestResponse({ type: ApiError })

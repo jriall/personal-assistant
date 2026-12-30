@@ -1,7 +1,12 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
-import { ItemView, OptionalEnum } from '../validation/list.js';
+import {
+  ItemView,
+  OptionalEnum,
+  SortDirectionParam,
+  type SortDirection,
+} from '../validation/list.js';
 import { Page, Paging } from '../validation/paging.js';
 import { IsOmittable, RequiredText } from '../validation/text.js';
 
@@ -63,9 +68,26 @@ export class UpdateBirthday {
   year?: number | null;
 }
 
+export const BirthdaySort = {
+  name: 'name',
+  date: 'date',
+  nextDate: 'nextDate',
+} as const;
+export type BirthdaySort = (typeof BirthdaySort)[keyof typeof BirthdaySort];
+
 export class ListBirthdays extends Paging {
   @OptionalEnum(ItemView, 'ItemView', 'Both active and archived unless given')
   view?: ItemView;
+
+  @OptionalEnum(
+    BirthdaySort,
+    'BirthdaySort',
+    'The soonest first unless given. `date` is the day in the year, whatever the year of birth',
+  )
+  sort?: BirthdaySort;
+
+  @SortDirectionParam()
+  direction?: SortDirection;
 }
 
 export class Birthday {

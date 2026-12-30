@@ -681,7 +681,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List birthdays, the soonest first */
+        /** List birthdays, the soonest first unless sorted */
         get: operations["BirthdaysController_list"];
         put?: never;
         /** Create a birthday */
@@ -1555,6 +1555,8 @@ export interface components {
             /** Format: date-time */
             updatedAt: string;
         };
+        /** @enum {string} */
+        BirthdaySort: "name" | "date" | "nextDate";
         BirthdayList: {
             /** @description How many items match, including any that were not returned */
             total: number;
@@ -4323,6 +4325,10 @@ export interface operations {
                 offset?: number;
                 /** @description Both active and archived unless given */
                 view?: components["schemas"]["ItemView"];
+                /** @description The soonest first unless given. `date` is the day in the year, whatever the year of birth */
+                sort?: components["schemas"]["BirthdaySort"];
+                /** @description Ascending unless given. Empty values come last in both directions */
+                direction?: components["schemas"]["SortDirection"];
             };
             header?: {
                 /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */

@@ -7,12 +7,13 @@ import {
 } from '../generated/prisma/client.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { itemViewSql } from '../validation/list.js';
+import { itemViewSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import { today } from '../validation/today.js';
 import type {
   Birthday,
   BirthdayList,
+  BirthdaySort,
   CreateBirthday,
   ListBirthdays,
   UpdateBirthday,
@@ -64,19 +65,32 @@ export class BirthdaysService {
     });
   }
 
-  /** The soonest first, and including archived birthdays by default. */
+  /** The soonest first unless sorted, and including archived ones by default. */
   async list(
     userId: string,
     timeZone: string,
-    { view, ...paging }: ListBirthdays,
+    { view, sort, direction, ...paging }: ListBirthdays,
   ): Promise<BirthdayList> {
     const date = today(timeZone);
     const [, month, day] = date.split('-').map(Number);
+    // Those already past this year come last. This also puts 29 February in
+    // the right place when it is on the 28th.
+    const nextDate = Prisma.sql`
+      ((month, day) < (${month}::int, ${day}::int), month, day)`;
+    const sortColumns: Record<BirthdaySort, Prisma.Sql> = {
+      name: Prisma.sql`lower(name)`,
+      date: Prisma.sql`(month, day)`,
+      nextDate,
+    };
+    const order = [
+      ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
+      nextDate,
+      Prisma.sql`lower(name)`,
+      Prisma.sql`id`,
+    ];
     const where = Prisma.sql`
       user_id = ${userId}::uuid
       AND ${itemViewSql(Prisma.sql`archived_at`, view)}`;
-    // Those already past this year come last. This also puts 29 February in
-    // the right place when it is on the 28th.
     const birthdays = this.prisma.$queryRaw<BirthdayRow[]>`
       SELECT
         id, user_id AS "userId", name, day, month, year,
@@ -84,9 +98,7 @@ export class BirthdaysService {
         updated_at AS "updatedAt"
       FROM birthdays
       WHERE ${where}
-      ORDER BY
-        (month, day) < (${month}::int, ${day}::int),
-        month, day, lower(name), id
+      ORDER BY ${Prisma.join(order)}
       ${pageSql(paging)}`;
     const { items, total } = await findPage(paging, birthdays, async () =>
       toTotal(

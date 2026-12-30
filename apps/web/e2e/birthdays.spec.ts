@@ -116,6 +116,21 @@ test('add, change and archive a birthday, and dismiss alerts', async ({
 
   await page.getByRole('link', { name: 'Birthdays' }).click();
   await expect(row).toContainText('29 Feb 1992');
+  for (const [label, sort] of [
+    ['Name', 'name'],
+    ['Birthday', 'date'],
+    ['Next', 'nextDate'],
+  ]) {
+    const sorted = page.waitForResponse((response) =>
+      response.url().includes(`sort=${sort}`),
+    );
+    await page
+      .getByRole('columnheader', { name: label })
+      .getByRole('button')
+      .click();
+    expect((await sorted).ok()).toBe(true);
+  }
+  await expect(row).toBeVisible();
   await row.getByRole('button', { name: 'Archive Ada Lovelace' }).click();
   await expect(page.getByText('No birthdays yet.')).toBeVisible();
   await page
