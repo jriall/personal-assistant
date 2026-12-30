@@ -1,6 +1,6 @@
 # Calendar
 
-The API can read Google calendars, to show their events together in the apps. It is off until a calendar is set up, and it never changes one. An event that is in more than one calendar is shown once. If any calendar cannot be read, the apps say so instead of showing only some of the events.
+The API can read Google calendars, to show their events together in the apps. It is off until a calendar is set up, and it never changes one. The first calendar is your own, and the others count as shared. An event that is in more than one is shown once, as yours if it is in the first. If any calendar cannot be read, the apps say so instead of showing only some of the events.
 
 Each calendar is shared with the API's own service account, in the same way as with a person. That account can read only what is shared with it. It gets a token from Google Cloud, so there is no key and no permission on anyone's Google account. Google documents each part of this, but not using them together on a personal calendar, so [test it](#testing-it) first.
 
@@ -11,7 +11,7 @@ Events are only ever passed on to the apps. They are never saved, logged, traced
 1. Release the API first, because the test uses its image.
 2. For each calendar, in [Google Calendar](https://calendar.google.com) on a computer, open its **Settings and sharing**. Only someone who may manage its sharing can do this. Under **Shared with**, add `api-runtime@personal-assistant-518815.iam.gserviceaccount.com` with **See event details**. Titles of private events are only sent to those who may also change events, so those show as "Busy".
 3. Copy the **Calendar ID** from **Integrate calendar** on the same page. For an account's main calendar, it is the account's email address.
-4. Set `calendar_ids` in `infra/terraform.tfvars` to all of them, such as `["example@example.com", "example@group.calendar.google.com"]`, then [plan and apply](deployment.md#infrastructure). This turns on the Google Calendar API and gives the IDs to the API.
+4. Set `calendar_ids` in `infra/terraform.tfvars` to all of them, with your own first, such as `["example@example.com", "example@group.calendar.google.com"]`, then [plan and apply](deployment.md#infrastructure). This turns on the Google Calendar API and gives the IDs to the API.
 5. [Test it](#testing-it).
 
 To turn it off, set `calendar_ids` to `[]` and apply again, then remove the service account from each calendar's sharing.

@@ -7408,6 +7408,10 @@
             "example": "Dentist",
             "description": "What to show, which is Busy when the title is private"
           },
+          "isOwn": {
+            "type": "boolean",
+            "description": "Whether it is in the user's own calendar, which is the first in the settings, rather than only in one shared with them"
+          },
           "location": {
             "type": "string",
             "nullable": true,
@@ -7441,6 +7445,7 @@
         "required": [
           "id",
           "title",
+          "isOwn",
           "location",
           "startsAt",
           "endsAt",

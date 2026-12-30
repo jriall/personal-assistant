@@ -1630,6 +1630,8 @@ export interface components {
              * @example Dentist
              */
             title: string;
+            /** @description Whether it is in the user's own calendar, which is the first in the settings, rather than only in one shared with them */
+            isOwn: boolean;
             /** @example High Street */
             location: string | null;
             /**
