@@ -11,6 +11,7 @@ import { useNewIds } from '@/hooks/use-new-ids';
 import type { PagedList } from '@/hooks/use-paged-list';
 import { slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 const titles = {
   task: 'Tasks',
@@ -26,6 +27,7 @@ export function ItemSection<Item extends { id: string }>({
   title = titles[item],
   list,
   empty,
+  above,
   note,
   filterControl,
   sortControl,
@@ -37,6 +39,8 @@ export function ItemSection<Item extends { id: string }>({
   title?: string;
   list: PagedList<Item>;
   empty: string;
+  /** Rows above the others, which mean that the list is not empty. */
+  above?: ReactElement;
   /** Shown beneath the items. */
   note?: string;
   /** Leave out if there is nothing to choose between. */
@@ -78,15 +82,22 @@ export function ItemSection<Item extends { id: string }>({
             </Pressable>
           )}
         </View>
+        {above && <View className="-mx-4 border-t border-border">{above}</View>}
         {items ? (
           <>
             {items.length === 0 ? (
-              <Text className="text-muted-foreground">{empty}</Text>
+              !above && <Text className="text-muted-foreground">{empty}</Text>
             ) : (
               // Rows reach the edges of the screen, as they do in the main lists.
               // A different sort replaces them at once.
               <LayoutAnimationConfig key={list.shownKey} skipExiting>
-                <View className="-mx-4 border-t border-border">
+                <View
+                  className={cn(
+                    '-mx-4 border-border',
+                    // The last row above has a line below it.
+                    above ? '-mt-2' : 'border-t',
+                  )}
+                >
                   {items.map((row) => (
                     <ListRow
                       key={row.id}

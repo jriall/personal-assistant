@@ -31,10 +31,28 @@ it.each([
   await reply;
 });
 
+it('gives up when the reply stops halfway', async () => {
+  jest.useFakeTimers();
+  jest.spyOn(globalThis, 'fetch').mockImplementation(async (_, init) => {
+    const body = new ReadableStream({
+      start: (controller) =>
+        init?.signal?.addEventListener('abort', () =>
+          controller.error(new Error('Aborted')),
+        ),
+    });
+    return new Response(body);
+  });
+  const reply = expect(fetchWithTimeout(request)).rejects.toThrow('Aborted');
+  await jest.advanceTimersByTimeAsync(20_000);
+  await reply;
+});
+
 it('returns the reply, and stops waiting', async () => {
   jest.useFakeTimers();
-  const response = new Response();
+  const response = new Response('text');
   jest.spyOn(globalThis, 'fetch').mockResolvedValue(response);
-  expect(await fetchWithTimeout(request)).toBe(response);
+  const received = await fetchWithTimeout(request);
+  expect(received).toBe(response);
+  expect(await received.text()).toBe('text');
   expect(jest.getTimerCount()).toBe(0);
 });

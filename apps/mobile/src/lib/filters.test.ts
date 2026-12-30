@@ -1,5 +1,5 @@
 import type { Project } from '@personal-assistant/api-client';
-import { matchesPlace, matchesProject } from './filters';
+import { matchesPlace, matchesProject, matchesView } from './filters';
 
 const time = '2026-07-01T09:00:00.000Z';
 const project: Project = {
@@ -51,4 +51,28 @@ it.each([
     matchesProject({ ...project, ...changes }, { ...all, due }, today),
   );
   expect(found).toEqual(expected);
+});
+
+const newTask = {
+  action: 'next',
+  status: 'not_started',
+  dueDate: null,
+} as const;
+
+// The same rules as the API's `viewQuery`.
+it.each([
+  [{}, ['next']],
+  [{ action: 'inbox' }, ['inbox']],
+  [{ action: 'inbox', dueDate: '2026-06-30' }, ['inbox']],
+  [{ action: 'scheduled', dueDate: '2026-07-02' }, ['scheduled']],
+  [{ action: 'scheduled', dueDate: '2026-07-01' }, ['next', 'scheduled']],
+  [{ status: 'done' }, ['completed']],
+  [{ status: 'not_doing' }, ['completed']],
+] as const)('puts a task with %j in %j', (changes, expected) => {
+  const tabs = ['inbox', 'next', 'scheduled', 'completed', 'archived'] as const;
+  expect(
+    tabs.filter((view) =>
+      matchesView({ ...newTask, ...changes }, view, '2026-07-01'),
+    ),
+  ).toEqual(expected);
 });

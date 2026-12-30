@@ -1,16 +1,17 @@
-import type {
-  CreateTask,
-  Task,
-  UpdateTask,
-} from '@personal-assistant/api-client';
+import type { Task, UpdateTask } from '@personal-assistant/api-client';
+import type { QueryClient } from '@tanstack/react-query';
 import type { TaskFieldValues } from '@/components/task-fields';
-import { createTask, updateTask } from './api';
+import { updateTask } from './api';
 import { describeNextTask } from './notices';
 import { valuesBeforeMove, type ItemChange } from './item-changes';
+import { createOrKeep, type NewTask } from './waiting-tasks';
 
-export const create = (body: CreateTask): ItemChange => ({
+export const create = (
+  queryClient: QueryClient,
+  task: NewTask,
+): ItemChange => ({
   change: { verb: 'create', item: 'task' },
-  run: () => createTask(body),
+  run: () => createOrKeep(queryClient, task),
 });
 
 /** `property` names what is being changed, for the message. */

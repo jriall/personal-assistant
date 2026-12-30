@@ -72,7 +72,8 @@ export default {
   },
   plugins: [
     'expo-router',
-    // Also stops Android backing up saved tokens, which only this phone can read.
+    // Also stops Android backing up saved tokens, which only this phone can read,
+    // and new tasks that are waiting to be sent.
     'expo-secure-store',
     // For the camera. It would otherwise also ask to use the microphone.
     ['expo-image-picker', { microphonePermission: false }],

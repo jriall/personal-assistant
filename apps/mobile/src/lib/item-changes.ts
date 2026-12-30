@@ -37,7 +37,8 @@ export type Notice = {
 export type ItemChange = {
   /** Words the message shown if it fails, and says which lists to refresh. */
   change: Change;
-  run: () => Promise<Item>;
+  /** Null for a new task, which refreshes the lists itself once it is sent. */
+  run: () => Promise<Item | null>;
   undo?: ItemChange;
   /** Finds out what to say afterwards, without delaying the change. */
   followUp?: (item: Item) => Promise<Notice | undefined>;
