@@ -98,6 +98,17 @@ export class Env {
       "NOTIFICATION_CHECKS_ACCOUNT must be a service account's email address",
   })
   NOTIFICATION_CHECKS_ACCOUNT?: string;
+
+  /**
+   * The Google calendars to show, with commas between them. Each must be shared
+   * with the API's service account. The apps show no calendar without any.
+   */
+  @ValidateIf((env: Env) => !!env.CALENDAR_IDS)
+  @Matches(/^[^\s@,]+@[^\s@,]+(\s*,\s*[^\s@,]+@[^\s@,]+)*$/, {
+    message:
+      'CALENDAR_IDS must look like email addresses with commas between them',
+  })
+  CALENDAR_IDS?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {

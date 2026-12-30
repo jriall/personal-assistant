@@ -10,6 +10,7 @@ import { AreasModule } from './areas/areas.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BirthdaysModule } from './birthdays/birthdays.module.js';
 import { BooksModule } from './books/books.module.js';
+import { CalendarModule } from './calendar/calendar.module.js';
 import { validateEnv } from './config/env.js';
 import { ApiExceptionFilter } from './errors/api-exception.filter.js';
 import { createValidationPipe } from './errors/validation.js';
@@ -44,6 +45,7 @@ import { WeatherModule } from './weather/weather.module.js';
     NotesModule,
     BirthdaysModule,
     NotificationsModule,
+    CalendarModule,
     SearchModule,
     ImagesModule,
     WeatherModule,

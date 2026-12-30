@@ -1,7 +1,7 @@
 const GOOGLE = 'https://telemetry.googleapis.com';
 
 /** Gives this container a token for its own service account. */
-const TOKEN_URL =
+export const TOKEN_URL =
   'http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token';
 
 /**

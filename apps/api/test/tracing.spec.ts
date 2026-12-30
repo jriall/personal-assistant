@@ -1,10 +1,13 @@
 import type { ReadableSpan } from '@opentelemetry/sdk-trace';
 import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Attempt } from './claude.js';
+import { startFakeCalendar } from './fake-calendar.js';
 import { startFakeOpenMeteo } from './fake-open-meteo.js';
 import { startTracing, stopTracing } from '../src/tracing/tracing.js';
 
 const SECRET = 'Private title';
+const CALENDAR_ID = 'private-calendar@example.com';
+process.env.CALENDAR_IDS = CALENDAR_ID;
 
 const spans: ReadableSpan[] = [];
 await startTracing(
@@ -17,6 +20,7 @@ await startTracing(
   },
   10,
 );
+const google = await startFakeCalendar();
 const openMeteo = await startFakeOpenMeteo();
 process.env.WEATHER_ENDPOINT = openMeteo.address;
 // Imported afterwards, as main.ts does, because it loads the traced libraries.
@@ -56,13 +60,14 @@ const sent = () =>
 
 // Uses the real libraries, because what they record can change.
 describe('tracing', () => {
-  const api = useSignedInApp();
+  const api = useSignedInApp(google.addresses);
 
   beforeEach(() => {
     spans.length = 0;
   });
 
   afterAll(stopTracing);
+  afterAll(google.stop);
   afterAll(openMeteo.stop);
 
   it('follows a request from its route to the database', async () => {
@@ -186,6 +191,35 @@ describe('tracing', () => {
     expect(sent()).not.toContain(fileKey);
     expect(sent()).not.toContain('X-Goog');
     expect(sent()).not.toContain(task.id);
+  });
+
+  it("leaves out the calendar's ID and events", async () => {
+    google.events.push({
+      id: 'private-event',
+      summary: SECRET,
+      location: SECRET,
+      start: { date: '2026-12-30' },
+      end: { date: '2026-12-31' },
+    });
+    const { text } = await api.send('get', '/calendar').expect(200);
+    expect(text).toContain(SECRET);
+    const { all } = await traceOf('/calendar');
+    // The requests to Google are traced, but only with where they went.
+    const port = Number(new URL(google.addresses.calendars).port);
+    const requests = all.filter(
+      ({ kind, attributes }) =>
+        kind === 2 && attributes['server.port'] === port, // sent by the API
+    );
+    expect(requests).toHaveLength(2);
+    expect(sent()).not.toContain('private-');
+    expect(sent()).not.toContain(encodeURIComponent(CALENDAR_ID));
+    expect(sent()).not.toContain(SECRET);
+
+    // A connection that fails is recorded with its error.
+    google.before(() => 'hang up');
+    await api.send('get', '/calendar').expect(200);
+    await vi.waitFor(() => expect(sent()).toContain('"code":2'));
+    expect(sent()).not.toContain('private-');
   });
 
   it('leaves out where the user is, even from the request to Open-Meteo', async () => {

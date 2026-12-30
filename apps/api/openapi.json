@@ -4764,6 +4764,50 @@
         ]
       }
     },
+    "/calendar": {
+      "get": {
+        "description": "The soonest first. There can be some from just before and after, because the days depend on where the device is.",
+        "operationId": "CalendarController_get",
+        "parameters": [
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Calendar"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "List the shared calendars' events for today and the next 7 days",
+        "tags": [
+          "calendar"
+        ]
+      }
+    },
     "/search": {
       "post": {
         "description": "Finds items with every word in the title, author or description, including finished and archived ones. If there are none, finds titles and authors with similar words. The best matches come first.",
@@ -7367,6 +7411,95 @@
         },
         "required": [
           "ids"
+        ]
+      },
+      "CalendarStatus": {
+        "type": "string",
+        "enum": [
+          "on",
+          "off",
+          "unavailable"
+        ],
+        "description": "Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events"
+      },
+      "CalendarEvent": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Different for each time that a recurring event happens"
+          },
+          "title": {
+            "type": "string",
+            "example": "Dentist",
+            "description": "What to show, which is Busy when the title is private"
+          },
+          "isOwn": {
+            "type": "boolean",
+            "description": "Whether it is in the user's own calendar, which is the first in the settings, rather than only in one shared with them"
+          },
+          "location": {
+            "type": "string",
+            "nullable": true,
+            "example": "High Street"
+          },
+          "startsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null if it lasts all day"
+          },
+          "endsAt": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Null if it lasts all day"
+          },
+          "startsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The first day, only if it lasts all day"
+          },
+          "endsOn": {
+            "type": "string",
+            "format": "date",
+            "nullable": true,
+            "description": "The last day, only if it lasts all day"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "isOwn",
+          "location",
+          "startsAt",
+          "endsAt",
+          "startsOn",
+          "endsOn"
+        ]
+      },
+      "Calendar": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/CalendarStatus"
+              }
+            ]
+          },
+          "events": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/CalendarEvent"
+            }
+          }
+        },
+        "required": [
+          "status",
+          "events"
         ]
       },
       "Search": {

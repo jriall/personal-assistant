@@ -797,6 +797,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List the shared calendars' events for today and the next 7 days
+         * @description The soonest first. There can be some from just before and after, because the days depend on where the device is.
+         */
+        get: operations["CalendarController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/search": {
         parameters: {
             query?: never;
@@ -1598,6 +1618,49 @@ export interface components {
         DismissNotifications: {
             /** @description Any that are unknown or already dismissed are ignored */
             ids: string[];
+        };
+        /**
+         * @description Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events
+         * @enum {string}
+         */
+        CalendarStatus: "on" | "off" | "unavailable";
+        CalendarEvent: {
+            /** @description Different for each time that a recurring event happens */
+            id: string;
+            /**
+             * @description What to show, which is Busy when the title is private
+             * @example Dentist
+             */
+            title: string;
+            /** @description Whether it is in the user's own calendar, which is the first in the settings, rather than only in one shared with them */
+            isOwn: boolean;
+            /** @example High Street */
+            location: string | null;
+            /**
+             * Format: date-time
+             * @description Null if it lasts all day
+             */
+            startsAt: string | null;
+            /**
+             * Format: date-time
+             * @description Null if it lasts all day
+             */
+            endsAt: string | null;
+            /**
+             * Format: date
+             * @description The first day, only if it lasts all day
+             */
+            startsOn: string | null;
+            /**
+             * Format: date
+             * @description The last day, only if it lasts all day
+             */
+            endsOn: string | null;
+        };
+        Calendar: {
+            /** @description Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events */
+            status: components["schemas"]["CalendarStatus"];
+            events: components["schemas"]["CalendarEvent"][];
         };
         Search: {
             /** @description The most items to return. Without it, all are returned */
@@ -4712,6 +4775,36 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    CalendarController_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

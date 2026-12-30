@@ -77,6 +77,16 @@ resource "google_cloud_run_v2_service" "api" {
         }
       }
 
+      # The API can read these calendars only because each has been shared with its
+      # service account. No role here gives access to any calendar.
+      dynamic "env" {
+        for_each = length(var.calendar_ids) == 0 ? [] : [join(",", var.calendar_ids)]
+        content {
+          name  = "CALENDAR_IDS"
+          value = env.value
+        }
+      }
+
       dynamic "env" {
         for_each = {
           DATABASE_URL         = "database-url"

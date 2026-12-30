@@ -5,6 +5,8 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { afterAll, beforeAll, beforeEach } from 'vitest';
 import { AppModule } from '../src/app.module.js';
+import { GOOGLE_CALENDAR } from '../src/calendar/calendar.service.js';
+import { GOOGLE } from '../src/calendar/google-calendar.js';
 import { hash, SESSION_LIFETIME_MS } from '../src/auth/session.service.js';
 import { setBodyLimit } from '../src/body-limit.js';
 import { APP_FETCH } from '../src/oauth/oauth-provider.js';
@@ -16,10 +18,12 @@ export const UNKNOWN_ID = '00000000-0000-4000-8000-000000000000';
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
-export async function createApp() {
+export async function createApp(googleCalendar = GOOGLE) {
   const module = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(APP_FETCH)
     .useValue(fetchApp)
+    .overrideProvider(GOOGLE_CALENDAR)
+    .useValue(googleCalendar)
     .compile();
   const app = module.createNestApplication<NestExpressApplication>({
     logger: false,
@@ -30,9 +34,10 @@ export async function createApp() {
 
 /**
  * Runs the API for a test file. Each test starts with a signed-in owner who
- * has no data, and another user who has one of everything.
+ * has no data, and another user who has one of everything. A stand-in for Google
+ * Calendar is only needed by tests that set CALENDAR_IDS.
  */
-export function useSignedInApp() {
+export function useSignedInApp(googleCalendar?: typeof GOOGLE) {
   let app: NestExpressApplication;
   let prisma: PrismaService;
   let token: string;
@@ -58,7 +63,7 @@ export function useSignedInApp() {
   }
 
   beforeAll(async () => {
-    app = await createApp();
+    app = await createApp(googleCalendar);
     prisma = app.get(PrismaService);
   });
 
