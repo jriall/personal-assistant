@@ -101,6 +101,10 @@ const failures: [string, (response: ServerResponse) => unknown][] = [
   ],
 ];
 
+/** Leaves out when a report was made and sent, which can look like LOCATION. */
+const withoutTimes = (key: string, value: unknown) =>
+  key === 'sent_at' || key === 'timestamp' ? undefined : value;
+
 describe('when Open-Meteo fails', () => {
   const reports: string[] = [];
   let lines: string[];
@@ -108,7 +112,7 @@ describe('when Open-Meteo fails', () => {
   // Uses the real Sentry library, because what it collects can change.
   startErrorReports('https://key@example.com/42');
   Sentry.getClient()?.on('beforeEnvelope', (envelope) => {
-    reports.push(JSON.stringify(envelope));
+    reports.push(JSON.stringify(envelope, withoutTimes));
   });
   // Nothing may leave this computer.
   const transport = Sentry.getClient()?.getTransport();
@@ -124,8 +128,17 @@ describe('when Open-Meteo fails', () => {
       });
     }
     Logger.overrideLogger(new CloudLogger('my-project'));
+    // The seconds are 02.482, which LOCATION matches, so that these tests fail
+    // if they take the time of a report for a location.
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date().setUTCSeconds(2, 482),
+    });
   });
-  afterEach(() => Logger.overrideLogger(false));
+  afterEach(() => {
+    vi.useRealTimers();
+    Logger.overrideLogger(false);
+  });
   afterAll(async () => {
     await Sentry.close();
   });
