@@ -1,4 +1,4 @@
-import type { Notification } from '@personal-assistant/api-client';
+import type { Notification, Task } from '@personal-assistant/api-client';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
   act,
@@ -8,13 +8,14 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import { NotificationStack } from '@/components/notification-stack';
-import { showFailure } from '@/lib/toast';
+import { showFailure, showToast } from '@/lib/toast';
 
 /** What the API has, and the requests that it has not answered yet. */
 let mockSaved: Notification[];
 let mockHoldLists: boolean;
 let mockLists: (() => void)[];
 let mockDismissals: { ids: string[]; finish: (isSaved: boolean) => void }[];
+let mockAdditions: { id: string; finish: (isSaved: boolean) => void }[];
 jest.mock('@/lib/api', () => ({
   notificationsQuery: {
     queryKey: ['notifications'],
@@ -33,8 +34,19 @@ jest.mock('@/lib/api', () => ({
     if (!isSaved) throw new Error('Broken');
     mockSaved = mockSaved.filter(({ id }) => !ids.includes(id));
   },
+  addNotificationTask: async (id: string) => {
+    const isSaved = await new Promise<boolean>((finish) =>
+      mockAdditions.push({ id, finish }),
+    );
+    if (!isSaved) throw new Error('Broken');
+    mockSaved = mockSaved.filter((saved) => saved.id !== id);
+    return { title: 'Buy a gift for Ada' } as Task;
+  },
 }));
-jest.mock('@/lib/toast', () => ({ showFailure: jest.fn() }));
+jest.mock('@/lib/toast', () => ({
+  showFailure: jest.fn(),
+  showToast: jest.fn(),
+}));
 
 const notification = (id: string): Notification => ({
   id,
@@ -74,11 +86,12 @@ const renderStack = () =>
     </QueryClientProvider>,
   );
 
-async function show(...ids: string[]) {
-  mockSaved = ids.map(notification);
+async function showSaved(...notifications: Notification[]) {
+  mockSaved = notifications;
   await renderStack();
-  await showsCards(...ids.slice(0, 1));
+  await showsCards(...notifications.slice(0, 1).map(({ id }) => id));
 }
+const show = (...ids: string[]) => showSaved(...ids.map(notification));
 async function showAll(...ids: string[]) {
   await show(...ids);
   await press(`${ids[0]} turns 36 today. Show all ${ids.length}`);
@@ -89,7 +102,9 @@ beforeEach(() => {
   mockHoldLists = false;
   mockLists = [];
   mockDismissals = [];
+  mockAdditions = [];
   jest.mocked(showFailure).mockClear();
+  jest.mocked(showToast).mockClear();
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 
@@ -218,6 +233,58 @@ it('does not count what is left after a dismissal as just loaded', async () => {
   await finish(0, true);
   await showsCards('Grace');
   expect(client.getQueryState(['notifications'])?.dataUpdatedAt).toBe(loadedAt);
+});
+
+describe('with a task to add', () => {
+  const ada: Notification = {
+    ...notification('Ada'),
+    taskTitle: 'Buy a gift for Ada',
+  };
+  const addTask = 'Add task: Buy a gift for Ada';
+
+  it('adds the task, and says so once it is saved', async () => {
+    await showSaved(ada, notification('Grace'));
+    await press(addTask);
+    await showsCards('Grace');
+    await waitFor(() => expect(mockAdditions).toHaveLength(1));
+    expect(mockAdditions[0]?.id).toBe('Ada');
+    expect(showToast).not.toHaveBeenCalled();
+    await act(async () => mockAdditions[0]?.finish(true));
+    await settle();
+    expect(showToast).toHaveBeenCalledWith({
+      notice: { text: 'Added “Buy a gift for Ada” to your tasks' },
+    });
+    expect(cards()).toEqual(['Grace']);
+    expect(mockDismissals).toHaveLength(0);
+  });
+
+  it('returns the card if the task cannot be added, and says why', async () => {
+    await showSaved(ada);
+    await press(addTask);
+    await showsCards();
+    await waitFor(() => expect(mockAdditions).toHaveLength(1));
+    await act(async () => mockAdditions[0]?.finish(false));
+    await showsCards('Ada');
+    expect(showFailure).toHaveBeenCalledWith(
+      { verb: 'create', item: 'task' },
+      new Error('Broken'),
+    );
+  });
+
+  it('cannot add it from a copy from before the app was opened', async () => {
+    const midnight = new Date().setHours(0, 0, 0, 0);
+    client.setQueryData(['notifications'], [ada], { updatedAt: midnight });
+    mockSaved = [ada];
+    mockHoldLists = true;
+    await renderStack();
+    await showsCards('Ada');
+    expect(screen.queryByRole('button', { name: addTask })).toBeNull();
+    await waitFor(() => expect(mockLists).toHaveLength(1));
+    await act(async () => mockLists[0]?.());
+    expect(
+      await screen.findByRole('button', { name: addTask }),
+    ).toBeOnTheScreen();
+  });
 });
 
 describe('with a copy that was already loaded', () => {

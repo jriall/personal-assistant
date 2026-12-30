@@ -6,6 +6,7 @@ import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import {
+  useAddNotificationTask,
   useDismissNotifications,
   useIsDismissing,
   useNotifications,
@@ -19,7 +20,8 @@ const EDGES = ['mx-2', 'mx-4'];
 
 /** Notifications, as a stack of cards that expands to show them all. */
 export function NotificationStack() {
-  const { notifications, canDismiss } = useNotifications();
+  const { notifications, canChange } = useNotifications();
+  const { mutate: addTask } = useAddNotificationTask();
   const { mutate: dismiss } = useDismissNotifications();
   const isDismissing = useIsDismissing();
   const [wasExpanded, setIsExpanded] = useState(false);
@@ -40,7 +42,7 @@ export function NotificationStack() {
             exiting={fadeOut}
             className="flex-row flex-wrap justify-end gap-2"
           >
-            {canDismiss && (
+            {canChange && (
               <Button
                 variant="ghost"
                 onPress={() => dismiss(notifications.map(({ id }) => id))}
@@ -66,8 +68,11 @@ export function NotificationStack() {
                 notification={notification}
                 count={isExpanded ? 1 : count}
                 onExpand={() => setIsExpanded(true)}
+                onAddTask={
+                  canChange ? () => addTask([notification.id]) : undefined
+                }
                 onDismiss={
-                  canDismiss ? () => dismiss([notification.id]) : undefined
+                  canChange ? () => dismiss([notification.id]) : undefined
                 }
               />
             ))}
@@ -92,15 +97,18 @@ export function NotificationStack() {
 }
 
 function Card({
-  notification: { emoji, text },
+  notification: { emoji, text, taskTitle },
   count,
   onExpand,
+  onAddTask,
   onDismiss,
 }: {
   notification: Notification;
   /** How many the card stands for. More than one can be expanded. */
   count: number;
   onExpand: () => void;
+  /** Leave out if its task cannot be added. */
+  onAddTask?: () => void;
   /** Leave out if it cannot be dismissed. */
   onDismiss?: () => void;
 }) {
@@ -112,8 +120,7 @@ function Card({
       <Text className="flex-1">{text}</Text>
     </>
   );
-  const className =
-    'min-h-14 flex-1 flex-row items-center gap-3 py-3 pr-3 pl-4';
+  const className = 'min-h-14 flex-row items-center gap-3 py-3 pr-3 pl-4';
   return (
     <Animated.View
       entering={fadeIn}
@@ -121,21 +128,35 @@ function Card({
       layout={slide}
       className="flex-row items-center rounded-xl border border-border bg-card"
     >
-      {count > 1 ? (
-        <Pressable
-          role="button"
-          accessibilityLabel={`${text}. Show all ${count}`}
-          aria-expanded={false}
-          className={className}
-          onPress={onExpand}
-        >
-          {content}
-          <Text className="text-sm text-muted-foreground">{count}</Text>
-          <ChevronDownIcon size={18} color={colors.mutedForeground} />
-        </Pressable>
-      ) : (
-        <View className={className}>{content}</View>
-      )}
+      <View className="flex-1">
+        {count > 1 ? (
+          <Pressable
+            role="button"
+            accessibilityLabel={`${text}. Show all ${count}`}
+            aria-expanded={false}
+            className={className}
+            onPress={onExpand}
+          >
+            {content}
+            <Text className="text-sm text-muted-foreground">{count}</Text>
+            <ChevronDownIcon size={18} color={colors.mutedForeground} />
+          </Pressable>
+        ) : (
+          <View className={className}>{content}</View>
+        )}
+        {/* Not inside what can be pressed, where TalkBack would not find it. */}
+        {taskTitle && onAddTask && (
+          <Button
+            variant="secondary"
+            accessibilityLabel={`Add task: ${taskTitle}`}
+            // In line with the text above it.
+            className="mb-3 ml-13 self-start"
+            onPress={onAddTask}
+          >
+            <Text>Add task</Text>
+          </Button>
+        )}
+      </View>
       {onDismiss && (
         <Pressable
           role="button"

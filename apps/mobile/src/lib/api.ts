@@ -508,6 +508,12 @@ export async function dismissNotifications(ids: string[]) {
   if (!response.ok) throw toRequestError(response.status, error);
 }
 
+/** Adds the task that a notification suggests, and dismisses it. */
+export const addNotificationTask = async (id: string) =>
+  unwrap(
+    await client.POST('/notifications/{id}/task', { params: { path: { id } } }),
+  );
+
 /** Uploads can be slow, but the API stops any request after 30 seconds. */
 const UPLOAD_TIMEOUT = 30_000;
 
