@@ -16,6 +16,7 @@ const event = (title: string, times: Partial<CalendarEvent>) => ({
   id: title,
   title,
   location: null,
+  isOwn: true,
   startsAt: null,
   endsAt: null,
   startsOn: null,

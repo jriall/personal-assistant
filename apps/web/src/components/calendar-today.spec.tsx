@@ -16,6 +16,7 @@ const dentist = {
   id: '1',
   title: 'Dentist',
   location: 'High Street',
+  isOwn: true,
   startsAt: new Date(2026, 11, 30, 9, 30).toISOString(),
   endsAt: new Date(2026, 11, 30, 10).toISOString(),
   startsOn: null,
@@ -48,11 +49,16 @@ afterEach(async () => {
 
 it('lists an event until it is over', async () => {
   await show({ status: 'on', events: [dentist] });
-  expect(text()).toBe('Calendar09:30DentistHigh Street');
+  expect(text()).toBe('CalendarYours: 09:30DentistHigh Street');
   await wait(59 * 60_000);
   expect(text()).toContain('Dentist');
   await wait(60_000);
   expect(text()).toBe('');
+});
+
+it('says which events are only shared with the user', async () => {
+  await show({ status: 'on', events: [{ ...dentist, isOwn: false }] });
+  expect(text()).toContain('Shared: 09:30Dentist');
 });
 
 it('shows nothing when no calendar has been set up', async () => {

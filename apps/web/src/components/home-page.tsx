@@ -15,6 +15,7 @@ import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { CalendarToday } from '@/components/calendar-today';
 import { DueTasks } from '@/components/due-tasks';
+import { CalendarDot } from '@/components/calendar-dot';
 import { HomeSection } from '@/components/home-section';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
@@ -174,12 +175,13 @@ const ComingUp = ({ days }: { days: ComingUpDay[] }) => (
                 {text}
               </span>
             ))}
-            {events.map(({ id, text }) => (
+            {events.map(({ id, text, isOwn }) => (
               <span
                 key={id}
-                className="py-0.5 wrap-anywhere pointer-coarse:py-2.5"
+                className="flex gap-2 py-0.5 pointer-coarse:py-2.5"
               >
-                {text}
+                <CalendarDot isOwn={isOwn} />
+                <span className="min-w-0 wrap-anywhere">{text}</span>
               </span>
             ))}
             {tasks.map(({ id, title }) => (
