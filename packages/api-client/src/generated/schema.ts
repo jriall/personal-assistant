@@ -858,6 +858,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/weather": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Get the weather somewhere, now and for the rest of the day
+         * @description The location is rounded, sent to Open-Meteo without anything about the user, and not saved.
+         */
+        post: operations["WeatherController_find"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/connections/{id}": {
         parameters: {
             query?: never;
@@ -1655,6 +1675,26 @@ export interface components {
             expiresAt: string;
             /** @description Oldest first */
             items: components["schemas"]["ImageLink"][];
+        };
+        WeatherLocation: {
+            /** @description Rounded to one decimal place, which is about 10 km */
+            latitude: number;
+            /** @description Rounded to one decimal place */
+            longitude: number;
+        };
+        /** @enum {string} */
+        WeatherCondition: "clear" | "cloudy" | "fog" | "rain" | "snow" | "thunderstorm";
+        WeatherChange: {
+            /** @description The hour that it starts, in the local time of the location */
+            hour: number;
+            condition: components["schemas"]["WeatherCondition"];
+        };
+        Weather: {
+            /** @description The temperature now, in degrees Celsius */
+            temperature: number;
+            condition: components["schemas"]["WeatherCondition"];
+            /** @description When it next starts or stops raining or snowing. Null if it does not for the rest of the day */
+            change: components["schemas"]["WeatherChange"] | null;
         };
         /** @enum {string} */
         Permission: "tasks:read" | "tasks:create" | "tasks:update" | "projects:read" | "areas:read" | "notes:read" | "notes:create" | "books:read" | "books:create" | "books:update_status" | "birthdays:read" | "birthdays:create" | "birthdays:update";
@@ -4909,6 +4949,65 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    WeatherController_find: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeatherLocation"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Weather"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Open-Meteo did not answer */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

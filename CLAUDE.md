@@ -79,6 +79,7 @@ pnpm monorepo in TypeScript.
 - The web app's Content Security Policy, in `apps/web/src/proxy.ts`, only runs our own script files, and scripts in the page that carry the request's nonce. Pages are therefore rendered on each request, not built in advance. Allow a new source there only when a feature needs it. The images bucket is the only other origin that images may come from, through `IMAGES_URL`.
 - The API's account can create, read and delete files in the images bucket, but not list them or change the bucket. It can sign links only as itself: grant that on its own account, never on the project, and never create a key file. Signed links let anyone who has one see the image until it expires, so never log or store them.
 - Pin GitHub Actions to a commit, with the version in a comment.
+- The user's location is only for the weather. It is never saved, logged, traced, recorded in events or sent to Sentry, so send it only in the body of `POST /weather`. The API rounds it to about 10 km, and the clients must do so first. `WeatherService` puts it in the address of its request to Open-Meteo, whose logs keep addresses for 90 days, so no error from that request may be passed on, logged or reported. Claude has no access to the weather or the location.
 - Integrations request the narrowest permissions that work. Personal content may be sent to an AI provider's API when a feature needs it, but send only what is relevant.
 
 ## Data
@@ -148,7 +149,7 @@ pnpm monorepo in TypeScript.
 ## Testing
 
 - Unit test logic with meaningful branches.
-- Test API behaviour over HTTP against a real PostgreSQL database; do not mock Prisma. Do mock third-party services. Tests and local development must never use the real images bucket: `IMAGES_ENDPOINT` points to a stand-in.
+- Test API behaviour over HTTP against a real PostgreSQL database; do not mock Prisma. Do mock third-party services. Tests and local development must never use the real images bucket: `IMAGES_ENDPOINT` points to a stand-in. Tests must never use the real Open-Meteo either: `WEATHER_ENDPOINT` points to theirs.
 - Keep Playwright end-to-end tests to the core user flows, because they are slow to run. Cover variations and edge cases with unit or API tests, and extend an existing flow before adding a new test.
 - Fix a bug by first writing a test that fails because of it.
 - Tests must be independent of each other, the current time and the network.
