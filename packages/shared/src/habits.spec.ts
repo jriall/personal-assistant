@@ -6,10 +6,12 @@ import type {
 import { describe, expect, it } from 'vitest';
 import {
   changedHabitParts,
+  describeConsistency,
   describeHabitDay,
   describeMet,
   describePress,
   describeResult,
+  describeSpan,
   describeTarget,
   describeWeek,
   formatShare,
@@ -323,4 +325,55 @@ it('lists the dates of a month', () => {
   expect(monthOf('2026-12-30')).toHaveLength(31);
   expect(monthOf('2026-12-31', 10)).toHaveLength(28);
   expect(monthOf('2026-12-31', 1)[0]).toBe('2026-11-01');
+});
+
+describe('the history', () => {
+  it.each([
+    [
+      0.84,
+      0.8,
+      'consistent over the last year, up 4 points on the year before',
+    ],
+    [
+      0.8,
+      0.81,
+      'consistent over the last year, down 1 point on the year before',
+    ],
+    [0.8, 0.8, 'consistent over the last year, the same as the year before'],
+    [0.8, null, 'consistent over the last year'],
+  ])('compares %s with %s', (consistency, previousConsistency, text) => {
+    expect(
+      describeConsistency({ consistency, previousConsistency }, 'year'),
+    ).toBe(text);
+  });
+
+  it('says when nothing counts yet', () => {
+    expect(
+      describeConsistency(
+        { consistency: null, previousConsistency: null },
+        'year',
+      ),
+    ).toContain('Nothing counts yet.');
+  });
+
+  it('describes a week or month', () => {
+    const span = {
+      startsOn: '2026-12-28',
+      endsOn: '2027-01-03',
+      share: 0.5,
+      isCurrent: true,
+      isPaused: false,
+    };
+    const past = { ...span, isCurrent: false };
+    expect(describeSpan(span, habit)).toBe('Week of 28 Dec: 50% so far');
+    expect(describeSpan(past, { targetPeriod: 'month' })).toBe(
+      'December 2026: 50%',
+    );
+    expect(describeSpan({ ...past, share: null }, habit)).toBe(
+      'Week of 28 Dec: not counted',
+    );
+    expect(describeSpan({ ...past, share: null, isPaused: true }, habit)).toBe(
+      'Week of 28 Dec: paused',
+    );
+  });
 });

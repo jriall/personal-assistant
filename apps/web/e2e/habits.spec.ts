@@ -78,6 +78,14 @@ test('add habits, fill in days and undo them', async ({
     page.getByRole('button', { name: 'Previous week' }),
   ).toHaveAttribute('aria-disabled', 'true');
 
+  await page.getByRole('link', { name: 'History' }).click();
+  await expect(page.getByText('Nothing counts yet.')).toBeVisible();
+  await expect(run).toContainText('30% so far');
+  await expect(run.getByRole('list').getByRole('listitem')).toHaveCount(3);
+  await page.getByRole('button', { name: 'Year' }).click();
+  await expect(run.getByRole('list').getByRole('listitem')).toHaveCount(12);
+  await page.getByRole('link', { name: 'Tracker' }).click();
+
   // The page of one habit has the same days in a month, and its settings.
   await run.getByRole('link', { name: 'Run' }).click();
   await expect(page).toHaveTitle('Habit - Run');

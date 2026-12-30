@@ -25,6 +25,7 @@ import {
   type HabitDays,
   type HabitDaysRange,
   type HabitResult,
+  type HabitsHistory,
   type ListBirthdays,
   type ListHabits,
   type ListBooks,
@@ -516,6 +517,13 @@ export async function getHabitResults(id: string): Promise<HabitResult[]> {
   return unwrap(
     await client.GET('/habits/{id}/history', { params: { path: { id } } }),
   ).results;
+}
+
+/** How consistent all active habits were, up to today. */
+export async function getHabitsHistory(weeks: number): Promise<HabitsHistory> {
+  return unwrap(
+    await client.GET('/habits/history', { params: { query: { weeks } } }),
+  );
 }
 
 export async function updateHabit(id: string, body: UpdateHabit) {

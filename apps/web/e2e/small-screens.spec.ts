@@ -183,6 +183,12 @@ for (const { name, ...viewport } of screens) {
       await expect.poll(() => findSmall(page.getByRole('dialog'))).toEqual([]);
       await page.keyboard.press('Escape');
 
+      await page.goto('/habits?view=history');
+      await expect(page.getByText('Best streak').last()).toBeVisible();
+      await expectToFit(page);
+      expect(await findSmall(page.getByRole('main'))).toEqual([]);
+
+      await page.goBack();
       await row.getByRole('link').tap();
       const details = page.getByRole('article');
       await expect(details).toContainText('1 of 12.5 km');

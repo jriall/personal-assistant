@@ -10,6 +10,7 @@ import { ArchiveIcon } from 'lucide-react';
 import Link from 'next/link';
 import { ArchiveButton } from '@/components/archive-button';
 import { CreateHabit } from '@/components/habit-form';
+import { HabitHistory } from '@/components/habit-history';
 import { HabitTracker } from '@/components/habit-tracker';
 import { ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
@@ -21,7 +22,9 @@ import { useListAddress } from '@/hooks/use-list-address';
 
 export function HabitListPage() {
   const address = useListAddress('/habits');
-  const isArchived = address.get('view') === 'archived';
+  const view = address.get('view');
+  const isArchived = view === 'archived';
+  const isHistory = view === 'history';
   return (
     <ListPage
       title="Habits"
@@ -30,7 +33,12 @@ export function HabitListPage() {
         {
           label: 'Tracker',
           address: address.withParam('view', null),
-          isCurrent: !isArchived,
+          isCurrent: !isArchived && !isHistory,
+        },
+        {
+          label: 'History',
+          address: address.withParam('view', 'history'),
+          isCurrent: isHistory,
         },
         {
           label: 'Archived',
@@ -41,7 +49,13 @@ export function HabitListPage() {
         },
       ]}
     >
-      {isArchived ? <ArchivedHabits /> : <HabitTracker />}
+      {isArchived ? (
+        <ArchivedHabits />
+      ) : isHistory ? (
+        <HabitHistory />
+      ) : (
+        <HabitTracker />
+      )}
     </ListPage>
   );
 }

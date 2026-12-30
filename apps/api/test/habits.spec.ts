@@ -583,7 +583,8 @@ describe('the history of all habits', () => {
           {
             startsOn: '2027-02-08',
             endsOn: '2027-02-14',
-            share: 0,
+            // Not 0, because a pause keeps it from counting.
+            share: null,
             isCurrent: true,
             isPaused: true,
           },

@@ -4,6 +4,8 @@ import type {
   HabitDays,
   HabitPeriod,
   HabitResult,
+  HabitSpan,
+  HabitsHistory,
   UpdateHabit,
 } from '@personal-assistant/api-client';
 import {
@@ -338,3 +340,58 @@ export function monthOf(date: string, monthsAgo = 0) {
     fromDate(addDays(first, index)),
   );
 }
+
+/** How far back the history goes, in weeks. */
+export const historyRanges: (Option<number> & { name: string })[] = [
+  { value: 12, label: '12 weeks', name: '12 weeks' },
+  { value: 26, label: '6 months', name: '6 months' },
+  { value: 52, label: 'Year', name: 'year' },
+];
+
+/** "consistent over the last 12 weeks, up 4 points on the 12 weeks before" */
+export function describeConsistency(
+  {
+    consistency,
+    previousConsistency,
+  }: Pick<HabitsHistory, 'consistency' | 'previousConsistency'>,
+  /** From `historyRanges`. */
+  range: string,
+) {
+  if (consistency === null) {
+    return 'Nothing counts yet. The first day, week or month has to end first.';
+  }
+  const start = `consistent over the last ${range}`;
+  if (previousConsistency === null) return start;
+  const points =
+    Math.round(consistency * 100) - Math.round(previousConsistency * 100);
+  return points === 0
+    ? `${start}, the same as the ${range} before`
+    : `${start}, ${points > 0 ? 'up' : 'down'} ${countLabel(Math.abs(points), 'point')} on the ${range} before`;
+}
+
+/** "Week of 28 Dec: 50% so far" */
+export function describeSpan(
+  { startsOn, share, isCurrent, isPaused }: HabitSpan,
+  { targetPeriod }: Pick<Habit, 'targetPeriod'>,
+) {
+  const when =
+    targetPeriod === 'month'
+      ? formatMonth(startsOn)
+      : `Week of ${formatShort(startsOn)}`;
+  const result =
+    share === null
+      ? isPaused
+        ? 'paused'
+        : 'not counted'
+      : `${formatShare(share)}${isCurrent ? ' so far' : ''}`;
+  return `${when}: ${result}`;
+}
+
+/** What each colour in the history means, in the order of `levelOf`. */
+export const levelLabels = [
+  'None',
+  'Under half',
+  'Half or more',
+  '80% or more',
+  'All',
+];

@@ -5,6 +5,7 @@ import {
   getHabit,
   getHabitDays,
   getHabitResults,
+  getHabitsHistory,
   listHabitDays,
   listHabits,
 } from '@/lib/api';
@@ -43,4 +44,12 @@ export const useDaysOfHabit = (id: string, range: HabitDaysRange) =>
   useQuery({
     queryKey: ['habits', 'days-of', id, range, useToday()],
     queryFn: () => getHabitDays(id, range),
+  });
+
+/** The last one stays on the page while another range is loading. */
+export const useHabitsHistory = (weeks: number) =>
+  useQuery({
+    queryKey: ['habits', 'history', weeks, useToday()],
+    queryFn: () => getHabitsHistory(weeks),
+    placeholderData: keepPreviousData,
   });
