@@ -10,9 +10,9 @@ import {
   toSchedule,
   type RepeatDraft,
 } from '@personal-assistant/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
-import { useLocalSearchParams } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { FormScreen } from '@/components/form-screen';
@@ -26,11 +26,13 @@ import {
 import { TaskFields, type TaskFieldValues } from '@/components/task-fields';
 import { DescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
 import { areasQuery, projectsQuery } from '@/lib/api';
 import { createRecurring } from '@/lib/recurring-task-changes';
 import { create } from '@/lib/task-changes';
+import { forgetWaitingTasks, getWaitingTasks } from '@/lib/waiting-tasks';
 
 export function NewTaskScreen() {
   const projects = useQuery(projectsQuery);
@@ -61,23 +63,34 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
     areaId?: string;
     /** Starts as a recurring task. */
     repeats?: string;
+    /** Changes one that the API refused, instead of starting another. */
+    waitingId?: string;
   }>();
+  const [refused] = useState(
+    () =>
+      getWaitingTasks().find(({ task }) => task.id === params.waitingId)?.task,
+  );
+  const queryClient = useQueryClient();
   const { mutate, isPending, isSuccess } = useItemChange();
-  const [title, setTitle] = useState('');
-  const [description, setDescription] = useState('');
+  const [title, setTitle] = useState(refused?.title ?? '');
+  const [description, setDescription] = useState(refused?.description ?? '');
   const [fields, setFields] = useState<TaskFieldValues>({
-    action: actionForNewTask(findView(params.action ?? null).view),
-    status: 'not_started',
-    priority: null,
-    dueDate: null,
-    projectId: ifActive(projects, params.projectId ?? null),
-    areaId: ifActive(areas, params.areaId ?? null),
+    action:
+      refused?.action ?? actionForNewTask(findView(params.action ?? null).view),
+    status: refused?.status ?? 'not_started',
+    priority: refused?.priority ?? null,
+    dueDate: refused?.dueDate ?? null,
+    projectId: ifActive(
+      projects,
+      refused?.projectId ?? params.projectId ?? null,
+    ),
+    areaId: ifActive(areas, refused?.areaId ?? params.areaId ?? null),
   });
   const [repeat, setRepeat] = useState<RepeatDraft | null>(() =>
     params.repeats ? newRepeat('week', null) : null,
   );
   // Kept while the form is open, so that trying again cannot create two.
-  const [recurringId] = useState(randomUUID);
+  const [id] = useState(() => refused?.id ?? randomUUID());
   const [showsMissing, setShowsMissing] = useState(false);
   const schedule = repeat && toSchedule(repeat);
   const isDueDateMissing = !repeat && needsDueDate(fields);
@@ -91,6 +104,7 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
     }
     const { priority, projectId } = fields;
     const values = {
+      id,
       title,
       description: description.trim() ? description : null,
       priority,
@@ -99,8 +113,8 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
     };
     mutate(
       schedule
-        ? createRecurring({ id: recurringId, ...values, schedule })
-        : create({ ...fields, ...values }),
+        ? createRecurring({ ...values, schedule })
+        : create(queryClient, { ...fields, ...values }),
     );
   }
 
@@ -113,7 +127,10 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         value={title}
         onChangeText={setTitle}
       />
-      <DescriptionField onChange={setDescription} />
+      <DescriptionField
+        markdown={refused?.description ?? ''}
+        onChange={setDescription}
+      />
       <TaskFields
         values={fields}
         projects={projects}
@@ -124,23 +141,25 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         }
         onChange={(changes) => setFields({ ...fields, ...changes })}
       />
-      <View>
-        <RepeatField
-          value={repeat}
-          startsOn={fields.dueDate}
-          onChange={(next) => {
-            setRepeat(next);
-            setShowsMissing(false);
-          }}
-        />
-        {repeat && (
-          <RepeatFields
+      {!refused && (
+        <View>
+          <RepeatField
             value={repeat}
-            showsMissing={showsMissing}
-            onChange={setRepeat}
+            startsOn={fields.dueDate}
+            onChange={(next) => {
+              setRepeat(next);
+              setShowsMissing(false);
+            }}
           />
-        )}
-      </View>
+          {repeat && (
+            <RepeatFields
+              value={repeat}
+              showsMissing={showsMissing}
+              onChange={setRepeat}
+            />
+          )}
+        </View>
+      )}
       {schedule && <RepeatPreview schedule={schedule} query={schedule} />}
       <Button
         disabled={title.trim() === '' || isPending || isSuccess}
@@ -148,11 +167,47 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
       >
         <Text>{isPending ? 'Creating…' : 'Create'}</Text>
       </Button>
+      {refused && <DiscardButton id={id} />}
       <LeaveForm
         item="task"
-        hasText={title.trim() !== '' || description.trim() !== ''}
+        isNew={!refused}
+        hasText={
+          refused
+            ? title !== refused.title ||
+              description !== (refused.description ?? '')
+            : title.trim() !== '' || description.trim() !== ''
+        }
         isSaved={isSuccess}
       />
     </FormScreen>
+  );
+}
+
+/** Gives up on a task that the API refused. */
+function DiscardButton({ id }: { id: string }) {
+  const router = useRouter();
+  const [isAsking, setIsAsking] = useState(false);
+  return (
+    <>
+      <Button
+        variant="destructive"
+        className="self-start"
+        onPress={() => setIsAsking(true)}
+      >
+        <Text>Discard task</Text>
+      </Button>
+      <ConfirmDialog
+        title="Discard this task?"
+        description="It is only on this phone, so it cannot be recovered."
+        confirmLabel="Discard"
+        isOpen={isAsking}
+        onClose={() => setIsAsking(false)}
+        onConfirm={() => {
+          setIsAsking(false);
+          forgetWaitingTasks([id]);
+          router.back();
+        }}
+      />
+    </>
   );
 }

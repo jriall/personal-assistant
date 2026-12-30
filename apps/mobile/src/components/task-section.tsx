@@ -4,8 +4,10 @@ import { useRouter } from 'expo-router';
 import { ItemSection } from '@/components/item-section';
 import { FilterControl, SortControl } from '@/components/list-controls';
 import { TaskRow } from '@/components/task-row';
-import type { useActiveTasks } from '@/hooks/use-active-tasks';
+import { WaitingTaskRows } from '@/components/waiting-task-rows';
+import { UNFINISHED, type useActiveTasks } from '@/hooks/use-active-tasks';
 import { useToday } from '@/hooks/use-today';
+import { useWaitingTasks } from '@/hooks/use-waiting-tasks';
 
 /** The tasks in a project or area. */
 export function TaskSection({
@@ -26,12 +28,18 @@ export function TaskSection({
   const router = useRouter();
   const today = useToday();
   const { list, sort, setSort, showsFinished, setShowsFinished } = tasks;
+  const waiting = useWaitingTasks(parent, list.data?.items).filter(
+    ({ task }) => showsFinished || UNFINISHED.includes(task.status),
+  );
   const isEvery = showsFinished || tasks.hasNone;
   return (
     <ItemSection
       item="task"
       list={list}
       empty={`No ${isEvery ? '' : 'unfinished '}tasks in this ${place}.`}
+      above={
+        waiting.length > 0 ? <WaitingTaskRows tasks={waiting} /> : undefined
+      }
       note={
         list.isPartial && list.error
           ? 'Completed tasks are not shown, because they have not been loaded.'

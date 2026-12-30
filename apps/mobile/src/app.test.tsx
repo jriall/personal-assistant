@@ -53,6 +53,7 @@ import SignIn from '@/app/sign-in';
 import { placeOf } from '@/lib/grow';
 import { requestIdToken } from '@/lib/google-sign-in';
 import { endSession, startSession } from '@/lib/session';
+import { forgetWaitingTasks, getWaitingTasks } from '@/lib/waiting-tasks';
 
 // The whole app, with only Google, Sentry, the network, storage and what is
 // built into Android replaced.
@@ -71,34 +72,48 @@ jest.mock('expo-secure-store', () => ({
 let mockSaved: string | null = null;
 /** Files other than the saved lists that have been deleted. */
 const mockDeleted: string[] = [];
-jest.mock('expo-file-system', () => ({
-  Paths: { cache: 'cache' },
-  Directory: class {
+/** The files of new tasks that have not been sent. */
+const mockWaiting = new Map<string, string>();
+jest.mock('expo-file-system', () => {
+  class Directory {
     exists = true;
     path: string[];
     constructor(...path: string[]) {
       this.path = path;
     }
+    create = () => undefined;
+    list = () => [...mockWaiting.keys()].map((name) => new File(this, name));
     delete = () => mockDeleted.push(this.path.join('/'));
-  },
-  File: class {
-    path: string[];
-    constructor(...path: string[]) {
+  }
+  class File {
+    path: (string | Directory)[];
+    constructor(...path: (string | Directory)[]) {
       this.path = path;
     }
     /** The saved lists are in a folder, and images have a single address. */
     isLists = () => this.path.length > 1;
+    get waitingName() {
+      return this.path[0] instanceof Directory ? String(this.path[1]) : null;
+    }
+    get name() {
+      return String(this.path.at(-1));
+    }
     get exists() {
+      if (this.waitingName) return mockWaiting.has(this.waitingName);
       return !this.isLists() || mockSaved !== null;
     }
-    textSync = () => mockSaved;
+    textSync = () =>
+      this.waitingName ? mockWaiting.get(this.waitingName) : mockSaved;
     write = (text: string) => (mockSaved = text);
+    writeSync = (text: string) => mockWaiting.set(this.waitingName ?? '', text);
     delete = () => {
-      if (this.isLists()) mockSaved = null;
+      if (this.waitingName) mockWaiting.delete(this.waitingName);
+      else if (this.isLists()) mockSaved = null;
       else mockDeleted.push(this.path.join('/'));
     };
-  },
-}));
+  }
+  return { Paths: { cache: 'cache', document: 'document' }, Directory, File };
+});
 // Jest has no second thread, which the gesture library would set up.
 jest.mock('react-native-worklets', () => ({
   ...jest.requireActual<object>('react-native-worklets'),
@@ -132,8 +147,14 @@ jest.mock('expo-crypto', () => ({
   randomUUID: () => `image-${++mockImageCount}`,
 }));
 let mockIsConnected = true;
+type NetworkListener = (state: { isConnected: boolean }) => void;
+const mockNetworkListeners = new Set<NetworkListener>();
 jest.mock('expo-network', () => ({
   useNetworkState: () => ({ isConnected: mockIsConnected }),
+  addNetworkStateListener: (listener: NetworkListener) => {
+    mockNetworkListeners.add(listener);
+    return { remove: () => mockNetworkListeners.delete(listener) };
+  },
 }));
 // The API client keeps the `fetch` that exists when it loads.
 jest.mock('@personal-assistant/api-client', () => {
@@ -383,11 +404,9 @@ function serveTasks(...tasks: Task[]) {
       return reply(200, { items: [], total: 0 });
     }
     if (request.method === 'POST' && !id) {
-      const created = {
-        ...task,
-        ...((await request.json()) as Task),
-        id: 'b1',
-      };
+      const created = { ...task, ...((await request.json()) as Task) };
+      const existing = tasks.find((item) => item.id === created.id);
+      if (existing) return reply(201, existing);
       tasks.push(created);
       return reply(201, created);
     }
@@ -468,7 +487,10 @@ beforeEach(() => {
 });
 
 afterEach(async () => {
-  await act(() => endSession());
+  await act(() => {
+    endSession();
+    forgetWaitingTasks(getWaitingTasks().map(({ task }) => task.id));
+  });
   mockApi.mockReset();
   mockSaved = null;
   createdBodies.length = 0;
@@ -1552,7 +1574,7 @@ describe('adding a task', () => {
       await screen.findByLabelText('Title'),
       'Dentist',
     );
-    mockApi.mockRejectedValueOnce(new TypeError('Network request failed'));
+    mockApi.mockResolvedValueOnce(reply(400, { message: 'Not allowed' }));
     await press('Create');
     expect(await screen.findByText("Couldn't create task")).toBeOnTheScreen();
     expect(screen.getByDisplayValue('Dentist')).toBeOnTheScreen();
@@ -1581,6 +1603,287 @@ describe('adding a task', () => {
     await press('Discard');
     expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
     expect(screen.queryByDisplayValue('Dentist')).toBeNull();
+  });
+});
+
+describe('adding a task without a connection', () => {
+  const offline = () => {
+    mockIsConnected = false;
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+  };
+  /** Android says that there is a connection again. */
+  const reconnect = () =>
+    act(() => {
+      mockIsConnected = true;
+      mockNetworkListeners.forEach((listener) =>
+        listener({ isConnected: true }),
+      );
+    });
+  /** What was sent to create tasks. */
+  const sent = () =>
+    mockApi.mock.calls.filter(
+      ([{ method, url }]) => method === 'POST' && url.endsWith('/tasks'),
+    );
+  const waitingRow = (title: string) =>
+    screen.findByLabelText(new RegExp(`^${title}, Waiting to upload`));
+
+  async function add(title: string) {
+    await press('New task');
+    await fireEvent.changeText(await screen.findByLabelText('Title'), title);
+    await press('Create');
+  }
+  async function openThenLoseConnection() {
+    startSession('session');
+    serveTasks({ ...task });
+    const app = await openApp();
+    await screen.findByText('Buy milk');
+    // The lists that were loaded ahead.
+    await waitFor(
+      () => {
+        for (const text of ['Buy milk', 'House', 'Home']) {
+          expect(mockSaved).toContain(text);
+        }
+      },
+      { timeout: 5000 },
+    );
+    offline();
+    return app;
+  }
+
+  it('keeps it in its list, and sends it once there is a connection', async () => {
+    await openThenLoseConnection();
+    await add('Dentist');
+    expect(await waitingRow('Dentist')).toBeOnTheScreen();
+    expect(screen.queryByText("Couldn't create task")).toBeNull();
+    expect(
+      screen.queryByRole('checkbox', { name: 'Done: Dentist' }),
+    ).toBeNull();
+    expect(mockWaiting.size).toBe(1);
+    await openView('Someday');
+    await waitFor(() => expect(screen.queryByText('Dentist')).toBeNull());
+    await openView('Next');
+
+    serveTasks({ ...task });
+    await reconnect();
+    expect(await circle('Dentist')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryByLabelText(/Waiting to upload/)).toBeNull(),
+    );
+    expect(mockWaiting.size).toBe(0);
+  });
+
+  it('keeps it when there is no reply, and sends it with the same ID', async () => {
+    startSession('session');
+    serveTasks();
+    await openApp();
+    const serveOthers = mockApi.getMockImplementation();
+    const ids: string[] = [];
+    mockApi.mockImplementation(async (request) => {
+      if (request.method !== 'POST') {
+        return serveOthers?.(request) ?? reply(404, {});
+      }
+      ids.push(((await request.clone().json()) as Task).id);
+      const created = (await serveOthers?.(request)) ?? reply(404, {});
+      if (ids.length > 1) return created;
+      // The first creates it, but its reply is lost, so the request times out.
+      return new Promise((_, reject) =>
+        setTimeout(() => reject(new Error('Aborted')), 20_000),
+      );
+    });
+    await add('Dentist');
+    await act(() => jest.advanceTimersByTimeAsync(5000));
+    expect(await waitingRow('Dentist')).toBeOnTheScreen();
+    expect(ids).toHaveLength(1);
+    await act(() => jest.advanceTimersByTimeAsync(60_000));
+    expect(ids).toHaveLength(2);
+    expect(ids[0]).toBe(ids[1]);
+    expect(await circle('Dentist')).toBeOnTheScreen();
+    await waitFor(() => expect(mockWaiting.size).toBe(0));
+  });
+
+  it('saves it before sending it, and keeps it if the session has ended', async () => {
+    startSession('session');
+    serveTasks();
+    await openApp();
+    const serveOthers = mockApi.getMockImplementation();
+    const saved: number[] = [];
+    mockApi.mockImplementation(async (request) => {
+      if (request.method !== 'POST') {
+        return serveOthers?.(request) ?? reply(404, {});
+      }
+      saved.push(mockWaiting.size);
+      return reply(401, { message: 'Not signed in' });
+    });
+    await add('Dentist');
+    expect(await signInButton()).toBeOnTheScreen();
+    expect(saved).toEqual([1]);
+    expect(mockWaiting.size).toBe(1);
+  });
+
+  it('tries again after a minute when the API fails', async () => {
+    startSession('session');
+    serveTasks();
+    await openApp();
+    const serveOthers = mockApi.getMockImplementation();
+    let isFailing = true;
+    mockApi.mockImplementation(async (request) =>
+      request.method === 'POST' && isFailing
+        ? reply(503)
+        : (serveOthers?.(request) ?? reply(404, {})),
+    );
+    await add('Dentist');
+    expect(await waitingRow('Dentist')).toBeOnTheScreen();
+    isFailing = false;
+    await act(() => jest.advanceTimersByTimeAsync(60_000));
+    expect(await circle('Dentist')).toBeOnTheScreen();
+    await waitFor(() => expect(mockWaiting.size).toBe(0));
+  });
+
+  it('still shows it when it was sent but the lists cannot be refreshed', async () => {
+    startSession('session');
+    serveTasks();
+    await openApp();
+    await screen.findByText('Nothing to do next.');
+    const serveOthers = mockApi.getMockImplementation();
+    let isLost = false;
+    mockApi.mockImplementation(async (request) => {
+      if (isLost) throw new TypeError('Network request failed');
+      if (request.method === 'POST') isLost = true;
+      return serveOthers?.(request) ?? reply(404, {});
+    });
+    await add('Dentist');
+    expect(
+      await screen.findByLabelText(/^Dentist, Uploaded/, {}, { timeout: 5000 }),
+    ).toBeOnTheScreen();
+    isLost = false;
+    await reconnect();
+    expect(await circle('Dentist')).toBeOnTheScreen();
+    await waitFor(() => expect(mockWaiting.size).toBe(0));
+    expect(sent()).toHaveLength(1);
+  });
+
+  it('is still there after the app or the session has ended', async () => {
+    const app = await openThenLoseConnection();
+    await add('Dentist');
+    await waitingRow('Dentist');
+    await act(() => endSession());
+    expect(await signInButton()).toBeOnTheScreen();
+    expect(screen.queryByText('Dentist')).toBeNull();
+    expect(mockWaiting.size).toBe(1);
+    await app.unmount();
+
+    serveTasks();
+    await act(() => startSession('session'));
+    await openApp();
+    expect(await circle('Dentist')).toBeOnTheScreen();
+    await waitFor(() => expect(mockWaiting.size).toBe(0));
+  });
+
+  it('shows why one was refused, sends the others, and lets it be changed', async () => {
+    await openThenLoseConnection();
+    await add('Dentist');
+    await waitingRow('Dentist');
+    await add('Plumber');
+    await waitingRow('Plumber');
+
+    serveTasks();
+    const serveOthers = mockApi.getMockImplementation();
+    let isRefused = true;
+    mockApi.mockImplementation(async (request) => {
+      if (request.method === 'POST') {
+        const { title } = (await request.clone().json()) as Task;
+        if (title === 'Dentist' && isRefused) {
+          return reply(400, { message: 'This project is archived' });
+        }
+      }
+      return serveOthers?.(request) ?? reply(404, {});
+    });
+    await reconnect();
+    expect(await circle('Plumber')).toBeOnTheScreen();
+    expect(
+      await screen.findByLabelText(
+        /^Dentist, Couldn't upload. This project is archived/,
+      ),
+    ).toBeOnTheScreen();
+    // So that it is noticed, wherever it was going to be.
+    await openView('Someday');
+    expect(
+      await screen.findByLabelText(/^Dentist, Couldn't upload/),
+    ).toBeOnTheScreen();
+    await openView('Next');
+    const count = sent().length;
+    await reconnect();
+    expect(sent()).toHaveLength(count);
+
+    await fireEvent.press(await screen.findByLabelText(/^Dentist, Couldn't/));
+    await fireEvent.changeText(
+      await screen.findByDisplayValue('Dentist'),
+      'Call the dentist',
+    );
+    isRefused = false;
+    await press('Create');
+    expect(await circle('Call the dentist')).toBeOnTheScreen();
+    expect(screen.queryByText('Dentist')).toBeNull();
+    expect(mockWaiting.size).toBe(0);
+  });
+
+  it('discards one that was refused, after asking', async () => {
+    await openThenLoseConnection();
+    await add('Dentist');
+    await waitingRow('Dentist');
+    serveTasks();
+    const serveOthers = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) =>
+      request.method === 'POST'
+        ? reply(400, { message: 'This project is archived' })
+        : (serveOthers?.(request) ?? reply(404, {})),
+    );
+    await reconnect();
+    await fireEvent.press(await screen.findByLabelText(/^Dentist, Couldn't/));
+    await press('Discard task');
+    await press('Discard');
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    expect(screen.queryByText('Dentist')).toBeNull();
+    expect(mockWaiting.size).toBe(0);
+  });
+
+  it('shows it in its project, and in the area of that project', async () => {
+    await openThenLoseConnection();
+    await openPage('Projects');
+    await press('House, Not started, area Home');
+    await add('Paint the door');
+    expect(await waitingRow('Paint the door')).toBeOnTheScreen();
+    await act(() => router.back());
+    await act(() => router.back());
+    await openPage('Areas');
+    await press('Home');
+    expect(await waitingRow('Paint the door')).toBeOnTheScreen();
+  });
+
+  it('asks before signing out would lose one', async () => {
+    await openThenLoseConnection();
+    await add('Dentist');
+    await waitingRow('Dentist');
+    serveTasks();
+    const serveOthers = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) =>
+      request.method !== 'POST'
+        ? (serveOthers?.(request) ?? reply(404, {}))
+        : reply(request.url.endsWith('/auth/sign-out') ? 204 : 500),
+    );
+    await openPage('Account');
+    await press('Sign out');
+    expect(
+      await screen.findByText(/^1 task could not be uploaded/),
+    ).toBeOnTheScreen();
+    expect(mockWaiting.size).toBe(1);
+    await press('Cancel');
+    await press('Sign out');
+    await screen.findByText(/^1 task could not be uploaded/);
+    const [, confirm] = screen.getAllByRole('button', { name: 'Sign out' });
+    if (confirm) await fireEvent.press(confirm);
+    expect(await signInButton()).toBeOnTheScreen();
+    expect(mockWaiting.size).toBe(0);
   });
 });
 

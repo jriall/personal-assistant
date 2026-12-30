@@ -22,6 +22,7 @@ export function ItemList<Item extends { id: string }>({
   list,
   queries: others = [],
   empty,
+  above,
   footer,
   onRefresh,
   children,
@@ -40,9 +41,11 @@ export function ItemList<Item extends { id: string }>({
   /** What else the rows need. The list waits for all of them. */
   queries?: UseQueryResult[];
   empty: string;
+  /** Rows above the others, which mean that the list is not empty. */
+  above?: ReactElement;
   /** Shown below everything else. */
   footer?: ReactElement;
-  /** Refreshes what is in the footer. */
+  /** Refreshes what is above the list or in the footer. */
   onRefresh?: () => Promise<unknown>;
   children: (item: Item) => ReactElement;
 }) {
@@ -100,10 +103,11 @@ export function ItemList<Item extends { id: string }>({
                 className="px-4 py-3"
               />
             )}
+            {above}
           </>
         }
         ListEmptyComponent={
-          loaded ? (
+          loaded && above ? undefined : loaded ? (
             <View className="grow items-center justify-center gap-4 p-6">
               <Ship />
               <Text className="text-center text-lg text-muted-foreground">

@@ -12,6 +12,10 @@ export function useItemChange() {
   return useMutation({
     mutationFn: ({ run }: ItemChange) => run(),
     onSuccess: (item, { change, undo, followUp }) => {
+      if (!item) {
+        hideToast();
+        return;
+      }
       // The screens of the others read from the lists instead.
       if (['task', 'recurring task', 'book', 'note'].includes(change.item)) {
         queryClient.setQueryData([listName(change.item), item.id], item);

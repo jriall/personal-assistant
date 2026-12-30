@@ -1,4 +1,9 @@
-import type { ListProjects, Project } from '@personal-assistant/api-client';
+import type {
+  ListProjects,
+  Project,
+  Task,
+  TaskView,
+} from '@personal-assistant/api-client';
 import {
   fromDate,
   isProjectOpen,
@@ -7,7 +12,8 @@ import {
 } from '@personal-assistant/shared';
 
 // The API filters the lists. These repeat its rules only to count what each
-// choice of a filter would show, from the copy of the lists on the phone.
+// choice of a filter would show, from the copy of the lists on the phone, and to
+// place the tasks that are waiting to be sent.
 
 type Place = { projectId: string | null; areaId: string | null };
 
@@ -17,6 +23,19 @@ const isIn = (id: string | null, wanted: string | null) =>
 /** For tasks and notes. A null filter matches everything. */
 export const matchesPlace = (item: Place, filters: Place) =>
   isIn(item.projectId, filters.projectId) && isIn(item.areaId, filters.areaId);
+
+/** Which tab a task that is not archived is in. */
+export function matchesView(
+  { action, status, dueDate }: Pick<Task, 'action' | 'status' | 'dueDate'>,
+  view: TaskView,
+  today: string,
+) {
+  if (view === 'active') return true;
+  if (status === 'done' || status === 'not_doing') return view === 'completed';
+  const isDueNow =
+    action === 'scheduled' && dueDate !== null && dueDate <= today;
+  return action === view || (view === 'next' && isDueNow);
+}
 
 function isDue(
   project: Project,
