@@ -1,22 +1,15 @@
-import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
-import {
-  IsEnum,
-  IsNumber,
-  IsOptional,
-  IsUUID,
-  Max,
-  Min,
-} from 'class-validator';
+import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { HabitPeriod } from '../generated/prisma/enums.js';
 import { ItemView, OptionalEnum } from '../validation/list.js';
 import { Page } from '../validation/paging.js';
 import { IsOmittable, RequiredText, Text } from '../validation/text.js';
+import { HabitProgress } from './habit-results.dto.js';
+import { AMOUNT_MAX, IsAmount } from './is-amount.js';
 
 const NAME_MAX = 200;
 const REASON_MAX = 500;
 const UNIT_MAX = 30;
-export const AMOUNT_MAX = 1_000_000;
 
 const amount = {
   type: 'number',
@@ -24,14 +17,6 @@ const amount = {
   maximum: AMOUNT_MAX,
   description: 'With at most 2 decimal places. A whole number without a unit',
 } as const;
-
-/** The database keeps 2 decimal places. */
-export const IsAmount = (minimum: number) =>
-  applyDecorators(
-    IsNumber({ maxDecimalPlaces: 2 }),
-    Min(minimum),
-    Max(AMOUNT_MAX),
-  );
 
 const reason = {
   type: String,
@@ -186,6 +171,9 @@ export class Habit {
     description: 'The first day of the current pause. Null unless it is paused',
   })
   pausedOn: string | null;
+
+  @ApiProperty()
+  progress: HabitProgress;
 
   @ApiProperty({
     type: String,
