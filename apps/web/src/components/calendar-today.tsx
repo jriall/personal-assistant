@@ -1,5 +1,6 @@
 import { calendarError, listEventsToday } from '@personal-assistant/shared';
 import { useSyncExternalStore } from 'react';
+import { CalendarDot } from '@/components/calendar-dot';
 import { HomeSection } from '@/components/home-section';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
@@ -52,8 +53,9 @@ export function CalendarToday({ className }: { className?: string }) {
     <div className={cn('animate-in fade-in-0', className)}>
       <HomeSection title="Calendar">
         <ul className="border-t">
-          {events.map(({ id, time, title, location, until }) => (
-            <li key={id} className="flex gap-4 border-b py-2.5">
+          {events.map(({ id, time, title, location, until, isOwn }) => (
+            <li key={id} className="flex gap-3 border-b py-2.5">
+              <CalendarDot isOwn={isOwn} />
               <span className="w-14 shrink-0 text-muted-foreground tabular-nums">
                 {time}
               </span>

@@ -18,6 +18,9 @@ export const calendarError = {
   message: 'It could not be read from Google.',
 };
 
+/** What the colour of an event's dot means, for those who cannot see it. */
+export const calendarOwner = (isOwn: boolean) => (isOwn ? 'Yours' : 'Shared');
+
 /** An event as it is listed on one day. */
 export type EventRow = {
   id: string;
@@ -27,6 +30,7 @@ export type EventRow = {
   location: string | null;
   /** "until Friday", if it is still on after this day. */
   until: string | null;
+  isOwn: boolean;
 };
 
 type Span = {
@@ -106,6 +110,7 @@ export function listEventsToday(
     title: span.event.title,
     location: span.event.location,
     until: span.lastDay > today ? describeEnd(span, today) : null,
+    isOwn: span.event.isOwn,
   }));
 }
 
@@ -125,6 +130,7 @@ export function listEventsComingUp(events: CalendarEvent[], today: string) {
     return {
       id: event.id,
       date: firstDay,
+      isOwn: event.isOwn,
       text: [
         isAllDay ? event.title : `${format(start, 'HH:mm')} ${event.title}`,
         ...(until ? [until] : []),

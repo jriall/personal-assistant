@@ -98,12 +98,14 @@ export const dayAfter = (date: string) => fromDate(addDays(toDate(date), 1));
 /** How many days after today are coming up. The API's `due_soon` has the same. */
 const COMING_UP_DAYS = 7;
 
+type ComingUpEvent = { id: string; text: string; isOwn: boolean };
+
 export type ComingUpDay = {
   date: string;
   /** "Tomorrow", or "Monday". */
   label: string;
   birthdays: { id: string; text: string }[];
-  events: { id: string; text: string }[];
+  events: ComingUpEvent[];
   tasks: Task[];
 };
 
@@ -130,7 +132,7 @@ export function listComingUp(
   birthdays: Pick<Birthday, 'id' | 'name' | 'nextDate' | 'nextAge'>[],
   currentDate = today(),
   /** From `listEventsComingUp`. */
-  events: { id: string; date: string; text: string }[] = [],
+  events: (ComingUpEvent & { date: string })[] = [],
 ): ComingUpDay[] {
   const last = fromDate(addDays(toDate(currentDate), COMING_UP_DAYS));
   const days = new Map<string, ComingUpDay>();
@@ -152,8 +154,8 @@ export function listComingUp(
     const text = nextAge ? `${name} turns ${nextAge}` : `${name}’s birthday`;
     day(nextDate).birthdays.push({ id, text });
   }
-  for (const { id, date, text } of events) {
-    if (date <= last) day(date).events.push({ id, text });
+  for (const { id, date, text, isOwn } of events) {
+    if (date <= last) day(date).events.push({ id, text, isOwn });
   }
   for (const task of upcoming) {
     if (task.dueDate && task.dueDate <= last)
