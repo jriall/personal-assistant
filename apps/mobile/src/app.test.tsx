@@ -362,16 +362,18 @@ function serveTasks(...tasks: Task[]) {
   const isIn = (view: string | null) => (item: Task) =>
     view === 'archived'
       ? item.archivedAt !== null
-      : view === 'due_soon'
-        ? item.archivedAt === null &&
-          item.completedAt === null &&
-          item.dueDate !== null &&
-          item.dueDate <= inDays(7)
-        : item.archivedAt === null &&
-          (view === 'active' ||
-            (view === 'completed'
-              ? item.completedAt !== null
-              : item.completedAt === null && item.action === view));
+      : view === 'done_today'
+        ? item.archivedAt === null && item.status === 'done'
+        : view === 'due_soon'
+          ? item.archivedAt === null &&
+            item.completedAt === null &&
+            item.dueDate !== null &&
+            item.dueDate <= inDays(7)
+          : item.archivedAt === null &&
+            (view === 'active' ||
+              (view === 'completed'
+                ? item.completedAt !== null
+                : item.completedAt === null && item.action === view));
 
   mockApi.mockImplementation(async (request) => {
     const { pathname, searchParams } = new URL(request.url);
@@ -899,8 +901,15 @@ describe('the homepage', () => {
     serveTasks({ ...task, dueDate: today() });
     await openApp('/');
     await fireEvent.press(await circle('Buy milk'));
-    expect(await screen.findByText('Nothing is due today.')).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        'That’s everything for today. You finished one thing.',
+      ),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('Done today')).toBeOnTheScreen();
+    expect(await circle('Buy milk')).toBeChecked();
     await press('Undo');
+    expect(await screen.findByText('To do today')).toBeOnTheScreen();
     expect(await circle('Buy milk')).not.toBeChecked();
     await fireEvent.press(screen.getByLabelText(/^Buy milk, /));
     expect(await screen.findByDisplayValue('Buy milk')).toBeOnTheScreen();
@@ -916,6 +925,58 @@ describe('the homepage', () => {
     await press('Tomorrow');
     expect(await screen.findByText('Nothing is due today.')).toBeOnTheScreen();
     expect(saved.dueDate).toBe(inDays(1));
+    expect(await screen.findByText('Coming up')).toBeOnTheScreen();
+    await press('Buy milk');
+    expect(await screen.findByDisplayValue('Buy milk')).toBeOnTheScreen();
+  });
+
+  it('shows birthdays that are coming up, and the latest three books', async () => {
+    serve({
+      birthdays: [
+        { ...ada, nextDate: inDays(1), nextAge: 36 },
+        {
+          ...ada,
+          id: 'd2',
+          name: 'Archived',
+          nextDate: inDays(1),
+          archivedAt: time,
+        },
+        { ...ada, id: 'd3', name: 'Later', nextDate: inDays(8) },
+      ],
+      books: ['One', 'Two', 'Three', 'Four'].map((title) => ({
+        ...dune,
+        id: title,
+        title,
+        author: 'Someone',
+      })),
+    });
+    await openApp('/');
+    expect(await screen.findByLabelText('Ada turns 36')).toBeOnTheScreen();
+    expect(screen.queryByLabelText(/^(Archived|Later) turns/)).toBeNull();
+    expect(
+      screen.getAllByRole('button', { name: /, by Someone$/ }),
+    ).toHaveLength(3);
+    await press('One, by Someone');
+    expect(await screen.findByDisplayValue('One')).toBeOnTheScreen();
+  });
+
+  it('leaves out what was done on the day of an old copy', async () => {
+    serveTasks({ ...task, status: 'done', completedAt: time });
+    const app = await openApp('/');
+    await screen.findByText('Done today');
+    await waitFor(() => expect(mockSaved).toContain('done_today'), {
+      timeout: 5000,
+    });
+    await app.unmount();
+    const loadedAt = new Date().setHours(0, 0, 0, 0) - 1;
+    mockSaved = (mockSaved ?? '').replace(
+      /"dataUpdatedAt":\d+/g,
+      `"dataUpdatedAt":${loadedAt}`,
+    );
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+    await openApp('/');
+    expect(await screen.findByText('Nothing is due today.')).toBeOnTheScreen();
+    expect(screen.queryByText('Done today')).toBeNull();
   });
 
   it('shows the saved tasks and name without a connection', async () => {
