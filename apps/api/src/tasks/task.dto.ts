@@ -172,7 +172,7 @@ export class ListTasks extends Paging {
     enum: TaskView,
     enumName: 'TaskView',
     description:
-      'Next also shows scheduled tasks that are due, and active is everything not archived. Without a view, every task is returned, including archived ones',
+      'Next also shows scheduled tasks that are due, and active is everything not archived. Due soon is every open task due in the next 7 days or overdue, and done today leaves out those not done. Without a view, every task is returned, including archived ones',
   })
   @IsOmittable()
   @IsEnum(TaskView)
