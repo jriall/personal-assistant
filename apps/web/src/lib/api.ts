@@ -24,6 +24,8 @@ import {
   type Habit,
   type HabitDays,
   type HabitDaysRange,
+  type HabitResult,
+  type HabitsHistory,
   type ListBirthdays,
   type ListHabits,
   type ListBooks,
@@ -45,6 +47,7 @@ import {
   type UpdateArea,
   type UpdateBirthday,
   type UpdateBook,
+  type UpdateHabit,
   type UpdateNote,
   type UpdateProject,
   type UpdateRecurringTask,
@@ -496,6 +499,37 @@ export async function listHabitDays(
   query: HabitDaysRange,
 ): Promise<HabitDays[]> {
   return unwrap(await client.GET('/habits/days', { params: { query } })).items;
+}
+
+export async function getHabit(id: string) {
+  return unwrap(await client.GET('/habits/{id}', { params: { path: { id } } }));
+}
+
+/** What was recorded on each day of one habit, which can be archived. */
+export async function getHabitDays(id: string, query: HabitDaysRange) {
+  return unwrap(
+    await client.GET('/habits/{id}/days', { params: { path: { id }, query } }),
+  );
+}
+
+/** The last days, weeks or months of one habit, the oldest first. */
+export async function getHabitResults(id: string): Promise<HabitResult[]> {
+  return unwrap(
+    await client.GET('/habits/{id}/history', { params: { path: { id } } }),
+  ).results;
+}
+
+/** How consistent all active habits were, up to today. */
+export async function getHabitsHistory(weeks: number): Promise<HabitsHistory> {
+  return unwrap(
+    await client.GET('/habits/history', { params: { query: { weeks } } }),
+  );
+}
+
+export async function updateHabit(id: string, body: UpdateHabit) {
+  return unwrap(
+    await client.PATCH('/habits/{id}', { params: { path: { id } }, body }),
+  );
 }
 
 export async function createHabit(body: CreateHabit) {

@@ -4,9 +4,18 @@ import type {
   HabitDays,
   HabitPeriod,
   HabitResult,
+  HabitSpan,
+  HabitsHistory,
+  UpdateHabit,
 } from '@personal-assistant/api-client';
-import { addDays, startOfWeek } from 'date-fns';
-import { formatShort, fromDate, toDate } from './dates';
+import {
+  addDays,
+  getDaysInMonth,
+  startOfMonth,
+  startOfWeek,
+  subMonths,
+} from 'date-fns';
+import { dateFormatter, formatShort, fromDate, toDate } from './dates';
 import { formatToday } from './home';
 import { EMPTY, type Option } from './options';
 import { countLabel } from './paging';
@@ -48,7 +57,7 @@ export function describeTarget({
 
 /** "4 weeks" */
 export const formatStreak = (length: number, { targetPeriod }: Habit) =>
-  length === 0 ? 'None yet' : countLabel(length, targetPeriod);
+  length === 0 ? 'None' : countLabel(length, targetPeriod);
 
 const currentPeriods = {
   day: 'today',
@@ -270,3 +279,119 @@ export function previewHabit(input: HabitInput) {
     `Your streak counts ${period}s in a row.`,
   ].join(' ');
 }
+
+/** What saving a form would change, or undefined until it is filled in. */
+export function changedHabitParts(
+  saved: Habit,
+  input: HabitInput,
+): UpdateHabit | undefined {
+  const values = readHabitInput(input);
+  if (!values) return undefined;
+  // A null unit means that it counts times done, which cannot change.
+  const { unit, ...rest } = values;
+  const next: UpdateHabit = unit === null ? rest : { ...rest, unit };
+  return Object.fromEntries(
+    Object.entries(next).filter(
+      ([field, value]) => saved[field as keyof UpdateHabit] !== value,
+    ),
+  );
+}
+
+/** What changing the target does to earlier results and the streak. */
+export function previewHabitChange(saved: Habit, input: HabitInput) {
+  const changes = changedHabitParts(saved, input);
+  if (changes?.targetPeriod) {
+    return `This counts from today and starts a new streak, in ${input.period}s. Your past results stay as they are.`;
+  }
+  return changes?.targetAmount
+    ? `The new target counts from ${saved.targetPeriod === 'day' ? 'today' : `this ${saved.targetPeriod}`}, and your past results stay as they are.`
+    : previewHabit(input);
+}
+
+/** "2 of 3", and which period that was for, to describe a bar of a chart. */
+export function describeResult(
+  { period, startsOn, amount, target, state }: HabitResult,
+  { unit, progress }: Pick<Habit, 'unit' | 'progress'>,
+) {
+  const isCurrent = startsOn === progress.current.startsOn;
+  const when =
+    period === 'week'
+      ? `Week of ${formatShort(startsOn)}`
+      : period === 'month'
+        ? formatMonth(startsOn)
+        : formatToday(startsOn);
+  const notes = [
+    ...(isCurrent && state !== 'met' ? ['so far'] : []),
+    ...(state === 'skipped' ? ['not counted'] : []),
+  ];
+  return {
+    value: `${formatAmount(amount)} of ${formatAmount(target, unit)}`,
+    label: [when, ...notes].join(', '),
+  };
+}
+
+/** "December 2026" */
+export const formatMonth = dateFormatter({ month: 'long', year: 'numeric' });
+
+/** Every date of a month, some months before the one that a date is in. */
+export function monthOf(date: string, monthsAgo = 0) {
+  const first = startOfMonth(subMonths(toDate(date), monthsAgo));
+  return Array.from({ length: getDaysInMonth(first) }, (_, index) =>
+    fromDate(addDays(first, index)),
+  );
+}
+
+/** How far back the history goes, in weeks. */
+export const historyRanges: (Option<number> & { name: string })[] = [
+  { value: 12, label: '12 weeks', name: '12 weeks' },
+  { value: 26, label: '6 months', name: '6 months' },
+  { value: 52, label: 'Year', name: 'year' },
+];
+
+/** "consistent over the last 12 weeks, up 4 points on the 12 weeks before" */
+export function describeConsistency(
+  {
+    consistency,
+    previousConsistency,
+  }: Pick<HabitsHistory, 'consistency' | 'previousConsistency'>,
+  /** From `historyRanges`. */
+  range: string,
+) {
+  if (consistency === null) {
+    return 'Nothing counts yet. The first day, week or month has to end first.';
+  }
+  const start = `consistent over the last ${range}`;
+  if (previousConsistency === null) return start;
+  const points =
+    Math.round(consistency * 100) - Math.round(previousConsistency * 100);
+  return points === 0
+    ? `${start}, the same as the ${range} before`
+    : `${start}, ${points > 0 ? 'up' : 'down'} ${countLabel(Math.abs(points), 'point')} on the ${range} before`;
+}
+
+/** "Week of 28 Dec: 50% so far" */
+export function describeSpan(
+  { startsOn, share, isCurrent, isPaused }: HabitSpan,
+  { targetPeriod }: Pick<Habit, 'targetPeriod'>,
+) {
+  const when =
+    targetPeriod === 'month'
+      ? formatMonth(startsOn)
+      : `Week of ${formatShort(startsOn)}`;
+  const result =
+    share === null
+      ? isPaused
+        ? 'paused'
+        : 'not counted'
+      : `${formatShare(share)}${isCurrent ? ' so far' : ''}`;
+  return `${when}: ${result}`;
+}
+
+/** What each colour in the history means, in the order of `levelOf`. */
+export const levelLabels = [
+  'None',
+  'Under half',
+  'Half or more',
+  '80% or more',
+  'All',
+];

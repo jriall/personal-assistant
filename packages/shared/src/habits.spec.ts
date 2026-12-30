@@ -5,16 +5,22 @@ import type {
 } from '@personal-assistant/api-client';
 import { describe, expect, it } from 'vitest';
 import {
+  changedHabitParts,
+  describeConsistency,
   describeHabitDay,
   describeMet,
   describePress,
+  describeResult,
+  describeSpan,
   describeTarget,
   describeWeek,
   formatShare,
   groupHabits,
   levelOf,
+  monthOf,
   parseAmount,
   previewHabit,
+  previewHabitChange,
   readHabitInput,
   summariseHabits,
   toHabitInput,
@@ -268,6 +274,106 @@ describe('the form', () => {
     expect(previewHabit({ ...input, target: '' })).toBe('Choose a target.');
     expect(previewHabit({ ...input, isAmount: true })).toBe(
       'Choose a target, its unit and what each press adds.',
+    );
+  });
+});
+
+describe('editing a habit', () => {
+  const water = { ...habit, ...litres };
+
+  it('sends only what changed', () => {
+    const input = toHabitInput(water);
+    expect(changedHabitParts(water, input)).toEqual({});
+    expect(
+      changedHabitParts(water, { ...input, unit: 'l', reason: ' Health ' }),
+    ).toEqual({ unit: 'l', reason: 'Health' });
+    expect(
+      changedHabitParts(habit, { ...toHabitInput(habit), target: '4' }),
+    ).toEqual({ targetAmount: 4 });
+    expect(changedHabitParts(water, { ...input, name: '' })).toBeUndefined();
+  });
+
+  it('explains when a new target counts', () => {
+    const input = toHabitInput(habit);
+    expect(previewHabitChange(habit, input)).toContain('3 times a week.');
+    expect(previewHabitChange(habit, { ...input, target: '4' })).toBe(
+      'The new target counts from this week, and your past results stay as they are.',
+    );
+    expect(previewHabitChange(habit, { ...input, period: 'month' })).toBe(
+      'This counts from today and starts a new streak, in months. Your past results stay as they are.',
+    );
+  });
+});
+
+it('describes a result in a chart', () => {
+  expect(describeResult(result, habit)).toEqual({
+    value: '1 of 3',
+    label: 'Week of 28 Dec, so far',
+  });
+  const earlier = { ...result, startsOn: '2026-11-01' };
+  expect(
+    describeResult({ ...earlier, period: 'month', state: 'missed' }, habit)
+      .label,
+  ).toBe('November 2026');
+  expect(
+    describeResult({ ...earlier, period: 'day', state: 'skipped' }, habit)
+      .label,
+  ).toBe('Sunday 1 November, not counted');
+});
+
+it('lists the dates of a month', () => {
+  expect(monthOf('2026-12-30')).toHaveLength(31);
+  expect(monthOf('2026-12-31', 10)).toHaveLength(28);
+  expect(monthOf('2026-12-31', 1)[0]).toBe('2026-11-01');
+});
+
+describe('the history', () => {
+  it.each([
+    [
+      0.84,
+      0.8,
+      'consistent over the last year, up 4 points on the year before',
+    ],
+    [
+      0.8,
+      0.81,
+      'consistent over the last year, down 1 point on the year before',
+    ],
+    [0.8, 0.8, 'consistent over the last year, the same as the year before'],
+    [0.8, null, 'consistent over the last year'],
+  ])('compares %s with %s', (consistency, previousConsistency, text) => {
+    expect(
+      describeConsistency({ consistency, previousConsistency }, 'year'),
+    ).toBe(text);
+  });
+
+  it('says when nothing counts yet', () => {
+    expect(
+      describeConsistency(
+        { consistency: null, previousConsistency: null },
+        'year',
+      ),
+    ).toContain('Nothing counts yet.');
+  });
+
+  it('describes a week or month', () => {
+    const span = {
+      startsOn: '2026-12-28',
+      endsOn: '2027-01-03',
+      share: 0.5,
+      isCurrent: true,
+      isPaused: false,
+    };
+    const past = { ...span, isCurrent: false };
+    expect(describeSpan(span, habit)).toBe('Week of 28 Dec: 50% so far');
+    expect(describeSpan(past, { targetPeriod: 'month' })).toBe(
+      'December 2026: 50%',
+    );
+    expect(describeSpan({ ...past, share: null }, habit)).toBe(
+      'Week of 28 Dec: not counted',
+    );
+    expect(describeSpan({ ...past, share: null, isPaused: true }, habit)).toBe(
+      'Week of 28 Dec: paused',
     );
   });
 });

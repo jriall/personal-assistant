@@ -15,7 +15,7 @@ export const Segmented = <Value extends string | number>({
   <div
     role="group"
     aria-label={label}
-    className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl bg-background p-1"
+    className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border bg-background p-1"
   >
     {options.map((option) => (
       <button

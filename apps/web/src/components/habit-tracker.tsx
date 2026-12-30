@@ -13,14 +13,15 @@ import {
   weekOf,
 } from '@personal-assistant/shared';
 import { format } from 'date-fns';
-import { ChevronLeftIcon, ChevronRightIcon, FlameIcon } from 'lucide-react';
+import { FlameIcon } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import { HabitButton } from '@/components/habit-button';
 import { HabitDayButton } from '@/components/habit-day-button';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
+import { PeriodButton } from '@/components/period-button';
 import { Ship } from '@/components/ship';
-import { Button } from '@/components/ui/button';
 import { useHabitDays, useHabits } from '@/hooks/use-habits';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
 import { useToday } from '@/hooks/use-today';
@@ -62,16 +63,18 @@ export function HabitTracker() {
         {summariseHabits(habits.data)}
       </p>
       <div className="flex items-center gap-1">
-        <WeekButton
-          label="Previous week"
+        <PeriodButton
+          to="previous"
+          period="week"
           isDisabled={isFirstWeek}
           onPress={() => setWeeksAgo(weeksAgo + 1)}
         />
         <h2 aria-live="polite" className="min-w-49 text-center font-medium">
           {`${weeksAgo === 0 ? 'This week, ' : ''}${formatShort(from)} to ${formatShort(to)}`}
         </h2>
-        <WeekButton
-          label="Next week"
+        <PeriodButton
+          to="next"
+          period="week"
           isDisabled={weeksAgo === 0}
           onPress={() => setWeeksAgo(weeksAgo - 1)}
         />
@@ -129,32 +132,6 @@ export function HabitTracker() {
   );
 }
 
-const WeekButton = ({
-  label,
-  isDisabled,
-  onPress,
-}: {
-  label: string;
-  isDisabled: boolean;
-  onPress: () => void;
-}) => (
-  <Button
-    variant="ghost"
-    className="size-11 aria-disabled:opacity-35"
-    aria-label={label}
-    title={label}
-    // Disabling it would lose keyboard focus.
-    aria-disabled={isDisabled}
-    onClick={() => !isDisabled && onPress()}
-  >
-    {label === 'Next week' ? (
-      <ChevronRightIcon className="size-5" />
-    ) : (
-      <ChevronLeftIcon className="size-5" />
-    )}
-  </Button>
-);
-
 function HabitRow({
   habit,
   week,
@@ -173,7 +150,14 @@ function HabitRow({
     <li className={cn(rowGrid, 'min-h-15 border-b max-wide:py-2')}>
       <HabitButton habit={habit} />
       <span className="min-w-0 leading-snug">
-        <span className="block wrap-anywhere">{habit.name}</span>
+        <Link
+          href={`/habits/${habit.id}`}
+          // One for every row would be a lot of requests.
+          prefetch={false}
+          className="block rounded-sm wrap-anywhere underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:pt-3 pointer-coarse:pb-2.5"
+        >
+          {habit.name}
+        </Link>
         <span className="block text-sm text-muted-foreground">
           {describeTarget(habit)}
         </span>

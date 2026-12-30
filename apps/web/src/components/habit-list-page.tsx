@@ -7,8 +7,10 @@ import {
 } from '@personal-assistant/shared';
 import type { Habit } from '@personal-assistant/api-client';
 import { ArchiveIcon } from 'lucide-react';
+import Link from 'next/link';
 import { ArchiveButton } from '@/components/archive-button';
 import { CreateHabit } from '@/components/habit-form';
+import { HabitHistory } from '@/components/habit-history';
 import { HabitTracker } from '@/components/habit-tracker';
 import { ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
@@ -20,7 +22,9 @@ import { useListAddress } from '@/hooks/use-list-address';
 
 export function HabitListPage() {
   const address = useListAddress('/habits');
-  const isArchived = address.get('view') === 'archived';
+  const view = address.get('view');
+  const isArchived = view === 'archived';
+  const isHistory = view === 'history';
   return (
     <ListPage
       title="Habits"
@@ -29,7 +33,12 @@ export function HabitListPage() {
         {
           label: 'Tracker',
           address: address.withParam('view', null),
-          isCurrent: !isArchived,
+          isCurrent: !isArchived && !isHistory,
+        },
+        {
+          label: 'History',
+          address: address.withParam('view', 'history'),
+          isCurrent: isHistory,
         },
         {
           label: 'Archived',
@@ -40,7 +49,13 @@ export function HabitListPage() {
         },
       ]}
     >
-      {isArchived ? <ArchivedHabits /> : <HabitTracker />}
+      {isArchived ? (
+        <ArchivedHabits />
+      ) : isHistory ? (
+        <HabitHistory />
+      ) : (
+        <HabitTracker />
+      )}
     </ListPage>
   );
 }
@@ -81,7 +96,13 @@ function ArchivedHabits() {
 const ArchivedHabit = ({ habit }: { habit: Habit }) => (
   <li className="flex min-h-15 items-center gap-4 border-b py-2">
     <span className="min-w-0 flex-1 leading-snug">
-      <span className="block wrap-anywhere">{habit.name}</span>
+      <Link
+        href={`/habits/${habit.id}`}
+        prefetch={false}
+        className="block rounded-sm wrap-anywhere underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring pointer-coarse:pt-3 pointer-coarse:pb-2.5"
+      >
+        {habit.name}
+      </Link>
       <span className="block text-sm text-muted-foreground">
         {`${describeTarget(habit)}. Best streak: ${formatStreak(habit.progress.bestStreak, habit).toLowerCase()}.`}
       </span>

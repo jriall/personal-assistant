@@ -232,7 +232,9 @@ function toSpans(
       endsOn,
       share:
         findConsistency(results, startsOn, endsOn) ??
-        (open && index === 0 ? shareOf(open) : null),
+        (open && index === 0 && !isPausedIn(history, open)
+          ? shareOf(open)
+          : null),
       isCurrent: index === 0,
       isPaused: isPausedIn(history, span),
     });

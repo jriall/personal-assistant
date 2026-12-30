@@ -50,6 +50,7 @@ export function HabitDayButton({
   results,
   letter,
   label: shownLabel,
+  isReadOnly = false,
 }: {
   habit: Habit;
   day: HabitDay;
@@ -58,6 +59,8 @@ export function HabitDayButton({
   letter?: string;
   /** Shown instead of what was recorded, such as the date in a calendar. */
   label?: string;
+  /** Nothing can be recorded for an archived habit. */
+  isReadOnly?: boolean;
 }) {
   const save = useSetHabitDay(habit);
   const [isOpen, setIsOpen] = useState(false);
@@ -83,7 +86,7 @@ export function HabitDayButton({
         type="button"
         aria-label={`${habit.name}, ${label}`}
         title={label}
-        disabled={!canRecord}
+        disabled={!canRecord || isReadOnly}
         aria-disabled={save.isPending}
         className="group flex min-h-11 flex-col items-center justify-center rounded-lg outline-none transition-opacity focus-visible:ring-2 focus-visible:ring-ring aria-disabled:opacity-60"
         onClick={() => {
@@ -108,7 +111,7 @@ export function HabitDayButton({
               : isRest
                 ? 'border text-muted-foreground'
                 : levelColors[levelOf(day.share)],
-            canRecord && 'group-hover:brightness-125',
+            'group-enabled:group-hover:brightness-125',
             isToday && 'border-2 border-solid border-primary',
           )}
         >
