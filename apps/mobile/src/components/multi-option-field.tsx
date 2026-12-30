@@ -7,6 +7,7 @@ import { Button } from '@/components/ui/button';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 /**
  * A property that can have any number of values. Its sheet stays open while
@@ -54,7 +55,9 @@ export function MultiOptionField({
         onPress={() => setDraft(values)}
         trailing={trailing}
       >
-        <Text className="shrink">{names || EMPTY}</Text>
+        <Text className={cn('shrink', !names && 'text-muted-foreground')}>
+          {names || EMPTY}
+        </Text>
       </Field>
       <Sheet
         title={label}

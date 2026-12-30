@@ -67,6 +67,14 @@ export const HeadingInput = ({
   </View>
 );
 
+/**
+ * The properties of an item, with a line between them and what is below. They
+ * have none between each other, so that this one stands out.
+ */
+export const Properties = ({ children }: { children: ReactNode }) => (
+  <View className="border-b border-border pb-2">{children}</View>
+);
+
 /** A row for a short text property, edited in place. It goes with `Field`s. */
 export function TextRow({
   label,
@@ -80,7 +88,7 @@ export function TextRow({
       // A screen reader needs only the input, which has the same name.
       accessible={false}
       disabled={!editable}
-      className="flex-row items-center gap-4 border-b border-border"
+      className="flex-row items-center gap-4"
       onPress={() => input.current?.focus()}
     >
       <Text className="w-24 text-muted-foreground">{label}</Text>
@@ -91,7 +99,7 @@ export function TextRow({
           accessibilityLabel={label}
           autoCapitalize="words"
           placeholder={EMPTY}
-          placeholderTextColor={colors.foreground}
+          placeholderTextColor={colors.mutedForeground}
           editable={editable}
           className="border-0 bg-transparent px-0"
           maxLength={maxLength}

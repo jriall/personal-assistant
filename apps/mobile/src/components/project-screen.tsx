@@ -7,6 +7,7 @@ import {
   DetailsPlaceholder,
   HeadingInput,
   ItemHeader,
+  Properties,
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
@@ -89,13 +90,15 @@ function ProjectEditor({
         maxLength={NAME_MAX}
         editable={canEditText}
       />
-      <ProjectFields
-        values={values}
-        areas={areas}
-        due={projectDue(values, today)}
-        canOpenArea
-        onChange={change}
-      />
+      <Properties>
+        <ProjectFields
+          values={values}
+          areas={areas}
+          due={projectDue(values, today)}
+          canOpenArea
+          onChange={change}
+        />
+      </Properties>
       <TaskSection
         tasks={tasks}
         parent={parent}
