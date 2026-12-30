@@ -26,6 +26,15 @@ import { TaskSort, TaskView } from './task-views.js';
 export const TITLE_MAX = 500;
 
 export class CreateTask {
+  @ApiPropertyOptional({
+    format: 'uuid',
+    description:
+      'Chosen by the client. Sending it again returns the task already created',
+  })
+  @IsOmittable()
+  @IsUUID()
+  id?: string;
+
   @ApiProperty({ minLength: 1, maxLength: TITLE_MAX })
   @RequiredText(TITLE_MAX)
   title: string;

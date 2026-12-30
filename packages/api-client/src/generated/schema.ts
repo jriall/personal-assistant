@@ -1099,6 +1099,11 @@ export interface components {
         /** @enum {string} */
         TaskPriority: "high" | "medium" | "low";
         CreateTask: {
+            /**
+             * Format: uuid
+             * @description Chosen by the client. Sending it again returns the task already created
+             */
+            id?: string;
             title: string;
             description?: string | null;
             /** @default inbox */
@@ -2731,6 +2736,15 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The ID is already used */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

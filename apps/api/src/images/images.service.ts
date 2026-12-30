@@ -10,6 +10,7 @@ import {
 import { describeError } from '../errors/describe-error.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { isDuplicate } from '../prisma/is-duplicate.js';
 import { itemExists, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { cleanImage } from './clean-image.js';
@@ -270,7 +271,3 @@ export class ImagesService {
 }
 
 const idInUse = () => new ConflictException('This image ID is already used');
-
-const isDuplicate = (error: unknown) =>
-  error instanceof Prisma.PrismaClientKnownRequestError &&
-  error.code === 'P2002';

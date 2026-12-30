@@ -1,10 +1,15 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { ValidationException } from '../errors/validation.js';
 import { hasChanges } from '../events/event.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
+import { isDuplicate } from '../prisma/is-duplicate.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
 import { OccurrencesService } from '../recurring-tasks/occurrences.service.js';
@@ -145,8 +150,23 @@ export class TasksService {
     private readonly occurrences: OccurrencesService,
   ) {}
 
-  create(userId: string, input: CreateTask): Promise<Task> {
-    return this.prisma.$transaction((db) => this.createIn(db, userId, input));
+  /** Creates a task, or returns what an earlier attempt with its ID did. */
+  async create(userId: string, input: CreateTask): Promise<Task> {
+    const { id } = input;
+    // First, because what the task was added to may have been archived since.
+    const existing = id && (await this.findCreated(userId, id));
+    if (existing) return existing;
+    try {
+      return await this.prisma.$transaction((db) =>
+        this.createIn(db, userId, input),
+      );
+    } catch (error) {
+      if (!id || !isDuplicate(error)) throw error;
+      // Another attempt finished in the meantime.
+      const created = await this.findCreated(userId, id);
+      if (!created) throw error;
+      return created;
+    }
   }
 
   /** The same, as part of a larger change. */
@@ -157,7 +177,7 @@ export class TasksService {
   ): Promise<Task> {
     const changes = await this.applyRules(db, userId, NEW_TASK, input);
     const task = await db.task.create({
-      data: { ...changes, userId, title: input.title },
+      data: { ...changes, id: input.id, userId, title: input.title },
       select,
     });
     await this.events.record(db, userId, taskCreatedEvent(task));
@@ -339,6 +359,19 @@ export class TasksService {
       await this.events.record(db, userId, taskRestoredEvent(before, after));
       return this.describe(db, userId, after);
     });
+  }
+
+  /** The task that has an ID, if any. Refuses one that is not the user's. */
+  private async findCreated(userId: string, id: string): Promise<Task | null> {
+    // Looks at every user's, because IDs are shared. The message is the same
+    // whoever it belongs to, so as not to reveal that.
+    if (!(await this.prisma.task.findUnique({ where: { id } }))) return null;
+    const task = await this.prisma.task.findUnique({
+      where: { id, userId, withdrawnAt: null },
+      select,
+    });
+    if (!task) throw new ConflictException('This ID is already used');
+    return this.describe(this.prisma, userId, task);
   }
 
   /** A hidden occurrence is not found, as if it did not exist yet. */
