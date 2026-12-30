@@ -14,6 +14,7 @@ import { usePagedList } from './use-paged-list';
 
 type Item = Pick<Task, 'id' | 'status'>;
 
+jest.mock('@sentry/react-native', () => ({}));
 let mockSaved: Item;
 const mockLater = <Value,>(value: Value) =>
   new Promise<Value>((resolve) => setTimeout(() => resolve(value), 5));

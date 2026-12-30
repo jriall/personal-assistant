@@ -1,12 +1,33 @@
-import { errorMessage } from '@personal-assistant/shared';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { countLabel, errorMessage } from '@personal-assistant/shared';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
+import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Text } from '@/components/ui/text';
 import { currentUserQuery, signOut } from '@/lib/api';
+import {
+  forgetWaitingTasks,
+  getWaitingTasks,
+  isUnsent,
+  sendWaitingTasks,
+  useAllWaitingTasks,
+} from '@/lib/waiting-tasks';
 
 export function AccountScreen() {
-  const { mutate, isPending, error } = useMutation({ mutationFn: signOut });
+  const queryClient = useQueryClient();
+  const unsent = useAllWaitingTasks().filter(isUnsent);
+  const [isAsking, setIsAsking] = useState(false);
+  const { mutate, isPending, error } = useMutation({
+    mutationFn: async ({ losesTasks }: { losesTasks: boolean }) => {
+      if (!losesTasks) {
+        await sendWaitingTasks(queryClient);
+        if (getWaitingTasks().some(isUnsent)) return setIsAsking(true);
+      }
+      await signOut();
+      forgetWaitingTasks(getWaitingTasks().map(({ task }) => task.id));
+    },
+  });
   const user = useQuery(currentUserQuery);
   return (
     <View className="flex-1 gap-6 bg-background p-6">
@@ -33,10 +54,21 @@ export function AccountScreen() {
         variant="secondary"
         className="self-start"
         disabled={isPending}
-        onPress={() => mutate()}
+        onPress={() => mutate({ losesTasks: false })}
       >
         <Text>{isPending ? 'Signing out…' : 'Sign out'}</Text>
       </Button>
+      <ConfirmDialog
+        title="Sign out and lose tasks?"
+        description={`${countLabel(unsent.length, 'task')} could not be uploaded, and will be deleted from this phone.`}
+        confirmLabel="Sign out"
+        isOpen={isAsking}
+        onClose={() => setIsAsking(false)}
+        onConfirm={() => {
+          setIsAsking(false);
+          mutate({ losesTasks: true });
+        }}
+      />
     </View>
   );
 }

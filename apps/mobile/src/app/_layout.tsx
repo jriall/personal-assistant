@@ -16,6 +16,7 @@ import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
 import { Toaster } from '@/components/toaster';
 import { reportError, startErrorReports } from '@/lib/error-reports';
+import { useSendWaitingTasks } from '@/hooks/use-waiting-tasks';
 import { deleteTemporaryImages, forgetImages } from '@/lib/image-files';
 import { deleteSavedLists, createPersistOptions } from '@/lib/saved-lists';
 import { useIsSignedIn } from '@/lib/session';
@@ -76,12 +77,16 @@ export default function RootLayout() {
     return () => subscription.remove();
   }, []);
 
+  useSendWaitingTasks(queryClient, isSignedIn);
+
   // Nothing is being added yet, so any that are left were abandoned.
   useEffect(deleteTemporaryImages, []);
 
   useEffect(() => {
     hideToast();
     if (!isSignedIn) {
+      // Tasks that are waiting stay, hidden, because this is the only copy. The
+      // account screen deletes them, after asking.
       queryClient.clear();
       deleteSavedLists();
       forgetImages();

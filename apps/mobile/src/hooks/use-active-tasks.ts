@@ -16,7 +16,7 @@ import {
 
 type Parent = { projectId: string } | { areaId: string };
 
-const UNFINISHED: Task['status'][] = ['not_started', 'in_progress'];
+export const UNFINISHED: Task['status'][] = ['not_started', 'in_progress'];
 
 /**
  * The tasks in a project or area that are not archived. Finished ones are left
