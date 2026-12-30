@@ -805,7 +805,7 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * List the shared calendar's events for today and the next 7 days
+         * List the shared calendars' events for today and the next 7 days
          * @description The soonest first. There can be some from just before and after, because the days depend on where the device is.
          */
         get: operations["CalendarController_get"];
@@ -1618,7 +1618,7 @@ export interface components {
             ids: string[];
         };
         /**
-         * @description Off when no calendar has been set up, and unavailable when it could not be read. Neither has any events
+         * @description Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events
          * @enum {string}
          */
         CalendarStatus: "on" | "off" | "unavailable";
@@ -1654,7 +1654,7 @@ export interface components {
             endsOn: string | null;
         };
         Calendar: {
-            /** @description Off when no calendar has been set up, and unavailable when it could not be read. Neither has any events */
+            /** @description Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events */
             status: components["schemas"]["CalendarStatus"];
             events: components["schemas"]["CalendarEvent"][];
         };

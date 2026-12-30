@@ -35,7 +35,7 @@ export async function createApp(googleCalendar = GOOGLE) {
 /**
  * Runs the API for a test file. Each test starts with a signed-in owner who
  * has no data, and another user who has one of everything. A stand-in for Google
- * Calendar is only needed by tests that set CALENDAR_ID.
+ * Calendar is only needed by tests that set CALENDAR_IDS.
  */
 export function useSignedInApp(googleCalendar?: typeof GOOGLE) {
   let app: NestExpressApplication;
