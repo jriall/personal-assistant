@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   Client,
   StreamableHTTPClientTransport,
@@ -138,6 +139,12 @@ describe('mcp', () => {
     return body as { id: string };
   };
 
+  /** Everything that the API says about a task, not only what Claude sees. */
+  const getTask = async (id: string) => {
+    const { body } = await app.send('get', `/tasks/${id}`).expect(200);
+    return body as Record<string, unknown>;
+  };
+
   const createProject = async (input: object) => {
     const { body } = await app.send('post', '/projects', input).expect(201);
     return body as { id: string };
@@ -193,7 +200,7 @@ describe('mcp', () => {
       .expect(401)
       .expect(
         'WWW-Authenticate',
-        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create birthdays:update"',
+        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create tasks:update projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create birthdays:update"',
       ));
 
   it('rejects requests from other sites', () =>
@@ -211,6 +218,7 @@ describe('mcp', () => {
       ['list_tasks', true],
       ['get_task', true],
       ['create_task', false],
+      ['update_task', false],
       ['list_projects', true],
       ['get_project', true],
       ['list_areas', true],
@@ -526,6 +534,167 @@ describe('mcp', () => {
     expect(isError).toBe(true);
     expect(JSON.stringify(content)).toContain(reason);
     expect((await listTasks()).total).toBe(0);
+  });
+
+  it('changes only the due date of a task', async () => {
+    const { id: projectId } = await createProject({ name: 'Kitchen' });
+    const { id } = await createTask({
+      title: 'Paint',
+      description: 'Two **coats**',
+      action: 'scheduled',
+      status: 'in_progress',
+      priority: 'high',
+      dueDate: '2026-01-02',
+      projectId,
+    });
+    const before = await getTask(id);
+    await app.prisma.event.deleteMany();
+
+    const { structuredContent } = await call('update_task', {
+      id,
+      dueDate: '2026-01-09',
+    });
+    expect(structuredContent).toMatchObject({
+      id,
+      title: 'Paint',
+      dueDate: '2026-01-09',
+      project: 'Kitchen',
+    });
+    expect(Object.keys(structuredContent as object)).toEqual(LISTED_FIELDS);
+    expect(await getTask(id)).toEqual({
+      ...before,
+      dueDate: '2026-01-09',
+      updatedAt: expect.any(String) as string,
+    });
+    expect(await app.prisma.event.findMany()).toMatchObject([
+      {
+        name: 'task.updated',
+        source: 'claude',
+        itemId: id,
+        data: {
+          changes: { dueDate: { from: '2026-01-02', to: '2026-01-09' } },
+        },
+      },
+    ]);
+  });
+
+  it('changes and removes every other field of a task', async () => {
+    const { id: areaId } = await createArea({ name: 'Home' });
+    const { id: projectId } = await createProject({ name: 'Kitchen' });
+    const { id } = await createTask({
+      title: 'Paint',
+      description: 'Two **coats**',
+      dueDate: '2026-01-02',
+    });
+    const update = async (input: object) => {
+      const result = await call('update_task', { id, ...input });
+      expect(result.isError).toBeFalsy();
+      return result.structuredContent;
+    };
+
+    const fields = {
+      title: 'Paint the walls',
+      action: 'next',
+      status: 'done',
+      priority: 'low',
+    };
+    expect(await update({ ...fields, areaId })).toMatchObject({
+      ...fields,
+      area: 'Home',
+      completedAt: expect.any(String) as string,
+    });
+    expect(await update({ status: 'not_started' })).toMatchObject({
+      status: 'not_started',
+      completedAt: null,
+    });
+    expect(await update({ areaId: null })).toMatchObject({ area: null });
+    expect(await update({ projectId })).toMatchObject({ project: 'Kitchen' });
+    expect(
+      await update({
+        priority: null,
+        dueDate: null,
+        projectId: null,
+      }),
+    ).toMatchObject({ priority: null, dueDate: null, project: null });
+    expect(await getTask(id)).toMatchObject({
+      title: 'Paint the walls',
+      description: 'Two **coats**',
+      action: 'next',
+      priority: null,
+      dueDate: null,
+      projectId: null,
+      areaId: null,
+    });
+  });
+
+  it('brings up the next task, counted from the day it was done', async () => {
+    await app
+      .send('post', '/recurring-tasks', {
+        id: randomUUID(),
+        title: 'Water the plants',
+        schedule: {
+          repeatFrom: 'completion',
+          every: 1,
+          unit: 'week',
+          startsOn: '2026-01-05',
+        },
+      })
+      .expect(201);
+    const [current] = (await listTasks()).tasks;
+    const id = current?.id as string;
+    const { structuredContent } = await call('update_task', {
+      id,
+      status: 'done',
+      finishedOn: '2026-01-07',
+    });
+    expect(structuredContent).toMatchObject({ id, status: 'done' });
+    expect(await getTask(id)).toMatchObject({ finishedOn: '2026-01-07' });
+    const { tasks } = await listTasks();
+    expect(tasks).toMatchObject([
+      { title: 'Water the plants', dueDate: '2026-01-14' },
+    ]);
+    expect(tasks[0]?.id).not.toBe(id);
+  });
+
+  it.each([
+    [{ status: 'finished' }, 'status: Invalid option'],
+    [{ archivedAt: null }, 'Unrecognized key: \\"archivedAt\\"'],
+    [{ description: 'New' }, 'Unrecognized key: \\"description\\"'],
+    [{ title: ' ' }, 'title: title should not be empty'],
+    [{ dueDate: '2026-02-30' }, 'dueDate: dueDate must be a date'],
+    [{ action: 'scheduled' }, 'dueDate: A scheduled task must have a due date'],
+    [{ projectId: UNKNOWN_ID }, 'projectId: Project not found'],
+    [
+      { status: 'done', finishedOn: '2026-01-02' },
+      'finishedOn: Only a recurring task has the day it was finished',
+    ],
+  ])('explains why it cannot change a task to %j', async (input, reason) => {
+    const { id } = await createTask({ title: 'Call the bank' });
+    const before = await getTask(id);
+    // The rest of a refused change must not be saved either.
+    const { isError, content } = await call('update_task', {
+      id,
+      priority: 'high',
+      ...input,
+    });
+    expect(isError).toBe(true);
+    expect(JSON.stringify(content)).toContain(reason);
+    expect(await getTask(id)).toEqual(before);
+  });
+
+  it("cannot change someone else's task", async () => {
+    const find = () =>
+      app.prisma.task.findUniqueOrThrow({ where: { id: app.others.tasks } });
+    const before = await find();
+    for (const id of [UNKNOWN_ID, app.others.tasks]) {
+      expect(await call('update_task', { id, title: 'Changed' })).toMatchObject(
+        {
+          isError: true,
+          content: [{ type: 'text', text: 'Task not found' }],
+        },
+      );
+    }
+    expect(await find()).toEqual(before);
   });
 
   it('records what Claude read, and not what failed', async () => {

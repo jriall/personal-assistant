@@ -15,6 +15,10 @@ const PERMISSIONS = new Map<string, string>([
   ],
   ['tasks:create', 'Create tasks, including in your projects and areas'],
   [
+    'tasks:update',
+    'Change your tasks, including finishing and reopening them, but not change their descriptions or archive them',
+  ],
+  [
     'projects:read',
     'See all your projects, with their descriptions and the names of their areas',
   ],

@@ -3,10 +3,14 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
 import type { CurrentSession } from '../auth/auth.guard.js';
 import { EventsService } from '../events/events.service.js';
-import { TaskAction, TaskPriority } from '../generated/prisma/enums.js';
+import {
+  TaskAction,
+  TaskPriority,
+  TaskStatus,
+} from '../generated/prisma/enums.js';
 import { Permission } from '../oauth/permissions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { CreateTask, type ListTasks } from '../tasks/task.dto.js';
+import { CreateTask, type ListTasks, UpdateTask } from '../tasks/task.dto.js';
 import { TasksService } from '../tasks/tasks.service.js';
 import {
   listedTaskSchema,
@@ -36,7 +40,7 @@ const views = {
   archived: { view: 'archived' },
 } satisfies Record<string, ListTasks>;
 
-/** The tools that let Claude read and create tasks. */
+/** The tools that let Claude read, create and change tasks. */
 @Injectable()
 export class TaskTools {
   constructor(
@@ -57,6 +61,13 @@ export class TaskTools {
     }
     if (permissions.includes(Permission.createTasks)) {
       this.registerCreating(server, session);
+    }
+    // It returns the task, so Claude must also be able to read it.
+    if (
+      permissions.includes(Permission.updateTasks) &&
+      permissions.includes(Permission.readTasks)
+    ) {
+      this.registerUpdating(server, session);
     }
   }
 
@@ -202,6 +213,95 @@ export class TaskTools {
             await validateInput(CreateTask, input),
           );
           return toOpenedTask(task, await this.names.find(userId, [task]));
+        }),
+    );
+  }
+
+  private registerUpdating(
+    server: McpServer,
+    { userId, user }: CurrentSession,
+  ) {
+    server.registerTool(
+      'update_task',
+      {
+        title: 'Change a task',
+        description:
+          "Changes one of the user's tasks, such as its due date, or finishes it, and returns it without its description. Anything left out stays as it is, so give only what the user asked to change. If the task repeats, this changes only the current one, not its schedule or the ones after it. It cannot change the description, or archive or restore a task: if the user asks for that, tell them to do it in the app.",
+        // Only the shape. `UpdateTask` has the limits, as for other clients.
+        // It leaves out the description, which Claude could only replace whole.
+        inputSchema: z.strictObject({
+          id: z
+            .guid()
+            .describe(
+              'The ID from list_tasks or search. If more than one task could be meant, ask the user which',
+            ),
+          title: z
+            .string()
+            .optional()
+            .describe('Up to 500 characters of plain text'),
+          action: z
+            .enum(TaskAction)
+            .optional()
+            .describe(
+              'The list to move it to. Only if the user names another list or asks to schedule the task: a new due date alone does not move it. scheduled needs a due date: if the task has none and the user gave none, ask them for it first',
+            ),
+          status: z
+            .enum(TaskStatus)
+            .optional()
+            .describe(
+              'not_doing is a decision not to do it. For a task that repeats, done and not_doing also bring up the next one, and changing back from them hides that again',
+            ),
+          priority: z
+            .enum(TaskPriority)
+            .nullable()
+            .optional()
+            .describe('Null removes it'),
+          dueDate: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              'YYYY-MM-DD. Null removes it, which a task in the scheduled list does not allow',
+            ),
+          projectId: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              "The project to move it to. The ID from list_projects. The task then takes the project's area instead of its own. Null takes it out of its project, which leaves it without an area unless one is given",
+            ),
+          areaId: z
+            .string()
+            .nullable()
+            .optional()
+            .describe(
+              'The area to move it to. The ID from list_areas. Not allowed while the task is in a project. Null removes it',
+            ),
+          finishedOn: z
+            .string()
+            .optional()
+            .describe(
+              'YYYY-MM-DD. Only for a task that repeats and is done or not_doing, or becomes so now: the day that it was really done or skipped. Today if left out when finishing it, so give it if the user says that it was earlier',
+            ),
+        }),
+        outputSchema: listedTaskSchema,
+        annotations: {
+          readOnlyHint: false,
+          // It replaces what was saved.
+          destructiveHint: true,
+          idempotentHint: true,
+          openWorldHint: false,
+        },
+      },
+      ({ id, ...input }) =>
+        answer(async () => {
+          const task = await this.tasks.update(
+            userId,
+            user.timeZone,
+            id,
+            await validateInput(UpdateTask, input),
+          );
+          return toListedTask(task, await this.names.find(userId, [task]));
         }),
     );
   }

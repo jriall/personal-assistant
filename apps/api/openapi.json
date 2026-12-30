@@ -7386,6 +7386,7 @@
         "enum": [
           "tasks:read",
           "tasks:create",
+          "tasks:update",
           "projects:read",
           "areas:read",
           "notes:read",
