@@ -23,7 +23,7 @@ import {
 const staleTime = 60_000;
 
 function loadLists(queryClient: QueryClient) {
-  for (const view of openTaskViews) {
+  for (const view of [...openTaskViews, 'due_soon'] as const) {
     void queryClient.prefetchQuery({ ...tasksQuery({ view }), staleTime });
   }
   for (const view of savedBookViews) {
