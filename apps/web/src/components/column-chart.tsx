@@ -59,7 +59,10 @@ export function ColumnChart({
           tabIndex={0}
           className="relative flex h-45 items-end border-b border-input outline-none focus-visible:ring-2 focus-visible:ring-ring"
           onKeyDown={move}
-          onPointerLeave={() => setChosenKey(undefined)}
+          // Lifting a finger leaves too, but what was tapped should stay.
+          onPointerLeave={({ pointerType }) =>
+            pointerType !== 'touch' && setChosenKey(undefined)
+          }
         >
           {ticks.map(({ height, label }) => (
             <span

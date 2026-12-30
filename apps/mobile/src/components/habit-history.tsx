@@ -82,22 +82,25 @@ export function HabitHistory() {
                   {describeConsistency(history, range?.name ?? '')}
                 </Text>
               </View>
-              {history.consistency !== null && first && (
-                <ColumnChart
-                  title="All habits, week by week"
-                  columns={history.weeks.map(({ startsOn, consistency }) => ({
-                    key: startsOn,
-                    height: consistency,
-                    isStrong: true,
-                    value:
-                      consistency === null ? EMPTY : formatShare(consistency),
-                    label: `Week of ${formatShort(startsOn)}`,
-                  }))}
-                  ticks={ticks}
-                  first={`Week of ${formatShort(first.startsOn)}`}
-                  last="Last week"
-                />
-              )}
+              {first &&
+                history.weeks.some(
+                  ({ consistency }) => consistency !== null,
+                ) && (
+                  <ColumnChart
+                    title="Daily and weekly habits, week by week"
+                    columns={history.weeks.map(({ startsOn, consistency }) => ({
+                      key: startsOn,
+                      height: consistency,
+                      isStrong: true,
+                      value:
+                        consistency === null ? EMPTY : formatShare(consistency),
+                      label: `Week of ${formatShort(startsOn)}`,
+                    }))}
+                    ticks={ticks}
+                    first={`Week of ${formatShort(first.startsOn)}`}
+                    last="Last week"
+                  />
+                )}
             </View>
             <View
               role="region"

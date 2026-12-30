@@ -151,6 +151,16 @@ describe('a week', () => {
     ).toBe('1.5 of 2 in Nov');
   });
 
+  it('does not show an earlier week that was paused as missed', () => {
+    const paused = { ...result, amount: 0, share: 0 };
+    expect(
+      describeWeek(habit, [{ ...paused, state: 'skipped' }], false).text,
+    ).toBe('0 of 3, not counted');
+    expect(
+      describeWeek(habit, [{ ...paused, state: 'missed' }], false).text,
+    ).toBe('0 of 3');
+  });
+
   it('starts on Monday', () => {
     expect(weekOf('2027-01-03')).toEqual(weekOf('2026-12-28'));
     expect(weekOf('2026-12-30', -1)[0]).toBe('2026-12-21');
@@ -261,6 +271,9 @@ describe('the form', () => {
     ['-1', undefined],
     ['1e3', undefined],
     ['1000001', undefined],
+    ['7,5', 7.5],
+    // Could be a thousand, so it is not taken for 1.
+    ['1,000', undefined],
   ])('reads %j as %s', (text, amount) => {
     expect(parseAmount(text)).toBe(amount);
   });

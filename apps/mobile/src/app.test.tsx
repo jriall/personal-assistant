@@ -3616,7 +3616,7 @@ describe('habits', () => {
       ),
     ).toBeOnTheScreen();
     expect(
-      screen.getByLabelText('All habits, week by week').props
+      screen.getByLabelText('Daily and weekly habits, week by week').props
         .accessibilityValue,
     ).toEqual({ text: expect.stringMatching(/^75%, Week of/) });
     expect(screen.getAllByTestId('span')).toHaveLength(12);
@@ -3763,6 +3763,9 @@ describe('habits', () => {
         },
         { timeout: 5000 },
       );
+      const error = screen.queryByText(/^Could not load your habits\. /);
+      if (isShown) expect(error).toBeNull();
+      else expect(error).toBeOnTheScreen();
       await openPage('Habits');
       if (isShown) {
         // An old total could replace a newer one.

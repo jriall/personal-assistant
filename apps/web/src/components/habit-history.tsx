@@ -89,9 +89,9 @@ export function HabitHistory() {
           onChange={setWeeks}
         />
       </div>
-      {data.consistency !== null && first && (
+      {first && data.weeks.some(({ consistency }) => consistency !== null) && (
         <ColumnChart
-          title="All habits, week by week"
+          title="Daily and weekly habits, week by week"
           columns={data.weeks.map(({ startsOn, consistency }) => ({
             key: startsOn,
             height: consistency,
