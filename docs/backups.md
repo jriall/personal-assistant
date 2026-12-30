@@ -2,7 +2,7 @@
 
 A Cloud Run job, `personal-assistant-backup`, saves the database to a private bucket every hour, on the hour. Backups are kept for 90 days, and can be recovered for 30 days after being deleted. `infra/backup.sh` does the work.
 
-Emails warn the owner when a backup fails, when there has been none for 2 hours, and when there are fewer users, areas, projects, tasks, recurring tasks, books, notes, birthdays, images, notifications or events than in the last backup. Their records are never deleted, even for a deleted image, so fewer means that data has been lost. That backup is still saved, and the email is sent only once. They do not notice data that was changed by mistake.
+Emails warn the owner when a backup fails, when there has been none for 2 hours, and when there are fewer users, areas, projects, tasks, recurring tasks, books, notes, birthdays, habits (with their targets, days and pauses), images, notifications or events than in the last backup. Their records are never deleted, even for a deleted image, so fewer means that data has been lost. That backup is still saved, and the email is sent only once. They do not notice data that was changed by mistake.
 
 The same email is sent when more items than last time have a [change missing from their events](events.md#checking-that-none-are-missing). The job's log says so with `More event_mismatches`. The backup itself is fine.
 

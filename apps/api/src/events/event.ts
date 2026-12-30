@@ -9,7 +9,10 @@ export interface BaseEvent {
   /** Such as `task.updated`. */
   name: string;
   /** The item that it is about, if there is one. */
-  item?: { type: ItemType | 'image' | 'notification'; id: string };
+  item?: {
+    type: ItemType | 'image' | 'notification' | 'habit_day';
+    id: string;
+  };
   /** Anything else about it. Never what the user wrote, only its length. */
   data: object;
 }

@@ -60,6 +60,13 @@ export type BirthdaySort = components['schemas']['BirthdaySort'];
 export type ListBirthdays = NonNullable<
   paths['/birthdays']['get']['parameters']['query']
 >;
+export type Habit = components['schemas']['Habit'];
+export type HabitPeriod = components['schemas']['HabitPeriod'];
+export type CreateHabit = components['schemas']['CreateHabit'];
+export type UpdateHabit = components['schemas']['UpdateHabit'];
+export type ListHabits = NonNullable<
+  paths['/habits']['get']['parameters']['query']
+>;
 export type FilterCounts = components['schemas']['FilterCounts'];
 export type TaskCounts = components['schemas']['TaskCounts'];
 export type CountTasks = NonNullable<

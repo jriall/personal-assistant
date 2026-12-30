@@ -1,6 +1,6 @@
 # Events
 
-The `events` table is a history for analytics: every change to tasks, recurring tasks, projects, areas, books, notes, birthdays, images and notifications, and also searches, what Claude reads, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
+The `events` table is a history for analytics: every change to tasks, recurring tasks, projects, areas, books, notes, birthdays, habits, images and notifications, and also searches, what Claude reads, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
 
 ## What an event holds
 
@@ -23,6 +23,14 @@ Each occurrence of a recurring task is a task, so it has the events that tasks h
 These are empty for other tasks, and missing from events recorded before recurring tasks were added.
 
 The recurring task itself has `recurring_task.created`, `updated`, `paused`, `resumed`, `archived` and `restored`. Archived means that it was stopped, and restored that it was started again. `repeatEvery` and `repeatUnit` are such as 3 and `month`, and `repeatFrom` is `schedule` for set dates, or `completion` if it counts from when the last one was finished.
+
+## Habits
+
+A habit has `habit.created`, `updated`, `paused`, `resumed`, `archived` and `restored`. In its `state`:
+
+- `targetAmount`, `targetPeriod` and `targetStartsOn`: the target that applies now. Earlier ones are in earlier events. A target can be corrected without getting a new start.
+- `step`: how much each press adds. `unitLength` is 0 if the habit counts how many times it was done.
+- `pausedOn`: the first day of the current pause. Resuming and pausing again on the same day continues the same pause, so its start stays the same.
 
 ## Notifications
 
