@@ -25,6 +25,7 @@ UNION ALL SELECT 'habit_targets', count(*) FROM habit_targets
 UNION ALL SELECT 'habit_days', count(*) FROM habit_days
 UNION ALL SELECT 'habit_pauses', count(*) FROM habit_pauses
 UNION ALL SELECT 'images', count(*) FROM images
+UNION ALL SELECT 'attachments', count(*) FROM attachments
 UNION ALL SELECT 'notifications', count(*) FROM notifications
 UNION ALL SELECT 'events', count(*) FROM events
 UNION ALL SELECT 'event_mismatches', count(*) FROM event_mismatches
@@ -40,9 +41,9 @@ cmp "$work/dump" "$BACKUP_DIR/$name.dump"
 cp "$work/counts" "$BACKUP_DIR/$name.counts"
 echo "Saved $name.dump"
 
-# These records are never deleted, so a fall means lost data. Deleted
-# images keep their rows too, but their files are not in this backup. The
-# backup is kept either way, and the next one is compared with this one.
+# These records are never deleted, so a fall means lost data. Deleted images
+# and attachments keep their rows too, but their files are not in this backup.
+# The backup is kept either way, and the next one is compared with this one.
 #
 # Mismatches are items with a change that was not recorded in events. Only a
 # rise fails, because failing until they are fixed would look like no backups.
