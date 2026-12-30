@@ -251,6 +251,17 @@ describe('finishing', () => {
     });
   });
 
+  it('is done today only if that is the day it was really done', async () => {
+    const { id } = await repeat();
+    await travelTo('2027-01-28');
+    await finish(id);
+    const doneToday = async () =>
+      (await list('?view=done_today')).map((task) => task.id);
+    expect(await doneToday()).toEqual([id]);
+    await update(id, { finishedOn: '2027-01-27' });
+    expect(await doneToday()).toEqual([]);
+  });
+
   it('fills in today, where the user is', async () => {
     const { id } = await repeat();
     await app.prisma.user.update({

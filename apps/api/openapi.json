@@ -1587,7 +1587,7 @@
         ]
       },
       "get": {
-        "description": "Unless a sort is given, Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.",
+        "description": "Unless a sort is given, Next is sorted by priority, Scheduled by due date, due soon by due date and then priority, and Completed and done today by most recently finished. Everything else is newest first.",
         "operationId": "TasksController_list",
         "parameters": [
           {
@@ -1617,7 +1617,7 @@
             "name": "view",
             "required": false,
             "in": "query",
-            "description": "Next also shows scheduled tasks that are due, and active is everything not archived. Without a view, every task is returned, including archived ones",
+            "description": "Next also shows scheduled tasks that are due, and active is everything not archived. Due soon is every open task due in the next 7 days or overdue, and done today leaves out those not done. Without a view, every task is returned, including archived ones",
             "schema": {
               "$ref": "#/components/schemas/TaskView"
             }
@@ -1750,7 +1750,7 @@
             "name": "view",
             "required": false,
             "in": "query",
-            "description": "Next also shows scheduled tasks that are due, and active is everything not archived. Without a view, every task is returned, including archived ones",
+            "description": "Next also shows scheduled tasks that are due, and active is everything not archived. Due soon is every open task due in the next 7 days or overdue, and done today leaves out those not done. Without a view, every task is returned, including archived ones",
             "schema": {
               "$ref": "#/components/schemas/TaskView"
             }
@@ -6181,7 +6181,9 @@
           "someday",
           "completed",
           "archived",
-          "active"
+          "active",
+          "due_soon",
+          "done_today"
         ]
       },
       "TaskSort": {

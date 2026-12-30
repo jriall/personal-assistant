@@ -57,7 +57,7 @@ export class TasksController {
     summary:
       'List tasks, optionally sorted and limited to a view, project, area, actions or statuses',
     description:
-      'Unless a sort is given, Next is sorted by priority, Scheduled by due date and Completed by most recently finished. Everything else is newest first.',
+      'Unless a sort is given, Next is sorted by priority, Scheduled by due date, due soon by due date and then priority, and Completed and done today by most recently finished. Everything else is newest first.',
   })
   @ApiOkResponse({ type: TaskList })
   @ApiBadRequestResponse({ type: ApiError })
