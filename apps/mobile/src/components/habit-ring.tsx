@@ -10,7 +10,8 @@ import Animated, {
 } from 'react-native-reanimated';
 import { Circle, Svg } from 'react-native-svg';
 import { useItemChange } from '@/hooks/use-item-change';
-import { resume, setDay } from '@/lib/habit-changes';
+import { useSetHabitDay } from '@/hooks/use-set-habit-day';
+import { resume } from '@/lib/habit-changes';
 import { easeOut, fadeIn } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -44,7 +45,7 @@ function ProgressRing({
   habit: Habit;
   canRecord: boolean;
 }) {
-  const { mutate, isPending } = useItemChange();
+  const { set, isPending } = useSetHabitDay(habit);
   // Otherwise every tick would fade in when the screen opens.
   const [wasPressed, setWasPressed] = useState(false);
   const { date, todayAmount, nextAmount, current } = habit.progress;
@@ -56,7 +57,7 @@ function ProgressRing({
       disabled={!canRecord}
       onPress={() => {
         setWasPressed(true);
-        mutate(setDay(habit, { date, amount: nextAmount, from: todayAmount }));
+        set({ date, amount: nextAmount, from: todayAmount });
       }}
     >
       <Svg width={24} height={24} viewBox="0 0 24 24">

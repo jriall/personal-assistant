@@ -48,8 +48,9 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
 import { useLoadedToday } from '@/hooks/use-loaded-today';
+import { useSetHabitDay } from '@/hooks/use-set-habit-day';
 import { daysOfHabitQuery, habitResultsQuery, habitsQuery } from '@/lib/api';
-import { pause, resume, setDay } from '@/lib/habit-changes';
+import { pause, resume } from '@/lib/habit-changes';
 import { colors } from '@/lib/theme';
 
 /** A habit, with its results over time and a month of days to fill in. */
@@ -187,7 +188,7 @@ function PressButton({
   habit: Habit;
   canRecord: boolean;
 }) {
-  const { mutate, isPending } = useItemChange();
+  const { set, isPending } = useSetHabitDay(habit);
   const { date, todayAmount, nextAmount } = habit.progress;
   return (
     <Button
@@ -195,9 +196,7 @@ function PressButton({
       // The same size, so that nothing below moves once it is done.
       size="default"
       disabled={!canRecord || isPending}
-      onPress={() =>
-        mutate(setDay(habit, { date, amount: nextAmount, from: todayAmount }))
-      }
+      onPress={() => set({ date, amount: nextAmount, from: todayAmount })}
     >
       <Text>{describePress(habit)}</Text>
     </Button>

@@ -12,8 +12,7 @@ import { useRouter } from 'expo-router';
 import { CheckIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
-import { useItemChange } from '@/hooks/use-item-change';
-import { setDay } from '@/lib/habit-changes';
+import { useSetHabitDay } from '@/hooks/use-set-habit-day';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
@@ -49,7 +48,7 @@ export function HabitDayButton({
   canRecord: boolean;
 }) {
   const router = useRouter();
-  const { mutate, isPending } = useItemChange();
+  const { set, isPending } = useSetHabitDay(habit);
   const { date, amount } = day;
   const isRest = day.canRecord && day.isPaused && amount === 0;
   const isToday = date === habit.progress.date;
@@ -58,7 +57,7 @@ export function HabitDayButton({
 
   function press() {
     if (habit.unit === null) {
-      mutate(setDay(habit, { date, amount: day.nextAmount, from: amount }));
+      set({ date, amount: day.nextAmount, from: amount });
     } else {
       router.navigate({
         pathname: '/habits/[id]/days/[date]',
