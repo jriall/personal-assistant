@@ -1824,6 +1824,53 @@ describe('the project and area screens', () => {
     expect(await screen.findByLabelText('Project: House')).toBeOnTheScreen();
   });
 
+  it('hides the sort and filter of empty lists', async () => {
+    serve({ projects: [house], areas: [home] });
+    await open('Projects', 'House, Not started, area Home');
+    expect(
+      await screen.findByText('No tasks in this project.'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('No notes in this project.')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Sort/ })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Filter/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'New task' })).toBeOnTheScreen();
+  });
+
+  it('keeps the filter when every task is finished', async () => {
+    const done: Task = { ...inHouse, status: 'done', completedAt: time };
+    serve({ projects: [house], areas: [home], tasks: [done] });
+    await open('Projects', 'House, Not started, area Home');
+    expect(
+      await screen.findByText('No unfinished tasks in this project.'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^Sort/ })).toBeNull();
+    await press('Filter by status: Unfinished');
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'All tasks' }),
+    );
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    expect(screen.getByRole('button', { name: /^Sort/ })).toBeOnTheScreen();
+  });
+
+  it('keeps the filter when it is not known if any are finished', async () => {
+    serve({ projects: [house], areas: [home] });
+    const serveOthers = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) =>
+      /\/tasks\?.*limit=1$/.test(request.url)
+        ? reply(400, { message: 'Not available' })
+        : (serveOthers?.(request) ?? reply(404, {})),
+    );
+    await open('Projects', 'House, Not started, area Home');
+    expect(
+      await screen.findByRole('button', {
+        name: 'Filter by status: Unfinished',
+      }),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByText('No unfinished tasks in this project.'),
+    ).toBeOnTheScreen();
+  });
+
   it('changes the area of a project, and returns it if saving fails', async () => {
     const saved = { ...house };
     serve({ projects: [saved], areas: [home, garden] });
@@ -1963,7 +2010,7 @@ describe('the project and area screens', () => {
     serve({ projects: [{ ...house }], areas: [home] });
     await open('Projects', 'House, Not started, area Home');
     expect(
-      await screen.findByText('No unfinished tasks in this project.'),
+      await screen.findByText('No tasks in this project.'),
     ).toBeOnTheScreen();
     await press('Archive');
     await screen.findByRole('button', { name: 'Restore' });
@@ -2248,12 +2295,10 @@ describe('notes', () => {
     await fireEvent.press(await screen.findByLabelText(/^Paint colours, /));
     await press('Open House');
     expect(
-      await screen.findByText('No unfinished tasks in this project.'),
+      await screen.findByText('No tasks in this project.'),
     ).toBeOnTheScreen();
     await press('Open Home');
-    expect(
-      await screen.findByText('No unfinished tasks in this area.'),
-    ).toBeOnTheScreen();
+    expect(await screen.findByText('No tasks in this area.')).toBeOnTheScreen();
   });
 
   it('saves text without loading every note again', async () => {

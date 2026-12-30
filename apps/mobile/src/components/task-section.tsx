@@ -26,18 +26,19 @@ export function TaskSection({
   const router = useRouter();
   const today = useToday();
   const { list, sort, setSort, showsFinished, setShowsFinished } = tasks;
+  const isEvery = showsFinished || tasks.hasNone;
   return (
     <ItemSection
       item="task"
       list={list}
-      empty={`No ${showsFinished ? '' : 'unfinished '}tasks in this ${place}.`}
+      empty={`No ${isEvery ? '' : 'unfinished '}tasks in this ${place}.`}
       note={
         list.isPartial && list.error
           ? 'Completed tasks are not shown, because they have not been loaded.'
           : undefined
       }
-      sortControl={
-        <>
+      filterControl={
+        tasks.needsFilter && (
           <FilterControl
             name="status"
             options={[
@@ -47,8 +48,10 @@ export function TaskSection({
             value={showsFinished ? 'all' : null}
             onChange={(value) => setShowsFinished(value === 'all')}
           />
-          <SortControl choices={taskSorts} sort={sort} onChange={setSort} />
-        </>
+        )
+      }
+      sortControl={
+        <SortControl choices={taskSorts} sort={sort} onChange={setSort} />
       }
       onAdd={
         canAdd
