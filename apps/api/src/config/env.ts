@@ -91,6 +91,16 @@ export class Env {
       "NOTIFICATION_CHECKS_ACCOUNT must be a service account's email address",
   })
   NOTIFICATION_CHECKS_ACCOUNT?: string;
+
+  /**
+   * The Google calendar to show, which must be shared with the API's service
+   * account. The apps show no calendar without it.
+   */
+  @ValidateIf((env: Env) => !!env.CALENDAR_ID)
+  @Matches(/^[^\s@]+@[^\s@]+$/, {
+    message: 'CALENDAR_ID must look like an email address',
+  })
+  CALENDAR_ID?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {

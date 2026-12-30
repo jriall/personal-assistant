@@ -17,6 +17,8 @@ export default defineConfig({
       IMAGES_BUCKET: 'images',
       // Nothing is there. Tests that need it start their own.
       IMAGES_ENDPOINT: 'http://localhost:9',
+      // Otherwise .env could make the tests ask for a real calendar.
+      CALENDAR_ID: '',
     },
   },
 });

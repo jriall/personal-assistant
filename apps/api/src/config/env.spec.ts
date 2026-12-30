@@ -22,6 +22,19 @@ describe('validateEnv', () => {
     else expect(validate).toThrow(/NOTIFICATION_CHECKS_ACCOUNT/);
   });
 
+  it.each([
+    ['example@group.calendar.google.com', true],
+    ['', true],
+    ['primary', false],
+  ])('checks the calendar %j, without repeating it', (id, isValid) => {
+    const validate = () => validateEnv({ ...valid, CALENDAR_ID: id });
+    if (isValid) expect(validate).not.toThrow();
+    else {
+      expect(validate).toThrow(/CALENDAR_ID/);
+      expect(validate).not.toThrow(id);
+    }
+  });
+
   it('applies the default port', () => {
     expect(validateEnv(valid)).toEqual({ ...valid, PORT: 3001 });
   });

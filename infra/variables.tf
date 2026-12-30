@@ -21,6 +21,12 @@ variable "sentry_dsn" {
   default     = ""
 }
 
+variable "calendar_id" {
+  description = "The Google calendar to show, shared with the API's service account. Shows none if empty."
+  type        = string
+  default     = ""
+}
+
 locals {
   project        = "personal-assistant-518815"
   project_number = "931112818529"
