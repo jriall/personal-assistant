@@ -73,9 +73,10 @@ export class HabitsService {
               },
             },
           },
-          include: habitInclude,
+          include: { targets: true },
         });
-        await this.events.record(db, userId, habitCreatedEvent(habit));
+        const event = habitCreatedEvent({ ...habit, pauses: [] });
+        await this.events.record(db, userId, event);
       });
     } catch (error) {
       if (!isDuplicate(error)) throw error;
@@ -249,11 +250,22 @@ export class HabitsService {
     });
   }
 
-  private find(db: Prisma.TransactionClient, userId: string, id: string) {
-    return db.habit.findUnique({
-      where: { id, userId },
-      include: habitInclude,
-    });
+  private async find(
+    db: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+  ): Promise<HabitRow | null> {
+    const habit = await db.habit.findUnique({ where: { id, userId } });
+    if (!habit) return null;
+    // Prisma would ask for these at the same time, but a transaction can only
+    // run one query at once.
+    const { targets, pauses } = habitInclude;
+    const where = { habitId: id };
+    return {
+      ...habit,
+      targets: await db.habitTarget.findMany({ where, ...targets }),
+      pauses: await db.habitPause.findMany({ where, ...pauses }),
+    };
   }
 }
 
