@@ -23,6 +23,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Image as Picture } from 'expo-image';
+import { getDocumentAsync } from 'expo-document-picker';
 import { ImageManipulator } from 'expo-image-manipulator';
 import {
   launchCameraAsync,
@@ -91,6 +92,10 @@ jest.mock('expo-secure-store', () => ({
 let mockSaved: string | null = null;
 /** Files other than the saved lists that have been deleted. */
 const mockDeleted: string[] = [];
+/** Attachments that were downloaded, and those shown in another app. */
+const mockDownload = jest.fn<Promise<void>, [string, string, object]>();
+const mockPreview = jest.fn<void, [string, string]>();
+let mockCanPreview = true;
 /** The files of new tasks that have not been sent. */
 const mockWaiting = new Map<string, string>();
 jest.mock('expo-file-system', () => {
@@ -111,8 +116,23 @@ jest.mock('expo-file-system', () => {
     }
     /** The saved lists are in a folder, and images have a single address. */
     isLists = () => this.path.length > 1;
+    static async downloadFileAsync(url: string, file: File, options: object) {
+      await mockDownload(url, file.address, options);
+      return file;
+    }
+    get address() {
+      return this.path
+        .flatMap((part) => (part instanceof Directory ? part.path : part))
+        .join('/');
+    }
+    canPreview = async () => mockCanPreview;
+    preview = async ({ mimeType }: { mimeType: string }) =>
+      mockPreview(this.address, mimeType);
     get waitingName() {
-      return this.path[0] instanceof Directory ? String(this.path[1]) : null;
+      const [folder] = this.path;
+      return folder instanceof Directory && folder.path[0] === 'document'
+        ? String(this.path[1])
+        : null;
     }
     get name() {
       return String(this.path.at(-1));
@@ -157,6 +177,7 @@ jest.mock('expo-image-picker', () => ({
   launchCameraAsync: jest.fn(),
   launchImageLibraryAsync: jest.fn(),
 }));
+jest.mock('expo-document-picker', () => ({ getDocumentAsync: jest.fn() }));
 jest.mock('expo-image-manipulator', () => ({
   SaveFormat: { JPEG: 'jpeg', WEBP: 'webp' },
   ImageManipulator: { manipulate: jest.fn() },
@@ -5052,6 +5073,8 @@ describe('images', () => {
     expect(mockDeleted).toEqual([
       'cache/ImagePicker',
       'cache/ImageManipulator',
+      'cache/DocumentPicker',
+      'cache/Attachments',
     ]);
   });
 
@@ -5060,6 +5083,242 @@ describe('images', () => {
     await openNote();
     expect(
       await screen.findByRole('button', { name: '20 images is the most' }),
+    ).toBeDisabled();
+  });
+});
+
+describe('attachments', () => {
+  const manual = {
+    id: 'f1',
+    name: 'Boiler manual.pdf',
+    mimeType: 'application/pdf',
+    sizeBytes: 2.4 * 1024 * 1024,
+  };
+  const choose = (...files: { name: string; size?: number }[]) =>
+    jest.mocked(getDocumentAsync).mockResolvedValueOnce({
+      canceled: false,
+      assets: files.map(({ name, size = 2048 }) => ({
+        uri: `copy of ${name}`,
+        name,
+        size,
+        mimeType: 'application/pdf',
+        lastModified: 0,
+      })),
+    });
+
+  let note: Note;
+  /** Answers to uploads, before they start to work. */
+  let uploadErrors: Response[];
+  /** The ID of each upload, and the fields it was sent with. */
+  let uploaded: { id: string; fields: string[] }[];
+  beforeEach(() => {
+    startSession('token');
+    note = { ...paint, attachments: [] };
+    uploadErrors = [];
+    uploaded = [];
+    mockCanPreview = true;
+    mockDownload.mockReset().mockResolvedValue(undefined);
+    mockPreview.mockReset();
+    mockDeleted.length = 0;
+    serve({ notes: [note] });
+    const answer = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) => {
+      const { pathname } = new URL(request.url);
+      if (!pathname.startsWith('/attachments')) return answer!(request);
+      const id = pathname.split('/')[2]!;
+      if (request.method === 'PUT') {
+        const text = await request.text();
+        uploaded.push({
+          id,
+          fields: [...text.matchAll(/ name="(\w+)"/g)].map(([, name]) => name!),
+        });
+        const error = uploadErrors.shift();
+        if (error) return error;
+        const name = /name="name"\r\n\r\n(.*)\r\n/.exec(text)?.[1] ?? '';
+        const added = { ...manual, id, name };
+        note.attachments = [...note.attachments, added];
+        return reply(200, added);
+      }
+      if (request.method === 'DELETE') {
+        note.attachments = note.attachments.filter((item) => item.id !== id);
+        return new Response(null, { status: 204 });
+      }
+      return reply(200, {
+        url: `https://storage.test/${id}?signature=1`,
+        expiresAt: time,
+      });
+    });
+    // Uploads have their own time limit, so they do not use the client's.
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((request) => mockApi(request as Request));
+  });
+
+  const openNote = async () => {
+    await openApp();
+    await openPage('Notes');
+    await fireEvent.press(await screen.findByLabelText(/^Paint colours/));
+    await screen.findByDisplayValue('Paint colours');
+  };
+
+  it('adds PDFs with their names, and removes the copies', async () => {
+    await openNote();
+    choose({ name: 'One.pdf' }, { name: 'a/b.pdf' });
+    await press('Add attachments');
+    expect(
+      await screen.findByRole('button', { name: 'Open One.pdf, 2.4 MB' }),
+    ).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: 'Open a_b.pdf, 2.4 MB' }),
+    ).toBeOnTheScreen();
+    expect(getDocumentAsync).toHaveBeenCalledWith({
+      type: ['application/pdf'],
+      multiple: true,
+    });
+    // The API needs the name first.
+    expect(uploaded.map(({ fields }) => fields)).toEqual([
+      ['name', 'file'],
+      ['name', 'file'],
+    ]);
+    await waitFor(() =>
+      expect(mockDeleted).toEqual(
+        expect.arrayContaining(['copy of One.pdf', 'copy of a/b.pdf']),
+      ),
+    );
+  });
+
+  it('tries again with the same ID, and keeps the copy until then', async () => {
+    await openNote();
+    uploadErrors = [reply(500)];
+    choose({ name: 'One.pdf' });
+    await press('Add attachments');
+    expect(
+      await screen.findByText(/^Couldn't add One.pdf\. /),
+    ).toBeOnTheScreen();
+    expect(mockDeleted).not.toContain('copy of One.pdf');
+    await press('Retry One.pdf');
+    await screen.findByRole('button', { name: 'Open One.pdf, 2.4 MB' });
+    expect(uploaded).toHaveLength(2);
+    expect(uploaded[0]!.id).toBe(uploaded[1]!.id);
+    await waitFor(() => expect(mockDeleted).toContain('copy of One.pdf'));
+  });
+
+  it('refuses a file that is too large without sending it', async () => {
+    await openNote();
+    choose({ name: 'Large.pdf', size: 20 * 1024 * 1024 + 1 });
+    await press('Add attachments');
+    expect(
+      await screen.findByText(/Attachments can be up to 20 MB/),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Retry')).toBeNull();
+    expect(uploaded).toEqual([]);
+    await press('Dismiss Large.pdf');
+    expect(mockDeleted).toContain('copy of Large.pdf');
+  });
+
+  it('says when a chosen file cannot be read, without its name', async () => {
+    await openNote();
+    jest
+      .mocked(getDocumentAsync)
+      .mockRejectedValueOnce(new Error('Failed to read /secret/name.pdf'));
+    await press('Add attachments');
+    expect(
+      await screen.findByText('Android could not read what was chosen.'),
+    ).toBeOnTheScreen();
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it('opens one in another app', async () => {
+    note.attachments = [manual];
+    await openNote();
+    await press('Open Boiler manual.pdf, 2.4 MB');
+    await waitFor(() =>
+      expect(mockPreview).toHaveBeenCalledWith(
+        'cache/Attachments/f1/Boiler manual.pdf',
+        'application/pdf',
+      ),
+    );
+    expect(mockDownload.mock.calls[0]![0]).toBe(
+      'https://storage.test/f1?signature=1',
+    );
+  });
+
+  it('says when no app can open it', async () => {
+    mockCanPreview = false;
+    note.attachments = [manual];
+    await openNote();
+    await press('Open Boiler manual.pdf, 2.4 MB');
+    expect(await screen.findByText(/^No app on this phone/)).toBeOnTheScreen();
+    expect(mockPreview).not.toHaveBeenCalled();
+  });
+
+  it('says when it cannot be downloaded, without the link', async () => {
+    mockDownload.mockRejectedValue(new Error('https://storage.test/f1'));
+    note.attachments = [manual];
+    await openNote();
+    await press('Open Boiler manual.pdf, 2.4 MB');
+    expect(
+      await screen.findByText(/^It could not be downloaded/),
+    ).toBeOnTheScreen();
+    expect(captureException).not.toHaveBeenCalled();
+  });
+
+  it('opens nothing after leaving the screen', async () => {
+    let finish = () => {};
+    mockDownload.mockReturnValue(
+      new Promise<void>((resolve) => (finish = resolve)),
+    );
+    note.attachments = [manual];
+    await openNote();
+    await press('Open Boiler manual.pdf, 2.4 MB');
+    await waitFor(() => expect(mockDownload).toHaveBeenCalled());
+    await act(() => router.back());
+    const { signal } = mockDownload.mock.calls[0]![2] as {
+      signal: AbortSignal;
+    };
+    await waitFor(() => expect(signal.aborted).toBe(true));
+    await act(async () => finish());
+    expect(mockPreview).not.toHaveBeenCalled();
+  });
+
+  it('deletes one after asking', async () => {
+    note.attachments = [manual];
+    await openNote();
+    await press('Delete Boiler manual.pdf');
+    expect(
+      await screen.findByText(/^Boiler manual.pdf will be deleted/),
+    ).toBeOnTheScreen();
+    await press('Cancel');
+    expect(note.attachments).toHaveLength(1);
+    await press('Delete Boiler manual.pdf');
+    await press('Delete attachment');
+    await waitFor(() =>
+      expect(screen.queryByText('Boiler manual.pdf')).toBeNull(),
+    );
+    expect(note.attachments).toEqual([]);
+  });
+
+  it('shows names without a connection, but changes nothing', async () => {
+    note.attachments = [manual];
+    mockIsConnected = false;
+    await openNote();
+    expect(screen.getByText('Boiler manual.pdf')).toBeOnTheScreen();
+    expect(
+      screen.getByRole('button', { name: 'Connect to add attachments' }),
+    ).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: 'Delete Boiler manual.pdf' }),
+    ).toBeDisabled();
+  });
+
+  it('adds no more than 20', async () => {
+    note.attachments = Array.from({ length: 20 }, (_, index) => ({
+      ...manual,
+      id: `f${index}`,
+    }));
+    await openNote();
+    expect(
+      await screen.findByRole('button', { name: '20 attachments is the most' }),
     ).toBeDisabled();
   });
 });

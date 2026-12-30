@@ -1,5 +1,4 @@
 import { UploadFileError, UserError } from '@personal-assistant/shared';
-import { Directory, File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
 import {
@@ -72,31 +71,8 @@ export async function shrinkImage({
   }
 }
 
-export function deleteFile(uri: string) {
-  try {
-    const file = new File(uri);
-    if (file.exists) file.delete();
-  } catch {
-    // Tried again the next time the app starts.
-  }
-}
-
-/** Removes copies that were left behind, such as when Android stops the app. */
-export function deleteTemporaryImages() {
-  // Where the picker and the converter save files.
-  for (const name of ['ImagePicker', 'ImageManipulator']) {
-    try {
-      const folder = new Directory(Paths.cache, name);
-      if (folder.exists) folder.delete();
-    } catch {
-      // Tried again the next time the app starts.
-    }
-  }
-}
-
-/** Removes every image that was saved or is still in memory. */
+/** Removes every thumbnail that was saved, and images still in memory. */
 export function forgetImages() {
-  deleteTemporaryImages();
   for (const clear of [Image.clearDiskCache, Image.clearMemoryCache]) {
     // Tried again the next time the app starts signed out.
     clear().catch(() => {});

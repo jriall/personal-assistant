@@ -45,6 +45,7 @@ import {
   type WeatherLocation,
 } from '@personal-assistant/api-client';
 import {
+  ATTACHMENT_TIMEOUT,
   calendarStaleTime,
   ConnectionError,
   toFoundItems,
@@ -639,7 +640,7 @@ export const calendarQuery = queryOptions({
 export const getWeather = async (body: WeatherLocation): Promise<Weather> =>
   unwrap(await client.POST('/weather', { body }));
 
-/** Uploads can be slow, but the API stops any request after 30 seconds. */
+/** Uploads can be slow, but the API stops those of images after 30 seconds. */
 const UPLOAD_TIMEOUT = 30_000;
 
 /** Adds the image in a file. The same ID can safely be sent again. */
@@ -674,6 +675,44 @@ export const getImageLinks = async (itemType: UploadItemType, itemId: string) =>
 
 export async function deleteImage(id: string) {
   const { response, error } = await client.DELETE('/images/{id}', {
+    params: { path: { id } },
+  });
+  if (!response.ok) throw toRequestError(response.status, error);
+}
+
+/** Adds the attachment in a file. The same ID can safely be sent again. */
+export async function addAttachment(
+  itemType: UploadItemType,
+  itemId: string,
+  id: string,
+  uri: string,
+  name: string,
+) {
+  return unwrap(
+    await client.PUT('/attachments/{id}', {
+      params: { path: { id }, query: { itemType, itemId } },
+      // The spec can only describe a file as text.
+      body: { name, file: '' },
+      bodySerializer: () => {
+        const form = new FormData();
+        // First, because the API reads them in order.
+        form.append('name', name);
+        form.append('file', new File(uri));
+        return form;
+      },
+      fetch: (request) => fetchWithTimeout(request, ATTACHMENT_TIMEOUT),
+    }),
+  );
+}
+
+/** Anyone who has the link can see the file, so never save or log it. */
+export const getAttachmentLink = async (id: string) =>
+  unwrap(
+    await client.GET('/attachments/{id}/link', { params: { path: { id } } }),
+  );
+
+export async function deleteAttachment(id: string) {
+  const { response, error } = await client.DELETE('/attachments/{id}', {
     params: { path: { id } },
   });
   if (!response.ok) throw toRequestError(response.status, error);

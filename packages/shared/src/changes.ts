@@ -4,6 +4,7 @@ const pastTense = {
   archive: 'archived',
   restore: 'restored',
   add: 'added',
+  open: 'opened',
   delete: 'deleted',
   pause: 'paused',
   resume: 'resumed',
