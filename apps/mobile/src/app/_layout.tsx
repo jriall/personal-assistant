@@ -17,9 +17,10 @@ import { useReducedMotion } from 'react-native-reanimated';
 import { Toaster } from '@/components/toaster';
 import { reportError, startErrorReports } from '@/lib/error-reports';
 import { useSendWaitingTasks } from '@/hooks/use-waiting-tasks';
-import { deleteTemporaryImages, forgetImages } from '@/lib/image-files';
+import { forgetImages } from '@/lib/image-files';
 import { deleteSavedLists, createPersistOptions } from '@/lib/saved-lists';
 import { useIsSignedIn } from '@/lib/session';
+import { deleteTemporaryFiles } from '@/lib/temporary-files';
 import { colors, headerOptions } from '@/lib/theme';
 import { hideToast } from '@/lib/toast';
 
@@ -80,7 +81,7 @@ export default function RootLayout() {
   useSendWaitingTasks(queryClient, isSignedIn);
 
   // Nothing is being added yet, so any that are left were abandoned.
-  useEffect(deleteTemporaryImages, []);
+  useEffect(deleteTemporaryFiles, []);
 
   useEffect(() => {
     hideToast();
@@ -89,6 +90,7 @@ export default function RootLayout() {
       // account screen deletes them, after asking.
       queryClient.clear();
       deleteSavedLists();
+      deleteTemporaryFiles();
       forgetImages();
     }
   }, [isSignedIn, queryClient]);

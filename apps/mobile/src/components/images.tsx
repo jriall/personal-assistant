@@ -1,9 +1,5 @@
 import type { Image, UploadItemType } from '@personal-assistant/api-client';
-import {
-  errorMessage,
-  IMAGES_MAX,
-  isBadFile,
-} from '@personal-assistant/shared';
+import { errorMessage, IMAGES_MAX } from '@personal-assistant/shared';
 import { useMutation } from '@tanstack/react-query';
 import { Image as Picture } from 'expo-image';
 import { useNetworkState } from 'expo-network';
@@ -35,17 +31,17 @@ import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Sheet, SheetButton } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
+import { AddFilesButton, FailedUpload, Problem } from '@/components/uploads';
 import { Zoomable } from '@/components/zoomable';
 import {
   useDeleteImage,
   useImageLinks,
   useImageUploads,
-  type Upload,
 } from '@/hooks/use-images';
 import { apiUrl } from '@/lib/api';
 import { growImage, placeOf, type Rect } from '@/lib/grow';
 import { pickImages, type ImageSource } from '@/lib/image-files';
-import { toImageSource } from '@/lib/image-source';
+import { toStorageSource } from '@/lib/storage-source';
 import { easeOut } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 import { showFailure } from '@/lib/toast';
@@ -65,20 +61,24 @@ export function Images({
   item: { id: string; images: Image[] };
 }) {
   const { images } = item;
-  const { uploads, add, retry, remove } = useImageUploads(kind, item.id);
+  const { waiting, failed, add, retry, remove } = useImageUploads(
+    kind,
+    item.id,
+  );
   const { query, linksOf, refresh } = useImageLinks(kind, item.id, images);
   const [open, setOpen] = useState<{ id: string; from?: Rect } | null>(null);
   const [isChoosing, setIsChoosing] = useState(false);
   // Unknown for a moment at first.
   const isOffline = useNetworkState().isConnected === false;
 
-  const space = IMAGES_MAX - images.length - uploads.length;
+  const count = images.length + waiting.length + failed.length;
+  const space = IMAGES_MAX - count;
   const cannotAdd = isOffline
     ? 'Connect to add images'
     : space <= 0
       ? `${IMAGES_MAX} images is the most`
       : undefined;
-  const hasTiles = images.length + uploads.length > 0;
+  const hasTiles = count > 0;
   const picking = useMutation({
     mutationFn: (source: ImageSource) => pickImages(source, space),
     onSuccess: add,
@@ -92,8 +92,6 @@ export function Images({
   const openIndex = images.findIndex(({ id }) => id === open?.id);
   const openImage = images[openIndex];
   const nameOf = (index: number) => `image ${index + 1} of ${images.length}`;
-  const waiting = uploads.filter(({ error }) => !error);
-  const failed = uploads.filter(({ error }) => error);
   const thumbnailOf = (id: string) => (
     <Thumbnail
       id={id}
@@ -104,7 +102,7 @@ export function Images({
   );
 
   return (
-    <View className="gap-3">
+    <View className={cn('gap-3', hasTiles && 'w-full')}>
       {hasTiles && (
         <View className="flex-row flex-wrap gap-2">
           {images.map(({ id }, index) => (
@@ -158,9 +156,12 @@ export function Images({
       {failed.map((upload) => (
         <FailedUpload
           key={upload.id}
-          upload={upload}
+          title="Couldn't add image"
+          retryLabel="Retry adding image"
+          dismissLabel="Dismiss failed image"
+          error={upload.error}
           onRetry={() => retry(upload)}
-          onRemove={() => remove(upload)}
+          onDismiss={() => remove(upload)}
         />
       ))}
       {hasTiles ? (
@@ -168,18 +169,12 @@ export function Images({
           <Text className="text-sm text-muted-foreground">{cannotAdd}</Text>
         )
       ) : (
-        // Plain, because it is on every page and seldom used.
-        <Pressable
-          role="button"
+        <AddFilesButton
+          icon={ImagePlusIcon}
+          label={cannotAdd ?? 'Add images'}
           disabled={!!cannotAdd || picking.isPending}
-          className="-my-3 min-h-12 flex-row items-center gap-2 self-start pr-4 active:bg-accent"
           onPress={() => setIsChoosing(true)}
-        >
-          <ImagePlusIcon size={18} color={colors.mutedForeground} />
-          <Text className="text-sm text-muted-foreground">
-            {cannotAdd ?? 'Add images'}
-          </Text>
-        </Pressable>
+        />
       )}
       <Sheet
         title="Add images"
@@ -269,7 +264,7 @@ function Thumbnail({
   const [failedUri, setFailedUri] = useState<string>();
   // Without a link, only the saved copy can be found: no such site can exist.
   const source = link
-    ? toImageSource(link, apiUrl)
+    ? toStorageSource(link, apiUrl)
     : { uri: `https://saved.invalid/${id}` };
   if (failedUri === source.uri) {
     return isLoading ? null : (
@@ -331,7 +326,7 @@ function Viewer({
   const [isConfirming, setIsConfirming] = useState(false);
   const [shownUri, setShownUri] = useState<string>();
   const [failedUri, setFailedUri] = useState<string>();
-  const source = link ? toImageSource(link, apiUrl) : undefined;
+  const source = link ? toStorageSource(link, apiUrl) : undefined;
   const isShown = shownUri !== undefined;
   const hasFailed =
     !isShown && !isLoading && (!source || source.uri === failedUri);
@@ -534,51 +529,5 @@ function Viewer({
         }}
       />
     </Modal>
-  );
-}
-
-const Problem = ({
-  text,
-  children,
-}: {
-  text: string;
-  children: React.ReactNode;
-}) => (
-  <View className="gap-2">
-    <Text role="alert" className="text-sm text-destructive">
-      {text}
-    </Text>
-    <View className="flex-row gap-2">{children}</View>
-  </View>
-);
-
-function FailedUpload({
-  upload: { error },
-  onRetry,
-  onRemove,
-}: {
-  upload: Upload;
-  onRetry: () => void;
-  onRemove: () => void;
-}) {
-  return (
-    <Problem text={`Couldn't add image. ${error ? errorMessage(error) : ''}`}>
-      {!isBadFile(error) && (
-        <Button
-          variant="secondary"
-          accessibilityLabel="Retry adding image"
-          onPress={onRetry}
-        >
-          <Text>Retry</Text>
-        </Button>
-      )}
-      <Button
-        variant="secondary"
-        accessibilityLabel="Dismiss failed image"
-        onPress={onRemove}
-      >
-        <Text>Dismiss</Text>
-      </Button>
-    </Problem>
   );
 }

@@ -1,4 +1,4 @@
-import type { Image } from '@personal-assistant/api-client';
+import type { Attachment, Image } from '@personal-assistant/api-client';
 import {
   EMPTY,
   errorMessage,
@@ -12,6 +12,7 @@ import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react-native';
 import { useRef, type ComponentRef, type ReactNode } from 'react';
 import { Pressable, View, type TextInput } from 'react-native';
 import Animated from 'react-native-reanimated';
+import { Attachments } from '@/components/attachments';
 import { DescriptionEditor } from '@/components/description-editor';
 import { HeaderButton } from '@/components/header-buttons';
 import { Images } from '@/components/images';
@@ -113,7 +114,7 @@ export function TextRow({
   );
 }
 
-/** Rich text, edited in place, below the images of the item. */
+/** Rich text, edited in place, below the item's images and attachments. */
 export const DescriptionInput = ({
   kind,
   item,
@@ -122,7 +123,7 @@ export const DescriptionInput = ({
   hasHeading = false,
 }: Omit<TextProps, 'maxLength'> & {
   kind: Kind;
-  item: { id: string; images: Image[] };
+  item: { id: string; images: Image[]; attachments: Attachment[] };
   /** For when it follows lists that have one. */
   hasHeading?: boolean;
 }) => (
@@ -132,7 +133,11 @@ export const DescriptionInput = ({
         Description
       </Text>
     )}
-    <Images kind={kind} item={item} />
+    {/* While both are empty, their buttons share a line if there is room. */}
+    <View className="flex-row flex-wrap gap-x-4 gap-y-6">
+      <Images kind={kind} item={item} />
+      <Attachments kind={kind} item={item} />
+    </View>
     <DescriptionEditor
       // The editor keeps its own text, so a change elsewhere starts a new one.
       key={text.version}

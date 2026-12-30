@@ -10,6 +10,8 @@ They are kept in [the same stand-in](images.md#running-locally) as images, in a 
 docker compose up -d storage
 ```
 
+The development Android app needs [the same access to the stand-in](images.md#running-locally) as for images, to open them.
+
 ## In production
 
 The API keeps them in a private bucket, `personal-assistant-518815-attachments`, which is defined in `infra/attachments.tf`. Each is one file, named after its `file_key` in the database. Opening one goes through the API, which makes a link that works for 10 minutes.
