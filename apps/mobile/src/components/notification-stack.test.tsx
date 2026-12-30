@@ -47,17 +47,12 @@ jest.mock('@/lib/toast', () => ({
   showFailure: jest.fn(),
   showToast: jest.fn(),
 }));
-const mockNavigate = jest.fn();
-jest.mock('expo-router', () => ({
-  useRouter: () => ({ navigate: mockNavigate }),
-}));
 
 const notification = (id: string): Notification => ({
   id,
   type: 'birthday_today',
   emoji: '🎂',
   text: `${id} turns 36 today`,
-  item: null,
   taskTitle: null,
   createdAt: '2027-05-03T00:02:00Z',
 });
@@ -110,7 +105,6 @@ beforeEach(() => {
   mockAdditions = [];
   jest.mocked(showFailure).mockClear();
   jest.mocked(showToast).mockClear();
-  mockNavigate.mockClear();
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
 });
 
@@ -241,32 +235,12 @@ it('does not count what is left after a dismissal as just loaded', async () => {
   expect(client.getQueryState(['notifications'])?.dataUpdatedAt).toBe(loadedAt);
 });
 
-describe('with something to do', () => {
+describe('with a task to add', () => {
   const ada: Notification = {
     ...notification('Ada'),
-    item: { type: 'birthday', id: 'b1' },
     taskTitle: 'Buy a gift for Ada',
   };
   const addTask = 'Add task: Buy a gift for Ada';
-
-  it('opens what it is about, unless it stands for several', async () => {
-    await showSaved(ada, notification('Grace'));
-    await press('Ada turns 36 today. Show all 2');
-    await showsCards('Ada', 'Grace');
-    expect(mockNavigate).not.toHaveBeenCalled();
-    await press('Ada turns 36 today');
-    expect(mockNavigate).toHaveBeenCalledWith({
-      pathname: '/birthdays/[id]',
-      params: { id: 'b1' },
-    });
-  });
-
-  it('does not open a kind of item added after this app was built', async () => {
-    await showSaved({ ...ada, item: { type: 'recipe', id: 'r1' } });
-    expect(
-      screen.queryByRole('button', { name: 'Ada turns 36 today' }),
-    ).toBeNull();
-  });
 
   it('adds the task, and says so once it is saved', async () => {
     await showSaved(ada, notification('Grace'));
@@ -297,7 +271,7 @@ describe('with something to do', () => {
     );
   });
 
-  it('only opens a copy from before the app was opened', async () => {
+  it('cannot add it from a copy from before the app was opened', async () => {
     const midnight = new Date().setHours(0, 0, 0, 0);
     client.setQueryData(['notifications'], [ada], { updatedAt: midnight });
     mockSaved = [ada];
@@ -305,8 +279,6 @@ describe('with something to do', () => {
     await renderStack();
     await showsCards('Ada');
     expect(screen.queryByRole('button', { name: addTask })).toBeNull();
-    await press('Ada turns 36 today');
-    expect(mockNavigate).toHaveBeenCalled();
     await waitFor(() => expect(mockLists).toHaveLength(1));
     await act(async () => mockLists[0]?.());
     expect(

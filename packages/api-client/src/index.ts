@@ -77,7 +77,6 @@ export type CountNotes = NonNullable<
   paths['/notes/counts']['get']['parameters']['query']
 >;
 export type Notification = components['schemas']['Notification'];
-export type NotificationItem = components['schemas']['NotificationItem'];
 export type Image = components['schemas']['Image'];
 export type ImageItemType = components['schemas']['ImageItemType'];
 export type ImageLinks = components['schemas']['ImageLinks'];

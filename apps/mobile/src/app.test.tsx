@@ -254,7 +254,6 @@ const adaTurns: Notification = {
   type: 'birthday_today',
   emoji: '🎂',
   text: 'Ada turns 36 today',
-  item: null,
   taskTitle: null,
   createdAt: time,
 };
@@ -794,17 +793,6 @@ describe('notifications', () => {
       ).toBeNull(),
     );
     expect(screen.getByText('Paint colours')).toBeOnTheScreen();
-  });
-
-  it('opens the birthday that one is about', async () => {
-    serve({
-      notifications: [{ ...adaTurns, item: { type: 'birthday', id: ada.id } }],
-      birthdays: [{ ...ada }],
-    });
-    await openApp();
-    await screen.findByText(adaTurns.text);
-    await press(adaTurns.text);
-    expect(await screen.findByDisplayValue('Ada')).toBeOnTheScreen();
   });
 
   it('loads them again on pulling to refresh', async () => {

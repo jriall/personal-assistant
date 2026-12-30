@@ -1,5 +1,4 @@
 import type { Notification } from '@personal-assistant/api-client';
-import { useRouter } from 'expo-router';
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
@@ -12,7 +11,6 @@ import {
   useIsDismissing,
   useNotifications,
 } from '@/hooks/use-notifications';
-import { findScreen } from '@/lib/item-screens';
 import { fadeIn, fadeOut, slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
@@ -99,7 +97,7 @@ export function NotificationStack() {
 }
 
 function Card({
-  notification: { emoji, text, item, taskTitle },
+  notification: { emoji, text, taskTitle },
   count,
   onExpand,
   onAddTask,
@@ -114,8 +112,6 @@ function Card({
   /** Leave out if it cannot be dismissed. */
   onDismiss?: () => void;
 }) {
-  const router = useRouter();
-  const pathname = item ? findScreen(item.type) : undefined;
   const content = (
     <>
       <Text aria-hidden className="text-xl">
@@ -144,17 +140,6 @@ function Card({
             {content}
             <Text className="text-sm text-muted-foreground">{count}</Text>
             <ChevronDownIcon size={18} color={colors.mutedForeground} />
-          </Pressable>
-        ) : item && pathname ? (
-          <Pressable
-            role="button"
-            accessibilityLabel={text}
-            className={cn(className, 'rounded-xl active:bg-muted')}
-            onPress={() =>
-              router.navigate({ pathname, params: { id: item.id } })
-            }
-          >
-            {content}
           </Pressable>
         ) : (
           <View className={className}>{content}</View>

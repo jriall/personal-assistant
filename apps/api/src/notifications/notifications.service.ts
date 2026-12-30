@@ -50,7 +50,7 @@ export class NotificationsService {
   }
 
   /**
-   * Adds the task that a notification suggests, due today, and dismisses the
+   * Adds the task that a notification suggests to Next, and dismisses the
    * notification. Dismissing it first makes simultaneous requests take turns,
    * so that only one of them adds a task. Throwing undoes it.
    */
@@ -65,11 +65,7 @@ export class NotificationsService {
           'This notification was dismissed, or has no task to add',
         );
       }
-      return this.tasks.createIn(db, userId, {
-        title,
-        action: 'next',
-        dueDate: date,
-      });
+      return this.tasks.createIn(db, userId, { title, action: 'next' });
     });
   }
 
@@ -154,13 +150,8 @@ export class NotificationsService {
     try {
       const found = TYPES.find((known) => known.type === type);
       if (!found) throw new Error('Unknown type');
-      const {
-        emoji,
-        text,
-        item = null,
-        taskTitle = null,
-      } = found.describe(data, date);
-      return [{ id, type, emoji, text, item, taskTitle, createdAt }];
+      const { emoji, text, taskTitle = null } = found.describe(data, date);
+      return [{ id, type, emoji, text, taskTitle, createdAt }];
     } catch {
       // Without the error, which could repeat a name.
       this.logger.warn(`Left out a notification of type ${type}`);

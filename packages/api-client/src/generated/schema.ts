@@ -788,7 +788,7 @@ export interface paths {
         put?: never;
         /**
          * Add the task that a notification suggests, and dismiss it
-         * @description The task is in Next and due today.
+         * @description The task is in Next, without a due date.
          */
         post: operations["NotificationsController_addTask"];
         delete?: never;
@@ -1542,15 +1542,6 @@ export interface components {
             /** @description Null when it is not known */
             year?: number | null;
         };
-        NotificationItem: {
-            /**
-             * @description What kind it is. Others may be added, so expect any value
-             * @example birthday
-             */
-            type: string;
-            /** Format: uuid */
-            id: string;
-        };
         Notification: {
             /** Format: uuid */
             id: string;
@@ -1566,8 +1557,6 @@ export interface components {
              * @example Ada turns 36 today
              */
             text: string;
-            /** @description What it is about, to open. It may have been archived since */
-            item: components["schemas"]["NotificationItem"] | null;
             /**
              * @description The title of the task that can be added from it. Null if there is none
              * @example Buy a gift for Ada

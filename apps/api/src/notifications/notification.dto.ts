@@ -1,18 +1,6 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsArray, IsUUID } from 'class-validator';
 
-export class NotificationItem {
-  // Not a fixed list, for the same reason as the type of a notification.
-  @ApiProperty({
-    example: 'birthday',
-    description: 'What kind it is. Others may be added, so expect any value',
-  })
-  type: string;
-
-  @ApiProperty({ format: 'uuid' })
-  id: string;
-}
-
 export class Notification {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -33,13 +21,6 @@ export class Notification {
       'What to show. It depends on the date, so it is only right on the day it was loaded',
   })
   text: string;
-
-  @ApiProperty({
-    type: NotificationItem,
-    nullable: true,
-    description: 'What it is about, to open. It may have been archived since',
-  })
-  item: NotificationItem | null;
 
   @ApiProperty({
     type: String,
