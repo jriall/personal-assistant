@@ -132,7 +132,10 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   // A change can move the item being edited to another tab, and Load More goes
   // away at the end.
   const container = useKeepFocus(query.data);
-  const body = useSlideRows(query.data, paged.shownKey);
+  const body = useSlideRows<HTMLTableSectionElement>(
+    query.data,
+    paged.shownKey,
+  );
 
   if (!query.data) {
     return query.error ? (

@@ -19,12 +19,16 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { signOut } from '@/lib/api';
-import { HOME } from '@/lib/home';
 import { cn } from '@/lib/utils';
 
 const mainPages = [
   // A recurring task opens from a tab of the tasks.
-  { path: '/tasks', also: '/recurring-tasks', href: HOME, label: 'Tasks' },
+  {
+    path: '/tasks',
+    also: '/recurring-tasks',
+    href: '/tasks?view=next',
+    label: 'Tasks',
+  },
   { path: '/notes', href: '/notes', label: 'Notes' },
   { path: '/books', href: '/books', label: 'Books' },
 ];
@@ -47,7 +51,8 @@ export function Header() {
       <div className="bg-top-bar text-primary">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-1 px-4 pt-2 sm:px-6 wide:h-18 wide:flex-nowrap wide:gap-8 wide:pt-0">
           <Link
-            href={HOME}
+            href="/"
+            aria-current={pathname === '/' ? 'page' : undefined}
             className="mr-auto text-xl font-semibold sm:text-2xl wide:mr-0"
           >
             Personal assistant
