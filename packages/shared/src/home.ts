@@ -1,5 +1,6 @@
 import type { Birthday, Task } from '@personal-assistant/api-client';
 import { addDays, format } from 'date-fns';
+import type { EventRow } from './calendar';
 import { fromDate, toDate, today } from './dates';
 
 /** "Good morning, James". Leaves out the name when it is not known. */
@@ -98,7 +99,7 @@ export const dayAfter = (date: string) => fromDate(addDays(toDate(date), 1));
 /** How many days after today are coming up. The API's `due_soon` has the same. */
 const COMING_UP_DAYS = 7;
 
-type ComingUpEvent = { id: string; text: string; isOwn: boolean };
+export type ComingUpEvent = Omit<EventRow, 'location'>;
 
 export type ComingUpDay = {
   date: string;
@@ -154,8 +155,8 @@ export function listComingUp(
     const text = nextAge ? `${name} turns ${nextAge}` : `${name}’s birthday`;
     day(nextDate).birthdays.push({ id, text });
   }
-  for (const { id, date, text, isOwn } of events) {
-    if (date <= last) day(date).events.push({ id, text, isOwn });
+  for (const { date, ...event } of events) {
+    if (date <= last) day(date).events.push(event);
   }
   for (const task of upcoming) {
     if (task.dueDate && task.dueDate <= last)

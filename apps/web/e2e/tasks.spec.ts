@@ -647,7 +647,7 @@ test.describe('signed in', () => {
     ]);
     await expect(
       page.getByRole('region', { name: 'Calendar' }).getByRole('listitem'),
-    ).toHaveText(['Yours: All dayBook fair1 Market Hall, High Street']);
+    ).toHaveText(['Yours: Book fair1 Market Hall, High StreetAll day']);
     await expect(
       page.getByRole('link', { name: '1 in the inbox' }),
     ).toBeVisible();
@@ -662,9 +662,17 @@ test.describe('signed in', () => {
       .click();
     const comingUp = page.getByRole('region', { name: 'Coming up' });
     await expect(comingUp).toContainText(
-      /Tomorrow.*Shared: 19:00 Dinner.*Fix the gate/,
+      /Tomorrow.*Shared: Dinner.*19:00.*Fix the gate/,
     );
     await expect(due.getByRole('listitem')).toHaveText([/Call the bank/]);
+    // It can be finished early there.
+    const early = comingUp.getByRole('checkbox', {
+      name: 'Done: Fix the gate',
+    });
+    await early.click();
+    await expect(early).toHaveCount(0);
+    await page.getByRole('button', { name: 'Undo' }).first().click();
+    await expect(early).toBeVisible();
     await page.getByRole('button', { name: 'Undo' }).first().click();
     await expect(comingUp).not.toContainText('Fix the gate');
     await due.getByRole('checkbox', { name: 'Done: Fix the gate' }).click();

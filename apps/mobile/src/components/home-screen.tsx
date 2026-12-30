@@ -1,5 +1,4 @@
 import {
-  calendarOwner,
   divideDue,
   formatToday,
   fromDate,
@@ -7,7 +6,6 @@ import {
   listComingUp,
   listEventsComingUp,
   summariseDay,
-  type ComingUpDay,
 } from '@personal-assistant/shared';
 import type { Book } from '@personal-assistant/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -15,8 +13,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { AddButton } from '@/components/add-button';
-import { CalendarDot } from '@/components/calendar-dot';
 import { CalendarToday } from '@/components/calendar-today';
+import { ComingUp } from '@/components/coming-up';
 import { HomeSection } from '@/components/home-section';
 import { ListRow } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
@@ -209,54 +207,6 @@ export function HomeScreen() {
         }
       />
     </View>
-  );
-}
-
-function ComingUp({ days }: { days: ComingUpDay[] }) {
-  const router = useRouter();
-  if (days.length === 0) return null;
-  return (
-    <HomeSection title="Coming up">
-      {days.map(({ date, label, birthdays, events, tasks }) => (
-        <View key={date} className="flex-row border-b border-border pl-4">
-          <Text className="w-24 py-3 text-sm/6 text-muted-foreground">
-            {label}
-          </Text>
-          <View className="flex-1">
-            {/* These do not open, because their screens are only for changing
-                them. */}
-            {birthdays.map(({ id, text }) => (
-              <Text key={id} className="py-3 pr-4" accessibilityLabel={text}>
-                {`🎂 ${text}`}
-              </Text>
-            ))}
-            {events.map(({ id, text, isOwn }) => (
-              <View
-                key={id}
-                accessible
-                accessibilityLabel={`${calendarOwner(isOwn)}, ${text}`}
-                className="flex-row items-center gap-2 py-3 pr-4"
-              >
-                <CalendarDot isOwn={isOwn} />
-                <Text className="flex-1">{text}</Text>
-              </View>
-            ))}
-            {tasks.map(({ id, title }) => (
-              <RowPressable
-                key={id}
-                accessibilityLabel={title}
-                className="min-h-12 justify-center py-3 pr-4"
-                onPress={() =>
-                  router.navigate({ pathname: '/tasks/[id]', params: { id } })
-                }
-              >
-                <Text>{title}</Text>
-              </RowPressable>
-            ))}
-          </View>
-        </View>
-      ))}
-    </HomeSection>
   );
 }
 
