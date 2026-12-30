@@ -138,6 +138,20 @@ export const tasksQuery = (query: ListTasks) =>
       unwrap(await client.GET('/tasks', { params: { query } })).items,
   });
 
+/** How many tasks a project or area has, including finished ones. */
+export const taskTotalQuery = (
+  parent: { projectId: string } | { areaId: string },
+) =>
+  queryOptions({
+    queryKey: ['tasks', 'total', parent],
+    queryFn: async (): Promise<number> =>
+      unwrap(
+        await client.GET('/tasks', {
+          params: { query: { view: 'active', ...parent, limit: 1 } },
+        }),
+      ).total,
+  });
+
 /**
  * Together these hold every open task, and are loaded ahead. Completed and
  * archived tasks keep growing, so they load only when opened.

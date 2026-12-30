@@ -1,9 +1,18 @@
 import type { Task, TaskSort } from '@personal-assistant/api-client';
 import type { Sort } from '@personal-assistant/shared';
-import { useQueries, type UseQueryResult } from '@tanstack/react-query';
+import {
+  useQueries,
+  useQuery,
+  type UseQueryResult,
+} from '@tanstack/react-query';
 import { useState } from 'react';
 import { usePagedList, type SavedList } from '@/hooks/use-paged-list';
-import { openTaskViews, taskPages, tasksQuery } from '@/lib/api';
+import {
+  openTaskViews,
+  taskPages,
+  tasksQuery,
+  taskTotalQuery,
+} from '@/lib/api';
 
 type Parent = { projectId: string } | { areaId: string };
 
@@ -24,6 +33,9 @@ export function useActiveTasks(parent: Parent) {
       enabled: false,
     })),
   });
+  // Asked for with the list, so that finishing the last task does not have to
+  // wait to find out whether there are others.
+  const total = useQuery(taskTotalQuery(parent));
   const list = usePagedList(
     taskPages({
       view: 'active',
@@ -34,7 +46,22 @@ export function useActiveTasks(parent: Parent) {
     // The API does the sorting, so there is nothing to show in another order.
     sort.sort ? undefined : openTasks(views, parent, showsFinished),
   );
-  return { list, sort, setSort, showsFinished, setShowsFinished };
+  const isEmpty = list.data?.items.length === 0;
+  return {
+    list,
+    sort,
+    setSort,
+    showsFinished,
+    setShowsFinished,
+    /** True if there are not even finished ones. */
+    hasNone: isEmpty && total.data === 0,
+    /**
+     * Finished tasks may be all that there is, so an empty list needs the
+     * filter unless there are none. It is also kept when that cannot be found
+     * out, but not shown while waiting, because it would often vanish again.
+     */
+    needsFilter: !isEmpty || (total.data !== 0 && !total.isLoading),
+  };
 }
 
 function openTasks(

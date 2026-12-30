@@ -27,6 +27,7 @@ export function ItemSection<Item extends { id: string }>({
   list,
   empty,
   note,
+  filterControl,
   sortControl,
   onAdd,
   children,
@@ -38,7 +39,9 @@ export function ItemSection<Item extends { id: string }>({
   empty: string;
   /** Shown beneath the items. */
   note?: string;
-  /** Leave out if the order is fixed. */
+  /** Leave out if there is nothing to choose between. */
+  filterControl?: ReactNode;
+  /** Hidden while the list is empty. Leave out if the order is fixed. */
   sortControl?: ReactNode;
   /** Leave out if nothing can be added. */
   onAdd?: () => void;
@@ -59,7 +62,9 @@ export function ItemSection<Item extends { id: string }>({
           <Text role="heading" className="flex-1 text-lg font-semibold">
             {title}
           </Text>
-          {sortControl}
+          {filterControl}
+          {/* Kept if loading a new order fails, so that it can be changed back. */}
+          {items?.length !== 0 && sortControl}
           {onAdd && (
             // Quieter than the button of a main list, because a page has
             // several.
