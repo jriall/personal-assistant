@@ -17,6 +17,7 @@ import { DueTasks } from '@/components/due-tasks';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { NotificationStack } from '@/components/notification-stack';
+import { Weather } from '@/components/weather';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
 import { useToday } from '@/hooks/use-today';
 import {
@@ -92,6 +93,7 @@ export function HomePage() {
             {summariseDay(due, done.length, today)}
           </p>
         )}
+        <Weather />
       </div>
       <div>
         <NotificationStack className="pb-7" />
