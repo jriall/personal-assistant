@@ -62,7 +62,16 @@ export function summariseDay(
   due: Pick<Task, 'dueDate'>[],
   doneCount: number,
   currentDate = today(),
-) {
+  /** From `countDailyLeft`, in an app that has habits. */
+  habitsLeft = 0,
+): string {
+  if (habitsLeft > 0) {
+    const tasks =
+      due.length === 0 && doneCount > 0
+        ? 'Your tasks for today are done.'
+        : summariseDay(due, doneCount, currentDate);
+    return `${tasks} ${capitalise(inWords(habitsLeft))} daily ${habitsLeft === 1 ? 'habit is' : 'habits are'} left.`;
+  }
   if (due.length === 0 && doneCount > 0) {
     return `That’s everything for today. You finished ${things(doneCount)}.`;
   }
