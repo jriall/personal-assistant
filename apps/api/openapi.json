@@ -5165,6 +5165,90 @@
         ]
       }
     },
+    "/weather": {
+      "post": {
+        "description": "The location is rounded, sent to Open-Meteo without anything about the user, and not saved.",
+        "operationId": "WeatherController_find",
+        "parameters": [
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeatherLocation"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Weather"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Open-Meteo did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get the weather somewhere, now and for the rest of the day",
+        "tags": [
+          "weather"
+        ]
+      }
+    },
     "/connections/{id}": {
       "get": {
         "operationId": "ConnectionsController_get",
@@ -7613,6 +7697,96 @@
         "required": [
           "expiresAt",
           "items"
+        ]
+      },
+      "WeatherLocation": {
+        "type": "object",
+        "properties": {
+          "latitude": {
+            "type": "number",
+            "minimum": -90,
+            "maximum": 90,
+            "description": "Rounded to one decimal place, which is about 10 km"
+          },
+          "longitude": {
+            "type": "number",
+            "minimum": -180,
+            "maximum": 180,
+            "description": "Rounded to one decimal place"
+          }
+        },
+        "required": [
+          "latitude",
+          "longitude"
+        ]
+      },
+      "WeatherCondition": {
+        "type": "string",
+        "enum": [
+          "clear",
+          "cloudy",
+          "fog",
+          "rain",
+          "snow",
+          "thunderstorm"
+        ]
+      },
+      "WeatherChange": {
+        "type": "object",
+        "properties": {
+          "hour": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 23,
+            "description": "The hour that it starts, in the local time of the location"
+          },
+          "condition": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WeatherCondition"
+              }
+            ]
+          }
+        },
+        "required": [
+          "hour",
+          "condition"
+        ]
+      },
+      "Weather": {
+        "type": "object",
+        "properties": {
+          "temperature": {
+            "type": "integer",
+            "description": "The temperature now, in degrees Celsius"
+          },
+          "condition": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WeatherCondition"
+              }
+            ]
+          },
+          "isDay": {
+            "type": "boolean",
+            "description": "False when it is dark, for choosing a picture"
+          },
+          "change": {
+            "nullable": true,
+            "description": "When it next starts or stops raining or snowing. Null if it does not for the rest of the day",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/WeatherChange"
+              }
+            ]
+          }
+        },
+        "required": [
+          "temperature",
+          "condition",
+          "isDay",
+          "change"
         ]
       },
       "Permission": {

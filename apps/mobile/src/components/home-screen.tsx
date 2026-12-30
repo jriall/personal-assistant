@@ -23,6 +23,7 @@ import { RowPressable } from '@/components/ui/row-pressable';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { WaitingTaskRows } from '@/components/waiting-task-rows';
+import { Weather } from '@/components/weather';
 import { useNewIds } from '@/hooks/use-new-ids';
 import { useToday } from '@/hooks/use-today';
 import { useWaitingTasks } from '@/hooks/use-waiting-tasks';
@@ -119,6 +120,7 @@ export function HomeScreen() {
               {summariseDay(allDue, done.length, today)}
             </Text>
           )}
+          <Weather />
         </View>
         <NotificationStack />
         {refused.length > 0 && (
