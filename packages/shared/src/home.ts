@@ -62,14 +62,15 @@ export function summariseDay(
   due: Pick<Task, 'dueDate'>[],
   doneCount: number,
   currentDate = today(),
-  /** From `countDailyLeft`. */
-  habitsLeft = 0,
+  /** From `countDailyLeft`, or null if the habits could not be loaded. */
+  habitsLeft: number | null = 0,
 ): string {
-  if (habitsLeft > 0) {
+  if (habitsLeft !== 0) {
     const tasks =
       due.length === 0 && doneCount > 0
         ? 'Your tasks for today are done.'
         : summariseDay(due, doneCount, currentDate);
+    if (habitsLeft === null) return tasks;
     return `${tasks} ${capitalise(inWords(habitsLeft))} daily ${habitsLeft === 1 ? 'habit is' : 'habits are'} left.`;
   }
   if (due.length === 0 && doneCount > 0) {

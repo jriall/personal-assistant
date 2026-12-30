@@ -430,13 +430,16 @@ export function describeHabitToday(habit: Habit) {
   const isMet = current.state === 'met';
   const isDaily = current.period === 'day';
   const isOnce = unit === null && targetAmount === 1;
+  // Only an amount can be added to again on the same day.
+  const isUsedToday = !isDaily && unit === null && todayAmount > 0;
+  const usableDays = isUsedToday ? daysLeft - 1 : daysLeft;
   return {
-    isDoneToday: isMet || (!isDaily && todayAmount > 0),
+    isDoneToday: isMet || isUsedToday,
     isUrgent: isNeededToday,
     note: isNeededToday
       ? 'Needed today'
-      : !isMet && !isDaily && daysLeft <= 2
-        ? `${countLabel(daysLeft, 'day')} left`
+      : !isMet && !isDaily && usableDays > 0 && usableDays <= 2
+        ? `${countLabel(usableDays, 'day')} left`
         : null,
     progress: !isOnce
       ? describeCurrent(habit)

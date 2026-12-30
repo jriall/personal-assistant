@@ -425,6 +425,20 @@ describe('the homepage', () => {
     expect(describeToday({ todayAmount: 1 }).isDoneToday).toBe(true);
   });
 
+  it('leaves today out of the days left once it is done today', () => {
+    const noteFor = (daysLeft: number) =>
+      describeToday({ todayAmount: 1, daysLeft }).note;
+    expect(noteFor(3)).toBe('2 days left');
+    expect(noteFor(2)).toBe('1 day left');
+    expect(noteFor(1)).toBeNull();
+  });
+
+  it('is not done today after part of an amount', () => {
+    expect(
+      describeToday({ todayAmount: 0.5, daysLeft: 1 }, litres),
+    ).toMatchObject({ isDoneToday: false, note: '1 day left' });
+  });
+
   it('does not count what is only done once', () => {
     const once = { targetAmount: 1 };
     expect(describeToday({}, once).progress).toBe('Once this week');

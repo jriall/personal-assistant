@@ -64,6 +64,15 @@ test('add habits, fill in days and undo them', async ({
   await home.getByRole('button', { name: 'Undo today: Stretch' }).click();
   await home.getByRole('button', { name: 'Add one: Stretch' }).click();
   await expect(home).toContainText('1 of 2 today');
+
+  // It says when they cannot be loaded.
+  await page.route('**/api/habits*', (route) => route.abort());
+  await page.reload();
+  await expect(page.getByText('Could not load your habits')).toBeVisible({
+    timeout: 15_000,
+  });
+  await page.unroute('**/api/habits*');
+  await page.getByRole('button', { name: 'Try again' }).click();
   await home.getByRole('link', { name: 'All habits' }).click();
 
   // Pressing a day does the same.
