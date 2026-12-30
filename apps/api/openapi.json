@@ -4654,6 +4654,88 @@
         ]
       }
     },
+    "/notifications/{id}/task": {
+      "post": {
+        "description": "The task is in Next, without a due date.",
+        "operationId": "NotificationsController_addTask",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Task"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add the task that a notification suggests, and dismiss it",
+        "tags": [
+          "notifications"
+        ]
+      }
+    },
     "/search": {
       "post": {
         "description": "Finds items with every word in the title, author or description, including finished and archived ones. If there are none, finds titles and authors with similar words. The best matches come first.",
@@ -7110,6 +7192,12 @@
             "example": "Ada turns 36 today",
             "description": "What to show. It depends on the date, so it is only right on the day it was loaded"
           },
+          "taskTitle": {
+            "type": "string",
+            "nullable": true,
+            "example": "Buy a gift for Ada",
+            "description": "The title of the task that can be added from it. Null if there is none"
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -7120,6 +7208,7 @@
           "type",
           "emoji",
           "text",
+          "taskTitle",
           "createdAt"
         ]
       },

@@ -26,7 +26,7 @@ The recurring task itself has `recurring_task.created`, `updated`, `paused`, `re
 
 ## Notifications
 
-A notification has `notification.created`, whose `source` is `system`, and `notification.dismissed`, whose `source` is the app that it was dismissed in. Their `state` has only its `type`, such as `birthday_today`, `createdAt` and `dismissedAt`. It leaves out which birthday it was about, because that is in the notification's key and facts, and those hold the person's name too. Find them in the `notifications` table by its ID.
+A notification has `notification.created`, whose `source` is `system`, and `notification.dismissed`, whose `source` is the app that it was dismissed in. Their `state` has only its `type`, such as `birthday_today`, `createdAt` and `dismissedAt`. It leaves out which birthday it was about, because that is in the notification's key and facts, and those hold the person's name too. Find them in the `notifications` table by its ID. Adding the task that one suggests also dismisses it, so that `notification.dismissed` and the `task.created` have the same `requestId`.
 
 ## Events that are not changes
 

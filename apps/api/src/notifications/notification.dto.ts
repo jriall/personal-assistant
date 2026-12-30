@@ -22,6 +22,15 @@ export class Notification {
   })
   text: string;
 
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    example: 'Buy a gift for Ada',
+    description:
+      'The title of the task that can be added from it. Null if there is none',
+  })
+  taskTitle: string | null;
+
   @ApiProperty()
   createdAt: Date;
 }

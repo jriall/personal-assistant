@@ -51,7 +51,12 @@ export function describeBirthday(
     : `${name} is turning ${age} ${when}`;
 }
 
-const birthdayType = (type: string, emoji: string, monthsAhead: number) =>
+const birthdayType = (
+  type: string,
+  emoji: string,
+  monthsAhead: number,
+  toTaskTitle?: (name: string) => string,
+) =>
   defineNotification({
     type,
     facts: Facts,
@@ -72,9 +77,15 @@ const birthdayType = (type: string, emoji: string, monthsAhead: number) =>
     describe: (facts, today) => ({
       emoji,
       text: describeBirthday(facts, today),
+      taskTitle: toTaskTitle?.(facts.name),
     }),
   });
 
 /** In time to buy a gift. */
-export const birthdaySoon = birthdayType('birthday_soon', '🎁', 1);
+export const birthdaySoon = birthdayType(
+  'birthday_soon',
+  '🎁',
+  1,
+  (name) => `Buy a gift for ${name}`,
+);
 export const birthdayToday = birthdayType('birthday_today', '🎂', 0);

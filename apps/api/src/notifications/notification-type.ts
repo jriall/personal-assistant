@@ -21,6 +21,8 @@ export interface Due<
 export interface Wording {
   emoji: string;
   text: string;
+  /** What a task that can be added from it is called. */
+  taskTitle?: string;
 }
 
 /** What a kind of notification is made from. `Facts` is what it saves. */
