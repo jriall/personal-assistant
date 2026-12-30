@@ -92,12 +92,14 @@ it('lists what starts on later days once each', () => {
         timed('Festival', at(32, 10), at(39, 18)),
       ],
       TODAY,
-    ).map(({ date, text }) => `${date} ${text}`),
+    ).map(({ date, time, title, until }) =>
+      [date, time, title, until].filter(Boolean).join(' '),
+    ),
   ).toEqual([
-    '2026-12-31 Camping, until Saturday',
+    '2026-12-31 All day Camping until Saturday',
     '2026-12-31 19:00 Dinner',
     '2026-12-31 23:00 Party',
-    '2027-01-01 10:00 Festival, until Fri 8 Jan',
+    '2027-01-01 10:00 Festival until Fri 8 Jan',
   ]);
 });
 

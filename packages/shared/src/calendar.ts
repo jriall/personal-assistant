@@ -1,7 +1,7 @@
 import type { Calendar, CalendarEvent } from '@personal-assistant/api-client';
 import { addDays, format } from 'date-fns';
 import { fromDate, toDate } from './dates';
-import { labelDay } from './home';
+import { labelDay, type ComingUpEvent } from './home';
 
 const DAY = 24 * 60 * 60_000;
 
@@ -18,7 +18,7 @@ export const calendarError = {
   message: 'It could not be read from Google.',
 };
 
-/** What the colour of an event's dot means, for those who cannot see it. */
+/** What the colour of an event's icon means, for those who cannot see it. */
 export const calendarOwner = (isOwn: boolean) => (isOwn ? 'Yours' : 'Shared');
 
 /** An event as it is listed on one day. */
@@ -115,26 +115,27 @@ export function listEventsToday(
 }
 
 /**
- * The events that start after today, with the day that each starts, and text
- * such as "19:00 Dinner" or "Camping, until Sunday". One that lasts several days
- * is only there once. What lasts all day comes first in each day.
+ * The events that start after today, with the day that each starts. One that
+ * lasts several days is only there once. What lasts all day comes first in each
+ * day. They leave out the location, to be short.
  */
-export function listEventsComingUp(events: CalendarEvent[], today: string) {
+export function listEventsComingUp(
+  events: CalendarEvent[],
+  today: string,
+): (ComingUpEvent & { date: string })[] {
   const spans = toSpans(events).filter(({ firstDay }) => firstDay > today);
   return [
     ...spans.filter(({ isAllDay }) => isAllDay),
     ...spans.filter(({ isAllDay }) => !isAllDay),
   ].map((span) => {
     const { event, isAllDay, start, firstDay, lastDay } = span;
-    const until = lastDay > firstDay ? describeEnd(span, today) : null;
     return {
       id: event.id,
       date: firstDay,
+      time: isAllDay ? 'All day' : format(start, 'HH:mm'),
+      title: event.title,
+      until: lastDay > firstDay ? describeEnd(span, today) : null,
       isOwn: event.isOwn,
-      text: [
-        isAllDay ? event.title : `${format(start, 'HH:mm')} ${event.title}`,
-        ...(until ? [until] : []),
-      ].join(', '),
     };
   });
 }

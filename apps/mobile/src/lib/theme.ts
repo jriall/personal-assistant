@@ -13,6 +13,8 @@ export const colors = {
   mutedForeground: '#b3a895',
   destructive: '#f19c8a',
   green: '#8fcb95',
+  calendarOwn: '#8fbf3f',
+  calendarShared: '#a873e8',
   topBar: '#100f0e',
 };
 

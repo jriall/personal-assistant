@@ -21,11 +21,13 @@ export function DoneCircle({
   title,
   state,
   disabled,
+  className,
   onPress,
 }: {
   title: string;
   state: 'open' | 'done' | 'not_doing';
   disabled: boolean;
+  className?: string;
   onPress: () => void;
 }) {
   // Otherwise every tick would move when a list of finished tasks opens.
@@ -43,7 +45,7 @@ export function DoneCircle({
       aria-checked={isDone}
       accessibilityLabel={`Done: ${title}`}
       disabled={disabled}
-      className="min-h-12 w-14 items-center"
+      className={cn('min-h-12 w-14 items-center', className)}
       onPress={() => {
         setWasPressed(true);
         // Follows the phone's own setting for touch feedback. Not every phone

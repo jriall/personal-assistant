@@ -9,13 +9,12 @@ import {
   listComingUp,
   listEventsComingUp,
   summariseDay,
-  type ComingUpDay,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
 import { CalendarToday } from '@/components/calendar-today';
+import { ComingUp } from '@/components/coming-up';
 import { DueTasks } from '@/components/due-tasks';
-import { CalendarDot } from '@/components/calendar-dot';
 import { HomeSection } from '@/components/home-section';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
@@ -108,8 +107,11 @@ export function HomePage() {
       </div>
       <div>
         <NotificationStack className="pb-7" />
-        <div className="flex flex-col gap-x-14 gap-y-8 wide:flex-row">
-          <div {...container} className="min-w-0 flex-5 outline-none">
+        <div
+          {...container}
+          className="flex flex-col gap-x-14 gap-y-8 outline-none wide:flex-row"
+        >
+          <div className="min-w-0 flex-5">
             <CalendarToday className="pb-8" />
             {!dueSoon.data ? (
               <LoadError
@@ -143,7 +145,18 @@ export function HomePage() {
           </div>
           {(comingUp.length > 0 || !!reading.data?.total) && (
             <div className="flex min-w-0 flex-3 flex-col gap-8">
-              {comingUp.length > 0 && <ComingUp days={comingUp} />}
+              {comingUp.length > 0 && (
+                <HomeSection
+                  title="Coming up"
+                  link={
+                    <HomeLink href="/tasks?view=scheduled">
+                      All scheduled
+                    </HomeLink>
+                  }
+                >
+                  <ComingUp days={comingUp} />
+                </HomeSection>
+              )}
               {!!reading.data?.total && <Reading {...reading.data} />}
             </div>
           )}
@@ -152,54 +165,6 @@ export function HomePage() {
     </div>
   );
 }
-
-const ComingUp = ({ days }: { days: ComingUpDay[] }) => (
-  <HomeSection
-    title="Coming up"
-    link={<HomeLink href="/tasks?view=scheduled">All scheduled</HomeLink>}
-  >
-    <dl className="border-t">
-      {days.map(({ date, label, birthdays, events, tasks }) => (
-        <div key={date} className="flex gap-4 border-b py-2">
-          <dt className="w-20 shrink-0 py-0.5 text-sm/6 text-muted-foreground pointer-coarse:py-2.5">
-            {label}
-          </dt>
-          <dd className="flex min-w-0 flex-1 flex-col">
-            {/* Not links, because their pages are only for changing them. */}
-            {birthdays.map(({ id, text }) => (
-              <span
-                key={id}
-                className="py-0.5 wrap-anywhere pointer-coarse:py-2.5"
-              >
-                <span aria-hidden>🎂 </span>
-                {text}
-              </span>
-            ))}
-            {events.map(({ id, text, isOwn }) => (
-              <span
-                key={id}
-                className="flex gap-2 py-0.5 pointer-coarse:py-2.5"
-              >
-                <CalendarDot isOwn={isOwn} />
-                <span className="min-w-0 wrap-anywhere">{text}</span>
-              </span>
-            ))}
-            {tasks.map(({ id, title }) => (
-              <Link
-                key={id}
-                href={`/tasks/${id}`}
-                prefetch={false}
-                className="py-0.5 wrap-anywhere underline-offset-4 hover:underline pointer-coarse:py-2.5"
-              >
-                {title}
-              </Link>
-            ))}
-          </dd>
-        </div>
-      ))}
-    </dl>
-  </HomeSection>
-);
 
 const Reading = ({ items, total }: { items: Book[]; total: number }) => (
   <HomeSection

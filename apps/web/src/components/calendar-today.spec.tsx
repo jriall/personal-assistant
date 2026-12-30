@@ -49,7 +49,7 @@ afterEach(async () => {
 
 it('lists an event until it is over', async () => {
   await show({ status: 'on', events: [dentist] });
-  expect(text()).toBe('CalendarYours: 09:30DentistHigh Street');
+  expect(text()).toBe('CalendarYours: DentistHigh Street09:30');
   await wait(59 * 60_000);
   expect(text()).toContain('Dentist');
   await wait(60_000);
@@ -58,7 +58,7 @@ it('lists an event until it is over', async () => {
 
 it('says which events are only shared with the user', async () => {
   await show({ status: 'on', events: [{ ...dentist, isOwn: false }] });
-  expect(text()).toContain('Shared: 09:30Dentist');
+  expect(text()).toContain('Shared: Dentist');
 });
 
 it('shows nothing when no calendar has been set up', async () => {

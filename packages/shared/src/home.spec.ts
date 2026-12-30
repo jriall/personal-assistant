@@ -124,20 +124,27 @@ it('lists the days that have something, with birthdays and tasks', () => {
 });
 
 it('lists calendar events on the days that they start, in the next week', () => {
-  const event = (text: string, date: string) => ({ id: text, date, text });
+  const event = (title: string, date: string) => ({
+    id: title,
+    date,
+    time: 'All day',
+    title,
+    until: null,
+    isOwn: true,
+  });
   const days = listComingUp([task(TOMORROW)], [], TODAY, [
     event('Holiday', TOMORROW),
-    event('11:00 Swimming', '2027-01-06'),
+    event('Swimming', '2027-01-06'),
     event('Later', '2027-01-07'),
   ]);
   expect(
     days.map(({ label, events, tasks }) => [
       label,
-      events.map(({ text }) => text),
+      events.map(({ title }) => title),
       tasks.length,
     ]),
   ).toEqual([
     ['Tomorrow', ['Holiday'], 1],
-    ['Wed 6 Jan', ['11:00 Swimming'], 0],
+    ['Wed 6 Jan', ['Swimming'], 0],
   ]);
 });

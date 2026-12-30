@@ -977,6 +977,22 @@ describe('the homepage', () => {
     expect(await screen.findByDisplayValue('Buy milk')).toBeOnTheScreen();
   });
 
+  it('finishes a task that is coming up, which can be undone', async () => {
+    const saved = { ...task, dueDate: inDays(1) };
+    serveTasks(saved);
+    await openApp('/');
+    await fireEvent.press(await circle('Buy milk'));
+    await waitFor(() => expect(screen.queryByText('Coming up')).toBeNull());
+    expect(saved.status).toBe('done');
+    expect(await screen.findByText('Done today')).toBeOnTheScreen();
+    await press('Undo');
+    expect(await screen.findByText('Coming up')).toBeOnTheScreen();
+    expect(await circle('Buy milk')).not.toBeChecked();
+    expect(saved.status).toBe('in_progress');
+    await press('Buy milk');
+    expect(await screen.findByDisplayValue('Buy milk')).toBeOnTheScreen();
+  });
+
   it('shows birthdays that are coming up, and the latest three books', async () => {
     serve({
       birthdays: [
@@ -1044,7 +1060,7 @@ describe('the homepage', () => {
     expect(
       await screen.findByLabelText('Yours, All day, Book fair, Market Hall'),
     ).toBeOnTheScreen();
-    expect(screen.getByLabelText('Shared, 19:00 Dinner')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Shared, 19:00, Dinner')).toBeOnTheScreen();
     await waitFor(() => expect(mockSaved).toContain('Buy milk'), {
       timeout: 5000,
     });
