@@ -1,6 +1,7 @@
 import {
   countDailyLeft,
   divideDue,
+  errorMessage,
   formatToday,
   fromDate,
   greeting,
@@ -143,7 +144,7 @@ export function HomeScreen() {
                 allDue,
                 done.length,
                 today,
-                countDailyLeft(running ?? []),
+                running ? countDailyLeft(running) : null,
               )}
             </Text>
           )}
@@ -190,12 +191,14 @@ export function HomeScreen() {
             )}
             {running ? (
               <HomeHabits habits={running} canRecord={habits.canRecord} />
+            ) : habitsLoad.error ? (
+              <Text role="alert" className="px-4 py-3 text-sm text-destructive">
+                {`Could not load your habits. ${errorMessage(habitsLoad.error)}`}
+              </Text>
             ) : (
-              !habitsLoad.error && (
-                <HomeHabitsLoading
-                  count={(habitsLoad.data ?? []).filter(isRunning).length}
-                />
-              )
+              <HomeHabitsLoading
+                count={(habitsLoad.data ?? []).filter(isRunning).length}
+              />
             )}
             <ComingUp
               days={listComingUp(

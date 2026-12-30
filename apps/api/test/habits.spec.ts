@@ -398,6 +398,15 @@ describe('recording a day', () => {
     });
   });
 
+  it('is refused while the habit is archived', async () => {
+    const { id } = await create();
+    await act(id, 'archive');
+    const path = `/habits/${id}/days/2027-01-27`;
+    await send('put', path, { amount: 1 }).expect(409);
+    await act(id, 'restore');
+    expect((await setDay(id, '2027-01-27', 1)).progress.total).toBe(1);
+  });
+
   it("uses the user's own date", async () => {
     const { id } = await create();
     // Already the 2nd in London.

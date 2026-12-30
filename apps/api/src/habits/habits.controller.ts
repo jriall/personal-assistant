@@ -134,6 +134,7 @@ export class HabitsController {
   @ApiBadRequestResponse({ type: ApiError })
   @ApiForbiddenResponse({ type: ApiError })
   @ApiNotFoundResponse({ type: ApiError })
+  @ApiConflictResponse({ type: ApiError })
   setDay(
     @CurrentSession() { userId, user }: Session,
     @Param() params: HabitDayParams,

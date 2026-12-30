@@ -181,6 +181,7 @@ export class HabitsService {
   ): Promise<Habit> {
     return this.prisma.$transaction(async (db) => {
       const habit = await this.lock(db, userId, id);
+      checkNotArchived(habit);
       const currentDate = today(timeZone);
       const { startedOn } = toHabit(habit, currentDate);
       if (date > currentDate) {
@@ -455,9 +456,7 @@ function checkRange(from: string, to: string) {
 
 function checkNotArchived({ archivedAt }: HabitRow) {
   if (archivedAt) {
-    throw new ConflictException(
-      'This habit is archived, so it cannot be paused or resumed',
-    );
+    throw new ConflictException('This habit is archived, so restore it first');
   }
 }
 

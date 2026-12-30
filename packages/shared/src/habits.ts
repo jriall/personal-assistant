@@ -115,11 +115,13 @@ export function describeWeek(
         };
   }
   const total = `${formatAmount(last.amount)} of ${formatAmount(last.target, habit.unit)}`;
+  const text =
+    last.period === 'month'
+      ? `${total} in ${formatShort(last.startsOn).split(' ')[1]}`
+      : total;
   return {
-    text:
-      last.period === 'month'
-        ? `${total} in ${formatShort(last.startsOn).split(' ')[1]}`
-        : total,
+    // Otherwise one that was paused would look missed.
+    text: last.state === 'skipped' ? `${text}, not counted` : text,
     share: last.share,
   };
 }
@@ -233,7 +235,8 @@ export const habitPeriodOptions: Option<HabitPeriod>[] = [
 
 /** Undefined if it is not an amount that the API accepts. */
 export function parseAmount(text: string) {
-  const typed = text.trim();
+  // Some people and keyboards write 7.5 as 7,5.
+  const typed = text.trim().replace(',', '.');
   const amount = Number(typed);
   return /^\d*\.?\d{0,2}$/.test(typed) &&
     /\d/.test(typed) &&
