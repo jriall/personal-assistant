@@ -479,9 +479,9 @@ test.describe('signed in', () => {
       .first()
       .click({ position: { x: 2, y: 2 } });
     await expect(page).toHaveURL(/\/projects\/[\w-]{36}$/);
-    await expect(
-      page.getByText('No unfinished tasks in this project.'),
-    ).toBeVisible();
+    // There is nothing to filter, not even a finished task.
+    await expect(page.getByText('No tasks in this project.')).toBeVisible();
+    await expect(page.getByLabel('Filter by status')).toBeHidden();
     await expect(page).toHaveTitle('Project - Kitchen');
 
     // A task added here starts in the project.
@@ -490,6 +490,7 @@ test.describe('signed in', () => {
     await page.getByRole('button', { name: 'Create' }).click();
     const task = page.getByRole('row', { name: /Fix the tap/ });
     await expect(task).toBeVisible();
+    await expect(page.getByLabel('Filter by status')).toBeVisible();
     // The list does not repeat what its page is about.
     await expect(page.getByRole('columnheader', { name: 'Area' })).toBeHidden();
     await expect(
