@@ -59,9 +59,7 @@ function PostponeButton({ task }: { task: Task }) {
         if (!postpone.isPending) postpone.mutate();
       }}
     >
-      {/* There is no room for all of it on a phone. */}
-      <span className="max-sm:hidden">Do tomorrow</span>
-      <span className="sm:hidden">Tomorrow</span>
+      Do tomorrow
     </Button>
   );
 }
