@@ -2,7 +2,6 @@ import {
   describeWeather,
   LocationRefusedError,
   pictureWeather,
-  WEATHER_CREDIT,
   weatherProblem,
   type WeatherPicture,
 } from '@personal-assistant/shared';
@@ -42,27 +41,19 @@ export function Weather() {
   if (weather) {
     const Icon = icons[pictureWeather(weather)];
     return (
-      <div className="flex min-h-8 flex-wrap items-center gap-x-4 text-muted-foreground">
-        <p className="flex items-center gap-2.5">
-          <Icon aria-hidden className="size-5 shrink-0" />
-          {describeWeather(weather)}
-        </p>
-        <a
-          href={WEATHER_CREDIT.url}
-          className="text-xs underline-offset-4 hover:text-foreground hover:underline pointer-coarse:py-3.5"
-        >
-          {WEATHER_CREDIT.text}
-        </a>
-      </div>
+      <p className="flex min-h-8 items-center gap-2.5 text-muted-foreground">
+        <Icon aria-hidden className="size-5 shrink-0" />
+        {describeWeather(weather)}
+      </p>
     );
   }
   if (isFetching) {
     return (
-      // As high as the line, including the credit where that goes below it.
+      // As high as the line.
       <div
         role="status"
         aria-label="Loading the weather"
-        className="h-8 py-1.5 max-sm:h-10 max-sm:pointer-coarse:h-17"
+        className="h-8 py-1.5"
       >
         <Skeleton className="h-5 w-56" />
       </div>

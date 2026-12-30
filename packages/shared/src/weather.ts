@@ -8,12 +8,6 @@ import { UserError } from './errors';
 /** How long the weather is shown before it is loaded again. */
 export const WEATHER_LIFETIME = 30 * 60 * 1000;
 
-/** Must be beside the weather wherever it is shown, for Open-Meteo's licence. */
-export const WEATHER_CREDIT = {
-  text: 'Weather data by Open-Meteo.com',
-  url: 'https://open-meteo.com/',
-};
-
 /** The user, or the device's settings, did not allow the location to be used. */
 export class LocationRefusedError extends UserError {
   constructor() {

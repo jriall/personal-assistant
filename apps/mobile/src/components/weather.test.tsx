@@ -13,10 +13,8 @@ import {
   waitFor,
 } from '@testing-library/react-native';
 import * as Location from 'expo-location';
-import { Linking } from 'react-native';
 import { Weather } from '@/components/weather';
 import { getWeather } from '@/lib/api';
-import { showToast } from '@/lib/toast';
 
 const HALF_HOUR = 30 * 60 * 1000;
 const RAIN_LATER: Forecast = {
@@ -32,7 +30,6 @@ const PARIS = {
 } as Location.LocationObject;
 
 jest.mock('@/lib/api', () => ({ getWeather: jest.fn() }));
-jest.mock('@/lib/toast', () => ({ showToast: jest.fn() }));
 let mockIsConnected = true;
 jest.mock('expo-network', () => ({
   useNetworkState: () => ({ isConnected: mockIsConnected }),
@@ -114,21 +111,6 @@ it('asks for the location only once the user asks for the weather', async () => 
   expect(jest.mocked(getWeather).mock.calls).toEqual([
     [{ latitude: 48.9, longitude: 2.4 }],
   ]);
-});
-
-it('credits Open-Meteo, and says if its page cannot be opened', async () => {
-  decide(true);
-  const open = jest.spyOn(Linking, 'openURL').mockResolvedValue();
-  await showWeather();
-  const credit = await screen.findByRole('link', {
-    name: 'Weather data by Open-Meteo.com',
-  });
-  await fireEvent.press(credit);
-  expect(open).toHaveBeenCalledWith('https://open-meteo.com/');
-  expect(showToast).not.toHaveBeenCalled();
-  open.mockRejectedValue(new Error('No browser'));
-  await fireEvent.press(credit);
-  await waitFor(() => expect(showToast).toHaveBeenCalled());
 });
 
 it('shows nothing after a no, even when the app opens again', async () => {

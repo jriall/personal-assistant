@@ -101,7 +101,6 @@ it('does not ask for the location until the user asks for the weather', async ()
   button('Show weather')?.click();
   await shows(LINE);
   expect(button('Show weather')).toBeUndefined();
-  expect(document.querySelector('a')?.href).toBe('https://open-meteo.com/');
 });
 
 it('sends only a rounded location', async () => {

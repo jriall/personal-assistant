@@ -3,7 +3,6 @@ import {
   describeWeather,
   LocationRefusedError,
   pictureWeather,
-  WEATHER_CREDIT,
   weatherProblem,
   type WeatherPicture,
 } from '@personal-assistant/shared';
@@ -18,13 +17,12 @@ import {
   SunIcon,
   type LucideIcon,
 } from 'lucide-react-native';
-import { Linking, Pressable, View } from 'react-native';
+import { View } from 'react-native';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { useWeather } from '@/hooks/use-weather';
 import { colors } from '@/lib/theme';
-import { showToast } from '@/lib/toast';
 
 const icons: Record<WeatherPicture, LucideIcon> = {
   clear: SunIcon,
@@ -35,14 +33,6 @@ const icons: Record<WeatherPicture, LucideIcon> = {
   snow: CloudSnowIcon,
   thunderstorm: CloudLightningIcon,
 };
-
-const openCredit = () =>
-  Linking.openURL(WEATHER_CREDIT.url).catch(() =>
-    showToast({
-      title: 'Could not open Open-Meteo.com',
-      reason: 'No app on this phone could open the link.',
-    }),
-  );
 
 /**
  * The weather where the phone is, in a line. Loads by itself, so that nothing
@@ -57,29 +47,21 @@ export function Weather() {
   if (weather) {
     const Icon = icons[pictureWeather(weather)];
     return (
-      <View className="flex-row flex-wrap items-center gap-x-4 pt-1">
-        <View className="flex-row items-center gap-2.5">
-          <Icon size={20} color={colors.mutedForeground} />
-          <Text className="text-muted-foreground">
-            {describeWeather(weather)}
-          </Text>
-        </View>
-        {/* 48 high to tap, with the space around it. */}
-        <Pressable role="link" hitSlop={8} onPress={() => void openCredit()}>
-          <Text className="py-2 text-xs text-muted-foreground">
-            {WEATHER_CREDIT.text}
-          </Text>
-        </Pressable>
+      <View className="flex-row items-center gap-2.5 pt-1">
+        <Icon size={20} color={colors.mutedForeground} />
+        <Text className="shrink text-muted-foreground">
+          {describeWeather(weather)}
+        </Text>
       </View>
     );
   }
   if (isFetching) {
     return (
-      // As high as the line with the credit below it.
+      // As high as the line.
       <View
         accessible
         accessibilityLabel="Loading the weather"
-        className="h-15 pt-1.5"
+        className="h-7 pt-1.5"
       >
         <Skeleton className="h-5 w-56" />
       </View>
