@@ -38,6 +38,8 @@
   --color-foreground: var(--foreground);
   --color-background: var(--background);
   --color-top-bar: var(--top-bar);
+  --color-calendar-own: var(--calendar-own);
+  --color-calendar-shared: var(--calendar-shared);
   --color-pill-blue-grey: var(--pill-blue-grey);
   --color-pill-ochre: var(--pill-ochre);
   --color-pill-ochre-tint: var(--pill-ochre-tint);
@@ -86,6 +88,11 @@
   --input: #81765f;
   --ring: #c8963e;
   --top-bar: #100f0e;
+
+  /* The dot of each event: apple green and purple, as in the owner's own
+     calendar. */
+  --calendar-own: #8fbf3f;
+  --calendar-shared: #a873e8;
 
   /* The text of each pill. Its background is a tint of the same colour,
      except where that looks too much like another pill. */

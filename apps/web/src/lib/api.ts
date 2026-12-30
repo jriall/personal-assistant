@@ -4,6 +4,7 @@ import {
   type Birthday,
   type Book,
   type BookCounts,
+  type Calendar,
   type ConnectionRequest,
   type CountBooks,
   type CountNotes,
@@ -498,6 +499,11 @@ export async function addNotificationTask(id: string) {
   return unwrap(
     await client.POST('/notifications/{id}/task', { params: { path: { id } } }),
   );
+}
+
+/** The shared calendar's events for the next week, if there is a calendar. */
+export async function getCalendar(): Promise<Calendar> {
+  return unwrap(await client.GET('/calendar'));
 }
 
 /** The location goes in the body, because Cloud Run logs addresses. */

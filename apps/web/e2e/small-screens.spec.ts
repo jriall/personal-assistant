@@ -1,4 +1,5 @@
 import type { Locator } from '@playwright/test';
+import { serveCalendar } from './calendar';
 import { signIn } from './database';
 import { expect, test } from './test';
 
@@ -56,7 +57,11 @@ for (const { name, ...viewport } of screens) {
         data: { title: `${title}, again`, dueDate: '2026-01-01' },
         headers: { origin: baseURL ?? '' },
       });
+      await serveCalendar(page, title);
       await page.goto('/');
+      await expect(
+        page.getByRole('region', { name: 'Calendar' }),
+      ).toBeVisible();
       const due = page.getByRole('region', { name: 'To do today' });
       await expect(due.getByRole('listitem')).toHaveCount(1);
       await expectToFit();

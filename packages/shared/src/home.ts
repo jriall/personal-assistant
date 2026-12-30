@@ -98,21 +98,25 @@ export const dayAfter = (date: string) => fromDate(addDays(toDate(date), 1));
 /** How many days after today are coming up. The API's `due_soon` has the same. */
 const COMING_UP_DAYS = 7;
 
+type ComingUpEvent = { id: string; text: string; isOwn: boolean };
+
 export type ComingUpDay = {
   date: string;
   /** "Tomorrow", or "Monday". */
   label: string;
   birthdays: { id: string; text: string }[];
+  events: ComingUpEvent[];
   tasks: Task[];
 };
 
-function labelDay(date: string, currentDate: string) {
+/** "Today", "Tomorrow", "Monday", or "Wed 6 Jan" if it is a week or more away. */
+export function labelDay(date: string, currentDate: string) {
   if (date === currentDate) return 'Today';
   if (date === dayAfter(currentDate)) return 'Tomorrow';
-  // The last day has the same name as today.
+  // The day in a week has the same name as today.
   return format(
     toDate(date),
-    date === fromDate(addDays(toDate(currentDate), COMING_UP_DAYS))
+    date >= fromDate(addDays(toDate(currentDate), COMING_UP_DAYS))
       ? 'EEE d MMM'
       : 'EEEE',
   );
@@ -127,6 +131,8 @@ export function listComingUp(
   upcoming: Task[],
   birthdays: Pick<Birthday, 'id' | 'name' | 'nextDate' | 'nextAge'>[],
   currentDate = today(),
+  /** From `listEventsComingUp`. */
+  events: (ComingUpEvent & { date: string })[] = [],
 ): ComingUpDay[] {
   const last = fromDate(addDays(toDate(currentDate), COMING_UP_DAYS));
   const days = new Map<string, ComingUpDay>();
@@ -135,6 +141,7 @@ export function listComingUp(
       date,
       label: labelDay(date, currentDate),
       birthdays: [],
+      events: [],
       tasks: [],
     };
     days.set(date, found);
@@ -146,6 +153,9 @@ export function listComingUp(
     // Someone born today is not turning 0.
     const text = nextAge ? `${name} turns ${nextAge}` : `${name}’s birthday`;
     day(nextDate).birthdays.push({ id, text });
+  }
+  for (const { id, date, text, isOwn } of events) {
+    if (date <= last) day(date).events.push({ id, text, isOwn });
   }
   for (const task of upcoming) {
     if (task.dueDate && task.dueDate <= last)

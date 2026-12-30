@@ -1,6 +1,7 @@
 export * from './autosave';
 export * from './birthdays';
 export * from './books';
+export * from './calendar';
 export * from './changes';
 export * from './dates';
 export * from './due-dates';
