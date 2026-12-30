@@ -75,6 +75,32 @@ it('lists the soonest first, over the end of the year', async () => {
   ]);
 });
 
+// Birthdays that tie are the soonest first in both directions.
+it.each([
+  ['name', ['ada', 'Ada', 'Bob', 'Cleo'], ['Cleo', 'Bob', 'ada', 'Ada']],
+  ['date', ['Cleo', 'Ada', 'ada', 'Bob'], ['Bob', 'ada', 'Ada', 'Cleo']],
+  ['nextDate', ['ada', 'Bob', 'Cleo', 'Ada'], ['Ada', 'Cleo', 'Bob', 'ada']],
+])('can be sorted by %s', async (sort, ascending, descending) => {
+  // Today is 2 July. The years are in another order, which has no effect.
+  await create({ name: 'Bob', day: 31, month: 12, year: 1950 });
+  await create({ name: 'Ada', day: 1, month: 7, year: 2000 });
+  await create({ name: 'Cleo', day: 1, month: 1 });
+  await create({ name: 'ada', day: 2, month: 7, year: 1990 });
+  expect(await names(`?sort=${sort}`)).toEqual(ascending);
+  expect(await names(`?sort=${sort}&direction=desc`)).toEqual(descending);
+  expect(await names(`?sort=${sort}&limit=2&offset=2`)).toEqual(
+    ascending.slice(2),
+  );
+});
+
+it.each([
+  ['sort', '?sort=year'],
+  ['direction', '?sort=name&direction=up'],
+])('rejects an invalid %s', async (field, query) => {
+  const { body } = await send('get', `/birthdays${query}`).expect(400);
+  expect(body).toMatchObject({ fields: [{ field }] });
+});
+
 it('keeps 29 February first when it is on the 28th', async () => {
   await create({ name: 'leap', day: 29, month: 2 });
   await create({ name: 'March', day: 1, month: 3 });

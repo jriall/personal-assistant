@@ -4254,6 +4254,24 @@
             }
           },
           {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "description": "The soonest first unless given. `date` is the day in the year, whatever the year of birth",
+            "schema": {
+              "$ref": "#/components/schemas/BirthdaySort"
+            }
+          },
+          {
+            "name": "direction",
+            "required": false,
+            "in": "query",
+            "description": "Ascending unless given. Empty values come last in both directions",
+            "schema": {
+              "$ref": "#/components/schemas/SortDirection"
+            }
+          },
+          {
             "name": "Time-Zone",
             "in": "header",
             "required": false,
@@ -4296,7 +4314,7 @@
             }
           }
         },
-        "summary": "List birthdays, the soonest first",
+        "summary": "List birthdays, the soonest first unless sorted",
         "tags": [
           "birthdays"
         ]
@@ -7224,6 +7242,14 @@
           "archivedAt",
           "createdAt",
           "updatedAt"
+        ]
+      },
+      "BirthdaySort": {
+        "type": "string",
+        "enum": [
+          "name",
+          "date",
+          "nextDate"
         ]
       },
       "BirthdayList": {

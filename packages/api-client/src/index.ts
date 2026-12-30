@@ -56,6 +56,7 @@ export type ListNotes = NonNullable<
 export type Birthday = components['schemas']['Birthday'];
 export type CreateBirthday = components['schemas']['CreateBirthday'];
 export type UpdateBirthday = components['schemas']['UpdateBirthday'];
+export type BirthdaySort = components['schemas']['BirthdaySort'];
 export type ListBirthdays = NonNullable<
   paths['/birthdays']['get']['parameters']['query']
 >;
