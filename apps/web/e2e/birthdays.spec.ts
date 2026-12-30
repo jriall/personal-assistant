@@ -16,15 +16,15 @@ test('add, change and archive a birthday, and dismiss alerts', async ({
   await alerts.getByRole('button', { name: /^Dismiss: .*Grace/ }).click();
   await expect(alerts.getByRole('listitem')).toHaveText([/Alan’s birthday/]);
 
-  // Every list has them, and one that was dismissed stays away.
-  await page.getByRole('link', { name: 'Birthdays' }).click();
-  await expect(alerts.getByRole('listitem')).toHaveText([/Alan’s birthday/]);
+  // One that was dismissed stays away.
   await alerts.getByRole('button', { name: 'Dismiss: It’s Alan' }).click();
   await expect(alerts).toBeHidden();
   await page.reload();
+  await expect(page.getByText('Nothing is due today.')).toBeVisible();
+  await expect(alerts).toBeHidden();
+  await page.getByRole('link', { name: 'Birthdays' }).click();
   await expect(page).toHaveTitle('Birthdays');
   await expect(page.getByText('No birthdays yet.')).toBeVisible();
-  await expect(alerts).toBeHidden();
 
   await page.getByRole('button', { name: 'New birthday' }).click();
   const dialog = page.getByRole('dialog', { name: 'New birthday' });
@@ -58,14 +58,16 @@ test('add, change and archive a birthday, and dismiss alerts', async ({
 
   // An alert before a birthday can add a task to buy a gift.
   await addBirthdayNotification('Ada', 9);
-  await page.goto('/tasks?view=next');
+  await page.goto('/');
   await alerts
     .getByRole('button', { name: 'Add task: Buy a gift for Ada' })
     .click();
   await expect(alerts).toBeHidden();
+  await page.getByRole('link', { name: '1 more to do next' }).click();
   await expect(
     page.getByRole('row', { name: /Buy a gift for Ada/ }),
   ).toContainText('Next');
+  await page.goBack();
   await page.goBack();
   await expect(page).toHaveTitle('Birthday - Ada');
 

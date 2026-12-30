@@ -23,6 +23,9 @@ test.describe('signed in', () => {
     baseURL,
   }) => {
     await page.goto('/');
+    await expect(page).toHaveTitle('Home');
+    await expect(page.getByText('Nothing is due today.')).toBeVisible();
+    await page.getByRole('link', { name: 'Tasks', exact: true }).click();
     await expect(page).toHaveURL('/tasks?view=next');
     await expect(page).toHaveTitle('Tasks');
     await expect(page.getByText('Nothing to do next.')).toBeVisible();
@@ -583,6 +586,55 @@ test.describe('signed in', () => {
     await expect(page.getByText('Nothing is archived.')).toBeVisible();
 
     await page.getByRole('link', { name: 'Personal assistant' }).click();
+    await expect(page).toHaveURL('/');
+    await expect(page).toHaveTitle('Home');
+  });
+
+  test('see and finish what is due on the homepage', async ({
+    page,
+    baseURL,
+  }) => {
+    const add = (data: object) =>
+      page.request.post('/api/tasks', {
+        data,
+        headers: { origin: baseURL ?? '' },
+      });
+    // Late whatever today is, so that the test does not depend on it.
+    await add({
+      title: 'Fix the gate',
+      action: 'waiting',
+      dueDate: '2026-01-01',
+    });
+    await add({
+      title: 'Call the bank',
+      action: 'next',
+      dueDate: '2026-01-02',
+    });
+    await add({ title: 'Read a map', action: 'next' });
+    await add({ title: 'Sort this' });
+    await page.getByRole('link', { name: 'Personal assistant' }).click();
+
+    const summary = page.getByRole('status').filter({ hasText: 'due today' });
+    await expect(summary).toHaveText(
+      'Nothing is due today, but two things are late.',
+    );
+    const due = page.getByRole('region', { name: 'To do today' });
+    await expect(due.getByRole('listitem')).toHaveText([
+      /Fix the gate.*overdue/,
+      /Call the bank.*overdue/,
+    ]);
+    await expect(
+      page.getByRole('link', { name: '1 in the inbox' }),
+    ).toBeVisible();
+    await due.getByRole('checkbox', { name: 'Done: Fix the gate' }).click();
+    await expect(due.getByRole('listitem')).toHaveText([/Call the bank/]);
+    await page.getByRole('button', { name: 'Undo' }).click();
+    await expect(due.getByRole('listitem')).toHaveCount(2);
+
+    await due.getByRole('link', { name: /Call the bank/ }).click();
+    await expect(page).toHaveTitle('Task - Call the bank');
+    await page.goBack();
+    await page.getByRole('link', { name: '1 more to do next' }).click();
     await expect(page).toHaveURL('/tasks?view=next');
   });
 

@@ -1,0 +1,69 @@
+import type { Task } from '@personal-assistant/api-client';
+import { expect, it } from 'vitest';
+import {
+  countMoreNext,
+  divideDue,
+  formatToday,
+  greeting,
+  summariseDue,
+} from './home';
+
+const TODAY = '2026-12-30';
+const YESTERDAY = '2026-12-29';
+const TOMORROW = '2026-12-31';
+
+const task = (dueDate: string | null, action: Task['action'] = 'next') =>
+  ({ id: `${dueDate} ${action}`, dueDate, action }) as Task;
+const tasks = (count: number, dueDate: string) =>
+  Array.from({ length: count }, () => task(dueDate));
+
+it.each([
+  [0, 'Good morning, James'],
+  [11, 'Good morning, James'],
+  [12, 'Good afternoon, James'],
+  [17, 'Good afternoon, James'],
+  [18, 'Good evening, James'],
+])('greets by first name at %i o’clock', (hour, expected) => {
+  expect(greeting('James Smith', new Date(2026, 11, 30, hour))).toBe(expected);
+});
+
+it.each([null, undefined, ' '])('greets without a name: %j', (name) => {
+  expect(greeting(name, new Date(2026, 11, 30, 9))).toBe('Good morning');
+});
+
+it('writes the day in full', () => {
+  expect(formatToday(TODAY)).toBe('Wednesday 30 December');
+});
+
+it('divides tasks at today, however old the list is', () => {
+  const list = [task(YESTERDAY), task(TODAY), task(TOMORROW)];
+  expect(divideDue(list, TODAY)).toEqual({
+    due: [list[0], list[1]],
+    upcoming: [list[2]],
+  });
+  expect(divideDue(list, TOMORROW).upcoming).toEqual([]);
+});
+
+it.each([
+  [0, 0, 'Nothing is due today.'],
+  [1, 0, 'One thing is due today.'],
+  [4, 1, 'Four things are due today, and one is late.'],
+  [1, 2, 'One thing is due today, and two are late.'],
+  [0, 1, 'Nothing is due today, but one thing is late.'],
+  [0, 2, 'Nothing is due today, but two things are late.'],
+  [11, 0, '11 things are due today.'],
+])('summarises %i due today and %i late', (dueToday, late, expected) => {
+  const due = [...tasks(late, YESTERDAY), ...tasks(dueToday, TODAY)];
+  expect(summariseDue(due, TODAY)).toBe(expected);
+});
+
+it('counts the rest of Next', () => {
+  const due = [
+    task(TODAY, 'next'),
+    task(TODAY, 'scheduled'),
+    task(TODAY, 'waiting'),
+  ];
+  expect(countMoreNext(8, due)).toBe(6);
+  // The two lists can have been loaded at different times.
+  expect(countMoreNext(1, due)).toBe(0);
+});

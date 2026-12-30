@@ -6,6 +6,7 @@ export * from './dates';
 export * from './due-dates';
 export * from './error-reports';
 export * from './errors';
+export * from './home';
 export * from './images';
 export * from './markdown';
 export * from './notes';

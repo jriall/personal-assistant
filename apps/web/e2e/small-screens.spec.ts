@@ -52,6 +52,18 @@ for (const { name, ...viewport } of screens) {
         );
         expect(extra).toBeLessThanOrEqual(0);
       };
+      await page.request.post('/api/tasks', {
+        data: { title: `${title}, again`, dueDate: '2026-01-01' },
+        headers: { origin: baseURL ?? '' },
+      });
+      await page.goto('/');
+      const due = page.getByRole('region', { name: 'To do today' });
+      await expect(due.getByRole('listitem')).toHaveCount(1);
+      await expectToFit();
+      expect(await findSmall(page.getByRole('main'))).toEqual([]);
+      await due.getByRole('checkbox').tap();
+      await expect(due).toBeHidden();
+
       await page.goto('/tasks?view=archived');
       await expect(page.getByText('Nothing is archived.')).toBeVisible();
       // The tabs may not all fit, but the current one is always in view.
