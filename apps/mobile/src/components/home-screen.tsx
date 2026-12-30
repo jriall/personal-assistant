@@ -8,7 +8,7 @@ import {
   type ComingUpDay,
 } from '@personal-assistant/shared';
 import type { Book } from '@personal-assistant/api-client';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState, type ReactNode } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
@@ -22,8 +22,10 @@ import { TaskRow } from '@/components/task-row';
 import { RowPressable } from '@/components/ui/row-pressable';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
+import { WaitingTaskRows } from '@/components/waiting-task-rows';
 import { useNewIds } from '@/hooks/use-new-ids';
 import { useToday } from '@/hooks/use-today';
+import { useWaitingTasks } from '@/hooks/use-waiting-tasks';
 import {
   birthdaysQuery,
   booksQuery,
@@ -31,8 +33,10 @@ import {
   notificationsQuery,
   tasksQuery,
 } from '@/lib/api';
+import { matchesView } from '@/lib/filters';
 import { slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
+import { sendWaitingTasks } from '@/lib/waiting-tasks';
 
 /** Many can be marked as being read, so only the latest started are shown. */
 const BOOKS_SHOWN = 3;
@@ -41,6 +45,7 @@ const BOOKS_SHOWN = 3;
 export function HomeScreen() {
   const router = useRouter();
   const today = useToday();
+  const queryClient = useQueryClient();
   const user = useQuery(currentUserQuery);
   // All of them, because they are divided here and are never many. This is also
   // the copy to show without a connection.
@@ -54,6 +59,21 @@ export function HomeScreen() {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const divided = dueSoon.data && divideDue(dueSoon.data, today);
   const due = divided?.due;
+  // New tasks that the API does not have yet.
+  const waiting = useWaitingTasks({ view: 'due_soon' }, dueSoon.data);
+  const isDue = ({ task }: (typeof waiting)[number]) =>
+    matchesView(task, 'due_soon', today) &&
+    task.dueDate !== null &&
+    task.dueDate <= today;
+  // These may not be due, but are here to be noticed.
+  const refused = waiting.filter(({ refusal }) => refusal !== undefined);
+  const waitingDue = waiting.filter(
+    (entry) => entry.refusal === undefined && isDue(entry),
+  );
+  const allDue = due && [
+    ...waiting.filter(isDue).map(({ task }) => task),
+    ...due,
+  ];
   // A copy from another day says what was done then.
   const done =
     fromDate(new Date(doneToday.dataUpdatedAt)) === today
@@ -63,11 +83,12 @@ export function HomeScreen() {
 
   async function refresh() {
     setIsRefreshing(true);
-    await Promise.all(
-      [user, dueSoon, doneToday, birthdays, reading, notifications].map(
+    await Promise.all([
+      ...[user, dueSoon, doneToday, birthdays, reading, notifications].map(
         (query) => query.refetch(),
       ),
-    );
+      sendWaitingTasks(queryClient),
+    ]);
     setIsRefreshing(false);
   }
 
@@ -93,13 +114,18 @@ export function HomeScreen() {
           <Text role="heading" className="text-3xl font-semibold">
             {greeting(user.data?.name)}
           </Text>
-          {due && (
+          {allDue && (
             <Text className="text-lg">
-              {summariseDay(due, done.length, today)}
+              {summariseDay(allDue, done.length, today)}
             </Text>
           )}
         </View>
         <NotificationStack />
+        {refused.length > 0 && (
+          <HomeSection title="Not uploaded">
+            <WaitingTaskRows tasks={refused} />
+          </HomeSection>
+        )}
         {due ? (
           <>
             {dueSoon.error && (
@@ -109,8 +135,9 @@ export function HomeScreen() {
                 className="px-4 py-3"
               />
             )}
-            {due.length > 0 && (
+            {waitingDue.length + due.length > 0 && (
               <HomeSection title="To do today">
+                <WaitingTaskRows tasks={waitingDue} />
                 {due.map((task) => (
                   <ListRow
                     key={task.id}
@@ -122,7 +149,7 @@ export function HomeScreen() {
                 ))}
               </HomeSection>
             )}
-            {due.length === 0 && done.length > 0 && (
+            {allDue?.length === 0 && done.length > 0 && (
               <HomeSection title="Done today">
                 {done.map((task) => (
                   <ListRow key={task.id} isNew={false} canSlide>

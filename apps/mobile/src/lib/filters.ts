@@ -24,7 +24,13 @@ const isIn = (id: string | null, wanted: string | null) =>
 export const matchesPlace = (item: Place, filters: Place) =>
   isIn(item.projectId, filters.projectId) && isIn(item.areaId, filters.areaId);
 
-/** Which tab a task that is not archived is in. */
+function inAWeek(today: string) {
+  const date = toDate(today);
+  date.setDate(date.getDate() + 7);
+  return fromDate(date);
+}
+
+/** Whether a view has a task that is not archived. `done_today` is left out. */
 export function matchesView(
   { action, status, dueDate }: Pick<Task, 'action' | 'status' | 'dueDate'>,
   view: TaskView,
@@ -32,6 +38,7 @@ export function matchesView(
 ) {
   if (view === 'active') return true;
   if (status === 'done' || status === 'not_doing') return view === 'completed';
+  if (view === 'due_soon') return dueDate !== null && dueDate <= inAWeek(today);
   const isDueNow =
     action === 'scheduled' && dueDate !== null && dueDate <= today;
   return action === view || (view === 'next' && isDueNow);
@@ -45,9 +52,7 @@ function isDue(
   if (due === 'none') return project.dueDate === null;
   if (project.dueDate === null || !isProjectOpen(project)) return false;
   if (due === 'overdue') return project.dueDate < today;
-  const inAWeek = toDate(today);
-  inAWeek.setDate(inAWeek.getDate() + 7);
-  return project.dueDate >= today && project.dueDate <= fromDate(inAWeek);
+  return project.dueDate >= today && project.dueDate <= inAWeek(today);
 }
 
 export type ProjectFilters = {
