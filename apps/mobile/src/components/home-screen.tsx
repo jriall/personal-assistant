@@ -1,19 +1,23 @@
 import {
+  calendarOwner,
   divideDue,
   formatToday,
   fromDate,
   greeting,
   listComingUp,
+  listEventsComingUp,
   summariseDay,
   type ComingUpDay,
 } from '@personal-assistant/shared';
 import type { Book } from '@personal-assistant/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState, type ReactNode } from 'react';
+import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
-import Animated from 'react-native-reanimated';
 import { AddButton } from '@/components/add-button';
+import { CalendarDot } from '@/components/calendar-dot';
+import { CalendarToday } from '@/components/calendar-today';
+import { HomeSection } from '@/components/home-section';
 import { ListRow } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
 import { NotificationStack } from '@/components/notification-stack';
@@ -30,12 +34,12 @@ import { useWaitingTasks } from '@/hooks/use-waiting-tasks';
 import {
   birthdaysQuery,
   booksQuery,
+  calendarQuery,
   currentUserQuery,
   notificationsQuery,
   tasksQuery,
 } from '@/lib/api';
 import { matchesView } from '@/lib/filters';
-import { slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 import { sendWaitingTasks } from '@/lib/waiting-tasks';
 
@@ -56,6 +60,8 @@ export function HomeScreen() {
   const birthdays = useQuery(birthdaysQuery);
   const reading = useQuery(booksQuery({ view: 'reading' }));
   const notifications = useQuery(notificationsQuery);
+  // Not saved on the phone, so there may be nothing to show.
+  const calendar = useQuery(calendarQuery);
   // Only for a refresh that the user asked for.
   const [isRefreshing, setIsRefreshing] = useState(false);
   const divided = dueSoon.data && divideDue(dueSoon.data, today);
@@ -84,6 +90,8 @@ export function HomeScreen() {
 
   async function refresh() {
     setIsRefreshing(true);
+    // Not waited for, because Google can be slow.
+    void calendar.refetch();
     await Promise.all([
       ...[user, dueSoon, doneToday, birthdays, reading, notifications].map(
         (query) => query.refetch(),
@@ -123,6 +131,7 @@ export function HomeScreen() {
           <Weather />
         </View>
         <NotificationStack />
+        <CalendarToday />
         {refused.length > 0 && (
           <HomeSection title="Not uploaded">
             <WaitingTaskRows tasks={refused} />
@@ -167,6 +176,7 @@ export function HomeScreen() {
                   ({ archivedAt }) => archivedAt === null,
                 ),
                 today,
+                listEventsComingUp(calendar.data?.events ?? [], today),
               )}
             />
             <Reading books={(reading.data ?? []).slice(0, BOOKS_SHOWN)} />
@@ -207,7 +217,7 @@ function ComingUp({ days }: { days: ComingUpDay[] }) {
   if (days.length === 0) return null;
   return (
     <HomeSection title="Coming up">
-      {days.map(({ date, label, birthdays, tasks }) => (
+      {days.map(({ date, label, birthdays, events, tasks }) => (
         <View key={date} className="flex-row border-b border-border pl-4">
           <Text className="w-24 py-3 text-sm/6 text-muted-foreground">
             {label}
@@ -219,6 +229,17 @@ function ComingUp({ days }: { days: ComingUpDay[] }) {
               <Text key={id} className="py-3 pr-4" accessibilityLabel={text}>
                 {`🎂 ${text}`}
               </Text>
+            ))}
+            {events.map(({ id, text, isOwn }) => (
+              <View
+                key={id}
+                accessible
+                accessibilityLabel={`${calendarOwner(isOwn)}, ${text}`}
+                className="flex-row items-center gap-2 py-3 pr-4"
+              >
+                <CalendarDot isOwn={isOwn} />
+                <Text className="flex-1">{text}</Text>
+              </View>
             ))}
             {tasks.map(({ id, title }) => (
               <RowPressable
@@ -262,22 +283,3 @@ function Reading({ books }: { books: Book[] }) {
     </HomeSection>
   );
 }
-
-/** Its rows reach the edges of the screen, as they do in the lists. */
-const HomeSection = ({
-  title,
-  children,
-}: {
-  title: string;
-  children: ReactNode;
-}) => (
-  // Slides up when a section above it gets shorter.
-  <Animated.View layout={slide}>
-    <View role="region" aria-label={title} className="pt-3">
-      <Text role="heading" className="px-4 pb-2 text-lg font-semibold">
-        {title}
-      </Text>
-      <View className="border-t border-border">{children}</View>
-    </View>
-  </Animated.View>
-);

@@ -2,6 +2,7 @@ import type {
   Area,
   Birthday,
   Book,
+  Calendar,
   Note,
   Notification,
   Project,
@@ -292,6 +293,12 @@ const adaTurns: Notification = {
   createdAt: time,
 };
 
+/** Off, unless a test turns it on. */
+let calendar: Calendar;
+beforeEach(() => {
+  calendar = { status: 'off', events: [] };
+});
+
 type Items = {
   projects?: Project[];
   areas?: Area[];
@@ -317,6 +324,7 @@ function serve({
   mockApi.mockImplementation(async (request) => {
     const { pathname, searchParams } = new URL(request.url);
     const [, collection, id, step] = pathname.split('/');
+    if (collection === 'calendar') return reply(200, calendar);
     if (collection === 'notifications') {
       if (request.method === 'GET') return reply(200, { items: notifications });
       const { ids } = (await request.json()) as { ids: string[] };
@@ -412,6 +420,7 @@ function serveTasks(...tasks: Task[]) {
     const { pathname, searchParams } = new URL(request.url);
     const [, collection, id, step] = pathname.split('/');
     if (pathname === '/auth/me') return reply(200, owner);
+    if (collection === 'calendar') return reply(200, calendar);
     if (collection === 'projects') {
       return reply(200, { items: [house], total: 1 });
     }
@@ -996,6 +1005,91 @@ describe('the homepage', () => {
     ).toHaveLength(3);
     await press('One, by Someone');
     expect(await screen.findByDisplayValue('One')).toBeOnTheScreen();
+  });
+
+  it('shows the calendar, without saving it on the phone', async () => {
+    const none = {
+      location: null,
+      startsAt: null,
+      endsAt: null,
+      startsOn: null,
+      endsOn: null,
+    };
+    const tomorrow = new Date();
+    tomorrow.setDate(tomorrow.getDate() + 1);
+    calendar = {
+      status: 'on',
+      events: [
+        {
+          ...none,
+          id: 'c1',
+          title: 'Book fair',
+          isOwn: true,
+          location: 'Market Hall',
+          startsOn: inDays(-1),
+          endsOn: today(),
+        },
+        {
+          ...none,
+          id: 'c2',
+          title: 'Dinner',
+          isOwn: false,
+          startsAt: new Date(tomorrow.setHours(19, 0)).toISOString(),
+          endsAt: new Date(tomorrow.setHours(22, 0)).toISOString(),
+        },
+      ],
+    };
+    serveTasks({ ...task, dueDate: today() });
+    const app = await openApp('/');
+    expect(
+      await screen.findByLabelText('Yours, All day, Book fair, Market Hall'),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Shared, 19:00 Dinner')).toBeOnTheScreen();
+    await waitFor(() => expect(mockSaved).toContain('Buy milk'), {
+      timeout: 5000,
+    });
+    expect(mockSaved).not.toMatch(/calendar|Book fair|Dinner/);
+
+    await app.unmount();
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+    await openApp('/');
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    expect(screen.queryByText('Calendar')).toBeNull();
+  });
+
+  it('shows the tasks when the calendar cannot be read, and can try again', async () => {
+    calendar = { status: 'unavailable', events: [] };
+    serveTasks({ ...task, dueDate: today() });
+    await openApp('/');
+    expect(
+      await screen.findByText('Could not load your calendar'),
+    ).toBeOnTheScreen();
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    calendar = { status: 'on', events: [] };
+    await press('Try again');
+    await waitFor(() =>
+      expect(screen.queryByText('Could not load your calendar')).toBeNull(),
+    );
+  });
+
+  it('does not wait for the calendar', async () => {
+    serveTasks({ ...task, dueDate: today() });
+    const serveOthers = mockApi.getMockImplementation();
+    mockApi.mockImplementation((request) =>
+      request.url.endsWith('/calendar') || !serveOthers
+        ? new Promise<Response>(() => undefined)
+        : serveOthers(request),
+    );
+    await openApp('/');
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    await act(async () =>
+      screen.getByTestId('home').props.refreshControl?.props.onRefresh(),
+    );
+    await waitFor(() =>
+      expect(
+        screen.getByTestId('home').props.refreshControl?.props.refreshing,
+      ).toBe(false),
+    );
   });
 
   it('leaves out what was done on the day of an old copy', async () => {

@@ -4,6 +4,7 @@ import {
   type Birthday,
   type Book,
   type BookView,
+  type Calendar,
   type CreateArea,
   type CreateBirthday,
   type CreateBook,
@@ -37,6 +38,7 @@ import {
   type WeatherLocation,
 } from '@personal-assistant/api-client';
 import {
+  calendarStaleTime,
   ConnectionError,
   toFoundItems,
   toRequestError,
@@ -529,6 +531,16 @@ export const addNotificationTask = async (id: string) =>
   unwrap(
     await client.POST('/notifications/{id}/task', { params: { path: { id } } }),
   );
+
+/**
+ * The shared calendar, for the homepage. It is only ever kept in memory: it must
+ * not be one of the lists that `saved-lists.ts` saves.
+ */
+export const calendarQuery = queryOptions({
+  queryKey: ['calendar'],
+  queryFn: async (): Promise<Calendar> => unwrap(await client.GET('/calendar')),
+  staleTime: ({ state }) => calendarStaleTime(state.data),
+});
 
 /** The location goes in the body, because Cloud Run logs addresses. */
 export const getWeather = async (body: WeatherLocation): Promise<Weather> =>
