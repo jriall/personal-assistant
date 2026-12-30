@@ -60,7 +60,7 @@ node scripts/draw-still-ships.ts hms-beagle
 
 ## Checks
 
-CI runs each of these on every pull request, with the Android app's tests in a job of their own, and also checks the Terraform files and tests the backup script:
+CI runs each of these on every pull request, with the Android app's tests in a job of their own, and also checks the Terraform files and tests the backup and release scripts:
 
 ```sh
 pnpm format:check
@@ -70,7 +70,7 @@ pnpm test
 pnpm build
 ```
 
-When only files in `docs/` and Markdown files at the top of the repository have changed, CI checks their formatting and the Terraform files, and skips the other checks. `.github/actions/changes` decides this.
+When only files in `docs/` and Markdown files at the top of the repository have changed, CI checks their formatting, the Terraform files and those scripts, and skips the other checks. `.github/actions/changes` decides this.
 
 GitHub blocks merging to `master` until they pass. The "Protect master" ruleset in the repository's settings lists the required checks by name, so update it when adding, renaming or removing a CI job. A required check that no longer runs blocks every pull request.
 

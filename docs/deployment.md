@@ -4,9 +4,13 @@ The app runs on Google Cloud Run in London (`europe-west2`), with its database o
 
 ## Releases
 
-Merging to `master` releases the API and web app, unless only documentation has changed. The Android app is [released by hand](android.md#releasing-the-everyday-app). In `.github/workflows/ci.yml`, `release-images` builds and uploads the images while the checks run. Once both have finished, the `deploy` job applies database migrations, updates the API and then the web app, and checks that the live app responds. If a step fails, the later ones do not run and whatever was already live stays live.
+Merging to `master` releases the API and web app, unless only documentation has changed. The Android app is [released by hand](android.md#releasing-the-everyday-app). In `.github/workflows/ci.yml`, `release-images` builds and uploads the images while the checks run. Once both have finished, the `deploy` job applies database migrations, releases the API and then the web app, and checks that the live app responds.
 
-Several commits can be checked at once, but their releases take turns. A commit is not released if a newer one is already live, so running an old release again does nothing: [roll back](#rolling-back-a-release) instead.
+Each new version first runs without traffic, at an address of its own. It gets traffic only once it answers there: the API must reach the database, and the web app must show its sign-in page and reach the API. `.github/release/release.sh` does this. If a step fails, the later ones do not run and whatever was already live stays live. Only the last check runs after traffic has moved, so if that fails, [roll back](#rolling-back-a-release).
+
+After a failed release, run its `deploy` job again if the cause was temporary, or merge a fix. Never send traffic to the latest version by hand, because that is the one that failed.
+
+Several commits can be checked at once, but their releases take turns. A commit is not released if a newer one is already live, so running an old release again does nothing: [roll back](#rolling-back-a-release) instead. Each version has a `commit` label, which is how a release knows what is live.
 
 GitHub signs in to Google Cloud with a short-lived token that is only issued for pushes to `master`, so no Google credentials are stored in GitHub.
 
@@ -17,11 +21,11 @@ Normally, revert the pull request and merge that, which releases the previous co
 ```sh
 gcloud config set project personal-assistant-518815
 gcloud config set run/region europe-west2
-gcloud run revisions list --service personal-assistant-api
+gcloud run revisions list --service personal-assistant-api --format 'table(name,active,creationTimestamp,metadata.labels.commit)'
 gcloud run services update-traffic personal-assistant-api --to-revisions <revision>=100
 ```
 
-Do the same for `personal-assistant-web` if it is affected. The database is not rolled back, but earlier code still works with it, because migrations must be compatible with the version already running.
+Choose a version that has been live, because the list also has those that failed their checks. Do the same for `personal-assistant-web` if it is affected. The database is not rolled back, but earlier code still works with it, because migrations must be compatible with the version already running.
 
 Versions from before events were added do not record changes in `events`, so going back to one leaves a gap in the history that cannot be filled.
 
@@ -29,11 +33,7 @@ Versions from before recurring tasks do not know about them. Once any exist, do 
 
 Versions from before notifications have no endpoint for checking them, so an email follows after 3 hours. Birthdays on a day without any check are not notified.
 
-**Afterwards, send traffic to the latest version again**, once the fix has been released. Until then, releases appear to succeed but do not go live:
-
-```sh
-gcloud run services update-traffic personal-assistant-api --to-latest
-```
+**The next release goes live as usual and ends the rollback.** Merge the fix or the revert before anything else, because any other change would release the faulty code again.
 
 ## Production images
 
@@ -66,13 +66,15 @@ terraform plan -out=changes.tfplan
 terraform apply changes.tfplan
 ```
 
-Read the plan before applying it. Releases change the images, which Terraform ignores.
+Read the plan before applying it. Releases change the images and their labels, which Terraform ignores. Plan again if there has been a release since, because applying an older plan would undo parts of it.
+
+A change to a service's settings, such as an environment variable, creates a new version. It goes live once it has started, without the checks that a release makes. After a failed release or a rollback, it gets no traffic until the next successful release, because it may hold the faulty code. To make it live sooner, run the `deploy` job again for the commit that should be live.
 
 Apply changes that depend on a migration only after it has been released. For example, the backup script counts the rows of each table, so every backup fails if it is applied before a table exists.
 
 ## Secrets
 
-Secret Manager holds two secrets. Add a new version by hand, then restart the API by running the `deploy` job of the latest release again:
+Secret Manager holds two secrets. Add a new version by hand, then restart the API by running the `deploy` job again for the release that is live, normally the latest. If the API cannot reach the database with the new value, the release fails and the version already live stays:
 
 - `database-url`: Neon's direct connection string, not the pooled one. Its settings must include `sslmode=verify-full&sslaccept=strict`. The API reads the first setting and Prisma's migration tool reads the second; without it, migrations do not check the database's certificate.
 - `google-client-secret`: from the Google OAuth client, which also needs the redirect URI `<web address>/api/auth/google/callback`.

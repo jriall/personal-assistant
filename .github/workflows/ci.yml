@@ -237,6 +237,8 @@ jobs:
       - run: terraform validate
       - name: Test the backup script
         run: docker run --rm --user postgres -v "$PWD:/infra:ro" postgres:18-alpine sh /infra/backup.test.sh
+      - name: Test the release scripts
+        run: bash ../.github/release/release.test.sh
 
   # On master, release-images builds them instead.
   images:
@@ -335,21 +337,25 @@ jobs:
       TAG: ${{ github.sha }}
       WEB_URL: https://personal-assistant-web-931112818529.europe-west2.run.app
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/release
       - uses: google-github-actions/auth@9f7340860df7cdfaba9f643d21e26ff0024a5e77 # v3.1.0
         with:
           workload_identity_provider: projects/931112818529/locations/global/workloadIdentityPools/github/providers/github
           service_account: deployer@personal-assistant-518815.iam.gserviceaccount.com
       - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
-      # Checks can finish in a different order from the commits.
+      # Checks can finish in a different order from the commits. Compares with what
+      # is serving, because the newest version may have failed its check.
       - name: Check that nothing newer is live
         id: live
         run: |
-          image=$(gcloud run services describe personal-assistant-api \
-            --format 'value(spec.template.spec.containers[0].image)')
+          live=$(bash .github/release/live-commit.sh personal-assistant-api)
           status=ahead
-          # A new service starts with an image that is not ours.
-          if [[ "$image" == "$IMAGES/api:"* ]]; then
-            status=$(gh api "repos/$GITHUB_REPOSITORY/compare/${image##*:}...$TAG" --jq .status)
+          # Empty for a new service, or a version from before this was recorded.
+          if [[ -n "$live" ]]; then
+            status=$(gh api "repos/$GITHUB_REPOSITORY/compare/$live...$TAG" --jq .status)
           fi
           echo "This commit compared with the live one: $status"
           if [[ "$status" == behind ]]; then
@@ -364,13 +370,18 @@ jobs:
         run: |
           gcloud run jobs update personal-assistant-migrate --image "$IMAGES/migrate:$TAG"
           gcloud run jobs execute personal-assistant-migrate --wait
-      # Cloud Run moves traffic only once the new version has started.
+      # Each new version gets traffic only once it has passed these checks.
       - name: Release the API
         if: steps.live.outputs.status != 'behind'
-        run: gcloud run services update personal-assistant-api --image "$IMAGES/api:$TAG"
+        run: >-
+          bash .github/release/release.sh personal-assistant-api
+          "$IMAGES/api:$TAG" "$TAG" /health/ready
+      # The second address goes through the web app to the API, now live.
       - name: Release the web app
         if: steps.live.outputs.status != 'behind'
-        run: gcloud run services update personal-assistant-web --image "$IMAGES/web:$TAG"
+        run: >-
+          bash .github/release/release.sh personal-assistant-web
+          "$IMAGES/web:$TAG" "$TAG" /sign-in /api/health/ready
       - name: Check the live app
         if: steps.live.outputs.status != 'behind'
         run: |
