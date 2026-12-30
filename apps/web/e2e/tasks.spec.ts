@@ -632,9 +632,6 @@ test.describe('signed in', () => {
     await expect(
       page.getByText('9° and dry, with rain from 4 pm'),
     ).toBeVisible();
-    await expect(
-      page.getByRole('link', { name: 'Weather data by Open-Meteo.com' }),
-    ).toBeVisible();
     expect((await weather).postDataJSON()).toEqual({
       latitude: 48.9,
       longitude: 2.4,

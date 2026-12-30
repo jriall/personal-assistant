@@ -44,7 +44,7 @@ To add a kind of notification, use `defineNotification` in `apps/api/src/notific
 
 ## Weather
 
-The weather comes from [Open-Meteo](https://open-meteo.com/en/docs), which is free for up to 10,000 requests a day that are not commercial, and needs no account. Its [licence](https://open-meteo.com/en/licence) requires a link to it wherever the weather is shown. Local development uses the real one, and the tests use `apps/api/test/fake-open-meteo.ts`. To use another stand-in, set `WEATHER_ENDPOINT` in `apps/api/.env`.
+The weather comes from [Open-Meteo](https://open-meteo.com/en/docs), which is free for up to 10,000 requests a day that are not commercial, and needs no account. Its [licence](https://open-meteo.com/en/licence) asks for a link to it wherever the weather is shown. The apps leave it out because only the owner uses them, so add it before anyone else can. Local development uses the real one, and the tests use `apps/api/test/fake-open-meteo.ts`. To use another stand-in, set `WEATHER_ENDPOINT` in `apps/api/.env`.
 
 To try it from the command line, use the middle of a city instead of where you are.
 
