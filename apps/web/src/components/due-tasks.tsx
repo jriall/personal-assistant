@@ -6,9 +6,15 @@ import {
 } from '@personal-assistant/shared';
 import Link from 'next/link';
 import { DoneButton } from '@/components/done-button';
+import { Button } from '@/components/ui/button';
 import { useSlideRows } from '@/hooks/use-slide-rows';
+import { usePostponeTask } from '@/hooks/use-task-mutations';
+import { cn } from '@/lib/utils';
 
-/** Tasks to tick off or open, with only what is unusual about each. */
+/**
+ * Tasks to tick off, open or do tomorrow, with only what is unusual about each.
+ * Finished ones can only be opened, or opened again with the circle.
+ */
 export function DueTasks({ tasks }: { tasks: Task[] }) {
   const rows = useSlideRows<HTMLUListElement>(tasks, 'due');
   return (
@@ -22,14 +28,39 @@ export function DueTasks({ tasks }: { tasks: Task[] }) {
             prefetch={false}
             className="group flex min-w-0 flex-1 flex-col py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring sm:flex-row sm:items-center sm:justify-between sm:gap-4"
           >
-            <span className="min-w-0 wrap-anywhere underline-offset-4 group-hover:underline">
+            <span
+              className={cn(
+                'min-w-0 wrap-anywhere underline-offset-4 group-hover:underline',
+                task.completedAt && 'text-muted-foreground',
+              )}
+            >
               {task.title}
             </span>
-            <Notes task={task} />
+            {!task.completedAt && <Notes task={task} />}
           </Link>
+          {!task.completedAt && <PostponeButton task={task} />}
         </li>
       ))}
     </ul>
+  );
+}
+
+function PostponeButton({ task }: { task: Task }) {
+  const postpone = usePostponeTask(task);
+  return (
+    <Button
+      variant="ghost"
+      size="sm"
+      className="text-muted-foreground"
+      aria-label={`Do tomorrow: ${task.title}`}
+      // Disabling it would lose keyboard focus.
+      aria-disabled={postpone.isPending}
+      onClick={() => {
+        if (!postpone.isPending) postpone.mutate();
+      }}
+    >
+      Do tomorrow
+    </Button>
   );
 }
 

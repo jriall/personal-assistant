@@ -1,4 +1,5 @@
 import type { Task, UpdateTask } from '@personal-assistant/api-client';
+import { dayAfter, today } from '@personal-assistant/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useArchiveOrRestore, useChange } from '@/hooks/use-change';
 import { archiveTask, createTask, restoreTask, updateTask } from '@/lib/api';
@@ -25,6 +26,21 @@ export function useUpdateTask(task: Task, property: string) {
       },
       undo: ({ status }) => status && { change, run: () => returnStatus(task) },
     },
+  );
+}
+
+/** Makes a task due tomorrow, whenever it was due before. */
+export function usePostponeTask({ id, dueDate }: Task) {
+  const change = {
+    verb: 'update',
+    item: 'task',
+    property: 'due date',
+  } as const;
+  return useChange(
+    change,
+    ['tasks', 'recurring-tasks'],
+    () => updateTask(id, { dueDate: dayAfter(today()) }),
+    { undo: () => ({ change, run: () => updateTask(id, { dueDate }) }) },
   );
 }
 

@@ -2,10 +2,12 @@ import type { Task } from '@personal-assistant/api-client';
 import { expect, it } from 'vitest';
 import {
   countMoreNext,
+  dayAfter,
   divideDue,
   formatToday,
   greeting,
-  summariseDue,
+  listComingUp,
+  summariseDay,
 } from './home';
 
 const TODAY = '2026-12-30';
@@ -54,7 +56,7 @@ it.each([
   [11, 0, '11 things are due today.'],
 ])('summarises %i due today and %i late', (dueToday, late, expected) => {
   const due = [...tasks(late, YESTERDAY), ...tasks(dueToday, TODAY)];
-  expect(summariseDue(due, TODAY)).toBe(expected);
+  expect(summariseDay(due, 0, TODAY)).toBe(expected);
 });
 
 it('counts the rest of Next', () => {
@@ -66,4 +68,57 @@ it('counts the rest of Next', () => {
   expect(countMoreNext(8, due)).toBe(6);
   // The two lists can have been loaded at different times.
   expect(countMoreNext(1, due)).toBe(0);
+});
+
+it('says when everything is done', () => {
+  expect(summariseDay([], 1, TODAY)).toBe(
+    'That’s everything for today. You finished one thing.',
+  );
+  expect(summariseDay(tasks(1, TODAY), 3, TODAY)).toBe(
+    'One thing is due today.',
+  );
+});
+
+it('finds the next day at the end of a year', () => {
+  expect(dayAfter('2026-12-31')).toBe('2027-01-01');
+});
+
+it('lists the days that have something, with birthdays and tasks', () => {
+  const birthday = (
+    name: string,
+    nextDate: string,
+    nextAge: number | null,
+  ) => ({
+    id: name,
+    name,
+    nextDate,
+    nextAge,
+  });
+  const days = listComingUp(
+    [
+      task(TOMORROW),
+      task('2027-01-04'),
+      task('2027-01-06'),
+      task('2027-01-07'),
+    ],
+    [
+      birthday('Past', YESTERDAY, 30),
+      birthday('Sam', TODAY, null),
+      birthday('Alex', '2027-01-04', 34),
+      birthday('Later', '2027-01-07', 40),
+    ],
+    TODAY,
+  );
+  expect(
+    days.map(({ label, birthdays, tasks }) => [
+      label,
+      birthdays.map(({ text }) => text),
+      tasks.length,
+    ]),
+  ).toEqual([
+    ['Today', ['Sam’s birthday'], 0],
+    ['Tomorrow', [], 1],
+    ['Monday', ['Alex turns 34'], 1],
+    ['Wed 6 Jan', [], 1],
+  ]);
 });
