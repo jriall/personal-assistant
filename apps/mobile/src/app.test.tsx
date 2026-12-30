@@ -2112,8 +2112,11 @@ describe('books', () => {
     // Only a book that has been read has one.
     expect(await screen.findByLabelText('Started: none')).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^Finished/)).toBeNull();
+    // Both wrap, but neither can hold a line break, which could be pasted.
     for (const label of ['Author', 'Title']) {
       const input = screen.getByLabelText(label);
+      await fireEvent.changeText(input, 'One\nTwo');
+      expect(input).toHaveDisplayValue('One Two');
       await fireEvent.changeText(input, ' ');
       await fireEvent(input, 'blur');
     }
