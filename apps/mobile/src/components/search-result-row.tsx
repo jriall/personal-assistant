@@ -12,36 +12,37 @@ import {
   LayersIcon,
   ListTodoIcon,
   StickyNoteIcon,
+  type LucideIcon,
 } from 'lucide-react-native';
 import { View } from 'react-native';
 import { Pill } from '@/components/pill';
 import { Place } from '@/components/place';
 import { Text } from '@/components/ui/text';
 import { RowPressable } from '@/components/ui/row-pressable';
+import { findScreen } from '@/lib/item-screens';
 
-const types = {
-  task: { icon: ListTodoIcon, pathname: '/tasks/[id]' },
-  project: { icon: FolderIcon, pathname: '/projects/[id]' },
-  area: { icon: LayersIcon, pathname: '/areas/[id]' },
-  book: { icon: BookOpenIcon, pathname: '/books/[id]' },
-  note: { icon: StickyNoteIcon, pathname: '/notes/[id]' },
-  birthday: { icon: CakeIcon, pathname: '/birthdays/[id]' },
-} as const;
+const icons = {
+  task: ListTodoIcon,
+  project: FolderIcon,
+  area: LayersIcon,
+  book: BookOpenIcon,
+  note: StickyNoteIcon,
+  birthday: CakeIcon,
+};
 
 /** Something that was found, which opens when tapped. */
 export function SearchResultRow({ result }: { result: SearchResult }) {
   const router = useRouter();
   const { id, title, author, project, areas, excerpt } = result;
-  // Undefined for a type added to the API after this app was built, which has
-  // no screen to open.
-  const type: (typeof types)[keyof typeof types] | undefined =
-    types[result.type];
+  const pathname = findScreen(result.type);
+  // Both are undefined for a type added after this app was built.
+  const icon: LucideIcon | undefined = icons[result.type];
   const label: string | undefined = resultLabels[result.type];
   const date = result.birthday && formatBirthday(result.birthday);
   const states = resultStates(result);
   return (
     <RowPressable
-      disabled={!type}
+      disabled={!pathname}
       accessibilityLabel={[
         label,
         title,
@@ -54,14 +55,12 @@ export function SearchResultRow({ result }: { result: SearchResult }) {
       ]
         .filter(Boolean)
         .join(', ')}
-      onPress={() =>
-        type && router.navigate({ pathname: type.pathname, params: { id } })
-      }
+      onPress={() => pathname && router.navigate({ pathname, params: { id } })}
       className="min-h-12 justify-center gap-1 border-b border-border bg-background px-4 py-2"
     >
       <Text className="font-medium">{title}</Text>
       <View className="flex-row flex-wrap items-center gap-x-3 gap-y-1">
-        {type && label && <Place icon={type.icon} name={label} />}
+        {icon && label && <Place icon={icon} name={label} />}
         {states.map((state) => (
           <Pill key={state.label} color={state.color} label={state.label} />
         ))}
