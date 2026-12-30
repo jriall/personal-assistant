@@ -631,6 +631,28 @@ test.describe('signed in', () => {
     await page.getByRole('button', { name: 'Undo' }).click();
     await expect(due.getByRole('listitem')).toHaveCount(2);
 
+    // Doing one tomorrow moves it to what is coming up.
+    await due
+      .getByRole('button', { name: 'Do tomorrow: Fix the gate' })
+      .click();
+    const comingUp = page.getByRole('region', { name: 'Coming up' });
+    await expect(comingUp).toContainText(/Tomorrow.*Fix the gate/);
+    await expect(due.getByRole('listitem')).toHaveText([/Call the bank/]);
+    await page.getByRole('button', { name: 'Undo' }).first().click();
+    await expect(comingUp).toBeHidden();
+    await due.getByRole('checkbox', { name: 'Done: Fix the gate' }).click();
+    await expect(due.getByRole('listitem')).toHaveText([/Call the bank/]);
+    await due.getByRole('checkbox', { name: 'Done: Call the bank' }).click();
+    const done = page.getByRole('region', { name: 'Done today' });
+    await expect(done.getByRole('listitem')).toHaveText([
+      'Call the bank',
+      'Fix the gate',
+    ]);
+    await expect(
+      page.getByText('That’s everything for today. You finished two things.'),
+    ).toBeVisible();
+    await done.getByRole('checkbox', { name: 'Done: Call the bank' }).click();
+
     await due.getByRole('link', { name: /Call the bank/ }).click();
     await expect(page).toHaveTitle('Task - Call the bank');
     await page.goBack();
