@@ -77,7 +77,6 @@ const birthdayType = (
     describe: (facts, today) => ({
       emoji,
       text: describeBirthday(facts, today),
-      item: { type: 'birthday', id: facts.birthdayId },
       taskTitle: toTaskTitle?.(facts.name),
     }),
   });

@@ -72,7 +72,6 @@ describe('a check', () => {
         type: 'birthday_today',
         emoji: '🎂',
         text: 'Ada turns 38 today',
-        item: { type: 'birthday', id },
         taskTitle: null,
         createdAt: expect.any(String) as string,
       },
@@ -300,7 +299,7 @@ describe('adding the task that one suggests', () => {
   const countTasks = () =>
     app.prisma.task.count({ where: { userId: app.ownerId } });
 
-  it('adds it to Next, due today, and dismisses the notification', async () => {
+  it('adds it to Next, without a due date, and dismisses the notification', async () => {
     const { id, taskTitle } = await createSoon();
     expect(taskTitle).toBe('Buy a gift for Ada');
     const task = (await addTask(id).expect(201)).body as Task;
@@ -308,7 +307,7 @@ describe('adding the task that one suggests', () => {
       title: 'Buy a gift for Ada',
       action: 'next',
       status: 'not_started',
-      dueDate: '2027-05-03',
+      dueDate: null,
     });
     expect((await send('get', `/tasks/${task.id}`).expect(200)).body).toEqual(
       task,
@@ -326,18 +325,6 @@ describe('adding the task that one suggests', () => {
     );
     // How to tell that one came from the other.
     expect(new Set(events.map(({ requestId }) => requestId)).size).toBe(1);
-  });
-
-  it("uses the day in the user's time zone", async () => {
-    const { id } = await createSoon();
-    await app.prisma.user.update({
-      where: { id: app.ownerId },
-      data: { timeZone: 'Asia/Hong_Kong' },
-    });
-    await travelTo('2027-05-03T16:01:00Z');
-    expect((await addTask(id).expect(201)).body).toMatchObject({
-      dueDate: '2027-05-04',
-    });
   });
 
   it('adds only one when asked several times', async () => {
