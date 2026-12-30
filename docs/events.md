@@ -32,6 +32,8 @@ A habit has `habit.created`, `updated`, `paused`, `resumed`, `archived` and `res
 - `step`: how much each press adds. `unitLength` is 0 if the habit counts how many times it was done.
 - `pausedOn`: the first day of the current pause. Resuming and pausing again on the same day continues the same pause, so its start stays the same.
 
+What is done on a day has its own events, which are about the day and not the habit: `habit_day.created` the first time that anything is recorded on it, and `habit_day.updated` after that. `amount` in their `state` is the total for the day, so each press is a change from one total to another. `date` is the day it was for, which can be before `occurred_at`. Undoing a day sets it to 0.
+
 ## Notifications
 
 A notification has `notification.created`, whose `source` is `system`, and `notification.dismissed`, whose `source` is the app that it was dismissed in. Their `state` has only its `type`, such as `birthday_today`, `createdAt` and `dismissedAt`. It leaves out which birthday it was about, because that is in the notification's key and facts, and those hold the person's name too. Find them in the `notifications` table by its ID. Adding the task that one suggests also dismisses it, so that `notification.dismissed` and the `task.created` have the same `requestId`.

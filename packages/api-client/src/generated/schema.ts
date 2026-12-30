@@ -764,6 +764,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/habits/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was done each day, for every active habit */
+        get: operations["HabitsController_listDays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** How consistent active habits were over some weeks */
+        get: operations["HabitsController_getHabitsHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/habits/{id}": {
         parameters: {
             query?: never;
@@ -780,6 +814,57 @@ export interface paths {
         head?: never;
         /** Change a habit, without changing past results */
         patch: operations["HabitsController_update"];
+        trace?: never;
+    };
+    "/habits/{id}/days": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What was done each day, for one habit */
+        get: operations["HabitsController_getDays"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/{id}/days/{date}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Set how much of a habit was done on a day */
+        put: operations["HabitsController_setDay"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/habits/{id}/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The latest results of one habit */
+        get: operations["HabitsController_getHistory"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/habits/{id}/pause": {
@@ -1718,6 +1803,50 @@ export interface components {
             targetAmount: number;
             targetPeriod: components["schemas"]["HabitPeriod"];
         };
+        /**
+         * @description Open until it ends, unless the target is met. Skipped if only part of it could count, such as because of a pause
+         * @enum {string}
+         */
+        HabitResultState: "met" | "missed" | "skipped" | "open";
+        HabitResult: {
+            period: components["schemas"]["HabitPeriod"];
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            amount: number;
+            /** @description The one that applied then */
+            target: number;
+            /** @description How much of the target was met */
+            share: number;
+            /** @description Open until it ends, unless the target is met. Skipped if only part of it could count, such as because of a pause */
+            state: components["schemas"]["HabitResultState"];
+        };
+        HabitProgress: {
+            /**
+             * Format: date
+             * @description Today, in the user's time zone
+             */
+            date: string;
+            /** @description How much was done today */
+            todayAmount: number;
+            /** @description What pressing the habit's button should set today to. 0 if that undoes today */
+            nextAmount: number;
+            /** @description The day, week or month that is not over yet */
+            current: components["schemas"]["HabitResult"];
+            /** @description How many days are left in it, including today */
+            daysLeft: number;
+            /** @description Whether the target can only be met by doing it today, for one done on several days */
+            isNeededToday: boolean;
+            /** @description How many targets were met in a row, up to now */
+            streak: number;
+            /** @description The longest streak since the period last changed */
+            bestStreak: number;
+            /** @description The average share of each target that was met over 12 weeks. Null if nothing counts yet */
+            consistency: number | null;
+            /** @description How much was done in total */
+            total: number;
+        };
         Habit: {
             /** Format: uuid */
             id: string;
@@ -1741,6 +1870,7 @@ export interface components {
              * @description The first day of the current pause. Null unless it is paused
              */
             pausedOn: string | null;
+            progress: components["schemas"]["HabitProgress"];
             /**
              * Format: date-time
              * @description Null while the habit is active
@@ -1755,6 +1885,69 @@ export interface components {
             /** @description How many items match, including any that were not returned */
             total: number;
             items: components["schemas"]["Habit"][];
+        };
+        HabitDay: {
+            /** Format: date */
+            date: string;
+            amount: number;
+            /** @description How much of a daily target was met. For other habits, 1 if anything was done */
+            share: number;
+            /** @description What pressing the day should set it to. 0 if that undoes it */
+            nextAmount: number;
+            isPaused: boolean;
+            /** @description False before the habit started and in the future */
+            canRecord: boolean;
+        };
+        HabitDays: {
+            /** Format: uuid */
+            habitId: string;
+            /** @description Every one in the range */
+            days: components["schemas"]["HabitDay"][];
+            /** @description The days, weeks or months that are at least partly in the range, the earliest first */
+            results: components["schemas"]["HabitResult"][];
+        };
+        HabitDaysList: {
+            items: components["schemas"]["HabitDays"][];
+        };
+        HabitWeek: {
+            /** Format: date */
+            startsOn: string;
+            consistency: number | null;
+        };
+        HabitSpan: {
+            /** Format: date */
+            startsOn: string;
+            /** Format: date */
+            endsOn: string;
+            /** @description How much of its targets was met, so far if it is not over. Null if nothing counts */
+            share: number | null;
+            /** @description Whether it is not over */
+            isCurrent: boolean;
+            isPaused: boolean;
+        };
+        HabitConsistency: {
+            /** Format: uuid */
+            habitId: string;
+            consistency: number | null;
+            /** @description Each week, or each month for a monthly habit */
+            spans: components["schemas"]["HabitSpan"][];
+        };
+        HabitsHistory: {
+            /** @description The average of the habits. Null if nothing counts */
+            consistency: number | null;
+            /** @description The same for as many weeks before */
+            previousConsistency: number | null;
+            /** @description The average of daily and weekly habits in each week that is over, the earliest first */
+            weeks: components["schemas"]["HabitWeek"][];
+            habits: components["schemas"]["HabitConsistency"][];
+        };
+        SetHabitDay: {
+            /** @description The total for the day, replacing what it was, with at most 2 decimal places. A whole number without a unit */
+            amount: number;
+        };
+        HabitHistory: {
+            /** @description The last 28 days, 12 weeks or 12 months, the earliest first. Fewer if the period changed or the habit started since */
+            results: components["schemas"]["HabitResult"][];
         };
         UpdateHabit: {
             name?: string;
@@ -4929,6 +5122,88 @@ export interface operations {
             };
         };
     };
+    HabitsController_listDays: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description At most 92 days from the first, including both */
+                to: string;
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitDaysList"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    HabitsController_getHabitsHistory: {
+        parameters: {
+            query?: {
+                weeks?: number;
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitsHistory"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     HabitsController_get: {
         parameters: {
             query?: never;
@@ -5020,6 +5295,167 @@ export interface operations {
                 };
             };
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    HabitsController_getDays: {
+        parameters: {
+            query: {
+                from: string;
+                /** @description At most 92 days from the first, including both */
+                to: string;
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitDays"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    HabitsController_setDay: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+                date: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SetHabitDay"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Habit"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    HabitsController_getHistory: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HabitHistory"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

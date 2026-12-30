@@ -1,6 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Habit, HabitList } from '../src/habits/habit.dto.js';
+import type {
+  HabitDaysList,
+  HabitHistory,
+  HabitsHistory,
+} from '../src/habits/habit-results.dto.js';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 
 const app = useSignedInApp();
@@ -37,11 +42,20 @@ const water = {
   targetPeriod: 'day',
 };
 
-const create = async (input: object = gym) =>
-  (await send('post', '/habits', { id: randomUUID(), ...input }).expect(201))
-    .body as Habit;
+async function create(input: object = gym) {
+  // Time stands still otherwise, and habits are listed in the order of creation.
+  vi.advanceTimersByTime(1000);
+  const { body } = await send('post', '/habits', {
+    id: randomUUID(),
+    ...input,
+  }).expect(201);
+  return body as Habit;
+}
 const change = async (id: string, input: object) =>
   (await send('patch', `/habits/${id}`, input).expect(200)).body as Habit;
+const setDay = async (id: string, date: string, amount: number) =>
+  (await send('put', `/habits/${id}/days/${date}`, { amount }).expect(200))
+    .body as Habit;
 type Action = 'pause' | 'resume' | 'archive' | 'restore';
 const act = async (id: string, action: Action) =>
   (await send('post', `/habits/${id}/${action}`).expect(200)).body as Habit;
@@ -89,6 +103,26 @@ it('creates a habit that counts times, and one with an amount', async () => {
     targetPeriod: 'week',
     startedOn: '2027-01-27',
     pausedOn: null,
+    progress: {
+      date: '2027-01-27',
+      todayAmount: 0,
+      nextAmount: 1,
+      current: {
+        period: 'week',
+        startsOn: '2027-01-25',
+        endsOn: '2027-01-31',
+        amount: 0,
+        target: 3,
+        share: 0,
+        state: 'open',
+      },
+      daysLeft: 5,
+      isNeededToday: false,
+      streak: 0,
+      bestStreak: 0,
+      consistency: null,
+      total: 0,
+    },
     archivedAt: null,
     createdAt: expect.any(String) as string,
     updatedAt: expect.any(String) as string,
@@ -292,6 +326,290 @@ describe('archiving', () => {
   });
 });
 
+describe('recording a day', () => {
+  it('sets its total, and says what that did', async () => {
+    const { id } = await create(water);
+    expect((await setDay(id, '2027-01-27', 1.75)).progress).toMatchObject({
+      todayAmount: 1.75,
+      nextAmount: 2,
+      streak: 0,
+      current: { amount: 1.75, share: 0.875, state: 'open' },
+    });
+    const done = await setDay(id, '2027-01-27', 2);
+    expect(done.progress).toMatchObject({
+      todayAmount: 2,
+      // Pressing again starts the day afresh.
+      nextAmount: 0,
+      streak: 1,
+      bestStreak: 1,
+      consistency: 1,
+      total: 2,
+      current: { state: 'met' },
+    });
+    expect((await setDay(id, '2027-01-27', 0)).progress).toMatchObject({
+      todayAmount: 0,
+      streak: 0,
+      consistency: null,
+    });
+  });
+
+  it('is recorded once, however often it is sent', async () => {
+    const { id } = await create(water);
+    await Promise.all([
+      setDay(id, '2027-01-27', 1),
+      setDay(id, '2027-01-27', 1),
+    ]);
+    await setDay(id, '2027-01-27', 0);
+    await setDay(id, '2027-01-27', 0);
+    const [, created, updated, ...rest] = await findEvents();
+    const state = {
+      habitId: id,
+      date: '2027-01-27',
+      amount: 1,
+      createdAt: expect.any(String) as string,
+    };
+    expect(created).toEqual({ name: 'habit_day.created', state });
+    expect(updated).toEqual({
+      name: 'habit_day.updated',
+      changes: { amount: { from: 1, to: 0 } },
+      state: { ...state, amount: 0 },
+    });
+    expect(rest).toEqual([]);
+  });
+
+  it('leaves nothing behind when there was nothing to undo', async () => {
+    const { id } = await create();
+    await setDay(id, '2027-01-27', 0);
+    expect(await findEvents()).toHaveLength(1);
+  });
+
+  it('can fill in an earlier day, which mends a streak', async () => {
+    const { id } = await create({
+      ...gym,
+      targetAmount: 1,
+      targetPeriod: 'day',
+    });
+    await setDay(id, '2027-01-27', 1);
+    await travelTo('2027-01-29');
+    expect((await setDay(id, '2027-01-29', 1)).progress.streak).toBe(1);
+    expect((await setDay(id, '2027-01-28', 1)).progress).toMatchObject({
+      streak: 3,
+      todayAmount: 1,
+    });
+  });
+
+  it("uses the user's own date", async () => {
+    const { id } = await create();
+    // Already the 2nd in London.
+    await travelTo('2027-07-01T23:30:00Z');
+    const { progress } = await setDay(id, '2027-07-02', 1);
+    expect(progress).toMatchObject({ date: '2027-07-02', todayAmount: 1 });
+  });
+
+  it.each([
+    ['tomorrow', '2027-01-28', 1, 'date'],
+    ['the day before it started', '2027-01-26', 1, 'date'],
+    ['a day that does not exist', '2027-02-30', 1, 'date'],
+    ['part of a time', '2027-01-27', 0.5, 'amount'],
+    ['less than nothing', '2027-01-27', -1, 'amount'],
+  ])('refuses %s', async (_, date, amount, field) => {
+    const { id } = await create();
+    const path = `/habits/${id}/days/${date}`;
+    const { body } = await send('put', path, { amount }).expect(400);
+    expect(body).toMatchObject({ fields: [{ field }] });
+  });
+});
+
+it('says when something is needed today to meet a target', async () => {
+  const { id } = await create();
+  const isNeeded = async () =>
+    ((await send('get', `/habits/${id}`).expect(200)).body as Habit).progress
+      .isNeededToday;
+  // Three are left to do on Friday, Saturday and Sunday.
+  await travelTo('2027-01-28');
+  expect(await isNeeded()).toBe(false);
+  await travelTo('2027-01-29');
+  expect(await isNeeded()).toBe(true);
+  await setDay(id, '2027-01-29', 1);
+  expect(await isNeeded()).toBe(false);
+  await travelTo('2027-01-30');
+  expect(await isNeeded()).toBe(true);
+  await act(id, 'pause');
+  expect(await isNeeded()).toBe(false);
+});
+
+it('keeps a streak through a pause and the archive', async () => {
+  const { id } = await create({ ...gym, targetAmount: 1, targetPeriod: 'day' });
+  await setDay(id, '2027-01-27', 1);
+  await travelTo('2027-01-28');
+  await act(id, 'pause');
+  await travelTo('2027-01-30');
+  await act(id, 'resume');
+  await setDay(id, '2027-01-30', 1);
+  await travelTo('2027-01-31');
+  await act(id, 'archive');
+  await travelTo('2027-03-01');
+  expect((await act(id, 'restore')).progress).toMatchObject({
+    streak: 2,
+    consistency: 1,
+  });
+  await travelTo('2027-03-02');
+  const { body } = await send('get', `/habits/${id}`).expect(200);
+  expect((body as Habit).progress.streak).toBe(0);
+});
+
+describe('the days of a range', () => {
+  const query = '?from=2027-01-25&to=2027-01-31';
+
+  it('are listed for every active habit', async () => {
+    const { id } = await create();
+    const daily = await create(water);
+    const archived = await create();
+    await act(archived.id, 'archive');
+    await setDay(id, '2027-01-27', 1);
+    await setDay(daily.id, '2027-01-27', 0.5);
+    await travelTo('2027-01-28');
+    await act(daily.id, 'pause');
+
+    const { body } = await send('get', `/habits/days${query}`).expect(200);
+    const { items } = body as HabitDaysList;
+    expect(items.map(({ habitId }) => habitId)).toEqual([daily.id, id]);
+    const [first, second] = items;
+    const day = {
+      amount: 0,
+      share: 0,
+      nextAmount: 1,
+      isPaused: false,
+      canRecord: false,
+    };
+    expect(second?.days).toEqual([
+      { date: '2027-01-25', ...day },
+      { date: '2027-01-26', ...day },
+      {
+        date: '2027-01-27',
+        ...day,
+        amount: 1,
+        share: 1,
+        nextAmount: 0,
+        canRecord: true,
+      },
+      { date: '2027-01-28', ...day, canRecord: true },
+      { date: '2027-01-29', ...day },
+      { date: '2027-01-30', ...day },
+      { date: '2027-01-31', ...day },
+    ]);
+    expect(second?.results).toMatchObject([
+      { startsOn: '2027-01-25', amount: 1, target: 3, state: 'open' },
+    ]);
+    expect(first?.days.slice(2, 4)).toMatchObject([
+      { amount: 0.5, share: 0.25, nextAmount: 0.75, isPaused: false },
+      { isPaused: true, canRecord: true },
+    ]);
+    expect(first?.results).toMatchObject([
+      { startsOn: '2027-01-27', state: 'missed' },
+      { startsOn: '2027-01-28', state: 'open' },
+    ]);
+    const { body: one } = await send(
+      'get',
+      `/habits/${id}/days${query}`,
+    ).expect(200);
+    expect(one).toEqual(second);
+  });
+
+  it.each([
+    '',
+    '?from=2027-01-25',
+    '?from=2027-01-25&to=2027-01-24',
+    '?from=2027-01-01&to=2027-04-03',
+  ])('cannot be %s', async (range) => {
+    await send('get', `/habits/days${range}`).expect(400);
+  });
+});
+
+it('returns the results for the chart of one habit', async () => {
+  const { id } = await create();
+  await setDay(id, '2027-01-27', 1);
+  await travelTo('2027-05-05');
+  const { body } = await send('get', `/habits/${id}/history`).expect(200);
+  const { results } = body as HabitHistory;
+  expect(results).toHaveLength(12);
+  expect(results.at(-1)).toMatchObject({ startsOn: '2027-05-03' });
+  expect(results[0]).toMatchObject({ startsOn: '2027-02-15', share: 0 });
+});
+
+describe('the history of all habits', () => {
+  const getHistory = async (query = '') =>
+    (await send('get', `/habits/history${query}`).expect(200))
+      .body as HabitsHistory;
+
+  it('is empty without any', async () => {
+    const history = await getHistory();
+    expect(history).toMatchObject({ consistency: null, habits: [] });
+    expect(history.weeks).toHaveLength(12);
+  });
+
+  it('averages them, and compares that with the time before', async () => {
+    const weekly = await create({ ...gym, targetAmount: 2 });
+    const monthly = await create({ ...gym, targetPeriod: 'month' });
+    // Both are for the week or month that they started in.
+    await setDay(weekly.id, '2027-01-27', 2);
+    await setDay(monthly.id, '2027-01-27', 3);
+    await travelTo('2027-02-10');
+    await setDay(weekly.id, '2027-02-03', 1);
+    await act(weekly.id, 'pause');
+
+    const history = await getHistory('?weeks=2');
+    expect(history).toMatchObject({
+      // From 28 January: only the week of 1 February, which was half done.
+      consistency: 0.5,
+      previousConsistency: 1,
+      weeks: [
+        { startsOn: '2027-01-25', consistency: 1 },
+        { startsOn: '2027-02-01', consistency: 0.5 },
+      ],
+    });
+    expect(history.habits).toEqual([
+      {
+        habitId: weekly.id,
+        consistency: 0.5,
+        spans: [
+          {
+            startsOn: '2027-02-01',
+            endsOn: '2027-02-07',
+            share: 0.5,
+            isCurrent: false,
+            isPaused: false,
+          },
+          {
+            startsOn: '2027-02-08',
+            endsOn: '2027-02-14',
+            share: 0,
+            isCurrent: true,
+            isPaused: true,
+          },
+        ],
+      },
+      {
+        habitId: monthly.id,
+        consistency: null,
+        spans: [
+          {
+            startsOn: '2027-02-01',
+            endsOn: '2027-02-28',
+            share: 0,
+            isCurrent: true,
+            isPaused: false,
+          },
+        ],
+      },
+    ]);
+  });
+
+  it.each([0, 53, 'all'])('cannot be for %s weeks', async (weeks) => {
+    await send('get', `/habits/history?weeks=${weeks}`).expect(400);
+  });
+});
+
 describe('refuses', () => {
   it.each([
     ['no name', { name: ' ' }, 'name'],
@@ -331,6 +649,11 @@ describe('refuses', () => {
       const path = `/habits/${id}`;
       await send('get', path).expect(404);
       await send('patch', path, { name: 'A' }).expect(404);
+      await send('get', `${path}/history`).expect(404);
+      await send('get', `${path}/days?from=2027-01-01&to=2027-01-02`).expect(
+        404,
+      );
+      await send('put', `${path}/days/2027-01-27`, { amount: 1 }).expect(404);
       for (const action of ['pause', 'resume', 'archive', 'restore']) {
         await send('post', `${path}/${action}`).expect(404);
       }

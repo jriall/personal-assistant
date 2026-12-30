@@ -7,6 +7,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Put,
   Query,
 } from '@nestjs/common';
 import {
@@ -30,6 +31,16 @@ import {
   ListHabits,
   UpdateHabit,
 } from './habit.dto.js';
+import {
+  HabitDayParams,
+  HabitDays,
+  HabitDaysList,
+  HabitDaysRange,
+  HabitHistory,
+  HabitsHistory,
+  HabitsHistoryQuery,
+  SetHabitDay,
+} from './habit-results.dto.js';
 import { HabitsService } from './habits.service.js';
 
 @ApiTags('habits')
@@ -60,10 +71,36 @@ export class HabitsController {
   @ApiOkResponse({ type: HabitList })
   @ApiBadRequestResponse({ type: ApiError })
   list(
-    @CurrentSession() { userId }: Session,
+    @CurrentSession() { userId, user }: Session,
     @Query() query: ListHabits,
   ): Promise<HabitList> {
-    return this.habits.list(userId, query);
+    return this.habits.list(userId, user.timeZone, query);
+  }
+
+  // Before `:id`, which would otherwise take it for an ID.
+  @Get('days')
+  @ApiOperation({ summary: 'What was done each day, for every active habit' })
+  @ApiOkResponse({ type: HabitDaysList })
+  @ApiBadRequestResponse({ type: ApiError })
+  listDays(
+    @CurrentSession() { userId, user }: Session,
+    @Query() query: HabitDaysRange,
+  ): Promise<HabitDaysList> {
+    return this.habits.listDays(userId, user.timeZone, query);
+  }
+
+  // Before `:id`, like the days.
+  @Get('history')
+  @ApiOperation({
+    summary: 'How consistent active habits were over some weeks',
+  })
+  @ApiOkResponse({ type: HabitsHistory })
+  @ApiBadRequestResponse({ type: ApiError })
+  getHabitsHistory(
+    @CurrentSession() { userId, user }: Session,
+    @Query() query: HabitsHistoryQuery,
+  ): Promise<HabitsHistory> {
+    return this.habits.getHabitsHistory(userId, user.timeZone, query);
   }
 
   @Get(':id')
@@ -72,10 +109,49 @@ export class HabitsController {
   @ApiBadRequestResponse({ type: ApiError })
   @ApiNotFoundResponse({ type: ApiError })
   get(
-    @CurrentSession() { userId }: Session,
+    @CurrentSession() { userId, user }: Session,
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<Habit> {
-    return this.habits.get(userId, id);
+    return this.habits.get(userId, user.timeZone, id);
+  }
+
+  @Get(':id/days')
+  @ApiOperation({ summary: 'What was done each day, for one habit' })
+  @ApiOkResponse({ type: HabitDays })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  getDays(
+    @CurrentSession() { userId, user }: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() query: HabitDaysRange,
+  ): Promise<HabitDays> {
+    return this.habits.getDays(userId, user.timeZone, id, query);
+  }
+
+  @Put(':id/days/:date')
+  @ApiOperation({ summary: 'Set how much of a habit was done on a day' })
+  @ApiOkResponse({ type: Habit })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiForbiddenResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  setDay(
+    @CurrentSession() { userId, user }: Session,
+    @Param() params: HabitDayParams,
+    @Body() input: SetHabitDay,
+  ): Promise<Habit> {
+    return this.habits.setDay(userId, user.timeZone, params, input);
+  }
+
+  @Get(':id/history')
+  @ApiOperation({ summary: 'The latest results of one habit' })
+  @ApiOkResponse({ type: HabitHistory })
+  @ApiBadRequestResponse({ type: ApiError })
+  @ApiNotFoundResponse({ type: ApiError })
+  getHistory(
+    @CurrentSession() { userId, user }: Session,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<HabitHistory> {
+    return this.habits.getHistory(userId, user.timeZone, id);
   }
 
   @Patch(':id')

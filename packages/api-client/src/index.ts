@@ -67,6 +67,16 @@ export type UpdateHabit = components['schemas']['UpdateHabit'];
 export type ListHabits = NonNullable<
   paths['/habits']['get']['parameters']['query']
 >;
+export type HabitProgress = components['schemas']['HabitProgress'];
+export type HabitResult = components['schemas']['HabitResult'];
+export type HabitDay = components['schemas']['HabitDay'];
+export type HabitDays = components['schemas']['HabitDays'];
+export type HabitSpan = components['schemas']['HabitSpan'];
+export type HabitConsistency = components['schemas']['HabitConsistency'];
+export type HabitsHistory = components['schemas']['HabitsHistory'];
+export type HabitDaysRange = NonNullable<
+  paths['/habits/days']['get']['parameters']['query']
+>;
 export type FilterCounts = components['schemas']['FilterCounts'];
 export type TaskCounts = components['schemas']['TaskCounts'];
 export type CountTasks = NonNullable<

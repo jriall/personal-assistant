@@ -12,7 +12,18 @@ import { isDuplicate } from '../prisma/is-duplicate.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import type { ItemView } from '../validation/list.js';
 import { today } from '../validation/today.js';
+import {
+  toChart,
+  toHabit,
+  toHabitDays,
+  toHabitsHistory,
+} from './describe-habit.js';
+import {
+  habitDayCreatedEvent,
+  habitDayUpdatedEvent,
+} from './habit-day-events.js';
 import {
   habitArchivedEvent,
   habitCreatedEvent,
@@ -25,7 +36,6 @@ import {
   habitInclude,
   newestTarget,
   pausedOn,
-  toTargets,
   type HabitRow,
 } from './habit-row.js';
 import type {
@@ -35,8 +45,22 @@ import type {
   ListHabits,
   UpdateHabit,
 } from './habit.dto.js';
+import {
+  WEEKS_DEFAULT,
+  type HabitDayParams,
+  type HabitDays,
+  type HabitDaysList,
+  type HabitDaysRange,
+  type HabitHistory,
+  type HabitsHistory,
+  type HabitsHistoryQuery,
+  type SetHabitDay,
+} from './habit-results.dto.js';
+import { countDays } from './period.js';
 import { changeTarget } from './target.js';
 
+/** Enough for any three months. */
+const RANGE_MAX = 92;
 const PERIODS = ['day', 'week', 'month'];
 
 /**
@@ -75,7 +99,11 @@ export class HabitsService {
           },
           include: { targets: true },
         });
-        const event = habitCreatedEvent({ ...habit, pauses: [] });
+        const event = habitCreatedEvent({
+          ...habit,
+          pauses: [],
+          days: [],
+        });
         await this.events.record(db, userId, event);
       });
     } catch (error) {
@@ -84,36 +112,28 @@ export class HabitsService {
     const created = await this.find(this.prisma, userId, id);
     // IDs are shared, so it may be another user's. This does not say whose.
     if (!created) throw new ConflictException('This ID is already used');
-    return toHabit(created);
+    return toHabit(created, today(timeZone));
   }
 
   /**
    * Daily habits first, then weekly and monthly ones, each with the oldest
    * first. Never a page, because the clients show them all at once.
    */
-  async list(userId: string, { view }: ListHabits): Promise<HabitList> {
-    const rows = await this.prisma.habit.findMany({
-      where: {
-        userId,
-        ...(view && { archivedAt: view === 'active' ? null : { not: null } }),
-      },
-      include: habitInclude,
-      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
-    });
-    const items = rows
-      .map(toHabit)
-      .sort(
-        (a, b) =>
-          PERIODS.indexOf(a.targetPeriod) - PERIODS.indexOf(b.targetPeriod),
-      );
+  async list(
+    userId: string,
+    timeZone: string,
+    { view }: ListHabits,
+  ): Promise<HabitList> {
+    const rows = await this.findAll(userId, view);
+    const items = rows.map((row) => toHabit(row, today(timeZone)));
     return { items, total: items.length };
   }
 
   /** Also returns one that is archived. */
-  async get(userId: string, id: string): Promise<Habit> {
+  async get(userId: string, timeZone: string, id: string): Promise<Habit> {
     const habit = await this.find(this.prisma, userId, id);
     if (!habit) throw notFound();
-    return toHabit(habit);
+    return toHabit(habit, today(timeZone));
   }
 
   update(
@@ -122,67 +142,184 @@ export class HabitsService {
     id: string,
     { targetAmount, targetPeriod, ...input }: UpdateHabit,
   ): Promise<Habit> {
-    return this.change(userId, id, habitUpdatedEvent, async (db, before) => {
-      if (input.unit && !before.unit) {
-        throw invalid('unit', 'This habit counts how many times it was done');
-      }
-      checkAmounts(before.unit, { step: input.step, targetAmount });
-      await db.habit.update({ where: { id, userId }, data: input });
+    return this.change(
+      userId,
+      timeZone,
+      id,
+      habitUpdatedEvent,
+      async (db, before) => {
+        if (input.unit && !before.unit) {
+          throw invalid('unit', 'This habit counts how many times it was done');
+        }
+        checkAmounts(before.unit, { step: input.step, targetAmount });
+        await db.habit.update({ where: { id, userId }, data: input });
 
-      const newest = newestTarget(before);
-      const changes = { amount: targetAmount, period: targetPeriod };
-      const change = changeTarget(newest, changes, today(timeZone));
-      if (!change) return;
-      const { startsOn, amount, period } = change.target;
-      const key = { habitId: id, startsOn: toDatabaseDate(startsOn) };
-      await db.habitTarget.upsert({
-        where: { habitId_startsOn: key },
-        create: { ...key, amount, period },
-        update: { amount, period },
-      });
+        const newest = newestTarget(before);
+        const changes = { amount: targetAmount, period: targetPeriod };
+        const change = changeTarget(newest, changes, today(timeZone));
+        if (!change) return;
+        const { startsOn, amount, period } = change.target;
+        const key = { habitId: id, startsOn: toDatabaseDate(startsOn) };
+        await db.habitTarget.upsert({
+          where: { habitId_startsOn: key },
+          create: { ...key, amount, period },
+          update: { amount, period },
+        });
+      },
+    );
+  }
+
+  /**
+   * Sets how much was done on a day, so that sending it again changes nothing.
+   * Also works while the habit is paused, for a day that was forgotten.
+   */
+  setDay(
+    userId: string,
+    timeZone: string,
+    { id, date }: HabitDayParams,
+    { amount }: SetHabitDay,
+  ): Promise<Habit> {
+    return this.prisma.$transaction(async (db) => {
+      const habit = await this.lock(db, userId, id);
+      const currentDate = today(timeZone);
+      const { startedOn } = toHabit(habit, currentDate);
+      if (date > currentDate) {
+        throw invalid('date', 'This day has not started yet');
+      }
+      if (date < startedOn) {
+        throw invalid('date', 'The habit had not started on this day');
+      }
+      if (habit.unit === null && !Number.isInteger(amount)) {
+        throw invalid('amount', 'This must be a whole number of times');
+      }
+      const key = { habitId: id, date: toDatabaseDate(date) };
+      const before = habit.days.find(
+        (day) => fromDatabaseDate(day.date) === date,
+      );
+      if (!before && amount > 0) {
+        const day = await db.habitDay.create({ data: { ...key, amount } });
+        await this.events.record(db, userId, habitDayCreatedEvent(day));
+      } else if (before && before.amount.toNumber() !== amount) {
+        const after = await db.habitDay.update({
+          where: { id: before.id },
+          data: { amount },
+        });
+        const event = habitDayUpdatedEvent(before, after);
+        await this.events.record(db, userId, event);
+      }
+      return toHabit(await this.lock(db, userId, id), currentDate);
     });
+  }
+
+  /** The days of every active habit. */
+  async listDays(
+    userId: string,
+    timeZone: string,
+    { from, to }: HabitDaysRange,
+  ): Promise<HabitDaysList> {
+    checkRange(from, to);
+    const rows = await this.findAll(userId, 'active');
+    return {
+      items: rows.map((row) => toHabitDays(row, today(timeZone), from, to)),
+    };
+  }
+
+  async getDays(
+    userId: string,
+    timeZone: string,
+    id: string,
+    { from, to }: HabitDaysRange,
+  ): Promise<HabitDays> {
+    checkRange(from, to);
+    const row = await this.find(this.prisma, userId, id);
+    if (!row) throw notFound();
+    return toHabitDays(row, today(timeZone), from, to);
+  }
+
+  async getHistory(
+    userId: string,
+    timeZone: string,
+    id: string,
+  ): Promise<HabitHistory> {
+    const row = await this.find(this.prisma, userId, id);
+    if (!row) throw notFound();
+    return { results: toChart(row, today(timeZone)) };
+  }
+
+  /** Leaves out archived habits. */
+  async getHabitsHistory(
+    userId: string,
+    timeZone: string,
+    { weeks = WEEKS_DEFAULT }: HabitsHistoryQuery,
+  ): Promise<HabitsHistory> {
+    const rows = await this.findAll(userId, 'active');
+    return toHabitsHistory(rows, today(timeZone), weeks);
   }
 
   /** Counts from today, until it is resumed. */
   pause(userId: string, timeZone: string, id: string): Promise<Habit> {
-    return this.change(userId, id, habitPausedEvent, async (db, before) => {
-      checkNotArchived(before);
-      // Doing any of these twice, such as on a retry, changes nothing.
-      if (pausedOn(before)) return;
-      await this.startPause(db, before, 'paused', today(timeZone));
-    });
+    return this.change(
+      userId,
+      timeZone,
+      id,
+      habitPausedEvent,
+      async (db, before) => {
+        checkNotArchived(before);
+        // Doing any of these twice, such as on a retry, changes nothing.
+        if (pausedOn(before)) return;
+        await this.startPause(db, before, 'paused', today(timeZone));
+      },
+    );
   }
 
   /** Today counts again. */
   resume(userId: string, timeZone: string, id: string): Promise<Habit> {
-    return this.change(userId, id, habitResumedEvent, async (db, before) => {
-      checkNotArchived(before);
-      await this.endPause(db, before, 'paused', today(timeZone));
-    });
+    return this.change(
+      userId,
+      timeZone,
+      id,
+      habitResumedEvent,
+      async (db, before) => {
+        checkNotArchived(before);
+        await this.endPause(db, before, 'paused', today(timeZone));
+      },
+    );
   }
 
   /** Time in the archive counts as paused, so that restoring keeps a streak. */
   archive(userId: string, timeZone: string, id: string): Promise<Habit> {
-    return this.change(userId, id, habitArchivedEvent, async (db, before) => {
-      if (before.archivedAt) return;
-      await db.habit.update({
-        where: { id, userId },
-        data: { archivedAt: new Date() },
-      });
-      await this.startPause(db, before, 'archived', today(timeZone));
-    });
+    return this.change(
+      userId,
+      timeZone,
+      id,
+      habitArchivedEvent,
+      async (db, before) => {
+        if (before.archivedAt) return;
+        await db.habit.update({
+          where: { id, userId },
+          data: { archivedAt: new Date() },
+        });
+        await this.startPause(db, before, 'archived', today(timeZone));
+      },
+    );
   }
 
   /** One that was paused is still paused. */
   restore(userId: string, timeZone: string, id: string): Promise<Habit> {
-    return this.change(userId, id, habitRestoredEvent, async (db, before) => {
-      if (!before.archivedAt) return;
-      await db.habit.update({
-        where: { id, userId },
-        data: { archivedAt: null },
-      });
-      await this.endPause(db, before, 'archived', today(timeZone));
-    });
+    return this.change(
+      userId,
+      timeZone,
+      id,
+      habitRestoredEvent,
+      async (db, before) => {
+        if (!before.archivedAt) return;
+        await db.habit.update({
+          where: { id, userId },
+          data: { archivedAt: null },
+        });
+        await this.endPause(db, before, 'archived', today(timeZone));
+      },
+    );
   }
 
   /**
@@ -230,6 +367,7 @@ export class HabitsService {
   /** Locks a habit, changes it, and records that if anything is different. */
   private change(
     userId: string,
+    timeZone: string,
     id: string,
     toEvent: (
       before: HabitRow,
@@ -238,16 +376,40 @@ export class HabitsService {
     run: (db: Prisma.TransactionClient, before: HabitRow) => Promise<void>,
   ): Promise<Habit> {
     return this.prisma.$transaction(async (db) => {
-      await lockItem(db, userId, 'habit', id);
-      const before = await this.find(db, userId, id);
-      if (!before) throw notFound();
+      const before = await this.lock(db, userId, id);
       await run(db, before);
       const after = await this.find(db, userId, id);
       if (!after) throw notFound();
       const event = toEvent(before, after);
       if (hasChanges(event)) await this.events.record(db, userId, event);
-      return toHabit(after);
+      return toHabit(after, today(timeZone));
     });
+  }
+
+  /** Makes simultaneous changes to one habit take turns, and returns it. */
+  private async lock(
+    db: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+  ): Promise<HabitRow> {
+    await lockItem(db, userId, 'habit', id);
+    const habit = await this.find(db, userId, id);
+    if (!habit) throw notFound();
+    return habit;
+  }
+
+  /** In the order that every list of habits has. */
+  private async findAll(userId: string, view?: ItemView) {
+    const rows = await this.prisma.habit.findMany({
+      where: {
+        userId,
+        ...(view && { archivedAt: view === 'active' ? null : { not: null } }),
+      },
+      include: habitInclude,
+      orderBy: [{ createdAt: 'asc' }, { id: 'asc' }],
+    });
+    const rank = (row: HabitRow) => PERIODS.indexOf(newestTarget(row).period);
+    return rows.sort((a, b) => rank(a) - rank(b));
   }
 
   private async find(
@@ -265,27 +427,9 @@ export class HabitsService {
       ...habit,
       targets: await db.habitTarget.findMany({ where, ...targets }),
       pauses: await db.habitPause.findMany({ where, ...pauses }),
+      days: await db.habitDay.findMany({ where }),
     };
   }
-}
-
-function toHabit(row: HabitRow): Habit {
-  const target = newestTarget(row);
-  const [first = target] = toTargets(row);
-  return {
-    id: row.id,
-    name: row.name,
-    reason: row.reason,
-    unit: row.unit,
-    step: row.step.toNumber(),
-    targetAmount: target.amount,
-    targetPeriod: target.period,
-    startedOn: first.startsOn,
-    pausedOn: pausedOn(row),
-    archivedAt: row.archivedAt,
-    createdAt: row.createdAt,
-    updatedAt: row.updatedAt,
-  };
 }
 
 /** Something without a unit is done a whole number of times, one by one. */
@@ -299,6 +443,13 @@ function checkAmounts(
   }
   if (targetAmount !== undefined && !Number.isInteger(targetAmount)) {
     throw invalid('targetAmount', 'This must be a whole number of times');
+  }
+}
+
+function checkRange(from: string, to: string) {
+  if (to < from) throw invalid('to', 'This is before the first day');
+  if (countDays(from, to) > RANGE_MAX) {
+    throw invalid('to', `Ask for at most ${RANGE_MAX} days`);
   }
 }
 

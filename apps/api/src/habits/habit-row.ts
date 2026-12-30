@@ -6,6 +6,7 @@ import type { Target } from './target.js';
 export const habitInclude = {
   targets: { orderBy: { startsOn: 'asc' } },
   pauses: { orderBy: { startsOn: 'asc' } },
+  days: true,
 } satisfies Prisma.HabitInclude;
 
 export type HabitRow = Prisma.HabitGetPayload<{
