@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { startFakeCalendar } from './fake-calendar.js';
 
 const CALENDAR_ID = 'private-calendar@example.com';
-process.env.CALENDAR_ID = CALENDAR_ID;
+process.env.CALENDAR_IDS = `${CALENDAR_ID}, second-private-calendar@example.com`;
 const google = await startFakeCalendar();
 // Imported afterwards, because the settings are read when it loads.
 const { useSignedInApp } = await import('./signed-in-app.js');
@@ -72,7 +72,13 @@ it('asks as the APIâ€™s own account, only to read, for the days around the userâ
   // Sessions last from the real time, so sign in again.
   const token = await app.signIn(app.ownerId);
   await app.sendSignedOut('get', '/calendar').auth(token, { type: 'bearer' });
-  const [first, second] = google.requests;
+  const [first, ...others] = google.requests;
+  const second = others.find(({ url }) =>
+    url.pathname.startsWith('/calendars/private'),
+  );
+  expect(others.map(({ url }) => url.pathname)).toContain(
+    '/calendars/second-private-calendar%40example.com/events',
+  );
   expect(first?.headers['metadata-flavor']).toBe('Google');
   expect(first?.url.searchParams.get('scopes')).toBe(
     'https://www.googleapis.com/auth/calendar.events.readonly',
@@ -87,6 +93,47 @@ it('asks as the APIâ€™s own account, only to read, for the days around the userâ
     singleEvents: 'true', // each time that a recurring event happens
     orderBy: 'startTime',
   });
+});
+
+it('puts the events of both calendars in order, each only once', async () => {
+  const at = (hour: number) => ({
+    start: { dateTime: `2026-07-01T${hour}:00:00Z` },
+    end: { dateTime: `2026-07-01T${hour}:30:00Z` },
+  });
+  const weekly = { summary: 'Choir', iCalUID: 'choir' };
+  google.events.push(
+    { id: 'a', summary: 'First', ...at(10) },
+    { id: 'b', summary: 'Shared', iCalUID: 'shared', ...at(12) },
+    { id: 'c', visibility: 'private', iCalUID: 'hidden', ...at(13) },
+    { id: 'd1', ...weekly, ...at(14) },
+  );
+  google.secondEvents.push(
+    { id: 'e', summary: 'Second', ...at(11) },
+    { id: 'f', summary: 'Shared', iCalUID: 'shared', ...at(12) },
+    { id: 'g', summary: 'Not hidden here', iCalUID: 'hidden', ...at(13) },
+    // Another time that the same event happens.
+    { id: 'd2', ...weekly, ...at(15) },
+  );
+  expect(await titles()).toEqual([
+    'First',
+    'Second',
+    'Shared',
+    'Not hidden here',
+    'Choir',
+    'Choir',
+  ]);
+});
+
+it('says that it is unavailable when only one calendar fails', async () => {
+  const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
+  google.events.push(dentist);
+  google.before((path) =>
+    path.startsWith('/calendars/second')
+      ? { status: 404, body: '{}' }
+      : undefined,
+  );
+  expect(await get()).toEqual({ status: 'unavailable', events: [] });
+  expect(log.mock.calls).toEqual([['Calendar 2 answered 404']]);
 });
 
 it('reads every page', async () => {
@@ -138,7 +185,7 @@ it.each([
       status: 404,
       body: '{"error":{"code":404,"message":"private-message","errors":[{"domain":"global","reason":"notFound"}]}}',
     },
-    'Google Calendar answered 404 notFound',
+    'Calendar 1 answered 404 notFound',
   ],
   [
     'gives a reason that is not a code',
@@ -147,13 +194,13 @@ it.each([
       status: 403,
       body: '{"error":{"errors":[{"reason":"private-calendar@example.com"}]}}',
     },
-    'Google Calendar answered 403',
+    'Calendar 1 answered 403',
   ],
   [
     'answers with a page',
     '/calendars',
     { status: 200, body: 'private-page' },
-    'Google Calendar sent an unexpected reply',
+    'Calendar 1 sent an unexpected reply',
   ],
   [
     'sends an event it should not',
@@ -162,13 +209,13 @@ it.each([
       status: 200,
       body: '{"items":[{"id":"1","summary":"private-title","start":{}}]}',
     },
-    'Google Calendar sent an unexpected reply',
+    'Calendar 1 sent an unexpected reply',
   ],
   [
     'does not answer',
     '/calendars',
     'hang up' as const,
-    'Google Calendar could not be reached (TypeError)',
+    'Calendar 1 could not be reached (TypeError)',
   ],
   [
     'gives no token',
@@ -180,7 +227,9 @@ it.each([
   'says that it is unavailable when Google %s, and logs only why',
   async (_, path, reply, logged) => {
     const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
-    google.before((asked) => (asked.startsWith(path) ? reply : undefined));
+    google.before((asked) =>
+      asked.startsWith(path) && !asked.includes('second') ? reply : undefined,
+    );
     expect(await get()).toEqual({ status: 'unavailable', events: [] });
     expect(log.mock.calls).toEqual([[logged]]);
     expect(JSON.stringify(log.mock.calls)).not.toContain('private-');

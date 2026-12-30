@@ -4784,7 +4784,7 @@
             }
           }
         },
-        "summary": "List the shared calendar's events for today and the next 7 days",
+        "summary": "List the shared calendars' events for today and the next 7 days",
         "tags": [
           "calendar"
         ]
@@ -7394,7 +7394,7 @@
           "off",
           "unavailable"
         ],
-        "description": "Off when no calendar has been set up, and unavailable when it could not be read. Neither has any events"
+        "description": "Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events"
       },
       "CalendarEvent": {
         "type": "object",
@@ -7452,7 +7452,7 @@
         "type": "object",
         "properties": {
           "status": {
-            "description": "Off when no calendar has been set up, and unavailable when it could not be read. Neither has any events",
+            "description": "Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events",
             "allOf": [
               {
                 "$ref": "#/components/schemas/CalendarStatus"

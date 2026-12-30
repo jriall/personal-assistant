@@ -21,7 +21,7 @@ export class CalendarController {
   // Events are never saved, which includes the browser's own cache.
   @Header('Cache-Control', 'no-store')
   @ApiOperation({
-    summary: "List the shared calendar's events for today and the next 7 days",
+    summary: "List the shared calendars' events for today and the next 7 days",
     description:
       'The soonest first. There can be some from just before and after, because the days depend on where the device is.',
   })

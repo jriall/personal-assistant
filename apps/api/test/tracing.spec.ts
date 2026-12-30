@@ -7,7 +7,7 @@ import { startTracing, stopTracing } from '../src/tracing/tracing.js';
 
 const SECRET = 'Private title';
 const CALENDAR_ID = 'private-calendar@example.com';
-process.env.CALENDAR_ID = CALENDAR_ID;
+process.env.CALENDAR_IDS = CALENDAR_ID;
 
 const spans: ReadableSpan[] = [];
 await startTracing(

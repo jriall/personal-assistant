@@ -25,13 +25,17 @@ describe('validateEnv', () => {
   it.each([
     ['example@group.calendar.google.com', true],
     ['', true],
+    ['one@example.com,two@example.com', true],
+    ['one@example.com, two@example.com', true],
     ['primary', false],
-  ])('checks the calendar %j, without repeating it', (id, isValid) => {
-    const validate = () => validateEnv({ ...valid, CALENDAR_ID: id });
+    ['one@example.com two@example.com', false],
+    ['one@example.com,', false],
+  ])('checks the calendars %j, without repeating them', (ids, isValid) => {
+    const validate = () => validateEnv({ ...valid, CALENDAR_IDS: ids });
     if (isValid) expect(validate).not.toThrow();
     else {
-      expect(validate).toThrow(/CALENDAR_ID/);
-      expect(validate).not.toThrow(id);
+      expect(validate).toThrow(/CALENDAR_IDS/);
+      expect(validate).not.toThrow(ids);
     }
   });
 

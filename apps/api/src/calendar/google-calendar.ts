@@ -10,7 +10,7 @@ const TIMEOUT = 10_000;
 
 /** Asks for nothing else, such as who else is invited or how to join. */
 const FIELDS =
-  'nextPageToken,items(id,status,summary,location,visibility,start(date,dateTime),end(date,dateTime),attendees(self,responseStatus))';
+  'nextPageToken,items(id,iCalUID,status,summary,location,visibility,start(date,dateTime),end(date,dateTime),attendees(self,responseStatus))';
 
 export const GOOGLE = {
   calendars: 'https://www.googleapis.com/calendar/v3/calendars',
@@ -23,7 +23,7 @@ export const GOOGLE = {
 
 /**
  * Why the calendar could not be read. The message is safe to log: it never has
- * the calendar's ID, which is an email address, or anything from an event.
+ * a calendar's ID, which is an email address, or anything from an event.
  */
 export class GoogleCalendarError extends Error {}
 
@@ -33,6 +33,8 @@ const Time = z.union([
 ]);
 const Event = z.object({
   id: z.string(),
+  // The same in the calendar of everyone who is invited.
+  iCalUID: z.string().optional(),
   status: z.string().optional(),
   summary: z.string().optional(),
   location: z.string().optional(),
@@ -62,12 +64,20 @@ const Failure = z.object({
   }),
 });
 
+/** From the setting, which has a comma between them. */
+export const toCalendarIds = (setting = '') =>
+  setting
+    .split(',')
+    .map((id) => id.trim())
+    .filter((id) => id !== '');
+
 /**
  * Every event that is on between two moments, the soonest first, with each time
- * that a recurring one happens. Leaves out what was cancelled or declined.
+ * that a recurring one happens. Leaves out what was cancelled or declined. Fails
+ * if any of the calendars cannot be read, so that none is missing unnoticed.
  */
 export async function listGoogleEvents(
-  calendarId: string,
+  calendarIds: string[],
   from: Date,
   to: Date,
   google = GOOGLE,
@@ -79,6 +89,34 @@ export async function listGoogleEvents(
     { headers: { 'Metadata-Flavor': 'Google' }, signal },
     Token,
   );
+  const calendars = await Promise.all(
+    calendarIds.map((id, index) =>
+      readCalendar(
+        id,
+        `Calendar ${index + 1}`,
+        token,
+        from,
+        to,
+        google,
+        signal,
+      ),
+    ),
+  );
+  return mergeCalendars(calendars.map((events) => events.filter(isGoingAhead)))
+    .sort((a, b) => startOf(a) - startOf(b))
+    .map(toCalendarEvent);
+}
+
+async function readCalendar(
+  id: string,
+  /** Says which one it is, because its ID must not be logged. */
+  name: string,
+  token: string,
+  from: Date,
+  to: Date,
+  google: typeof GOOGLE,
+  signal: AbortSignal,
+) {
   const events: Event[] = [];
   let pageToken: string | undefined;
   do {
@@ -93,16 +131,40 @@ export async function listGoogleEvents(
       ...(pageToken && { pageToken }),
     });
     const page = await ask(
-      'Google Calendar',
-      `${google.calendars}/${encodeURIComponent(calendarId)}/events?${query}`,
+      name,
+      `${google.calendars}/${encodeURIComponent(id)}/events?${query}`,
       { headers: { Authorization: `Bearer ${token}` }, signal },
       Page,
     );
     events.push(...page.items);
     pageToken = page.nextPageToken;
   } while (pageToken);
-  return events.filter(isGoingAhead).map(toCalendarEvent);
+  return events;
 }
+
+/**
+ * Leaves out an event that is also in an earlier calendar, such as one that two
+ * people are invited to. Keeps the one with a title, if the other is private.
+ */
+function mergeCalendars(calendars: Event[][]) {
+  const merged: Event[] = [];
+  for (const events of calendars) {
+    const earlier = new Map(merged.map((event, i) => [keyOf(event), i]));
+    for (const event of events) {
+      const index = earlier.get(keyOf(event));
+      if (index === undefined) merged.push(event);
+      else if (!merged[index]?.summary) merged[index] = event;
+    }
+  }
+  return merged;
+}
+
+const startOf = ({ start }: Event) =>
+  Date.parse('date' in start ? start.date : start.dateTime);
+
+/** A recurring event has one UID for every time that it happens. */
+const keyOf = (event: Event) =>
+  `${event.iCalUID ?? event.id} ${startOf(event)}`;
 
 /** Errors never repeat the address or the reply, because both are private. */
 async function ask<Reply>(
