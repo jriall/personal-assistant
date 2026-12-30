@@ -273,6 +273,22 @@ export default function RootLayout() {
                 }}
               />
               <Stack.Screen
+                name="habits/[id]/index"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Habit',
+                }}
+              />
+              <Stack.Screen
+                name="habits/[id]/edit"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Edit habit',
+                }}
+              />
+              <Stack.Screen
                 name="habits/[id]/days/[date]"
                 options={{
                   ...headerOptions,

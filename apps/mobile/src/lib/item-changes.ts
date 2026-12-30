@@ -15,12 +15,14 @@ import {
   archiveArea,
   archiveBirthday,
   archiveBook,
+  archiveHabit,
   archiveNote,
   archiveProject,
   archiveTask,
   restoreArea,
   restoreBirthday,
   restoreBook,
+  restoreHabit,
   restoreNote,
   restoreProject,
   restoreTask,
@@ -80,6 +82,7 @@ const requests = {
   book: { archive: archiveBook, restore: restoreBook },
   note: { archive: archiveNote, restore: restoreNote },
   birthday: { archive: archiveBirthday, restore: restoreBirthday },
+  habit: { archive: archiveHabit, restore: restoreHabit },
 };
 
 const followUps: Partial<

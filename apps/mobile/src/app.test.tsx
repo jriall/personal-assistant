@@ -51,6 +51,8 @@ import Birthdays from '@/app/birthdays/index';
 import NewBirthday from '@/app/birthdays/new';
 import OpenBirthday from '@/app/birthdays/[id]';
 import Habits from '@/app/habits/index';
+import EditHabit from '@/app/habits/[id]/edit';
+import OpenHabit from '@/app/habits/[id]/index';
 import NewHabit from '@/app/habits/new';
 import HabitDayAmount from '@/app/habits/[id]/days/[date]';
 import NewBook from '@/app/books/new';
@@ -526,6 +528,8 @@ const openApp = (initialUrl = '/tasks') =>
       'birthdays/[id]': OpenBirthday,
       'habits/index': Habits,
       'habits/new': NewHabit,
+      'habits/[id]/index': OpenHabit,
+      'habits/[id]/edit': EditHabit,
       'habits/[id]/days/[date]': HabitDayAmount,
       'books/new': NewBook,
       'books/[id]': OpenBook,
@@ -3292,7 +3296,25 @@ function serveHabits(...saved: SavedHabit[]) {
     const found = saved.find(({ habit }) => habit.id === id);
     if (!found) return reply(404, { message: 'Habit not found' });
     const { habit, totals } = found;
-    if (date && request.method === 'PUT') {
+    if (step === 'days' && request.method === 'GET') {
+      return reply(200, daysOf(found));
+    }
+    if (step === 'history') {
+      const { current } = describe(found).progress;
+      const earlier = {
+        ...current,
+        startsOn: inDays(-1),
+        endsOn: inDays(-1),
+        amount: 1,
+        state: 'missed',
+      };
+      return reply(200, { results: [earlier, current] });
+    }
+    if (request.method === 'PATCH') {
+      Object.assign(habit, await request.json());
+    } else if (step === 'archive') habit.archivedAt = time;
+    else if (step === 'restore') habit.archivedAt = null;
+    else if (date && request.method === 'PUT') {
       totals[date] = ((await request.json()) as { amount: number }).amount;
     } else if (step === 'pause') habit.pausedOn = today();
     else if (step === 'resume') habit.pausedOn = null;
@@ -3440,6 +3462,112 @@ describe('habits', () => {
     expect(await screen.findByText('Every day')).toBeOnTheScreen();
     await press('Undo');
     expect(await screen.findByText('Paused')).toBeOnTheScreen();
+  });
+
+  it('opens a habit, with its results and a month of days', async () => {
+    const stretch = savedHabit({ reason: 'My back' }, { [inDays(-1)]: 1 });
+    serveHabits(stretch);
+    await openApp();
+    await openPage('Habits');
+    await fireEvent.press(await screen.findByLabelText(/^Stretch, Twice/));
+    expect(await screen.findByText('My back')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Best streak: 5 days')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Times done: 1')).toBeOnTheScreen();
+
+    const chart = await screen.findByLabelText('The last 2 days');
+    const valueOf = () =>
+      (
+        screen.getByLabelText('The last 2 days').props.accessibilityValue as {
+          text: string;
+        }
+      ).text;
+    expect(valueOf()).toBe(`0 of 2, ${formatToday(today())}, so far`);
+    await fireEvent(chart, 'layout', {
+      nativeEvent: { layout: { width: 200 } },
+    });
+    await fireEvent(chart, 'responderGrant', {
+      nativeEvent: { locationX: 20 },
+    });
+    expect(valueOf()).toBe(`1 of 2, ${formatToday(inDays(-1))}`);
+    await fireEvent(chart, 'accessibilityAction', {
+      nativeEvent: { actionName: 'increment' },
+    });
+    expect(valueOf()).toMatch(/^0 of 2/);
+
+    await press(todayIs('Stretch', 'nothing'));
+    expect(await screen.findByLabelText('Times done: 2')).toBeOnTheScreen();
+    await press('Add one');
+    expect(await screen.findByLabelText('Streak: 3 days')).toBeOnTheScreen();
+    await press('Undo today');
+    expect(await screen.findByLabelText('Streak: None')).toBeOnTheScreen();
+    expect(stretch.totals[today()]).toBe(0);
+  });
+
+  it('pauses from the menu, which can be undone, and resumes', async () => {
+    serveHabits(savedHabit());
+    await openApp('/habits/h1');
+    await press('More');
+    await press('Pause');
+    expect(await screen.findByText(/^Paused since/)).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Add one' })).toBeNull();
+    await press('Undo');
+    await screen.findByRole('button', { name: 'Add one' });
+    await press('More');
+    await press('Pause');
+    await press('Resume');
+    expect(
+      await screen.findByRole('button', { name: 'Add one' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('changes the target, after saying what that does', async () => {
+    const saved = run();
+    serveHabits(saved);
+    await openApp('/habits/h2');
+    await press('Edit');
+    expect(await screen.findByDisplayValue('km')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: /^What to count/ })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Target'), '10');
+    expect(
+      screen.getByText(/^The new target counts from this week/),
+    ).toBeOnTheScreen();
+    await press('Save');
+    expect(await screen.findByText('10 km a week')).toBeOnTheScreen();
+    expect(saved.habit).toMatchObject({ targetAmount: 10, step: 5 });
+  });
+
+  it('asks before discarding changes', async () => {
+    serveHabits(savedHabit());
+    await openApp('/habits/h1');
+    await press('Edit');
+    await fireEvent.changeText(await screen.findByDisplayValue('Stretch'), '');
+    await act(() => router.back());
+    expect(await screen.findByText('Discard your changes?')).toBeOnTheScreen();
+  });
+
+  it('records nothing more once archived, until it is restored', async () => {
+    serveHabits(savedHabit());
+    await openApp('/habits/h1');
+    await press('Archive');
+    await screen.findByRole('button', { name: 'Restore' });
+    expect(screen.queryByRole('button', { name: 'Add one' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Edit' })).toBeNull();
+    expect(
+      await screen.findByRole('button', {
+        name: todayIs('Stretch', 'nothing'),
+      }),
+    ).toBeDisabled();
+    await press('Restore');
+    expect(
+      await screen.findByRole('button', { name: 'Add one' }),
+    ).toBeOnTheScreen();
+  });
+
+  it('says when a habit does not exist', async () => {
+    serveHabits();
+    await openApp('/habits/h1');
+    expect(await screen.findAllByText('Habit not found')).not.toHaveLength(0);
   });
 
   it('adds a habit that counts an amount', async () => {

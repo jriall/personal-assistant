@@ -7,13 +7,13 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
-import { View } from 'react-native';
 import { AddButton } from '@/components/add-button';
 import { HabitTracker } from '@/components/habit-tracker';
 import { HabitView } from '@/components/habit-view';
 import { ListHeader } from '@/components/list-header';
 import { ListRow } from '@/components/list-row';
 import { ListScreen } from '@/components/list-screen';
+import { RowPressable } from '@/components/ui/row-pressable';
 import { Text } from '@/components/ui/text';
 import { ViewContent } from '@/components/view-content';
 import { ViewTabs } from '@/components/view-tabs';
@@ -76,15 +76,18 @@ function ArchivedHabits() {
 }
 
 function ArchivedHabit({ habit }: { habit: Habit }) {
+  const router = useRouter();
   const details = `${describeTarget(habit)}. Best streak: ${formatStreak(habit.progress.bestStreak, habit).toLowerCase()}.`;
   return (
-    <View
-      accessible
+    <RowPressable
       accessibilityLabel={`${habit.name}, ${details}`}
       className="min-h-14 justify-center border-b border-border bg-background px-4 py-2"
+      onPress={() =>
+        router.navigate({ pathname: '/habits/[id]', params: { id: habit.id } })
+      }
     >
       <Text className="font-medium">{habit.name}</Text>
       <Text className="text-sm text-muted-foreground">{details}</Text>
-    </View>
+    </RowPressable>
   );
 }

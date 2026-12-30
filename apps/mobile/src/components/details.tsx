@@ -215,7 +215,7 @@ export const ItemHeader = ({
 );
 
 type ArchiveProps = {
-  kind: Kind | 'birthday';
+  kind: Kind | 'birthday' | 'habit';
   item: { id: string; archivedAt: string | null };
 };
 

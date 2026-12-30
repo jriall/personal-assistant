@@ -35,6 +35,7 @@ export function HabitDayButton({
   day,
   results,
   letter,
+  label,
   canRecord,
 }: {
   habit: Habit;
@@ -42,7 +43,9 @@ export function HabitDayButton({
   results: HabitDays['results'];
   /** The day of the week, where there is no heading that says so. */
   letter?: string;
-  /** False for an old copy. */
+  /** Shown instead of what was recorded, such as the date in a calendar. */
+  label?: string;
+  /** False for an old copy, and for a habit that is archived. */
   canRecord: boolean;
 }) {
   const router = useRouter();
@@ -65,8 +68,13 @@ export function HabitDayButton({
   }
 
   function content() {
-    if (!isRest && amount === 0) return null;
-    if (!isRest && habit.unit === null && day.share >= 1) {
+    if (label === undefined && !isRest && amount === 0) return null;
+    if (
+      label === undefined &&
+      !isRest &&
+      habit.unit === null &&
+      day.share >= 1
+    ) {
       return (
         <CheckIcon
           size={16}
@@ -82,10 +90,10 @@ export function HabitDayButton({
         className={cn(
           'text-xs font-medium',
           isLight && 'text-background',
-          isRest && 'text-muted-foreground',
+          (isRest || !day.canRecord) && 'text-muted-foreground',
         )}
       >
-        {isRest ? '–' : formatShortAmount(amount)}
+        {label ?? (isRest ? '–' : formatShortAmount(amount))}
       </Text>
     );
   }

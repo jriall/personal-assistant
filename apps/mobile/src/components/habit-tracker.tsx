@@ -15,12 +15,14 @@ import { format } from 'date-fns';
 import { FlameIcon } from 'lucide-react-native';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { useRouter } from 'expo-router';
 import Animated, { useReducedMotion } from 'react-native-reanimated';
 import { HabitDayButton } from '@/components/habit-day-button';
 import { HabitRing } from '@/components/habit-ring';
 import { HabitView } from '@/components/habit-view';
 import { ListRow } from '@/components/list-row';
 import { PeriodButton } from '@/components/period-button';
+import { RowPressable } from '@/components/ui/row-pressable';
 import { Text } from '@/components/ui/text';
 import { useLoadedToday } from '@/hooks/use-loaded-today';
 import { useToday } from '@/hooks/use-today';
@@ -129,6 +131,7 @@ function HabitRow({
   canRecord: boolean;
   canRecordDays: boolean;
 }) {
+  const router = useRouter();
   const { streak, consistency } = habit.progress;
   const progress = describeWeek(habit, week?.results ?? [], isThisWeek);
   const target = describeTarget(habit);
@@ -137,8 +140,7 @@ function HabitRow({
     <View className="border-b border-border bg-background pt-2 pb-1">
       <View className="flex-row">
         <HabitRing habit={habit} canRecord={canRecord} />
-        <View
-          accessible
+        <RowPressable
           accessibilityLabel={[
             habit.name,
             target,
@@ -147,6 +149,12 @@ function HabitRow({
             `consistency ${formatShare(consistency)}`,
           ].join(', ')}
           className="flex-1 py-2 pr-4"
+          onPress={() =>
+            router.navigate({
+              pathname: '/habits/[id]',
+              params: { id: habit.id },
+            })
+          }
         >
           <View className="flex-row gap-3">
             <Text className="flex-1 font-medium">{habit.name}</Text>
@@ -175,7 +183,7 @@ function HabitRow({
             <Text className="text-sm">{progress.text}</Text>
           </View>
           <ProgressBar share={progress.share} />
-        </View>
+        </RowPressable>
       </View>
       {/* As high as the days while they load. */}
       <View className="min-h-13 flex-row px-2">
