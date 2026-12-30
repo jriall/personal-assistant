@@ -25,6 +25,7 @@ export type Change = {
     | 'birthday'
     | 'habit'
     | 'image'
+    | 'attachment'
     | 'device'
     | 'notification'
     | 'notifications';

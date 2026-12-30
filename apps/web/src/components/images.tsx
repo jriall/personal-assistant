@@ -1,15 +1,11 @@
 'use client';
 
 import type { Image } from '@personal-assistant/api-client';
-import {
-  errorMessage,
-  IMAGE_TYPES,
-  ImageFileError,
-  IMAGES_MAX,
-  RequestError,
-} from '@personal-assistant/shared';
+import { IMAGE_TYPES, IMAGES_MAX } from '@personal-assistant/shared';
 import { ImageOffIcon, ImagePlusIcon, LoaderCircleIcon } from 'lucide-react';
 import { useRef, useState, type ComponentProps } from 'react';
+import { AddFilesButton } from '@/components/add-files-button';
+import { FailedUploads } from '@/components/failed-uploads';
 import { LoadError } from '@/components/load-error';
 import { Button } from '@/components/ui/button';
 import {
@@ -27,7 +23,6 @@ import {
   useDeleteImage,
   useImageLinks,
   useImageUploads,
-  type Upload,
 } from '@/hooks/use-images';
 import { cn } from '@/lib/utils';
 
@@ -45,20 +40,22 @@ export function Images({
   item: { id: string; images: Image[] };
 }) {
   const { images } = item;
-  const { uploads, add, retry, remove } = useImageUploads(kind, item.id);
+  const uploads = useImageUploads(kind, item.id);
+  const { waiting, failed } = uploads;
   const { query, linksOf, refresh } = useImageLinks(kind, item.id, images);
   const [openId, setOpenId] = useState<string | null>(null);
   const addButton = useRef<HTMLButtonElement>(null);
-  const input = useRef<HTMLInputElement>(null);
 
   const openIndex = images.findIndex(({ id }) => id === openId);
   const openImage = images[openIndex];
   const nameOf = (index: number) => `image ${index + 1} of ${images.length}`;
-  const waiting = uploads.filter(({ error }) => !error);
-  const failed = uploads.filter(({ error }) => error);
+  const isEmpty = images.length + waiting.length + failed.length === 0;
 
   return (
-    <section aria-label="Images" className="flex flex-col items-start gap-3">
+    <section
+      aria-label="Images"
+      className={cn('flex flex-col items-start gap-3', !isEmpty && 'w-full')}
+    >
       {(images.length > 0 || waiting.length > 0) && (
         <ul className="flex flex-wrap gap-2">
           {images.map(({ id }, index) => (
@@ -98,40 +95,18 @@ export function Images({
       {query.error && images.length > 0 && (
         <LoadError title="Could not load the images" queries={[query]} />
       )}
-      {failed.map((upload) => (
-        <FailedUpload
-          key={upload.id}
-          upload={upload}
-          onRetry={() => retry(upload)}
-          onRemove={() => remove(upload.id)}
-        />
-      ))}
-      <Button
+      <FailedUploads uploads={uploads} />
+      <AddFilesButton
         ref={addButton}
-        variant="ghost"
-        // Quiet, because it is on every page and seldom used. Its icon is level
-        // with the text around it.
-        className="-ml-2.5 self-start text-muted-foreground"
+        accept={ACCEPT}
         disabled={images.length >= IMAGES_MAX}
-        onClick={() => input.current?.click()}
+        onChoose={uploads.add}
       >
         <ImagePlusIcon />
         {images.length < IMAGES_MAX
           ? 'Add images'
           : `${IMAGES_MAX} images is the most`}
-      </Button>
-      <input
-        ref={input}
-        type="file"
-        accept={ACCEPT}
-        multiple
-        hidden
-        onChange={({ target }) => {
-          add([...(target.files ?? [])]);
-          // Otherwise choosing the same file again would do nothing.
-          target.value = '';
-        }}
-      />
+      </AddFilesButton>
       <Dialog
         open={openImage !== undefined}
         onOpenChange={(open) => !open && setOpenId(null)}
@@ -211,45 +186,6 @@ function Picture({
         onFail();
       }}
     />
-  );
-}
-
-function FailedUpload({
-  upload: { file, error },
-  onRetry,
-  onRemove,
-}: {
-  upload: Upload;
-  onRetry: () => void;
-  onRemove: () => void;
-}) {
-  const isBadFile =
-    error instanceof ImageFileError ||
-    (error instanceof RequestError && [400, 413].includes(error.status));
-  return (
-    <div className="flex flex-wrap items-center gap-2 text-sm">
-      <p className="text-destructive">
-        {`${file.name}: ${errorMessage(error)}`}
-      </p>
-      {!isBadFile && (
-        <Button
-          variant="secondary"
-          size="sm"
-          aria-label={`Retry ${file.name}`}
-          onClick={onRetry}
-        >
-          Retry
-        </Button>
-      )}
-      <Button
-        variant="ghost"
-        size="sm"
-        aria-label={`Dismiss ${file.name}`}
-        onClick={onRemove}
-      >
-        Dismiss
-      </Button>
-    </div>
   );
 }
 

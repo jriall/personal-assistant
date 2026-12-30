@@ -5,7 +5,12 @@ export default {
   // CLAUDE.md holds this repo's instructions, so do not generate AGENTS.md. Both
   // settings write to it.
   agentRules: false,
-  experimental: { agentUpgrade: false },
+  experimental: {
+    agentUpgrade: false,
+    // For attachments of 20 MB, and the form around them. Next.js cuts off
+    // anything longer without an error.
+    proxyClientMaxBodySize: '21mb',
+  },
   poweredByHeader: false,
   // Uploaded to Sentry and then deleted. See scripts/upload-source-maps.sh.
   productionBrowserSourceMaps: Boolean(process.env.NEXT_PUBLIC_SENTRY_DSN),

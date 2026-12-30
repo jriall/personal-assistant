@@ -1,4 +1,4 @@
-import { ImageFileError, UserError } from '@personal-assistant/shared';
+import { UploadFileError, UserError } from '@personal-assistant/shared';
 import { Directory, File, Paths } from 'expo-file-system';
 import { Image } from 'expo-image';
 import { ImageManipulator, SaveFormat } from 'expo-image-manipulator';
@@ -68,7 +68,7 @@ export async function shrinkImage({
     }
   } catch {
     // The original error can hold the name of the file.
-    throw new ImageFileError('This image could not be opened');
+    throw new UploadFileError('This image could not be opened');
   }
 }
 

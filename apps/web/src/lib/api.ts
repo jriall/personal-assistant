@@ -56,6 +56,7 @@ import {
   type WeatherLocation,
 } from '@personal-assistant/api-client';
 import {
+  ATTACHMENT_TIMEOUT,
   ConnectionError,
   toFoundItems,
   toRequestError,
@@ -410,7 +411,7 @@ export async function restoreNote(id: string) {
   );
 }
 
-/** Requests to the API are stopped after 30 seconds. */
+/** The API stops every request but adding an attachment after 30 seconds. */
 const UPLOAD_TIMEOUT = 30_000;
 
 /** Trying again with the same ID cannot add the image twice. */
@@ -446,6 +447,40 @@ export async function getImageLinks(itemType: UploadItemType, itemId: string) {
 
 export async function deleteImage(id: string) {
   const { response, error } = await client.DELETE('/images/{id}', {
+    params: { path: { id } },
+  });
+  if (!response.ok) throw toRequestError(response.status, error);
+}
+
+/** Trying again with the same ID cannot add the attachment twice. */
+export async function addAttachment(
+  itemType: UploadItemType,
+  itemId: string,
+  id: string,
+  file: File,
+  name: string,
+) {
+  return unwrap(
+    await client.PUT('/attachments/{id}', {
+      params: { path: { id }, query: { itemType, itemId } },
+      // The spec can only describe a file as text.
+      body: { name, file: '' },
+      bodySerializer: () => {
+        const form = new FormData();
+        form.set('name', name);
+        form.set('file', file);
+        return form;
+      },
+      signal: AbortSignal.timeout(ATTACHMENT_TIMEOUT),
+    }),
+  );
+}
+
+/** Where a browser opens an attachment, which leads to a new link each time. */
+export const attachmentUrl = (id: string) => `/api/attachments/${id}/open`;
+
+export async function deleteAttachment(id: string) {
+  const { response, error } = await client.DELETE('/attachments/{id}', {
     params: { path: { id } },
   });
   if (!response.ok) throw toRequestError(response.status, error);
