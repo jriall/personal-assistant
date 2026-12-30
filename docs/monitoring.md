@@ -18,6 +18,8 @@ In Google Cloud's [Logs Explorer](https://console.cloud.google.com/logs/query?pr
 - **Rejected sign-ins**: with the reason
 - **Slow requests**: those that took over a second, including ones that waited for a service to start
 
+An error with the code `57014` means that PostgreSQL stopped a query, normally because it took more than 10 seconds. Nothing from its transaction was saved.
+
 ## Error reports
 
 The [Android app](android.md#error-reports), the web app and the API can each send unexpected errors to Sentry.
