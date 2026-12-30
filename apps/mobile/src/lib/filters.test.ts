@@ -76,3 +76,15 @@ it.each([
     ),
   ).toEqual(expected);
 });
+
+it.each([
+  ['2026-06-30', 'not_started', true],
+  ['2026-07-08', 'not_started', true],
+  ['2026-07-09', 'not_started', false],
+  ['2026-07-01', 'done', false],
+  [null, 'not_started', false],
+] as const)('is due soon with %s and %s: %s', (dueDate, status, expected) => {
+  expect(
+    matchesView({ ...newTask, dueDate, status }, 'due_soon', '2026-07-01'),
+  ).toBe(expected);
+});

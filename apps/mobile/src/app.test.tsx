@@ -1982,6 +1982,47 @@ describe('adding a task without a connection', () => {
     expect(mockWaiting.size).toBe(0);
   });
 
+  it('is on the homepage while it is due, or if it is refused', async () => {
+    startSession('session');
+    serveTasks();
+    await openApp('/');
+    await screen.findByText('Nothing is due today.');
+    offline();
+    await press('New task');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Title'),
+      'Dentist',
+    );
+    await press('Due date: none');
+    await press('Today');
+    await press('Create');
+    expect(await waitingRow('Dentist')).toBeOnTheScreen();
+    expect(screen.getByText('To do today')).toBeOnTheScreen();
+    expect(screen.getByText('One thing is due today.')).toBeOnTheScreen();
+    await add('Plumber');
+    await waitFor(() => expect(mockWaiting.size).toBe(2));
+    // It has no due date.
+    expect(screen.queryByText('Plumber')).toBeNull();
+
+    serveTasks();
+    const serveOthers = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) => {
+      if (request.method === 'POST') {
+        const { title } = (await request.clone().json()) as Task;
+        if (title === 'Plumber') return reply(400, { message: 'Not allowed' });
+      }
+      return serveOthers?.(request) ?? reply(404, {});
+    });
+    await reconnect();
+    expect(await circle('Dentist')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(screen.queryByLabelText(/Waiting to upload/)).toBeNull(),
+    );
+    expect(screen.getByText('Not uploaded')).toBeOnTheScreen();
+    await fireEvent.press(screen.getByLabelText(/^Plumber, Couldn't upload/));
+    expect(await screen.findByDisplayValue('Plumber')).toBeOnTheScreen();
+  });
+
   it('discards one that was refused, after asking', async () => {
     await openThenLoseConnection();
     await add('Dentist');
