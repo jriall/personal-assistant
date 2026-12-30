@@ -64,7 +64,7 @@ const Failure = z.object({
   }),
 });
 
-/** From the setting, which has a comma between them. */
+/** From the setting, which has a comma between them and the user's own first. */
 export const toCalendarIds = (setting = '') =>
   setting
     .split(',')
@@ -103,8 +103,8 @@ export async function listGoogleEvents(
     ),
   );
   return mergeCalendars(calendars.map((events) => events.filter(isGoingAhead)))
-    .sort((a, b) => startOf(a) - startOf(b))
-    .map(toCalendarEvent);
+    .sort((a, b) => startOf(a.event) - startOf(b.event))
+    .map(({ event, isOwn }) => toCalendarEvent(event, isOwn));
 }
 
 async function readCalendar(
@@ -144,16 +144,17 @@ async function readCalendar(
 
 /**
  * Leaves out an event that is also in an earlier calendar, such as one that two
- * people are invited to. Keeps the one with a title, if the other is private.
+ * people are invited to. Uses the one with a title, if the other is private. The
+ * first calendar is the user's own, so what is in it is theirs.
  */
 function mergeCalendars(calendars: Event[][]) {
-  const merged: Event[] = [];
-  for (const events of calendars) {
-    const earlier = new Map(merged.map((event, i) => [keyOf(event), i]));
+  const merged: { event: Event; isOwn: boolean }[] = [];
+  for (const [index, events] of calendars.entries()) {
+    const earlier = new Map(merged.map((entry) => [keyOf(entry.event), entry]));
     for (const event of events) {
-      const index = earlier.get(keyOf(event));
-      if (index === undefined) merged.push(event);
-      else if (!merged[index]?.summary) merged[index] = event;
+      const same = earlier.get(keyOf(event));
+      if (!same) merged.push({ event, isOwn: index === 0 });
+      else if (!same.event.summary) same.event = event;
     }
   }
   return merged;
@@ -199,11 +200,12 @@ const isGoingAhead = ({ status, attendees = [] }: Event) =>
     ({ self, responseStatus }) => self && responseStatus === 'declined',
   );
 
-function toCalendarEvent(event: Event): CalendarEvent {
+function toCalendarEvent(event: Event, isOwn: boolean): CalendarEvent {
   const { id, summary, location, start, end } = event;
   return {
     id,
     title: summary?.trim() || (isPrivate(event) ? 'Busy' : 'No title'),
+    isOwn,
     // One line, because addresses can have several.
     location: location?.trim().replace(/\s*\n\s*/g, ', ') || null,
     startsAt: 'dateTime' in start ? new Date(start.dateTime) : null,

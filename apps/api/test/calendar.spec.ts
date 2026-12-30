@@ -45,6 +45,7 @@ it('gives the times of events in UTC, and the first and last of whole days', asy
       {
         id: 'dentist',
         title: 'Dentist',
+        isOwn: true,
         location: 'High Street',
         startsAt: '2026-07-01T08:30:00.000Z',
         endsAt: '2026-07-01T09:00:00.000Z',
@@ -54,6 +55,7 @@ it('gives the times of events in UTC, and the first and last of whole days', asy
       {
         id: 'camping',
         title: 'Camping',
+        isOwn: true,
         location: null,
         startsAt: null,
         endsAt: null,
@@ -95,7 +97,7 @@ it('asks as the APIâ€™s own account, only to read, for the days around the userâ
   });
 });
 
-it('puts the events of both calendars in order, each only once', async () => {
+it('puts the events of both calendars in order, each only once, and says whose they are', async () => {
   const at = (hour: number) => ({
     start: { dateTime: `2026-07-01T${hour}:00:00Z` },
     end: { dateTime: `2026-07-01T${hour}:30:00Z` },
@@ -114,13 +116,16 @@ it('puts the events of both calendars in order, each only once', async () => {
     // Another time that the same event happens.
     { id: 'd2', ...weekly, ...at(15) },
   );
-  expect(await titles()).toEqual([
-    'First',
-    'Second',
-    'Shared',
-    'Not hidden here',
-    'Choir',
-    'Choir',
+  const { events } = (await get()) as {
+    events: { title: string; isOwn: boolean }[];
+  };
+  expect(events.map(({ title, isOwn }) => [title, isOwn])).toEqual([
+    ['First', true],
+    ['Second', false],
+    ['Shared', true],
+    ['Not hidden here', true],
+    ['Choir', true],
+    ['Choir', false],
   ]);
 });
 
