@@ -21,8 +21,11 @@ const { CloudLogger } = await import('../src/logging/cloud-logger.js');
 
 /** The centre of Paris, more exactly than the apps send it. */
 const PARIS = { latitude: 48.8567, longitude: 2.3508 };
-/** Any part of the location, rounded or not. */
-const LOCATION = /48\.8|48\.9|2\.35|2\.4|latitude|longitude/;
+/**
+ * Any part of the location, rounded or not. Reports also hold times, such as
+ * 14:13:02.423 or 1798639922.475, whose seconds are not a location.
+ */
+const LOCATION = /(?<!\d|\d:)(?:48\.8|48\.9|2\.35|2\.4)|latitude|longitude/;
 
 const app = useSignedInApp();
 
