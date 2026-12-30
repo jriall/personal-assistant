@@ -2,6 +2,7 @@ import type {
   Area,
   Birthday,
   Book,
+  Habit,
   Note,
   Project,
   RecurringTask,
@@ -25,7 +26,8 @@ import {
   restoreTask,
 } from './api';
 
-type Item = Task | RecurringTask | Project | Area | Book | Note | Birthday;
+type Item =
+  Task | RecurringTask | Project | Area | Book | Note | Birthday | Habit;
 
 /** What the screen does not show after a change, and what to do about it. */
 export type Notice = {

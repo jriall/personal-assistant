@@ -4,7 +4,9 @@ import type {
   HabitDays,
 } from '@personal-assistant/api-client';
 import {
+  changeAmount,
   describeHabitDay,
+  formatShortAmount,
   formatToday,
   levelOf,
   parseAmount,
@@ -32,13 +34,6 @@ export const levelColors = [
   'bg-level-3 text-background',
   'bg-pill-green text-background',
 ] as const;
-
-// A day has little room, so 12,000 steps are "12K".
-const shortNumber = new Intl.NumberFormat('en-GB', {
-  notation: 'compact',
-  maximumFractionDigits: 2,
-  maximumSignificantDigits: 4,
-});
 
 /**
  * One day of a habit. Pressing it sets what the API says comes next, or asks
@@ -76,7 +71,7 @@ export function HabitDayButton({
     return habit.unit === null && day.share >= 1 ? (
       <CheckIcon aria-hidden strokeWidth={3} className="size-4" />
     ) : (
-      shortNumber.format(amount)
+      formatShortAmount(amount)
     );
   }
 
@@ -151,10 +146,7 @@ function AmountForm({
   const [text, setText] = useState(String(saved));
   const amount = parseAmount(text);
 
-  const add = (change: number) =>
-    setText(
-      String(Math.max(0, Math.round(((amount ?? 0) + change) * 100) / 100)),
-    );
+  const add = (change: number) => setText(changeAmount(text, change));
 
   function submit() {
     if (amount === undefined) return;

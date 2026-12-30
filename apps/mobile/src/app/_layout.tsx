@@ -256,6 +256,30 @@ export default function RootLayout() {
                   title: 'Birthday',
                 }}
               />
+              <Stack.Screen
+                name="habits/index"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'Habits',
+                }}
+              />
+              <Stack.Screen
+                name="habits/new"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'New habit',
+                }}
+              />
+              <Stack.Screen
+                name="habits/[id]/days/[date]"
+                options={{
+                  ...headerOptions,
+                  headerShown: true,
+                  title: 'How much',
+                }}
+              />
             </Stack.Protected>
             <Stack.Protected guard={!isSignedIn}>
               <Stack.Screen name="sign-in" />

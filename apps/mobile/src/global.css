@@ -44,4 +44,9 @@
   --color-pill-red: #ef9482;
   --color-pill-amber: #eda55c;
   --color-pill-sage: #b3c698;
+
+  /* How much of a habit's target was met, from some to nearly all of it. */
+  --color-level-1: #3f4f3f;
+  --color-level-2: #56755a;
+  --color-level-3: #70a076;
 }

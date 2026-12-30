@@ -3,6 +3,7 @@ import {
   CakeIcon,
   CircleUserRoundIcon,
   FolderIcon,
+  GoalIcon,
   LayersIcon,
   MenuIcon,
   SearchIcon,
@@ -16,6 +17,7 @@ import { cn } from '@/lib/utils';
 
 /** Opened less often than the tabs. */
 const menu: { href: Href; label: string; icon: LucideIcon }[] = [
+  { href: '/habits', label: 'Habits', icon: GoalIcon },
   { href: '/projects', label: 'Projects', icon: FolderIcon },
   { href: '/areas', label: 'Areas', icon: LayersIcon },
   { href: '/birthdays', label: 'Birthdays', icon: CakeIcon },

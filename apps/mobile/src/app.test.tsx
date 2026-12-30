@@ -3,6 +3,8 @@ import type {
   Birthday,
   Book,
   Calendar,
+  Habit,
+  HabitDay,
   Note,
   Notification,
   Project,
@@ -10,7 +12,12 @@ import type {
   SearchResult,
   Task,
 } from '@personal-assistant/api-client';
-import { fromDate, today } from '@personal-assistant/shared';
+import {
+  formatToday,
+  fromDate,
+  today,
+  weekOf,
+} from '@personal-assistant/shared';
 import { captureException } from '@sentry/react-native';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
 import { router } from 'expo-router';
@@ -43,6 +50,9 @@ import OpenArea from '@/app/areas/[id]';
 import Birthdays from '@/app/birthdays/index';
 import NewBirthday from '@/app/birthdays/new';
 import OpenBirthday from '@/app/birthdays/[id]';
+import Habits from '@/app/habits/index';
+import NewHabit from '@/app/habits/new';
+import HabitDayAmount from '@/app/habits/[id]/days/[date]';
 import NewBook from '@/app/books/new';
 import OpenBook from '@/app/books/[id]';
 import NewNote from '@/app/notes/new';
@@ -432,6 +442,7 @@ function serveTasks(...tasks: Task[]) {
         'books',
         'notes',
         'birthdays',
+        'habits',
         'recurring-tasks',
         'notifications',
       ].includes(collection ?? '')
@@ -513,6 +524,9 @@ const openApp = (initialUrl = '/tasks') =>
       'birthdays/index': Birthdays,
       'birthdays/new': NewBirthday,
       'birthdays/[id]': OpenBirthday,
+      'habits/index': Habits,
+      'habits/new': NewHabit,
+      'habits/[id]/days/[date]': HabitDayAmount,
       'books/new': NewBook,
       'books/[id]': OpenBook,
       'sign-in': SignIn,
@@ -3168,6 +3182,385 @@ describe('birthdays', () => {
     await act(() => router.back());
     await openView('Archived');
     expect(await screen.findByLabelText(/^Ben/)).toBeOnTheScreen();
+  });
+});
+
+/** A habit in the stand-in for the API, with the total of each day. */
+type SavedHabit = { habit: Habit; totals: Record<string, number> };
+
+const savedHabit = (
+  changes: Partial<Habit> = {},
+  totals: Record<string, number> = {},
+): SavedHabit => ({
+  habit: {
+    id: 'h1',
+    name: 'Stretch',
+    reason: null,
+    unit: null,
+    step: 1,
+    targetAmount: 2,
+    targetPeriod: 'day',
+    startedOn: '2026-01-01',
+    pausedOn: null,
+    // Worked out each time it is asked for.
+    progress: {} as Habit['progress'],
+    archivedAt: null,
+    createdAt: time,
+    updatedAt: time,
+    ...changes,
+  },
+  totals,
+});
+
+/**
+ * Answers like the API, keeping changes to these habits. The real rules for
+ * streaks are the API's, so there is a streak of 3 whenever a target is met.
+ */
+function serveHabits(...saved: SavedHabit[]) {
+  const describe = ({ habit, totals }: SavedHabit): Habit => {
+    const date = today();
+    const week = weekOf(date);
+    const { targetPeriod: period, targetAmount: target } = habit;
+    const amount = (period === 'day' ? [date] : week).reduce(
+      (total, day) => total + (totals[day] ?? 0),
+      0,
+    );
+    const isMet = amount >= target;
+    const todayAmount = totals[date] ?? 0;
+    return {
+      ...habit,
+      progress: {
+        date,
+        todayAmount,
+        nextAmount: nextOf(habit, todayAmount, isMet && todayAmount > 0),
+        current: {
+          period,
+          startsOn: period === 'day' ? date : (week[0] ?? date),
+          endsOn: period === 'day' ? date : (week[6] ?? date),
+          amount,
+          target,
+          share: Math.min(1, amount / target),
+          state: isMet ? 'met' : 'open',
+        },
+        daysLeft: 1,
+        isNeededToday: false,
+        streak: isMet ? 3 : 0,
+        bestStreak: 5,
+        consistency: 0.83,
+        total: Object.values(totals).reduce((a, b) => a + b, 0),
+      },
+    };
+  };
+  const nextOf = ({ step }: Habit, amount: number, isOver: boolean) =>
+    isOver ? 0 : amount + step;
+  const dayOf = ({ habit, totals }: SavedHabit, date: string): HabitDay => {
+    const amount = totals[date] ?? 0;
+    const share =
+      habit.targetPeriod === 'day'
+        ? Math.min(1, amount / habit.targetAmount)
+        : Number(amount > 0);
+    return {
+      date,
+      amount,
+      share,
+      nextAmount: nextOf(habit, amount, share >= 1),
+      isPaused: false,
+      canRecord: date >= habit.startedOn && date <= today(),
+    };
+  };
+  mockApi.mockImplementation(async (request) => {
+    const { pathname, searchParams } = new URL(request.url);
+    const [, collection, id, step, date] = pathname.split('/');
+    if (pathname === '/auth/me') return reply(200, owner);
+    if (collection === 'calendar') return reply(200, calendar);
+    if (collection !== 'habits') return reply(200, { items: [], total: 0 });
+    if (!id && request.method === 'POST') {
+      const created = savedHabit((await request.json()) as Habit);
+      saved.push(created);
+      return reply(201, describe(created));
+    }
+    if (!id) return reply(200, { items: saved.map(describe) });
+    const daysOf = (entry: SavedHabit) => ({
+      habitId: entry.habit.id,
+      days: datesBetween(searchParams).map((day) => dayOf(entry, day)),
+      results: [],
+    });
+    if (id === 'days') {
+      const active = saved.filter(({ habit }) => habit.archivedAt === null);
+      return reply(200, { items: active.map(daysOf) });
+    }
+    const found = saved.find(({ habit }) => habit.id === id);
+    if (!found) return reply(404, { message: 'Habit not found' });
+    const { habit, totals } = found;
+    if (date && request.method === 'PUT') {
+      totals[date] = ((await request.json()) as { amount: number }).amount;
+    } else if (step === 'pause') habit.pausedOn = today();
+    else if (step === 'resume') habit.pausedOn = null;
+    return reply(200, describe(found));
+  });
+}
+
+function datesBetween(searchParams: URLSearchParams) {
+  const dates: string[] = [];
+  const day = new Date(`${searchParams.get('from')}T12:00`);
+  const last = searchParams.get('to') ?? '';
+  while (fromDate(day) <= last) {
+    dates.push(fromDate(day));
+    day.setDate(day.getDate() + 1);
+  }
+  return dates;
+}
+
+describe('habits', () => {
+  const run = (changes: Partial<Habit> = {}) =>
+    savedHabit(
+      {
+        id: 'h2',
+        name: 'Run',
+        unit: 'km',
+        step: 5,
+        targetAmount: 7.5,
+        targetPeriod: 'week',
+        ...changes,
+      },
+      { [today()]: 2.25 },
+    );
+  const offline = () =>
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+  const todayIs = (name: string, result: string) =>
+    `${name}, ${formatToday(today())}: ${result}`;
+
+  beforeEach(() => startSession('session'));
+
+  it('describes habits in groups, with paused ones last', async () => {
+    serveHabits(
+      savedHabit({ id: 'h3', name: 'Paint', pausedOn: '2026-07-03' }),
+      savedHabit(),
+      run(),
+      savedHabit({ id: 'h4', name: 'Read', archivedAt: time }),
+    );
+    await openApp();
+    await openPage('Habits');
+    expect(
+      await screen.findByText('0 of 2 targets met so far.'),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(
+        'Stretch, Twice a day, 0 of 2 today, streak None, consistency 83%',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText(/^Run, 7.5 km a week, 2.25 of 7.5 km this week/),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getAllByRole('heading').map(({ children }) => children[0]),
+    ).toEqual(expect.arrayContaining(['Every day', 'Every week', 'Paused']));
+    expect(screen.queryByText('Read')).toBeNull();
+    await openView('Archived');
+    expect(
+      await screen.findByLabelText('Read, Twice a day. Best streak: 5 days.'),
+    ).toBeOnTheScreen();
+  });
+
+  it('does a habit until its target is met, and Undo returns the total', async () => {
+    const stretch = savedHabit();
+    serveHabits(stretch);
+    await openApp();
+    await openPage('Habits');
+    await press('Add one: Stretch');
+    expect(await screen.findByText('1 of 2 today')).toBeOnTheScreen();
+    expect(screen.queryByText(/: target met/)).toBeNull();
+    await press('Add one: Stretch');
+    expect(
+      await screen.findByText('Stretch: target met, 3 days in a row'),
+    ).toBeOnTheScreen();
+    expect(
+      await screen.findByText(
+        '1 of 1 target met so far. Your longest daily streak is Stretch, at 3 days.',
+      ),
+    ).toBeOnTheScreen();
+    await press('Undo');
+    expect(await screen.findByText('1 of 2 today')).toBeOnTheScreen();
+    expect(stretch.totals).toEqual({ [today()]: 1 });
+  });
+
+  it('fills in a day of an earlier week', async () => {
+    const stretch = savedHabit({ targetAmount: 1 });
+    serveHabits(stretch);
+    await openApp();
+    await openPage('Habits');
+    expect(
+      await screen.findByRole('button', { name: 'Next week' }),
+    ).toBeDisabled();
+    await press('Previous week');
+    const [monday = ''] = weekOf(today(), -1);
+    await press(`Stretch, ${formatToday(monday)}: nothing`);
+    expect(
+      await screen.findByRole('button', {
+        name: `Stretch, ${formatToday(monday)}: done`,
+      }),
+    ).toBeOnTheScreen();
+    expect(stretch.totals).toEqual({ [monday]: 1 });
+  });
+
+  it('cannot go to a week before every habit started', async () => {
+    serveHabits(savedHabit({ startedOn: today() }));
+    await openApp();
+    await openPage('Habits');
+    expect(
+      await screen.findByRole('button', { name: 'Previous week' }),
+    ).toBeDisabled();
+  });
+
+  it('asks how much was done of an amount', async () => {
+    const saved = run();
+    serveHabits(saved);
+    await openApp();
+    await openPage('Habits');
+    await press(todayIs('Run', '2.25 km'));
+    const field = await screen.findByLabelText('How much (km)');
+    expect(field.props.value).toBe('2.25');
+    expect(screen.getByRole('button', { name: 'Save' })).toBeDisabled();
+    await press('More');
+    expect(screen.getByLabelText('How much (km)').props.value).toBe('7.25');
+    await fireEvent.changeText(screen.getByLabelText('How much (km)'), '4,5');
+    await press('Save');
+    expect(
+      await screen.findByRole('button', { name: todayIs('Run', '4.5 km') }),
+    ).toBeOnTheScreen();
+    expect(saved.totals).toEqual({ [today()]: 4.5 });
+  });
+
+  it('resumes a habit, which can be undone', async () => {
+    const paused = savedHabit({ pausedOn: '2026-07-03' });
+    serveHabits(paused);
+    await openApp();
+    await openPage('Habits');
+    await press('Resume: Stretch');
+    expect(await screen.findByText('Every day')).toBeOnTheScreen();
+    await press('Undo');
+    expect(await screen.findByText('Paused')).toBeOnTheScreen();
+  });
+
+  it('adds a habit that counts an amount', async () => {
+    serveHabits();
+    await openApp();
+    await openPage('Habits');
+    expect(await screen.findByText('No habits yet.')).toBeOnTheScreen();
+    await press('New habit');
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Swim');
+    await press('What to count: Times done');
+    await fireEvent.press(
+      await screen.findByRole('radio', { name: 'An amount' }),
+    );
+    expect(screen.getByRole('button', { name: 'Create' })).toBeDisabled();
+    await fireEvent.changeText(screen.getByLabelText('Target'), '1,5');
+    await fireEvent.changeText(screen.getByLabelText('Unit'), 'km');
+    await press('How often: a day');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'a week' }));
+    expect(
+      screen.getByText(
+        '1.5 km a week. Any days will do. Your streak counts weeks in a row.',
+      ),
+    ).toBeOnTheScreen();
+    await press('Create');
+    expect(
+      await screen.findByLabelText(/^Swim, 1.5 km a week, 0 of 1.5 km/),
+    ).toBeOnTheScreen();
+  });
+
+  it('keeps what was typed when creating fails, and sends the same ID', async () => {
+    const stretch = savedHabit();
+    serveHabits(stretch);
+    await openApp();
+    await openPage('Habits');
+    await press('New habit');
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Swim');
+    const answer = mockApi.getMockImplementation();
+    const sentIds: string[] = [];
+    mockApi.mockImplementation(async (request) => {
+      if (request.method === 'POST') {
+        sentIds.push(((await request.clone().json()) as Habit).id);
+        if (sentIds.length === 1) return reply(500);
+      }
+      return answer?.(request) ?? reply(500);
+    });
+    await press('Create');
+    expect(await screen.findByText("Couldn't create habit")).toBeOnTheScreen();
+    await press('Create');
+    expect(await screen.findByLabelText(/^Swim, Every day/)).toBeOnTheScreen();
+    expect(sentIds).toHaveLength(2);
+    expect(new Set(sentIds).size).toBe(1);
+  });
+
+  it.each([
+    ['earlier today', 0, true],
+    ['yesterday', -1, false],
+  ])(
+    'without a connection, shows a copy from %s only that day',
+    async (_, offset, isShown) => {
+      serveHabits(savedHabit());
+      const app = await openApp();
+      await waitFor(
+        () => {
+          expect(mockSaved).toContain('Stretch');
+          expect(mockSaved).toContain('canRecord');
+        },
+        { timeout: 5000 },
+      );
+      await app.unmount();
+      const loadedAt = new Date().setHours(0, 0, 0, 0) + offset;
+      mockSaved = (mockSaved ?? '').replace(
+        /"dataUpdatedAt":\d+/g,
+        `"dataUpdatedAt":${loadedAt}`,
+      );
+      offline();
+
+      await openApp();
+      await openPage('Habits');
+      if (isShown) {
+        // An old total could replace a newer one.
+        expect(
+          await screen.findByRole('button', { name: 'Add one: Stretch' }),
+        ).toBeDisabled();
+        expect(
+          await screen.findByRole('button', {
+            name: todayIs('Stretch', 'nothing'),
+          }),
+        ).toBeDisabled();
+      } else {
+        expect(
+          await screen.findByText(
+            'Could not load your habits',
+            {},
+            { timeout: 5000 },
+          ),
+        ).toBeOnTheScreen();
+        expect(screen.queryByText('Stretch')).toBeNull();
+      }
+    },
+  );
+
+  it('says when an earlier week cannot be loaded, and can go back', async () => {
+    serveHabits(savedHabit());
+    await openApp();
+    await openPage('Habits');
+    await screen.findByRole('button', { name: todayIs('Stretch', 'nothing') });
+    offline();
+    await press('Previous week');
+    expect(
+      await screen.findByText(
+        /^Could not load this week/,
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
+    await press('Next week');
+    expect(
+      await screen.findByRole('button', {
+        name: todayIs('Stretch', 'nothing'),
+      }),
+    ).toBeOnTheScreen();
   });
 });
 

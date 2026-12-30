@@ -20,7 +20,8 @@ export function LeaveForm({
     | 'area'
     | 'book'
     | 'note'
-    | 'birthday';
+    | 'birthday'
+    | 'habit';
   /** True if something typed would be lost. */
   hasText: boolean;
   isSaved: boolean;

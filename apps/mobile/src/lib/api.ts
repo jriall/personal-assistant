@@ -8,11 +8,15 @@ import {
   type CreateArea,
   type CreateBirthday,
   type CreateBook,
+  type CreateHabit,
   type CreateNote,
   type CreateProject,
   type CreateRecurringTask,
   type CreateTask,
   type CurrentUser,
+  type Habit,
+  type HabitDays,
+  type HabitDaysRange,
   type ImageItemType,
   type ListAreas,
   type ListBirthdays,
@@ -510,6 +514,45 @@ export const archiveBirthday = async (id: string) =>
 export const restoreBirthday = async (id: string) =>
   unwrap(
     await client.POST('/birthdays/{id}/restore', { params: { path: { id } } }),
+  );
+
+/**
+ * Every habit with its progress, including archived ones. Never a page, because
+ * there are few. The progress is about the day that it was loaded, so read this
+ * with `useLoadedToday`.
+ */
+export const habitsQuery = queryOptions({
+  queryKey: ['habits'] as (string | object)[],
+  queryFn: async (): Promise<Habit[]> =>
+    unwrap(await client.GET('/habits')).items,
+});
+
+/** What was recorded on each day of the active habits. */
+export const habitDaysQuery = (query: HabitDaysRange) =>
+  queryOptions({
+    queryKey: ['habits', 'days', query],
+    queryFn: async (): Promise<HabitDays[]> =>
+      unwrap(await client.GET('/habits/days', { params: { query } })).items,
+  });
+
+export const createHabit = async (body: CreateHabit) =>
+  unwrap(await client.POST('/habits', { body }));
+
+/** Sets the total of a day, so sending it again is safe. */
+export const setHabitDay = async (id: string, date: string, amount: number) =>
+  unwrap(
+    await client.PUT('/habits/{id}/days/{date}', {
+      params: { path: { id, date } },
+      body: { amount },
+    }),
+  );
+
+export const pauseHabit = async (id: string) =>
+  unwrap(await client.POST('/habits/{id}/pause', { params: { path: { id } } }));
+
+export const resumeHabit = async (id: string) =>
+  unwrap(
+    await client.POST('/habits/{id}/resume', { params: { path: { id } } }),
   );
 
 /** Every one not yet dismissed, the newest first. Never a page. */
