@@ -77,12 +77,12 @@ resource "google_cloud_run_v2_service" "api" {
         }
       }
 
-      # The API can read this calendar only because its owner has shared it with the
-      # API's service account. No role here gives access to any calendar.
+      # The API can read these calendars only because each has been shared with its
+      # service account. No role here gives access to any calendar.
       dynamic "env" {
-        for_each = var.calendar_id == "" ? [] : [var.calendar_id]
+        for_each = length(var.calendar_ids) == 0 ? [] : [join(",", var.calendar_ids)]
         content {
-          name  = "CALENDAR_ID"
+          name  = "CALENDAR_IDS"
           value = env.value
         }
       }

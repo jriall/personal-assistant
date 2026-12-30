@@ -62,7 +62,7 @@ export class Calendar {
     enum: CalendarStatus,
     enumName: 'CalendarStatus',
     description:
-      'Off when no calendar has been set up, and unavailable when it could not be read. Neither has any events',
+      'Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events',
   })
   status: CalendarStatus;
 

@@ -10,6 +10,8 @@ type Reply = { status: number; body: string };
  */
 export async function startFakeCalendar() {
   const events: object[] = [];
+  /** The events of a second calendar, whose ID starts with "second". */
+  const secondEvents: object[] = [];
   const requests: { url: URL; headers: IncomingMessage['headers'] }[] = [];
   /** Can answer instead, or close the connection without an answer. */
   let before: (path: string) => Reply | 'hang up' | undefined = () => undefined;
@@ -27,13 +29,15 @@ export async function startFakeCalendar() {
     if (url.pathname === '/token') {
       return send({ status: 200, body: '{"access_token":"private-token"}' });
     }
+    const isSecond = url.pathname.startsWith('/calendars/second');
+    const listed = isSecond ? secondEvents : events;
     const start = Number(url.searchParams.get('pageToken') ?? 0);
     const end = start + 2;
     send({
       status: 200,
       body: JSON.stringify({
-        items: events.slice(start, end),
-        nextPageToken: end < events.length ? String(end) : undefined,
+        items: listed.slice(start, end),
+        nextPageToken: end < listed.length ? String(end) : undefined,
       }),
     });
   });
@@ -45,6 +49,7 @@ export async function startFakeCalendar() {
   return {
     addresses: { calendars: `${address}/calendars`, token: `${address}/token` },
     events,
+    secondEvents,
     requests,
     /** Until the next reset, runs this before answering each request. */
     before(run: typeof before) {
@@ -52,6 +57,7 @@ export async function startFakeCalendar() {
     },
     reset() {
       events.length = 0;
+      secondEvents.length = 0;
       requests.length = 0;
       before = () => undefined;
     },

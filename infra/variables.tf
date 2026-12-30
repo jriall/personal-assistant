@@ -21,10 +21,10 @@ variable "sentry_dsn" {
   default     = ""
 }
 
-variable "calendar_id" {
-  description = "The Google calendar to show, shared with the API's service account. Shows none if empty."
-  type        = string
-  default     = ""
+variable "calendar_ids" {
+  description = "The Google calendars to show, each shared with the API's service account. Shows none if empty."
+  type        = list(string)
+  default     = []
 }
 
 locals {
