@@ -1,16 +1,20 @@
 'use client';
 
+import type { Habit } from '@personal-assistant/api-client';
 import {
+  changedHabitParts,
   HABIT_REASON_MAX,
   HABIT_UNIT_MAX,
   habitPeriodOptions,
   NAME_MAX,
   parseAmount,
   previewHabit,
+  previewHabitChange,
   readHabitInput,
   toHabitInput,
   type HabitInput,
 } from '@personal-assistant/shared';
+import { PencilIcon } from 'lucide-react';
 import { useState } from 'react';
 import {
   CreateDialog,
@@ -19,8 +23,16 @@ import {
 } from '@/components/create-dialog';
 import { OptionSelect } from '@/components/option-select';
 import { Segmented } from '@/components/segmented';
+import { Button } from '@/components/ui/button';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
-import { useCreateHabit } from '@/hooks/use-habit-mutations';
+import { useCreateHabit, useUpdateHabit } from '@/hooks/use-habit-mutations';
 
 export const CreateHabit = () => (
   <CreateDialog title="New habit">
@@ -46,6 +58,58 @@ function CreateHabitForm({ onCreated }: { onCreated: () => void }) {
         isNew
         note={previewHabit(input)}
         onChange={(changes) => setInput({ ...input, ...changes })}
+      />
+    </CreateForm>
+  );
+}
+
+/** What it counts stays the same, because past days would lose their meaning. */
+export function EditHabit({ habit }: { habit: Habit }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <Dialog open={open} onOpenChange={setOpen}>
+      <DialogTrigger render={<Button variant="secondary" />}>
+        <PencilIcon />
+        Edit
+      </DialogTrigger>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>Edit habit</DialogTitle>
+        </DialogHeader>
+        <EditHabitForm habit={habit} onClose={() => setOpen(false)} />
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/** Starts afresh each time it opens, because closing it removes this. */
+function EditHabitForm({
+  habit,
+  onClose,
+}: {
+  habit: Habit;
+  onClose: () => void;
+}) {
+  const [input, setInput] = useState(() => toHabitInput(habit));
+  const update = useUpdateHabit(habit);
+  const changes = changedHabitParts(habit, input);
+
+  function submit() {
+    if (!changes) return;
+    if (Object.keys(changes).length === 0) onClose();
+    else update.mutate(changes, { onSuccess: onClose });
+  }
+
+  return (
+    <CreateForm
+      submitLabel="Save"
+      canSubmit={changes !== undefined && !update.isPending}
+      onSubmit={submit}
+    >
+      <HabitFields
+        input={input}
+        note={previewHabitChange(habit, input)}
+        onChange={(changed) => setInput({ ...input, ...changed })}
       />
     </CreateForm>
   );

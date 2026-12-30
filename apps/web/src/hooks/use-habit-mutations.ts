@@ -1,4 +1,4 @@
-import type { Habit } from '@personal-assistant/api-client';
+import type { Habit, UpdateHabit } from '@personal-assistant/api-client';
 import { describeMet } from '@personal-assistant/shared';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from '@/components/ui/toast';
@@ -15,6 +15,7 @@ import {
   restoreHabit,
   resumeHabit,
   setHabitDay,
+  updateHabit,
 } from '@/lib/api';
 import { LONG_TIMEOUT, notifyFailure } from '@/lib/notify';
 
@@ -57,6 +58,27 @@ export function useSetHabitDay(habit: Habit) {
 
 /** The new total of a day, and the one that Undo returns to. */
 type HabitDayChange = { date: string; amount: number; from: number };
+
+export const useUpdateHabit = ({ id }: Habit) =>
+  useChange(
+    { verb: 'update', item: 'habit' },
+    ['habits'],
+    (body: UpdateHabit) => updateHabit(id, body),
+  );
+
+/** Undo restores exactly what there was, because the API joins the pauses. */
+export const usePauseHabit = ({ id }: Habit) =>
+  useChange(
+    { verb: 'pause', item: 'habit' },
+    ['habits'],
+    () => pauseHabit(id),
+    {
+      undo: () => ({
+        change: { verb: 'resume', item: 'habit' },
+        run: () => resumeHabit(id),
+      }),
+    },
+  );
 
 export const useResumeHabit = ({ id }: Habit) =>
   useChange(

@@ -5,16 +5,20 @@ import type {
 } from '@personal-assistant/api-client';
 import { describe, expect, it } from 'vitest';
 import {
+  changedHabitParts,
   describeHabitDay,
   describeMet,
   describePress,
+  describeResult,
   describeTarget,
   describeWeek,
   formatShare,
   groupHabits,
   levelOf,
+  monthOf,
   parseAmount,
   previewHabit,
+  previewHabitChange,
   readHabitInput,
   summariseHabits,
   toHabitInput,
@@ -270,4 +274,53 @@ describe('the form', () => {
       'Choose a target, its unit and what each press adds.',
     );
   });
+});
+
+describe('editing a habit', () => {
+  const water = { ...habit, ...litres };
+
+  it('sends only what changed', () => {
+    const input = toHabitInput(water);
+    expect(changedHabitParts(water, input)).toEqual({});
+    expect(
+      changedHabitParts(water, { ...input, unit: 'l', reason: ' Health ' }),
+    ).toEqual({ unit: 'l', reason: 'Health' });
+    expect(
+      changedHabitParts(habit, { ...toHabitInput(habit), target: '4' }),
+    ).toEqual({ targetAmount: 4 });
+    expect(changedHabitParts(water, { ...input, name: '' })).toBeUndefined();
+  });
+
+  it('explains when a new target counts', () => {
+    const input = toHabitInput(habit);
+    expect(previewHabitChange(habit, input)).toContain('3 times a week.');
+    expect(previewHabitChange(habit, { ...input, target: '4' })).toBe(
+      'The new target counts from this week, and your past results stay as they are.',
+    );
+    expect(previewHabitChange(habit, { ...input, period: 'month' })).toBe(
+      'This counts from today and starts a new streak, in months. Your past results stay as they are.',
+    );
+  });
+});
+
+it('describes a result in a chart', () => {
+  expect(describeResult(result, habit)).toEqual({
+    value: '1 of 3',
+    label: 'Week of 28 Dec, so far',
+  });
+  const earlier = { ...result, startsOn: '2026-11-01' };
+  expect(
+    describeResult({ ...earlier, period: 'month', state: 'missed' }, habit)
+      .label,
+  ).toBe('November 2026');
+  expect(
+    describeResult({ ...earlier, period: 'day', state: 'skipped' }, habit)
+      .label,
+  ).toBe('Sunday 1 November, not counted');
+});
+
+it('lists the dates of a month', () => {
+  expect(monthOf('2026-12-30')).toHaveLength(31);
+  expect(monthOf('2026-12-31', 10)).toHaveLength(28);
+  expect(monthOf('2026-12-31', 1)[0]).toBe('2026-11-01');
 });
