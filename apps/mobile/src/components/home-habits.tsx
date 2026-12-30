@@ -4,7 +4,6 @@ import { useRouter } from 'expo-router';
 import { View } from 'react-native';
 import { HabitRing } from '@/components/habit-ring';
 import { HomeSection } from '@/components/home-section';
-import { Button } from '@/components/ui/button';
 import { RowPressable } from '@/components/ui/row-pressable';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -22,18 +21,9 @@ export function HomeHabits({
   /** From `useLoadedToday`. */
   canRecord: boolean;
 }) {
-  const router = useRouter();
   if (habits.length === 0) return null;
   return (
-    <HomeSection
-      title="Habits"
-      link={
-        // They have no tab, unlike what else is on the homepage.
-        <Button variant="ghost" onPress={() => router.navigate('/habits')}>
-          <Text>All habits</Text>
-        </Button>
-      }
-    >
+    <HomeSection title="Habits">
       {habits.map((habit) => (
         <HabitRow key={habit.id} habit={habit} canRecord={canRecord} />
       ))}

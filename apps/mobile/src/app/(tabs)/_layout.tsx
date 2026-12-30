@@ -1,6 +1,7 @@
 import { Tabs } from 'expo-router';
 import {
   BookOpenIcon,
+  GoalIcon,
   HouseIcon,
   ListTodoIcon,
   StickyNoteIcon,
@@ -63,6 +64,15 @@ export default function TabsLayout() {
           title: 'Books',
           tabBarIcon: ({ color, size }) => (
             <BookOpenIcon color={color} size={size} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="habits"
+        options={{
+          title: 'Habits',
+          tabBarIcon: ({ color, size }) => (
+            <GoalIcon color={color} size={size} />
           ),
         }}
       />

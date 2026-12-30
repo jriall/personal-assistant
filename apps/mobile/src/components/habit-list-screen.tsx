@@ -7,13 +7,13 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { AddButton } from '@/components/add-button';
 import { HabitHistory } from '@/components/habit-history';
 import { HabitTracker } from '@/components/habit-tracker';
 import { HabitView } from '@/components/habit-view';
 import { ListHeader } from '@/components/list-header';
 import { ListRow } from '@/components/list-row';
-import { ListScreen } from '@/components/list-screen';
 import { RowPressable } from '@/components/ui/row-pressable';
 import { Text } from '@/components/ui/text';
 import { ViewContent } from '@/components/view-content';
@@ -40,7 +40,7 @@ export function HabitListScreen() {
   const [view, setView] = useState<HabitTab>('tracker');
   const Content = views[view];
   return (
-    <ListScreen>
+    <View className="flex-1 bg-background">
       <ListHeader>
         <ViewTabs tabs={tabs} current={view} onChange={setView} />
       </ListHeader>
@@ -51,7 +51,7 @@ export function HabitListScreen() {
         label="New habit"
         onPress={() => router.navigate('/habits/new')}
       />
-    </ListScreen>
+    </View>
   );
 }
 

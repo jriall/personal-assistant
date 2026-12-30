@@ -42,6 +42,7 @@ import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
 import Areas from '@/app/areas/index';
 import Books from '@/app/(tabs)/books';
+import Habits from '@/app/(tabs)/habits';
 import Home from '@/app/(tabs)/index';
 import Notes from '@/app/(tabs)/notes';
 import Tasks from '@/app/(tabs)/tasks';
@@ -51,7 +52,6 @@ import OpenArea from '@/app/areas/[id]';
 import Birthdays from '@/app/birthdays/index';
 import NewBirthday from '@/app/birthdays/new';
 import OpenBirthday from '@/app/birthdays/[id]';
-import Habits from '@/app/habits/index';
 import EditHabit from '@/app/habits/[id]/edit';
 import OpenHabit from '@/app/habits/[id]/index';
 import NewHabit from '@/app/habits/new';
@@ -492,11 +492,12 @@ const openView = async (name: string) =>
   fireEvent.press(await screen.findByRole('tab', { name }));
 const press = async (name: string) =>
   fireEvent.press(await screen.findByRole('button', { name }));
-const tabs = ['Home', 'Tasks', 'Notes', 'Books'];
+const tabs = ['Home', 'Tasks', 'Notes', 'Books', 'Habits'];
 /** Opens a tab, or a page from the menu, which only the tabs have. */
 async function openPage(name: string) {
   const index = tabs.indexOf(name);
-  if (index !== -1) return press(`${name}, tab, ${index + 1} of 4`);
+  if (index !== -1)
+    return press(`${name}, tab, ${index + 1} of ${tabs.length}`);
   await press('Menu');
   await press(name);
 }
@@ -513,6 +514,7 @@ const openApp = (initialUrl = '/tasks') =>
       '(tabs)/tasks': Tasks,
       '(tabs)/notes': Notes,
       '(tabs)/books': Books,
+      '(tabs)/habits': Habits,
       account: Account,
       search: Search,
       'tasks/new': NewTask,
@@ -531,7 +533,6 @@ const openApp = (initialUrl = '/tasks') =>
       'birthdays/index': Birthdays,
       'birthdays/new': NewBirthday,
       'birthdays/[id]': OpenBirthday,
-      'habits/index': Habits,
       'habits/new': NewHabit,
       'habits/[id]/index': OpenHabit,
       'habits/[id]/edit': EditHabit,
@@ -3672,7 +3673,7 @@ describe('habits', () => {
     expect(
       screen.getByRole('button', { name: 'Undo today: Stretch' }),
     ).toBeOnTheScreen();
-    await press('All habits');
+    await openPage('Habits');
     expect(screen).toHavePathname('/habits');
   });
 
