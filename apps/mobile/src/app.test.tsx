@@ -3293,6 +3293,29 @@ function serveHabits(...saved: SavedHabit[]) {
       const active = saved.filter(({ habit }) => habit.archivedAt === null);
       return reply(200, { items: active.map(daysOf) });
     }
+    if (id === 'history') {
+      const length = Number(searchParams.get('weeks'));
+      const weeks = Array.from(
+        { length },
+        (_, index) => weekOf(today(), index - length)[0] ?? '',
+      );
+      return reply(200, {
+        consistency: 0.75,
+        previousConsistency: 0.71,
+        weeks: weeks.map((startsOn) => ({ startsOn, consistency: 0.75 })),
+        habits: saved.map(({ habit }) => ({
+          habitId: habit.id,
+          consistency: 0.75,
+          spans: weeks.map((startsOn, index) => ({
+            startsOn,
+            endsOn: startsOn,
+            share: index === 0 ? null : 0.75,
+            isCurrent: false,
+            isPaused: index === 0,
+          })),
+        })),
+      });
+    }
     const found = saved.find(({ habit }) => habit.id === id);
     if (!found) return reply(404, { message: 'Habit not found' });
     const { habit, totals } = found;
@@ -3568,6 +3591,48 @@ describe('habits', () => {
     serveHabits();
     await openApp('/habits/h1');
     expect(await screen.findAllByText('Habit not found')).not.toHaveLength(0);
+  });
+
+  it('shows how consistent habits were, over the chosen time', async () => {
+    serveHabits(
+      savedHabit(),
+      savedHabit({ id: 'h4', name: 'Read', archivedAt: time }),
+    );
+    await openApp();
+    await openPage('Habits');
+    await openView('History');
+    expect(
+      await screen.findByText(
+        'consistent over the last 12 weeks, up 4 points on the 12 weeks before',
+      ),
+    ).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('All habits, week by week').props
+        .accessibilityValue,
+    ).toEqual({ text: expect.stringMatching(/^75%, Week of/) });
+    expect(screen.getAllByTestId('span')).toHaveLength(12);
+    expect(screen.queryByLabelText(/^Read/)).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Year' }));
+    expect(
+      await screen.findByText(/^consistent over the last year/),
+    ).toBeOnTheScreen();
+    expect(screen.getAllByTestId('span')).toHaveLength(52);
+
+    // Another can still be chosen after one cannot be loaded.
+    offline();
+    await fireEvent.press(screen.getByRole('radio', { name: '6 months' }));
+    expect(
+      await screen.findByText(
+        'Could not load your history',
+        {},
+        { timeout: 5000 },
+      ),
+    ).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('radio', { name: '12 weeks' }));
+    await press(
+      'Stretch, Twice a day, Consistency 75%, Streak now None, Best streak 5 days',
+    );
+    expect(await screen.findByLabelText('Times done: 0')).toBeOnTheScreen();
   });
 
   it('adds a habit that counts an amount', async () => {

@@ -8,6 +8,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { AddButton } from '@/components/add-button';
+import { HabitHistory } from '@/components/habit-history';
 import { HabitTracker } from '@/components/habit-tracker';
 import { HabitView } from '@/components/habit-view';
 import { ListHeader } from '@/components/list-header';
@@ -20,14 +21,19 @@ import { ViewTabs } from '@/components/view-tabs';
 import { useLoadedToday } from '@/hooks/use-loaded-today';
 import { habitsQuery } from '@/lib/api';
 
-type HabitTab = 'tracker' | 'archived';
+type HabitTab = 'tracker' | 'history' | 'archived';
 
 const tabs: { view: HabitTab; label: string }[] = [
   { view: 'tracker', label: 'Tracker' },
+  { view: 'history', label: 'History' },
   { view: 'archived', label: 'Archived' },
 ];
 
-const views = { tracker: HabitTracker, archived: ArchivedHabits };
+const views = {
+  tracker: HabitTracker,
+  history: HabitHistory,
+  archived: ArchivedHabits,
+};
 
 export function HabitListScreen() {
   const router = useRouter();

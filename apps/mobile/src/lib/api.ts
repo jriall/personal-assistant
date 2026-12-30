@@ -18,6 +18,7 @@ import {
   type HabitDays,
   type HabitDaysRange,
   type HabitResult,
+  type HabitsHistory,
   type ImageItemType,
   type ListAreas,
   type ListBirthdays,
@@ -556,6 +557,16 @@ export const daysOfHabitQuery = (id: string, query: HabitDaysRange) =>
         await client.GET('/habits/{id}/days', {
           params: { path: { id }, query },
         }),
+      ),
+  });
+
+/** How consistent the active habits were over some weeks. */
+export const habitsHistoryQuery = (weeks: number) =>
+  queryOptions({
+    queryKey: ['habits', 'history', weeks],
+    queryFn: async (): Promise<HabitsHistory> =>
+      unwrap(
+        await client.GET('/habits/history', { params: { query: { weeks } } }),
       ),
   });
 
