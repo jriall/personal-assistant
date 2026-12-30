@@ -188,6 +188,13 @@ test('write a note, file it in a project, and find it again', async ({
   );
   expect(await added.json()).toMatchObject({ sizeBytes: largestPdf.length });
 
+  // It can now be found by that name. Its text is searched further down.
+  const found = await page.request.post('/api/search', {
+    data: { text: 'largest' },
+    headers,
+  });
+  expect(await found.json()).toMatchObject({ items: [{ id }], total: 1 });
+
   // It is on the pages of its project and that project's area.
   for (const [list, name] of [
     ['Projects', 'Kitchen'],

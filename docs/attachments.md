@@ -1,6 +1,6 @@
 # Attachments
 
-Tasks, projects, areas, books and notes can each hold up to 20 PDFs of up to 20 MB. They are stored in a similar way to [images](images.md), but exactly as they were uploaded.
+Tasks, projects, areas, books and notes can each hold up to 20 PDFs of up to 20 MB. They are stored in a similar way to [images](images.md), but exactly as they were uploaded. Searching finds an item by the names of its attachments, but not by what is in them.
 
 ## Running locally
 

@@ -11,6 +11,7 @@ import {
   FolderIcon,
   LayersIcon,
   ListTodoIcon,
+  PaperclipIcon,
   StickyNoteIcon,
 } from 'lucide-react-native';
 import { View } from 'react-native';
@@ -31,7 +32,8 @@ const types = {
 /** Something that was found, which opens when tapped. */
 export function SearchResultRow({ result }: { result: SearchResult }) {
   const router = useRouter();
-  const { id, title, author, project, areas, excerpt } = result;
+  const { id, title, author, project, areas, excerpt, attachmentNames } =
+    result;
   // Undefined for a type added to the API after this app was built, which has
   // no screen to open.
   const type: (typeof types)[keyof typeof types] | undefined =
@@ -51,6 +53,7 @@ export function SearchResultRow({ result }: { result: SearchResult }) {
         project && `project ${project}`,
         ...areas.map((area) => `area ${area}`),
         excerpt,
+        ...attachmentNames.map((name) => `attachment ${name}`),
       ]
         .filter(Boolean)
         .join(', ')}
@@ -79,6 +82,9 @@ export function SearchResultRow({ result }: { result: SearchResult }) {
           {excerpt}
         </Text>
       )}
+      {attachmentNames.map((name, index) => (
+        <Place key={index} icon={PaperclipIcon} name={name} />
+      ))}
     </RowPressable>
   );
 }

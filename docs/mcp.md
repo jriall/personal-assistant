@@ -18,7 +18,7 @@ Claude can read and create tasks, notes, books and birthdays, change tasks, birt
 - `list_birthdays`: lists birthdays, the soonest first
 - `create_birthday`: creates a birthday, with or without the year
 - `update_birthday`: changes the name or date of a birthday, and can add or remove the year. It cannot archive or restore one
-- `search`: finds items of every kind, including completed and archived ones, with a short part of the text that matched. It works like the app's own search, and is only there if Claude may read every kind of item
+- `search`: finds items of every kind, including completed and archived ones, with a short part of the text that matched. It works like the app's own search, except that it ignores the names of attachments, and is only there if Claude may read every kind of item
 
 Whatever a tool returns is sent to Anthropic, including from the local database.
 
