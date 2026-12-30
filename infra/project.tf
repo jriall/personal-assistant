@@ -27,7 +27,7 @@ resource "google_project_iam_member_remove" "default_compute_editor" {
   member  = "serviceAccount:${local.project_number}-compute@developer.gserviceaccount.com"
 }
 
-# Sends email alerts. It does not stop spending. Normal use costs under £2,
+# Sends email alerts. It does not stop spending. Normal use costs about £2,
 # so the first alert, at 10%, already means that something is wrong.
 resource "google_billing_budget" "monthly" {
   billing_account = var.billing_account

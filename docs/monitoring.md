@@ -52,11 +52,32 @@ It needs no token, because the API reads its own source maps.
 Emails warn the owner about:
 
 - **API errors**: more than 4 requests to the API failed with a 5xx status within 10 minutes. The database may be unreachable, or a [release may be faulty](deployment.md#rolling-back-a-release).
+- **Web app down**: no scheduled request through the web app has worked for over 30 minutes. See [below](#when-the-web-app-is-down).
 - **Backups**: one [failed, is missing, or found missing data or events](backups.md).
 - **Notifications**: there has been no successful [check](#notification-checks) for 3 hours.
 - **Traffic and spending**: see [below](#unexpected-traffic-or-costs).
 
 They are defined in `infra/monitoring.tf`, apart from the budget, which is in `infra/project.tf`.
+
+## When the web app is down
+
+A Cloud Scheduler job, `personal-assistant-keep-awake`, sends a request through the web app to the API every 10 minutes. An email arrives about 35 minutes after the last one that worked, which means that three in a row failed or were never sent. One or two failures, such as slow starts, send nothing.
+
+Open the web app first, then look at the results of the latest requests:
+
+```sh
+gcloud logging read 'resource.type="cloud_scheduler_job" AND resource.labels.job_id="personal-assistant-keep-awake" AND jsonPayload.@type:"AttemptFinished"' --project personal-assistant-518815 --freshness 2h --format 'table(timestamp, httpRequest.status, jsonPayload.debugInfo)'
+```
+
+- **5xx, or no reply**: the web app or the API is not starting, is returning errors or is too slow. Check the logs of both services. If it began with a release, [roll it back](deployment.md#rolling-back-a-release).
+- **403**: public access is off. This is expected if you [took the app offline](#unexpected-traffic-or-costs).
+- **404**: a release may have changed the web app's `/api` forwarding or the API's `/health/live`.
+- **Nothing listed, or only old results**: the job has stopped, so the app may be fine. Check that it is not paused: `gcloud scheduler jobs describe personal-assistant-keep-awake --project personal-assistant-518815 --location europe-west2`.
+- **200**: it has recovered, or the results are not being counted. The alert closes by itself within minutes of a request that worked.
+
+This does not notice everything. The request does not use the database, sign in or open a page, so the app can be unusable while it still works. **API errors** covers some of those failures. It also cannot notice an outage shorter than about half an hour, or tell whether the web app or the API is at fault.
+
+It is defined in `infra/monitoring.tf`, and the job and the count of its results in `infra/keep-awake.tf`.
 
 ## Notification checks
 
@@ -77,7 +98,7 @@ gcloud logging read 'httpRequest.requestUrl:"/notification-checks"' --project pe
 
 ## Unexpected traffic or costs
 
-Normal use should cost under £2 a month, mostly for the alerts. Emails warn the owner when:
+Normal use should cost about £2 a month, mostly for the alerts, which Google starts charging for no sooner than September 2027. Emails warn the owner when:
 
 - the month's spending reaches 10%, 50%, 90% or 100% of the £23 budget. Billing data can be hours late.
 - the app gets more than 2,000 requests, or sends more than 500 MB, within an hour. These arrive within minutes.
@@ -92,6 +113,6 @@ for service in web api; do
 done
 ```
 
-Within a few minutes, Google refuses every request with a 403 error before it reaches the app. Nobody can use the app, including you, but its data is not affected.
+Within a few minutes, Google refuses every request with a 403 error before it reaches the app. Nobody can use the app, including you, but its data is not affected. Expect emails that the web app is down and that checks for notifications are missing.
 
 This is the one change to make outside Terraform. To bring the app back, plan and apply in `infra/`, which restores public access. Until then, do not apply anything else, and expect releases to fail when they check the API, which leaves the version already live in place. Afterwards, run the `deploy` job of the latest one again.
