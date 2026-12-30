@@ -1,4 +1,5 @@
 import {
+  calendarOwner,
   divideDue,
   formatToday,
   fromDate,
@@ -14,6 +15,7 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { AddButton } from '@/components/add-button';
+import { CalendarDot } from '@/components/calendar-dot';
 import { CalendarToday } from '@/components/calendar-today';
 import { HomeSection } from '@/components/home-section';
 import { ListRow } from '@/components/list-row';
@@ -228,10 +230,16 @@ function ComingUp({ days }: { days: ComingUpDay[] }) {
                 {`🎂 ${text}`}
               </Text>
             ))}
-            {events.map(({ id, text }) => (
-              <Text key={id} className="py-3 pr-4">
-                {text}
-              </Text>
+            {events.map(({ id, text, isOwn }) => (
+              <View
+                key={id}
+                accessible
+                accessibilityLabel={`${calendarOwner(isOwn)}, ${text}`}
+                className="flex-row items-center gap-2 py-3 pr-4"
+              >
+                <CalendarDot isOwn={isOwn} />
+                <Text className="flex-1">{text}</Text>
+              </View>
             ))}
             {tasks.map(({ id, title }) => (
               <RowPressable

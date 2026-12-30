@@ -1024,6 +1024,7 @@ describe('the homepage', () => {
           ...none,
           id: 'c1',
           title: 'Book fair',
+          isOwn: true,
           location: 'Market Hall',
           startsOn: inDays(-1),
           endsOn: today(),
@@ -1032,6 +1033,7 @@ describe('the homepage', () => {
           ...none,
           id: 'c2',
           title: 'Dinner',
+          isOwn: false,
           startsAt: new Date(tomorrow.setHours(19, 0)).toISOString(),
           endsAt: new Date(tomorrow.setHours(22, 0)).toISOString(),
         },
@@ -1040,9 +1042,9 @@ describe('the homepage', () => {
     serveTasks({ ...task, dueDate: today() });
     const app = await openApp('/');
     expect(
-      await screen.findByLabelText('All day, Book fair, Market Hall'),
+      await screen.findByLabelText('Yours, All day, Book fair, Market Hall'),
     ).toBeOnTheScreen();
-    expect(screen.getByText('19:00 Dinner')).toBeOnTheScreen();
+    expect(screen.getByLabelText('Shared, 19:00 Dinner')).toBeOnTheScreen();
     await waitFor(() => expect(mockSaved).toContain('Buy milk'), {
       timeout: 5000,
     });
