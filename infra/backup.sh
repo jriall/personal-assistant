@@ -20,6 +20,10 @@ UNION ALL SELECT 'recurring_tasks', count(*) FROM recurring_tasks
 UNION ALL SELECT 'books', count(*) FROM books
 UNION ALL SELECT 'notes', count(*) FROM notes
 UNION ALL SELECT 'birthdays', count(*) FROM birthdays
+UNION ALL SELECT 'habits', count(*) FROM habits
+UNION ALL SELECT 'habit_targets', count(*) FROM habit_targets
+UNION ALL SELECT 'habit_days', count(*) FROM habit_days
+UNION ALL SELECT 'habit_pauses', count(*) FROM habit_pauses
 UNION ALL SELECT 'images', count(*) FROM images
 UNION ALL SELECT 'notifications', count(*) FROM notifications
 UNION ALL SELECT 'events', count(*) FROM events

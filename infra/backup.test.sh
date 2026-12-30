@@ -28,6 +28,8 @@ psql -qX app -c 'CREATE TABLE users (id int); CREATE TABLE areas (id int);
   CREATE TABLE recurring_tasks (id int);
   CREATE TABLE books (id int); CREATE TABLE notes (id int);
   CREATE TABLE birthdays (id int); CREATE TABLE images (id int);
+  CREATE TABLE habits (id int); CREATE TABLE habit_targets (id int);
+  CREATE TABLE habit_days (id int); CREATE TABLE habit_pauses (id int);
   CREATE TABLE notifications (id int); CREATE TABLE events (id int); CREATE TABLE event_mismatches (id int);'
 psql -qX app -c "INSERT INTO tasks SELECT n, 'Task ' || n FROM generate_series(1, 10) n"
 

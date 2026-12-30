@@ -32,6 +32,7 @@ model User {
 
   recurringTasks RecurringTask[]
   notifications  Notification[]
+  habits         Habit[]
 
   @@map("users")
 }
@@ -337,6 +338,86 @@ model Birthday {
 
   @@index([userId])
   @@map("birthdays")
+}
+
+enum HabitPeriod {
+  day
+  week
+  month
+}
+
+/// Something to do regularly, either a number of times or an amount. The
+/// migration also adds checks that Prisma cannot express: see `create_habits`.
+model Habit {
+  id         String    @id @db.Uuid
+  userId     String    @map("user_id") @db.Uuid
+  user       User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  name       String
+  /// Why it matters to the user.
+  reason     String?
+  /// What an amount is in, such as litres. Null for a number of times.
+  unit       String?
+  /// How much each press adds. Always 1 for a number of times.
+  step       Decimal   @default(1) @db.Decimal(9, 2)
+  archivedAt DateTime? @map("archived_at") @db.Timestamptz(3)
+  createdAt  DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  targets HabitTarget[]
+  days    HabitDay[]
+  pauses  HabitPause[]
+
+  @@index([userId, createdAt])
+  @@map("habits")
+}
+
+/// How much of a habit to do, and how often. Each applies until the next one
+/// starts, so that a change does not affect past results. The first starts on
+/// the day that the habit did.
+model HabitTarget {
+  habitId  String      @map("habit_id") @db.Uuid
+  habit    Habit       @relation(fields: [habitId], references: [id], onDelete: Restrict)
+  startsOn DateTime    @map("starts_on") @db.Date
+  amount   Decimal     @db.Decimal(9, 2)
+  period   HabitPeriod
+
+  @@id([habitId, startsOn])
+  @@map("habit_targets")
+}
+
+/// How much of a habit was done on one day. Set to 0 when that is undone, and
+/// never deleted.
+model HabitDay {
+  id        String   @id @default(uuid(7)) @db.Uuid
+  habitId   String   @map("habit_id") @db.Uuid
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Restrict)
+  date      DateTime @db.Date
+  amount    Decimal  @db.Decimal(9, 2)
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@unique([habitId, date])
+  @@map("habit_days")
+}
+
+enum HabitPauseReason {
+  paused
+  archived
+}
+
+/// Days that do not count against a habit. Pausing and archiving each have
+/// their own, which can overlap.
+model HabitPause {
+  id        String           @id @default(uuid(7)) @db.Uuid
+  habitId   String           @map("habit_id") @db.Uuid
+  habit     Habit            @relation(fields: [habitId], references: [id], onDelete: Restrict)
+  reason    HabitPauseReason
+  startsOn  DateTime         @map("starts_on") @db.Date
+  /// The first day that counts again, so it is empty if both are the same.
+  resumedOn DateTime?        @map("resumed_on") @db.Date
+
+  @@index([habitId])
+  @@map("habit_pauses")
 }
 
 /// Something the user should know, shown until it is dismissed. Rules in

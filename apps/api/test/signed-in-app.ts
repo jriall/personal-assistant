@@ -49,6 +49,7 @@ export function useSignedInApp(googleCalendar?: typeof GOOGLE) {
     books: string;
     notes: string;
     birthdays: string;
+    habits: string;
     notifications: string;
   };
 
@@ -92,6 +93,19 @@ export function useSignedInApp(googleCalendar?: typeof GOOGLE) {
     const birthday = await prisma.birthday.create({
       data: { userId, name: 'Private', day: 1, month: 1 },
     });
+    const habit = await prisma.habit.create({
+      data: {
+        id: randomUUID(),
+        ...data,
+        targets: {
+          create: {
+            startsOn: new Date('2026-01-01'),
+            amount: 1,
+            period: 'day',
+          },
+        },
+      },
+    });
     const notification = await prisma.notification.create({
       data: { userId, type: 'private', key: 'private', data: {} },
     });
@@ -102,6 +116,7 @@ export function useSignedInApp(googleCalendar?: typeof GOOGLE) {
       books: book.id,
       notes: note.id,
       birthdays: birthday.id,
+      habits: habit.id,
       notifications: notification.id,
     };
   });
