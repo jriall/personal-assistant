@@ -54,7 +54,14 @@ The backup goes into a new database, so the original is not touched until you ar
      gcloud secrets versions add database-url --project personal-assistant-518815 --data-file=-
    ```
 
-8. Release again by re-running the latest `deploy` job on `master` in GitHub Actions. This also applies any migrations newer than the backup. Its last step fails, because the app is still offline.
+8. Release again by re-running the latest `deploy` job on `master` in GitHub Actions. This also applies any migrations newer than the backup. The job then fails with a 403 error while checking the API, because the app is still offline. Send traffic to that version by hand, or the API would keep using the old database:
+
+   ```sh
+   gcloud run services update-traffic personal-assistant-api --project personal-assistant-518815 --region europe-west2 --to-latest
+   ```
+
+   Only do this if the error was that one. Any other means that something else is wrong.
+
 9. Bring the app back by planning and applying in `infra/`, then sign in and check it. Back up now, which may report fewer records than before the restore.
 10. Check that images added or deleted since the backup are right, as described in [Recovering images](images.md#recovering-images).
 11. Delete `backup.dump`, and run `unset RESTORE_URL`. Keep the original database for a week or so. To go back to it, add its connection string as a new version of the secret and release again.

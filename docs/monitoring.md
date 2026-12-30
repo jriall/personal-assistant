@@ -94,4 +94,4 @@ done
 
 Within a few minutes, Google refuses every request with a 403 error before it reaches the app. Nobody can use the app, including you, but its data is not affected.
 
-This is the one change to make outside Terraform. To bring the app back, plan and apply in `infra/`, which restores public access. Until then, do not apply anything else, and expect releases to fail at their last step.
+This is the one change to make outside Terraform. To bring the app back, plan and apply in `infra/`, which restores public access. Until then, do not apply anything else, and expect releases to fail when they check the API, which leaves the version already live in place. Afterwards, run the `deploy` job of the latest one again.
