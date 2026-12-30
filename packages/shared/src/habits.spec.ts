@@ -5,6 +5,7 @@ import type {
 } from '@personal-assistant/api-client';
 import { describe, expect, it } from 'vitest';
 import {
+  changeAmount,
   changedHabitParts,
   countDailyLeft,
   describeConsistency,
@@ -17,6 +18,7 @@ import {
   describeTarget,
   describeWeek,
   formatShare,
+  formatShortAmount,
   groupHabits,
   levelOf,
   monthOf,
@@ -97,6 +99,18 @@ it('only calls what is complete 100%', () => {
     '100%',
   ]);
   expect([0, 0.1, 0.5, 0.8, 1].map(levelOf)).toEqual([0, 1, 2, 3, 4]);
+});
+
+it('shortens large amounts, which have little room', () => {
+  expect(
+    [0.25, 850, 1234, 12_000, 999_990, 1_000_000].map(formatShortAmount),
+  ).toEqual(['0.25', '850', '1.23K', '12K', '1M', '1M']);
+});
+
+it('steps an amount that is being typed, but not below 0', () => {
+  expect(changeAmount('0.1', 0.2)).toBe('0.3');
+  expect(changeAmount('', 5)).toBe('5');
+  expect(changeAmount('2', -5)).toBe('0');
 });
 
 describe('a week', () => {

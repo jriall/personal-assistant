@@ -240,7 +240,7 @@ export function DetailsPlaceholder({
   kind,
   queries,
 }: {
-  kind: Kind | 'recurring task' | 'birthday';
+  kind: Kind | 'recurring task' | 'birthday' | 'habit';
   queries: UseQueryResult[];
 }) {
   const notFound = `${capitalise(kind)} not found`;

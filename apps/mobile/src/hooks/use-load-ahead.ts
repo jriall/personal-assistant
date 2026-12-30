@@ -1,3 +1,4 @@
+import { today } from '@personal-assistant/shared';
 import {
   focusManager,
   useIsRestoring,
@@ -9,6 +10,8 @@ import {
   areaListQuery,
   areasQuery,
   birthdaysQuery,
+  habitDaysQuery,
+  habitsQuery,
   booksQuery,
   notificationsQuery,
   openTaskViews,
@@ -19,6 +22,7 @@ import {
   savedNotesQuery,
   tasksQuery,
 } from '@/lib/api';
+import { weekRange } from '@/lib/habits';
 
 const staleTime = 60_000;
 
@@ -35,6 +39,9 @@ function loadLists(queryClient: QueryClient) {
   void queryClient.prefetchQuery({ ...areasQuery, staleTime });
   void queryClient.prefetchQuery({ ...birthdaysQuery, staleTime });
   void queryClient.prefetchQuery({ ...notificationsQuery, staleTime });
+  void queryClient.prefetchQuery({ ...habitsQuery, staleTime });
+  const { range } = weekRange(today());
+  void queryClient.prefetchQuery({ ...habitDaysQuery(range), staleTime });
   const active = { view: 'active' } as const;
   void queryClient.prefetchQuery({ ...projectListQuery(active), staleTime });
   void queryClient.prefetchQuery({ ...areaListQuery(active), staleTime });

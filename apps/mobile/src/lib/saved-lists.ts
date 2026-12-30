@@ -47,6 +47,7 @@ const isRecentList = ({ queryKey: [name], state }: Query) =>
     'books',
     'notes',
     'birthdays',
+    'habits',
     'notifications',
   ].includes(String(name)) &&
   itemsOf(state.data) !== undefined &&

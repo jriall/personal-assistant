@@ -33,6 +33,18 @@ const numberFormat = new Intl.NumberFormat('en-GB', {
 export const formatAmount = (amount: number, unit: string | null = null) =>
   `${numberFormat.format(amount)}${unit === null ? '' : ` ${unit}`}`;
 
+/** "12K", for a day of a habit, which has little room. */
+export function formatShortAmount(amount: number) {
+  const rounded = Number(amount.toPrecision(4));
+  const [size, unit] =
+    rounded >= 1_000_000
+      ? [1_000_000, 'M']
+      : rounded >= 1000
+        ? [1000, 'K']
+        : [1, ''];
+  return `${numberFormat.format(rounded / size)}${unit}`;
+}
+
 /** "83%". Only what is complete is 100%. */
 export const formatShare = (share: number | null) =>
   share === null
@@ -217,6 +229,12 @@ export function parseAmount(text: string) {
     ? amount
     : undefined;
 }
+
+/** Adds to what is typed in a form, or takes away from it, but not below 0. */
+export const changeAmount = (text: string, change: number) =>
+  String(
+    Math.max(0, Math.round(((parseAmount(text) ?? 0) + change) * 100) / 100),
+  );
 
 /** What has been typed and chosen in a form. */
 export type HabitInput = {
