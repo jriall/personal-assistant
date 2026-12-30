@@ -1,6 +1,10 @@
 import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { IsEnum, IsOptional, IsUUID } from 'class-validator';
 import { ProjectStatus } from '../generated/prisma/enums.js';
+import {
+  Attachment,
+  AttachmentsProperty,
+} from '../attachments/attachment.dto.js';
 import { Image, ImagesProperty } from '../images/image.dto.js';
 import { IsDateOnly } from '../validation/date.js';
 import {
@@ -145,6 +149,9 @@ export class Project {
 
   @ImagesProperty()
   images: Image[];
+
+  @AttachmentsProperty()
+  attachments: Attachment[];
 
   @ApiProperty({
     type: String,

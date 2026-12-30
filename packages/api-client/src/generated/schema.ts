@@ -1039,7 +1039,7 @@ export interface paths {
         get?: never;
         /**
          * Add an image to an item
-         * @description The app chooses the ID, and can safely try again with the same one. Takes a still JPEG, PNG or WebP image of up to 8 MB and 50 megapixels. Only one image can be added at a time.
+         * @description The app chooses the ID, and can safely try again with the same one. Takes a still JPEG, PNG or WebP image of up to 8 MB and 50 megapixels. Only one image or attachment can be added at a time.
          */
         put: operations["ImagesController_add"];
         post?: never;
@@ -1062,6 +1062,67 @@ export interface paths {
          * @description Anyone who has a link can see the image until it expires, so do not store or log them.
          */
         get: operations["ImagesController_link"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add an attachment to an item
+         * @description The app chooses the ID, and can safely try again with the same one. Takes a PDF of up to 20 MB. Only one attachment or image can be added at a time.
+         */
+        put: operations["AttachmentsController_add"];
+        post?: never;
+        /** Delete an attachment */
+        delete: operations["AttachmentsController_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{id}/open": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open an attachment in a browser
+         * @description Goes to a new link, which soon expires.
+         */
+        get: operations["AttachmentsController_open"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a link to an attachment
+         * @description Anyone who has the link can see the file until it expires, so do not store or log it.
+         */
+        get: operations["AttachmentsController_link"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1218,6 +1279,18 @@ export interface components {
             width: number;
             height: number;
         };
+        Attachment: {
+            /** Format: uuid */
+            id: string;
+            /** @description With its ending, such as manual.pdf */
+            name: string;
+            /**
+             * @description Judged by its content. Others can be added, so allow for ones you do not know
+             * @example application/pdf
+             */
+            mimeType: string;
+            sizeBytes: number;
+        };
         Area: {
             /** Format: uuid */
             id: string;
@@ -1225,6 +1298,8 @@ export interface components {
             description: string | null;
             /** @description Oldest first. Links to them are a separate request */
             images: components["schemas"]["Image"][];
+            /** @description Oldest first. A link to open one is a separate request */
+            attachments: components["schemas"]["Attachment"][];
             /**
              * Format: date-time
              * @description Null while the area is active
@@ -1274,6 +1349,8 @@ export interface components {
             areaId: string | null;
             /** @description Oldest first. Links to them are a separate request */
             images: components["schemas"]["Image"][];
+            /** @description Oldest first. A link to open one is a separate request */
+            attachments: components["schemas"]["Attachment"][];
             /**
              * Format: date-time
              * @description Null while the project is active
@@ -1413,6 +1490,8 @@ export interface components {
             areaId: string | null;
             /** @description Oldest first. Links to them are a separate request */
             images: components["schemas"]["Image"][];
+            /** @description Oldest first. A link to open one is a separate request */
+            attachments: components["schemas"]["Attachment"][];
             /**
              * Format: date-time
              * @description When the task became done or not doing. Null while it is unfinished
@@ -1633,6 +1712,8 @@ export interface components {
             areaIds: string[];
             /** @description Oldest first. Links to them are a separate request */
             images: components["schemas"]["Image"][];
+            /** @description Oldest first. A link to open one is a separate request */
+            attachments: components["schemas"]["Attachment"][];
             /**
              * Format: date-time
              * @description Null while the book is active
@@ -1699,6 +1780,8 @@ export interface components {
             areaId: string | null;
             /** @description Oldest first. Links to them are a separate request */
             images: components["schemas"]["Image"][];
+            /** @description Oldest first. A link to open one is a separate request */
+            attachments: components["schemas"]["Attachment"][];
             /**
              * Format: date-time
              * @description Null while the note is active
@@ -2113,6 +2196,14 @@ export interface components {
             expiresAt: string;
             /** @description Oldest first */
             items: components["schemas"]["ImageLink"][];
+        };
+        AttachmentLink: {
+            /**
+             * Format: date-time
+             * @description When the link stops working
+             */
+            expiresAt: string;
+            url: string;
         };
         WeatherLocation: {
             /** @description Rounded to one decimal place, which is about 10 km */
@@ -6016,7 +6107,7 @@ export interface operations {
                     "application/json": components["schemas"]["ApiError"];
                 };
             };
-            /** @description Another image is being added */
+            /** @description Another file is being added */
             429: {
                 headers: {
                     [name: string]: unknown;
@@ -6102,6 +6193,249 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImageLinks"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    AttachmentsController_add: {
+        parameters: {
+            query: {
+                itemType: components["schemas"]["UploadItemType"];
+                itemId: string;
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** @description The name of the file, without folders. The name in the file’s own part is ignored */
+                    name: string;
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Attachment"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The item has 20 attachments, or the ID is already used */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Another file is being added */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    AttachmentsController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    AttachmentsController_open: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Where the file is */
+            302: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    AttachmentsController_link: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentLink"];
                 };
             };
             400: {

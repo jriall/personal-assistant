@@ -30,7 +30,7 @@ services:
     image: fsouza/fake-gcs-server:1.56.1
     entrypoint: ['sh', '-c']
     command:
-      - mkdir -p /storage/images && exec fake-gcs-server -scheme http -public-host localhost:4443 -log-level warn
+      - mkdir -p /storage/images /storage/attachments && exec fake-gcs-server -scheme http -public-host localhost:4443 -log-level warn
     ports:
       # It has no password, so only this computer can reach it unless asked.
       - '${STORAGE_ADDRESS:-127.0.0.1}:4443:4443'

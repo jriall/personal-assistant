@@ -6,6 +6,7 @@ import { CRC32C } from '@google-cloud/storage';
 type StoredFile = {
   content: Buffer;
   contentType: string;
+  contentDisposition?: string;
   labels: Record<string, string>;
 };
 type Action = 'save' | 'remove' | 'read';
@@ -66,7 +67,12 @@ export async function startFakeStorage({ port = 0, host = '127.0.0.1' } = {}) {
       return send(file ? 403 : 404, {});
     }
     response
-      .writeHead(200, { 'content-type': file.contentType })
+      .writeHead(200, {
+        'content-type': file.contentType,
+        ...(file.contentDisposition && {
+          'content-disposition': file.contentDisposition,
+        }),
+      })
       .end(file.content);
   });
   await new Promise<void>((resolve) =>
@@ -99,13 +105,22 @@ function parseUpload(contentType = '', body: Buffer) {
   const [, details = '', file = ''] = text.split(`--${boundary}`);
   const contentOf = (part: string) =>
     part.slice(part.indexOf('\r\n\r\n') + 4, part.lastIndexOf('\r\n'));
-  const { metadata, contentType: type } = JSON.parse(contentOf(details)) as {
+  const {
+    metadata,
+    contentType: type,
+    contentDisposition,
+  } = JSON.parse(
+    // Names can have accents.
+    Buffer.from(contentOf(details), 'latin1').toString(),
+  ) as {
     metadata: Record<string, string>;
     contentType: string;
+    contentDisposition?: string;
   };
   return {
     labels: metadata,
     contentType: type,
+    contentDisposition,
     content: Buffer.from(contentOf(file), 'latin1'),
   };
 }

@@ -3,6 +3,7 @@ import { AreasService } from '../areas/areas.service.js';
 import { hasChanges } from '../events/event.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import { attachmentsSql } from '../attachments/attachment-rows.js';
 import { imagesSql } from '../images/image-rows.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -240,6 +241,7 @@ export class BooksService {
           ORDER BY lower(a.name), a.id
         ) AS "areaIds",
         ${imagesSql(Prisma.sql`i.book_id`, Prisma.sql`b.id`)},
+        ${attachmentsSql(Prisma.sql`att.book_id`, Prisma.sql`b.id`)},
         b.archived_at AS "archivedAt", b.created_at AS "createdAt",
         b.updated_at AS "updatedAt"
       FROM books b

@@ -1,6 +1,10 @@
 import { applyDecorators } from '@nestjs/common';
 import { ApiProperty, ApiPropertyOptional, PickType } from '@nestjs/swagger';
 import { IsOptional, IsUUID, ValidateIf } from 'class-validator';
+import {
+  Attachment,
+  AttachmentsProperty,
+} from '../attachments/attachment.dto.js';
 import { Image, ImagesProperty } from '../images/image.dto.js';
 import {
   ItemView,
@@ -142,6 +146,9 @@ export class Note {
 
   @ImagesProperty()
   images: Image[];
+
+  @AttachmentsProperty()
+  attachments: Attachment[];
 
   @ApiProperty({
     type: String,

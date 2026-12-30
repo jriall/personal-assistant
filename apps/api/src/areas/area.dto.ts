@@ -1,4 +1,8 @@
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import {
+  Attachment,
+  AttachmentsProperty,
+} from '../attachments/attachment.dto.js';
 import { Image, ImagesProperty } from '../images/image.dto.js';
 import {
   ItemView,
@@ -61,6 +65,9 @@ export class Area {
 
   @ImagesProperty()
   images: Image[];
+
+  @AttachmentsProperty()
+  attachments: Attachment[];
 
   @ApiProperty({
     type: String,

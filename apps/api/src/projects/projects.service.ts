@@ -4,6 +4,10 @@ import { ValidationException } from '../errors/validation.js';
 import { hasChanges } from '../events/event.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import {
+  attachmentsSql,
+  itemAttachments,
+} from '../attachments/attachment-rows.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
 import { holdItem, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -38,6 +42,7 @@ const select = {
   dueDate: true,
   areaId: true,
   images: itemImages,
+  attachments: itemAttachments,
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -145,6 +150,7 @@ export class ProjectsService {
         p.id, p.name, p.description, p.status, p.due_date AS "dueDate",
         p.area_id AS "areaId",
         ${imagesSql(Prisma.sql`i.project_id`, Prisma.sql`p.id`)},
+        ${attachmentsSql(Prisma.sql`att.project_id`, Prisma.sql`p.id`)},
         p.archived_at AS "archivedAt", p.created_at AS "createdAt",
         p.updated_at AS "updatedAt"
       FROM projects p

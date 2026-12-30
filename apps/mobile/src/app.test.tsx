@@ -240,6 +240,7 @@ const task: Task = {
   projectId: null,
   areaId: null,
   images: [],
+  attachments: [],
   completedAt: null,
   finishedOn: null,
   recurrence: null,
@@ -251,6 +252,7 @@ const task: Task = {
 const time = '2026-07-01T09:00:00.000Z';
 const common = {
   images: [],
+  attachments: [],
   archivedAt: null,
   createdAt: time,
   updatedAt: time,

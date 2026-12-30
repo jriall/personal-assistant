@@ -239,6 +239,7 @@ describe('finishing', () => {
       ...fields,
       title: TITLE,
       images: [],
+      attachments: [],
       recurrence: {
         recurringTaskId,
         schedule: {
@@ -650,6 +651,35 @@ describe('a hidden occurrence', () => {
         .expect(404);
     }
     await app.prisma.image.delete({ where: { id: image.id } });
+  });
+
+  it('has no attachments', async () => {
+    const attachment = await app.prisma.attachment.create({
+      data: {
+        id: randomUUID(),
+        userId: app.ownerId,
+        taskId: id,
+        fileKey: randomUUID(),
+        name: 'manual.pdf',
+        mimeType: 'application/pdf',
+        sizeBytes: 1,
+      },
+    });
+    await send('get', `/attachments/${attachment.id}/link`).expect(404);
+    await send('get', `/attachments/${attachment.id}/open`).expect(404);
+    await send('delete', `/attachments/${attachment.id}`).expect(404);
+    for (const attachmentId of [attachment.id, UNKNOWN_ID]) {
+      await app
+        .sendSignedOut(
+          'put',
+          `/attachments/${attachmentId}?itemType=task&itemId=${id}`,
+        )
+        .auth(app.token, { type: 'bearer' })
+        .field('name', 'manual.pdf')
+        .attach('file', Buffer.from('%PDF-1.7'), 'manual.pdf')
+        .expect(404);
+    }
+    await app.prisma.attachment.delete({ where: { id: attachment.id } });
   });
 });
 

@@ -4,6 +4,7 @@ import type { PrismaService } from '../src/prisma/prisma.service.js';
 export async function clearDatabase(prisma: PrismaService) {
   await prisma.event.deleteMany();
   await prisma.image.deleteMany();
+  await prisma.attachment.deleteMany();
   await prisma.notification.deleteMany();
   await prisma.birthday.deleteMany();
   await prisma.habitDay.deleteMany();

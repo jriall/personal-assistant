@@ -2,6 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import { hasChanges } from '../events/event.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
+import {
+  attachmentsSql,
+  itemAttachments,
+} from '../attachments/attachment-rows.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -34,6 +38,7 @@ const select = {
   project: { select: { areaId: true } },
   areaId: true,
   images: itemImages,
+  attachments: itemAttachments,
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -125,6 +130,7 @@ export class NotesService {
         n.id, n.title, n.description, n.project_id AS "projectId",
         a.id AS "areaId",
         ${imagesSql(Prisma.sql`i.note_id`, Prisma.sql`n.id`)},
+        ${attachmentsSql(Prisma.sql`att.note_id`, Prisma.sql`n.id`)},
         n.archived_at AS "archivedAt",
         n.created_at AS "createdAt", n.updated_at AS "updatedAt"
       ${matches}

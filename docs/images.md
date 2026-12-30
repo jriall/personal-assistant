@@ -4,9 +4,9 @@ Add images above the description on the page of a task, project, area, book or n
 
 ## Running locally
 
-Images are kept in a stand-in for Cloud Storage, which runs in Docker beside the database, so uploading locally never touches the real bucket. It checks no permissions, so never use it for anything real.
+Images and [attachments](attachments.md) are kept in a stand-in for Cloud Storage, which runs in Docker beside the database, so uploading locally never touches the real bucket. It checks no permissions, so never use it for anything real.
 
-The API needs `IMAGES_BUCKET` and `IMAGES_ENDPOINT` in `apps/api/.env`, as in its `.env.example`. The stand-in ignores when links expire.
+The API needs `IMAGES_BUCKET`, `ATTACHMENTS_BUCKET` and `IMAGES_ENDPOINT` in `apps/api/.env`, as in its `.env.example`. The stand-in ignores when links expire.
 
 Only this computer can reach the stand-in, because it has no password. To see images in the development Android app, open it to the network while you need it:
 

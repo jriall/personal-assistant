@@ -17,6 +17,9 @@ const filesOf = (key: string) => ({
   thumbnail: `${key}/thumbnail.webp`,
 });
 
+/** Every request to the API but one must finish within 30 seconds. */
+const TIMEOUT = 5000;
+
 /** Keeps the files of images in a private Cloud Storage bucket. */
 @Injectable()
 export class ImageStorage {
@@ -26,6 +29,7 @@ export class ImageStorage {
     this.bucket = openBucket(
       config,
       config.get('IMAGES_BUCKET', { infer: true }),
+      TIMEOUT,
     );
   }
 

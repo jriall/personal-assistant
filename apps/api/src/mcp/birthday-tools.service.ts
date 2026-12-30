@@ -12,7 +12,7 @@ import { answer } from './answer.js';
 import { claudeBirthdaysListedEvent } from './claude-events.js';
 import { birthdaySchema, toClaudeBirthday } from './mcp-birthday.js';
 import { pageInput } from './page-input.js';
-import { validateInput } from './validate-input.js';
+import { validateInput } from '../errors/validate-input.js';
 
 /** The tools that let Claude read, create and change birthdays. */
 @Injectable()

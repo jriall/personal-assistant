@@ -8,6 +8,10 @@ import { hasChanges } from '../events/event.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction, TaskStatus } from '../generated/prisma/enums.js';
+import {
+  attachmentsSql,
+  itemAttachments,
+} from '../attachments/attachment-rows.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
 import { isDuplicate } from '../prisma/is-duplicate.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -49,6 +53,7 @@ const select = {
   areaId: true,
   completedAt: true,
   images: itemImages,
+  attachments: itemAttachments,
   archivedAt: true,
   createdAt: true,
   updatedAt: true,
@@ -84,6 +89,7 @@ const toTask = (
   finishedOn: task.finishedOn && fromDatabaseDate(task.finishedOn),
   recurrence: recurrence ?? null,
   images: task.images,
+  attachments: task.attachments,
   archivedAt: task.archivedAt,
   createdAt: task.createdAt,
   updatedAt: task.updatedAt,
@@ -225,6 +231,7 @@ export class TasksService {
         t.due_date AS "dueDate", t.project_id AS "projectId",
         a.id AS "areaId", t.completed_at AS "completedAt",
         ${imagesSql(Prisma.sql`i.task_id`, Prisma.sql`t.id`)},
+        ${attachmentsSql(Prisma.sql`att.task_id`, Prisma.sql`t.id`)},
         t.archived_at AS "archivedAt", t.created_at AS "createdAt",
         t.updated_at AS "updatedAt", t.finished_on AS "finishedOn",
         t.recurring_task_id AS "recurringTaskId"

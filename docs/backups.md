@@ -63,5 +63,5 @@ The backup goes into a new database, so the original is not touched until you ar
    Only do this if the error was that one. Any other means that something else is wrong.
 
 9. Bring the app back by planning and applying in `infra/`, then sign in and check it. Back up now, which may report fewer records than before the restore.
-10. Check that images added or deleted since the backup are right, as described in [Recovering images](images.md#recovering-images).
+10. Check that images and attachments added or deleted since the backup are right, as described in [Recovering images](images.md#recovering-images) and [Recovering attachments](attachments.md#recovering-attachments).
 11. Delete `backup.dump`, and run `unset RESTORE_URL`. Keep the original database for a week or so. To go back to it, add its connection string as a new version of the secret and release again.

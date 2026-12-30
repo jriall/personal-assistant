@@ -14,7 +14,7 @@ import {
   toClaudeSearchResult,
 } from './mcp-search-result.js';
 import { LIMIT_MAX, pageInput } from './page-input.js';
-import { validateInput } from './validate-input.js';
+import { validateInput } from '../errors/validate-input.js';
 
 /** A search can find any kind of item, so Claude must be able to read them all. */
 const REQUIRED = [

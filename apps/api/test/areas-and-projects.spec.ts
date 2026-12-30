@@ -63,6 +63,7 @@ describe.each([
       description: null,
       ...extra,
       images: [],
+      attachments: [],
       archivedAt: null,
       createdAt: expect.any(String),
       updatedAt: expect.any(String),

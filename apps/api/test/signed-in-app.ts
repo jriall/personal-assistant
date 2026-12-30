@@ -8,7 +8,7 @@ import { AppModule } from '../src/app.module.js';
 import { GOOGLE_CALENDAR } from '../src/calendar/calendar.service.js';
 import { GOOGLE } from '../src/calendar/google-calendar.js';
 import { hash, SESSION_LIFETIME_MS } from '../src/auth/session.service.js';
-import { setBodyLimit } from '../src/body-limit.js';
+import { setRequestLimits } from '../src/request-limits.js';
 import { APP_FETCH } from '../src/oauth/oauth-provider.js';
 import { PrismaService } from '../src/prisma/prisma.service.js';
 import { clearDatabase } from './clear-database.js';
@@ -28,7 +28,7 @@ export async function createApp(googleCalendar = GOOGLE) {
   const app = module.createNestApplication<NestExpressApplication>({
     logger: false,
   });
-  setBodyLimit(app);
+  setRequestLimits(app);
   return app.init();
 }
 
