@@ -10,7 +10,9 @@ resource "google_cloud_run_v2_service" "api" {
 
   template {
     service_account = google_service_account.runtime["api"].email
-    timeout         = "30s" # Stops slow connections keeping an instance billable.
+    # Long enough to upload a 20 MB attachment, which passes through both services.
+    # A limit also stops slow connections keeping an instance billable.
+    timeout = "60s"
 
     scaling {
       max_instance_count = 1
@@ -54,6 +56,10 @@ resource "google_cloud_run_v2_service" "api" {
       env {
         name  = "IMAGES_BUCKET"
         value = google_storage_bucket.images.name
+      }
+      env {
+        name  = "ATTACHMENTS_BUCKET"
+        value = google_storage_bucket.attachments.name
       }
       # Lets Claude connect, once the owner approves it. Without this, the API has
       # neither the MCP server nor its OAuth.
@@ -134,7 +140,9 @@ resource "google_cloud_run_v2_service" "web" {
 
   template {
     service_account = google_service_account.runtime["web"].email
-    timeout         = "30s" # Stops slow connections keeping an instance billable.
+    # Long enough to upload a 20 MB attachment, which passes through both services.
+    # A limit also stops slow connections keeping an instance billable.
+    timeout = "60s"
 
     scaling {
       max_instance_count = 1
