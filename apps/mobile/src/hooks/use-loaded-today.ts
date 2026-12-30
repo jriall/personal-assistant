@@ -9,13 +9,17 @@ import { isFromThisRun } from '@/lib/saved-lists';
  * left out.
  */
 export function useLoadedToday<Data>(
-  query: Pick<UseQueryResult<Data>, 'data' | 'dataUpdatedAt'>,
+  query: Pick<
+    UseQueryResult<Data>,
+    'data' | 'dataUpdatedAt' | 'isPlaceholderData'
+  >,
 ) {
   const today = useToday();
   const { data, dataUpdatedAt } = query;
   const isFromToday = fromDate(new Date(dataUpdatedAt)) === today;
   return {
-    data: isFromToday ? data : undefined,
+    // What stays on the screen while something else loads has no time.
+    data: isFromToday || query.isPlaceholderData ? data : undefined,
     /** False for an old copy, whose totals could replace newer ones. */
     canRecord: isFromToday && isFromThisRun(dataUpdatedAt),
   };

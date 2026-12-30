@@ -21,12 +21,15 @@ type Column = {
 export function ColumnChart({
   title,
   columns,
+  ticks = [],
   target,
   first,
   last,
 }: {
   title: string;
   columns: Column[];
+  /** Lines behind the columns, with labels on the left. */
+  ticks?: { height: number; label: string }[];
   /** A dashed line over the columns, which is explained below them. */
   target?: { height: number; label: string };
   first: string;
@@ -74,16 +77,38 @@ export function ColumnChart({
         }
         // Positions are then within the chart, not one of its columns.
         pointerEvents="box-only"
-        className="h-45 flex-row items-end border-b border-input"
+        className={cn(
+          'h-45 flex-row items-end border-b border-input',
+          ticks.length > 0 && 'ml-11',
+        )}
         onLayout={({ nativeEvent }) => setWidth(nativeEvent.layout.width)}
         onStartShouldSetResponder={() => true}
         onResponderGrant={touch}
         onResponderMove={touch}
       >
+        {ticks.map(({ height, label }) => (
+          <View
+            key={label}
+            className={cn(
+              'absolute inset-x-0',
+              // The line at the bottom is already there.
+              height > 0 && 'border-t border-muted',
+            )}
+            style={{ bottom: `${height * 100}%` }}
+          >
+            <Text className="absolute -top-2 -left-11 w-9 text-right text-xs text-muted-foreground">
+              {label}
+            </Text>
+          </View>
+        ))}
         {columns.map((column) => (
           <View
             key={column.key}
-            className="h-full flex-1 items-center justify-end px-px"
+            className={cn(
+              'h-full flex-1 items-center justify-end',
+              // There is no room for more between the weeks of a year.
+              columns.length > 26 ? 'px-[0.5px]' : 'px-px',
+            )}
           >
             <View
               className={cn(
@@ -103,7 +128,12 @@ export function ColumnChart({
           />
         )}
       </View>
-      <View className="flex-row justify-between gap-2 pt-0.5">
+      <View
+        className={cn(
+          'flex-row justify-between gap-2 pt-0.5',
+          ticks.length > 0 && 'pl-11',
+        )}
+      >
         <Text className="text-xs text-muted-foreground">{first}</Text>
         {target && (
           <View className="shrink flex-row items-center gap-1.5">
