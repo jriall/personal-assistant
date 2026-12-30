@@ -7639,6 +7639,10 @@
               }
             ]
           },
+          "isDay": {
+            "type": "boolean",
+            "description": "False when it is dark, for choosing a picture"
+          },
           "change": {
             "nullable": true,
             "description": "When it next starts or stops raining or snowing. Null if it does not for the rest of the day",
@@ -7653,6 +7657,7 @@
         "required": [
           "temperature",
           "condition",
+          "isDay",
           "change"
         ]
       },

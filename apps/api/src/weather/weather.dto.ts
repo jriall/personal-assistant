@@ -61,6 +61,9 @@ export class Weather {
   })
   condition: WeatherCondition;
 
+  @ApiProperty({ description: 'False when it is dark, for choosing a picture' })
+  isDay: boolean;
+
   @ApiProperty({
     type: WeatherChange,
     nullable: true,

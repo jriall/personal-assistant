@@ -1693,6 +1693,8 @@ export interface components {
             /** @description The temperature now, in degrees Celsius */
             temperature: number;
             condition: components["schemas"]["WeatherCondition"];
+            /** @description False when it is dark, for choosing a picture */
+            isDay: boolean;
             /** @description When it next starts or stops raining or snowing. Null if it does not for the rest of the day */
             change: components["schemas"]["WeatherChange"] | null;
         };

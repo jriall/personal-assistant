@@ -3,7 +3,7 @@ import { WeatherCondition, type Weather } from './weather.dto.js';
 
 /** What the API asks Open-Meteo for, apart from the location. */
 export const FORECAST = {
-  current: 'temperature_2m,weather_code',
+  current: 'temperature_2m,weather_code,is_day',
   hourly: 'weather_code',
   // The last hour of today ends at midnight, which is tomorrow's first entry.
   forecast_days: '2',
@@ -19,6 +19,7 @@ export const forecastSchema = z.object({
     time: localTime,
     temperature_2m: z.number(),
     weather_code: z.number(),
+    is_day: z.number(), // 0 or 1
   }),
   hourly: z.object({
     time: z.array(localTime),
@@ -49,6 +50,7 @@ export function toWeather({ current, hourly }: Forecast): Weather {
     // Adding 0 turns -0 into 0.
     temperature: Math.round(current.temperature_2m) + 0,
     condition,
+    isDay: current.is_day === 1,
     change: findChange(current.time, isWet(condition), hourly),
   };
 }

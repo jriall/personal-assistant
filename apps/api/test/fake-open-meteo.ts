@@ -17,6 +17,7 @@ export const forecast = ({
       time: `2027-05-03T${now}`,
       temperature_2m: temperature,
       weather_code: code,
+      is_day: 1,
     },
     hourly: {
       time: hours.map(({ time }) => time),

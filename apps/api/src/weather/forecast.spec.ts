@@ -10,6 +10,7 @@ const forecast = (now: string, code: number, hours: (number | null)[]) => ({
     time: `2027-05-03T${now}`,
     temperature_2m: 9.4,
     weather_code: code,
+    is_day: 1,
   },
   hourly: {
     time: Array.from(
@@ -50,6 +51,7 @@ describe('toWeather', () => {
     expect(toWeather(forecast('10:15', code, day(code)))).toEqual({
       temperature: 9,
       condition,
+      isDay: true,
       change: null,
     });
   });
@@ -58,6 +60,12 @@ describe('toWeather', () => {
     const cold = forecast('10:15', 0, day(0));
     cold.current.temperature_2m = -0.4;
     expect(toWeather(cold).temperature).toBe(0);
+  });
+
+  it('says when it is dark', () => {
+    const night = forecast('22:15', 0, day(0));
+    night.current.is_day = 0;
+    expect(toWeather(night).isDay).toBe(false);
   });
 
   it.each([

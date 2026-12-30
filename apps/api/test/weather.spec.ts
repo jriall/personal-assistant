@@ -36,6 +36,7 @@ describe('POST /weather', () => {
     expect(body).toEqual({
       temperature: 9,
       condition: 'cloudy',
+      isDay: true,
       change: { hour: 16, condition: 'rain' },
     });
   });
@@ -51,7 +52,7 @@ describe('POST /weather', () => {
     expect(Object.fromEntries(searchParams)).toEqual({
       latitude: '48.9',
       longitude: '2.4',
-      current: 'temperature_2m,weather_code',
+      current: 'temperature_2m,weather_code,is_day',
       hourly: 'weather_code',
       forecast_days: '2',
       timezone: 'auto',
