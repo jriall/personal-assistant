@@ -8,6 +8,7 @@ import {
   DetailsPlaceholder,
   HeadingInput,
   ItemHeader,
+  Properties,
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
@@ -86,14 +87,16 @@ function NoteEditor({
         maxLength={TITLE_MAX}
         editable={canEditText}
       />
-      <PlaceFields
-        values={{ ...note, ...pending }}
-        projects={projects}
-        areas={areas}
-        canOpen
-        isOneLine
-        onChange={change}
-      />
+      <Properties>
+        <PlaceFields
+          values={{ ...note, ...pending }}
+          projects={projects}
+          areas={areas}
+          canOpen
+          isOneLine
+          onChange={change}
+        />
+      </Properties>
       <DescriptionInput
         kind="note"
         item={note}

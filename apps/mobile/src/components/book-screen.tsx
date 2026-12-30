@@ -3,13 +3,13 @@ import { AUTHOR_MAX, TITLE_MAX } from '@personal-assistant/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { View } from 'react-native';
 import { BookFields, type BookFieldValues } from '@/components/book-fields';
 import {
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
   ItemHeader,
+  Properties,
   TextRow,
   Times,
 } from '@/components/details';
@@ -82,7 +82,7 @@ function BookEditor({
         maxLength={TITLE_MAX}
         editable={canEditText}
       />
-      <View>
+      <Properties>
         <TextRow
           label="Author"
           text={author}
@@ -95,7 +95,7 @@ function BookEditor({
           canOpenAreas
           onChange={change}
         />
-      </View>
+      </Properties>
       <DescriptionInput
         kind="book"
         item={book}

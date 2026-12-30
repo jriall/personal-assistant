@@ -66,11 +66,7 @@ export function DateField({
         {due ? (
           <FullDueDate due={due} />
         ) : (
-          <Text
-            className={cn(!value && defaultsToToday && 'text-muted-foreground')}
-          >
-            {shown}
-          </Text>
+          <Text className={cn(!value && 'text-muted-foreground')}>{shown}</Text>
         )}
       </Field>
       {error && (

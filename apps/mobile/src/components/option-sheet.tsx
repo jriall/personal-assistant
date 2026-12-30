@@ -5,6 +5,7 @@ import { Pill } from '@/components/pill';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 /** Counts the items that an option would show, or undefined if not known. */
 export type CountItems<Value> = (value: Value) => number | undefined;
@@ -94,7 +95,13 @@ export const OptionLabel = ({
   ) : option.color ? (
     <Pill color={option.color} label={option.label} />
   ) : (
-    <Text className="shrink" numberOfLines={isOneLine ? 1 : undefined}>
+    <Text
+      className={cn(
+        'shrink',
+        option.label === EMPTY && 'text-muted-foreground',
+      )}
+      numberOfLines={isOneLine ? 1 : undefined}
+    >
       {option.label}
     </Text>
   );

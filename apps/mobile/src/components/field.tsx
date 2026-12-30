@@ -51,7 +51,8 @@ export const Field = ({
   ) : (
     <View
       className={cn(
-        'flex-row items-center border-b border-border',
+        // The line only shows for an error, but always takes up its space.
+        'flex-row items-center border-b border-transparent',
         // The longer value gets more of the line.
         isShared && 'min-w-24 shrink grow',
         hasError && 'border-destructive',

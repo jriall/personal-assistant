@@ -17,6 +17,7 @@ import {
   DetailsPlaceholder,
   HeadingInput,
   ItemHeader,
+  Properties,
   Times,
 } from '@/components/details';
 import { Field } from '@/components/field';
@@ -171,7 +172,7 @@ function TaskEditor({
       {task.recurrence && !task.completedAt && (
         <RecurrenceNotes task={task} recurrence={task.recurrence} />
       )}
-      <View>
+      <Properties>
         <TaskFields
           values={values}
           projects={projects}
@@ -192,7 +193,7 @@ function TaskEditor({
           />
         )}
         <RepeatsField task={task} />
-      </View>
+      </Properties>
       {dueDateSheet}
       <DescriptionInput
         kind="task"
