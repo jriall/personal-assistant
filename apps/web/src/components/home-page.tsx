@@ -79,7 +79,7 @@ export function HomePage() {
 
   // The time of day is the device's, which the server that first renders the
   // page does not know. Waiting for everything stops the page from moving as
-  // it loads. Only the tasks say when they cannot be loaded.
+  // it loads. Only tasks and habits say when they cannot be loaded.
   if (queries.some((query) => query.isPending)) {
     return <ListSkeleton label="Loading your day" />;
   }
@@ -105,7 +105,12 @@ export function HomePage() {
         </h1>
         {dueSoon.data && (
           <p role="status" className="text-lg sm:text-xl">
-            {summariseDay(due, done.length, today, countDailyLeft(running))}
+            {summariseDay(
+              due,
+              done.length,
+              today,
+              habits.data ? countDailyLeft(running) : null,
+            )}
           </p>
         )}
         <Weather />
@@ -116,46 +121,54 @@ export function HomePage() {
           {...container}
           className="flex flex-col gap-x-14 gap-y-8 outline-none wide:flex-row"
         >
-          <div className="min-w-0 flex-5">
-            <CalendarToday className="pb-8" />
-            {!dueSoon.data ? (
-              <LoadError
-                title="Could not load your tasks"
-                queries={[dueSoon]}
-              />
-            ) : (
-              due.length > 0 && (
-                <HomeSection title="To do today">
-                  <DueTasks tasks={due} />
-                </HomeSection>
-              )
-            )}
-            {dueSoon.data && due.length === 0 && done.length > 0 && (
-              <HomeSection title="Done today">
-                <DueTasks tasks={done} />
-              </HomeSection>
-            )}
-            <div className="flex flex-wrap gap-x-6 pt-1">
-              {moreNext > 0 && (
-                <HomeLink href="/tasks?view=next">
-                  {`${moreNext} more to do next`}
-                </HomeLink>
+          <div className="flex min-w-0 flex-5 flex-col gap-8">
+            <CalendarToday />
+            <div className="empty:hidden">
+              {!dueSoon.data ? (
+                <LoadError
+                  title="Could not load your tasks"
+                  queries={[dueSoon]}
+                />
+              ) : (
+                due.length > 0 && (
+                  <HomeSection title="To do today">
+                    <DueTasks tasks={due} />
+                  </HomeSection>
+                )
               )}
-              {!!inboxTotal && (
-                <HomeLink href="/tasks?view=inbox">
-                  {`${inboxTotal} in the inbox to sort`}
-                </HomeLink>
+              {dueSoon.data && due.length === 0 && done.length > 0 && (
+                <HomeSection title="Done today">
+                  <DueTasks tasks={done} />
+                </HomeSection>
+              )}
+              {(moreNext > 0 || !!inboxTotal) && (
+                <div className="flex flex-wrap gap-x-6 pt-1">
+                  {moreNext > 0 && (
+                    <HomeLink href="/tasks?view=next">
+                      {`${moreNext} more to do next`}
+                    </HomeLink>
+                  )}
+                  {!!inboxTotal && (
+                    <HomeLink href="/tasks?view=inbox">
+                      {`${inboxTotal} in the inbox to sort`}
+                    </HomeLink>
+                  )}
+                </div>
               )}
             </div>
+            {!habits.data && (
+              <LoadError
+                title="Could not load your habits"
+                queries={[habits]}
+              />
+            )}
             {running.length > 0 && (
-              <div className="pt-7">
-                <HomeSection
-                  title="Habits"
-                  link={<HomeLink href="/habits">All habits</HomeLink>}
-                >
-                  <HomeHabits habits={running} />
-                </HomeSection>
-              </div>
+              <HomeSection
+                title="Habits"
+                link={<HomeLink href="/habits">All habits</HomeLink>}
+              >
+                <HomeHabits habits={running} />
+              </HomeSection>
             )}
           </div>
           {(comingUp.length > 0 || !!reading.data?.total) && (
