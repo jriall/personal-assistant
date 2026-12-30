@@ -62,7 +62,7 @@ export function summariseDay(
   due: Pick<Task, 'dueDate'>[],
   doneCount: number,
   currentDate = today(),
-  /** From `countDailyLeft`, in an app that has habits. */
+  /** From `countDailyLeft`. */
   habitsLeft = 0,
 ): string {
   if (habitsLeft > 0) {
