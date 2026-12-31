@@ -2257,7 +2257,7 @@ export interface components {
             change: components["schemas"]["WeatherChange"] | null;
         };
         /** @enum {string} */
-        Permission: "tasks:read" | "tasks:create" | "tasks:update" | "projects:read" | "areas:read" | "notes:read" | "notes:create" | "books:read" | "books:create" | "books:update_status" | "birthdays:read" | "birthdays:create" | "birthdays:update";
+        Permission: "tasks:read" | "tasks:create" | "tasks:update" | "tasks:add_to_descriptions" | "projects:read" | "areas:read" | "notes:read" | "notes:create" | "books:read" | "books:create" | "books:update_status" | "birthdays:read" | "birthdays:create" | "birthdays:update";
         ConnectionRequest: {
             /** @description The name of the app that wants to connect */
             app: string;

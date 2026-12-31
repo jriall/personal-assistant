@@ -10,7 +10,12 @@ import {
 } from '../generated/prisma/enums.js';
 import { Permission } from '../oauth/permissions.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { CreateTask, type ListTasks, UpdateTask } from '../tasks/task.dto.js';
+import {
+  AddToDescription,
+  CreateTask,
+  type ListTasks,
+  UpdateTask,
+} from '../tasks/task.dto.js';
 import { TasksService } from '../tasks/tasks.service.js';
 import {
   listedTaskSchema,
@@ -68,6 +73,12 @@ export class TaskTools {
       permissions.includes(Permission.readTasks)
     ) {
       this.registerUpdating(server, session);
+    }
+    if (
+      permissions.includes(Permission.addToTaskDescriptions) &&
+      permissions.includes(Permission.readTasks)
+    ) {
+      this.registerAddingToDescriptions(server, session);
     }
   }
 
@@ -226,9 +237,9 @@ export class TaskTools {
       {
         title: 'Change a task',
         description:
-          "Changes one of the user's tasks, such as its due date, or finishes it, and returns it without its description. Anything left out stays as it is, so give only what the user asked to change. If the task repeats, this changes only the current one, not its schedule or the ones after it. It cannot change the description, or archive or restore a task: if the user asks for that, tell them to do it in the app. Tasks cannot be deleted, even in the app: if the user asks for that, tell them that they can archive it there instead.",
+          "Changes one of the user's tasks, such as its due date, or finishes it, and returns it without its description. Anything left out stays as it is, so give only what the user asked to change. If the task repeats, this changes only the current one, not its schedule or the ones after it. It cannot archive or restore a task, or change what its description already says: if the user asks for that, tell them to do it in the app. Tasks cannot be deleted, even in the app: if the user asks for that, tell them that they can archive it there instead.",
         // Only the shape. `UpdateTask` has the limits, as for other clients.
-        // It leaves out the description, which Claude could only replace whole.
+        // It leaves out the description, which Claude may only add to.
         inputSchema: z.strictObject({
           id: z
             .guid()
@@ -300,6 +311,51 @@ export class TaskTools {
             user.timeZone,
             id,
             await validateInput(UpdateTask, input),
+          );
+          return toListedTask(task, await this.names.find(userId, [task]));
+        }),
+    );
+  }
+
+  private registerAddingToDescriptions(
+    server: McpServer,
+    { userId, user }: CurrentSession,
+  ) {
+    server.registerTool(
+      'add_to_task_description',
+      {
+        title: "Add to a task's description",
+        description:
+          "Adds text to the end of a task's description, and returns the task without its description. What is already there always stays as it is. The app writes a line above the text that says Claude added it, and when, so do not write one. Use it only when the user asks for something to be added to a task. If the task repeats, this changes only the current one. It cannot change or remove anything in a description: if the user asks for that, tell them to do it in the app.",
+        // Only the shape. `AddToDescription` has the limit.
+        inputSchema: z.strictObject({
+          id: z
+            .guid()
+            .describe(
+              'The ID from list_tasks or search. If more than one task could be meant, ask the user which',
+            ),
+          text: z
+            .string()
+            .describe(
+              `Only the new text, without what is already there. ${MARKDOWN_FORMATS}`,
+            ),
+        }),
+        outputSchema: listedTaskSchema,
+        annotations: {
+          readOnlyHint: false,
+          destructiveHint: false,
+          // Each call adds the text again.
+          idempotentHint: false,
+          openWorldHint: false,
+        },
+      },
+      ({ id, ...input }) =>
+        answer(async () => {
+          const task = await this.tasks.addFromClaude(
+            userId,
+            user.timeZone,
+            id,
+            await validateInput(AddToDescription, input),
           );
           return toListedTask(task, await this.names.find(userId, [task]));
         }),

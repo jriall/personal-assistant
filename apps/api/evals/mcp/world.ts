@@ -49,7 +49,12 @@ async function fill(create: (path: string, input: Item) => Promise<string>) {
   await create('projects', { name: 'Trip to Lisbon' });
 
   for (const task of [
-    { title: 'Choose worktop samples', projectId: kitchen, action: 'next' },
+    {
+      title: 'Choose worktop samples',
+      description: 'The oak one is out of stock.',
+      projectId: kitchen,
+      action: 'next',
+    },
     {
       title: 'Hear back from the electrician about sockets',
       projectId: kitchen,
@@ -189,6 +194,8 @@ export async function openWorld(app: NestExpressApplication) {
       for (const [id, item] of await readItems(prisma, userId)) {
         const old = before.get(id);
         if (!old) {
+          // Claude may choose to give a new task a description or not.
+          delete item.description;
           changes.added.push(item);
           continue;
         }
@@ -235,6 +242,7 @@ async function readItems(prisma: PrismaService, userId: string) {
       {
         kind: 'task',
         title: task.title,
+        description: task.description,
         action: task.action,
         status: task.status,
         priority: task.priority,

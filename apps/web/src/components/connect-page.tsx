@@ -19,6 +19,10 @@ const PERMISSIONS = new Map<string, string>([
     'Change your tasks, including finishing and reopening them, but not change their descriptions or archive them',
   ],
   [
+    'tasks:add_to_descriptions',
+    'Add to the end of the descriptions of your tasks, but not change or remove what is there',
+  ],
+  [
     'projects:read',
     'See all your projects, with their descriptions and the names of their areas',
   ],

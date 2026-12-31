@@ -30,7 +30,7 @@ export const Text = (maxLength: number) =>
 export const RequiredText = (maxLength: number) =>
   applyDecorators(Trim(), IsNotEmpty(), Text(maxLength));
 
-const DESCRIPTION_MAX = 20_000;
+export const DESCRIPTION_MAX = 20_000;
 
 /** An optional Markdown description. */
 export const DescriptionField = (maxLength = DESCRIPTION_MAX) =>

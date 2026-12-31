@@ -200,7 +200,7 @@ describe('mcp', () => {
       .expect(401)
       .expect(
         'WWW-Authenticate',
-        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create tasks:update projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create birthdays:update"',
+        'Bearer resource_metadata="http://localhost:3000/api/.well-known/oauth-protected-resource/mcp", scope="tasks:read tasks:create tasks:update tasks:add_to_descriptions projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create birthdays:update"',
       ));
 
   it('rejects requests from other sites', () =>
@@ -219,6 +219,7 @@ describe('mcp', () => {
       ['get_task', true],
       ['create_task', false],
       ['update_task', false],
+      ['add_to_task_description', false],
       ['list_projects', true],
       ['get_project', true],
       ['list_areas', true],
@@ -694,6 +695,88 @@ describe('mcp', () => {
         },
       );
     }
+    expect(await find()).toEqual(before);
+  });
+
+  it('adds to the end of a description, and changes nothing else', async () => {
+    vi.useFakeTimers({
+      toFake: ['Date'],
+      now: new Date('2026-07-01T23:05:00Z'),
+    });
+    const existing = '- Two **coats**\n- Blue  \n';
+    const { id } = await createTask({ title: 'Paint', description: existing });
+    const before = await getTask(id);
+    await app.prisma.event.deleteMany();
+
+    const { structuredContent } = await call('add_to_task_description', {
+      id,
+      text: '  Buy a _roller_\n',
+    });
+    expect(structuredContent).toMatchObject({ id, title: 'Paint' });
+    expect(Object.keys(structuredContent as object)).toEqual(LISTED_FIELDS);
+    const description = `${existing}\n\n*Added by Claude on 2 July 2026 at 00:05*\n\nBuy a _roller_`;
+    expect(await getTask(id)).toEqual({
+      ...before,
+      description,
+      updatedAt: expect.any(String) as string,
+    });
+    const events = await app.prisma.event.findMany();
+    expect(events).toMatchObject([
+      {
+        name: 'task.updated',
+        source: 'claude',
+        itemId: id,
+        data: {
+          changes: {
+            descriptionLength: {
+              from: existing.length,
+              to: description.length,
+            },
+          },
+        },
+      },
+    ]);
+    const data = JSON.stringify(events.map((event) => event.data));
+    expect(data).not.toContain('roller');
+  });
+
+  it('keeps everything that is added to a description at once', async () => {
+    const { id } = await createTask({ title: 'Paint' });
+    const texts = ['One', 'Two', 'Three'];
+    await Promise.all(
+      texts.map((text) => call('add_to_task_description', { id, text })),
+    );
+    const { description } = await getTask(id);
+    for (const text of texts) expect(description).toContain(text);
+  });
+
+  it.each([
+    [{ text: ' ' }, 'text: text should not be empty'],
+    [{ text: 'a'.repeat(20_001) }, 'text: text must be shorter'],
+    [{ text: 'a'.repeat(19_990) }, 'text: The description would be longer'],
+    [{ text: 'New', description: '' }, 'Unrecognized key'],
+    [{ id: UNKNOWN_ID, text: 'New' }, 'Task not found'],
+  ])('explains why it cannot add to a description', async (input, reason) => {
+    const { id } = await createTask({ title: 'Paint', description: 'Blue' });
+    const before = await getTask(id);
+    const { isError, content } = await call('add_to_task_description', {
+      id,
+      ...input,
+    });
+    expect(isError).toBe(true);
+    expect(JSON.stringify(content)).toContain(reason);
+    expect(await getTask(id)).toEqual(before);
+  });
+
+  it("cannot add to the description of someone else's task", async () => {
+    const find = () =>
+      app.prisma.task.findUniqueOrThrow({ where: { id: app.others.tasks } });
+    const before = await find();
+    const input = { id: app.others.tasks, text: 'New' };
+    expect(await call('add_to_task_description', input)).toMatchObject({
+      isError: true,
+      content: [{ type: 'text', text: 'Task not found' }],
+    });
     expect(await find()).toEqual(before);
   });
 

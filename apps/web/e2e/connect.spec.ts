@@ -40,7 +40,7 @@ test('connect Claude Code, then disconnect it', async ({
           ...app,
           response_type: 'code',
           scope:
-            'tasks:read tasks:create tasks:update projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create birthdays:update offline_access',
+            'tasks:read tasks:create tasks:update tasks:add_to_descriptions projects:read areas:read notes:read notes:create books:read books:create books:update_status birthdays:read birthdays:create birthdays:update offline_access',
           code_challenge: createHash('sha256')
             .update(verifier)
             .digest('base64url'),
@@ -71,6 +71,7 @@ test('connect Claude Code, then disconnect it', async ({
       /^See all your tasks/,
       /^Create tasks/,
       /^Change your tasks/,
+      /^Add to the end of the descriptions of your tasks/,
       /^See all your projects/,
       /^See all your areas/,
       /^See all your notes/,
