@@ -1,9 +1,7 @@
 import { OctagonXIcon, Undo2Icon, XIcon } from 'lucide-react-native';
-import { useSegments } from 'expo-router';
 import { useEffect } from 'react';
 import { AccessibilityInfo, Pressable, View } from 'react-native';
 import Animated from 'react-native-reanimated';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
 import { useItemChange } from '@/hooks/use-item-change';
@@ -14,13 +12,12 @@ import { hideToast, useToast } from '@/lib/toast';
 
 const UNDO_DURATION = 5_000;
 const MESSAGE_DURATION = 10_000;
-/** Keeps a message above the bottom bar and the + button. */
-const ERROR_BOTTOM = 136;
+/** Keeps a message above the + button. */
+const ERROR_BOTTOM = 87;
 /** Lines the Undo button up with the middle of the + button. */
 const UNDO_BOTTOM = 20;
-const TAB_BAR_HEIGHT = 49;
 
-/** Shows the latest error, notice or way to undo, on top of every screen. */
+/** Shows the latest error, notice or way to undo, on top of every screen but above the tabs. */
 export function Toaster() {
   const toast = useToast();
 
@@ -53,8 +50,6 @@ export function Toaster() {
 /** Sits beside the + button, in the space that lists leave at the bottom. */
 function UndoButton({ undo }: { undo: ItemChange }) {
   const { mutate } = useItemChange();
-  const insets = useSafeAreaInsets();
-  const hasTabBar = useSegments()[0] === '(tabs)';
   return (
     <Animated.View
       entering={fadeIn}
@@ -63,7 +58,7 @@ function UndoButton({ undo }: { undo: ItemChange }) {
       style={{
         position: 'absolute',
         left: 16,
-        bottom: insets.bottom + UNDO_BOTTOM + (hasTabBar ? TAB_BAR_HEIGHT : 0),
+        bottom: UNDO_BOTTOM,
       }}
     >
       <Button
@@ -90,7 +85,6 @@ function NoticeMessage({
   undo?: ItemChange;
 }) {
   const { mutate } = useItemChange();
-  const insets = useSafeAreaInsets();
   const run = (change: ItemChange) => () => {
     hideToast();
     mutate(change);
@@ -101,7 +95,7 @@ function NoticeMessage({
       exiting={fadeOut}
       accessibilityLiveRegion="polite"
       className="absolute inset-x-4 gap-2 rounded-xl border border-border bg-card py-2 pr-2 pl-4 shadow-lg"
-      style={{ bottom: insets.bottom + ERROR_BOTTOM }}
+      style={{ bottom: ERROR_BOTTOM }}
     >
       <View className="flex-row items-center gap-3">
         <Text className="flex-1 py-2 text-sm">{text}</Text>
@@ -134,7 +128,6 @@ function NoticeMessage({
 }
 
 function ErrorMessage({ title, reason }: { title: string; reason: string }) {
-  const insets = useSafeAreaInsets();
   return (
     <Animated.View
       entering={fadeIn}
@@ -142,7 +135,7 @@ function ErrorMessage({ title, reason }: { title: string; reason: string }) {
       role="alert"
       accessibilityLiveRegion="assertive"
       className="absolute inset-x-4 flex-row items-center gap-3 rounded-xl border border-border bg-card py-2 pr-2 pl-4 shadow-lg"
-      style={{ bottom: insets.bottom + ERROR_BOTTOM }}
+      style={{ bottom: ERROR_BOTTOM }}
     >
       <OctagonXIcon size={18} color={colors.destructive} />
       <View className="flex-1 py-2">

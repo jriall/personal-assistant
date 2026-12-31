@@ -1,9 +1,9 @@
 import { useRouter } from 'expo-router';
+import { View } from 'react-native';
 import { AddButton } from '@/components/add-button';
 import { ArchiveViews, type ItemView } from '@/components/archive-views';
 import { BirthdayRow } from '@/components/birthday-row';
 import { ItemList } from '@/components/item-list';
-import { ListScreen } from '@/components/list-screen';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { useToday } from '@/hooks/use-today';
 import { birthdayPages, birthdaysQuery } from '@/lib/api';
@@ -12,7 +12,7 @@ import { birthdayPages, birthdaysQuery } from '@/lib/api';
 export function BirthdayListScreen() {
   const router = useRouter();
   return (
-    <ListScreen>
+    <View className="flex-1 bg-background">
       <ArchiveViews
         addButton={
           <AddButton
@@ -23,7 +23,7 @@ export function BirthdayListScreen() {
       >
         {(view) => <BirthdayList view={view} />}
       </ArchiveViews>
-    </ListScreen>
+    </View>
   );
 }
 
