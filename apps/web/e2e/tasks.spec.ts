@@ -668,6 +668,20 @@ test.describe('signed in', () => {
     await expect(comingUp).toContainText(
       /Tomorrow.*Shared: Dinner.*19:00.*Fix the gate/,
     );
+    // The ship is above it, and beside the greeting instead of moving it down.
+    const [ship, greeting, below] = await Promise.all(
+      [
+        page.locator('video'),
+        page.getByRole('heading', { level: 1 }),
+        comingUp,
+      ].map((part) => part.boundingBox()),
+    );
+    if (!ship || !greeting || !below) {
+      throw new Error('The homepage is incomplete');
+    }
+    expect(ship.x).toBeGreaterThanOrEqual(below.x);
+    expect(ship.y).toBeLessThan(greeting.y);
+    expect(ship.y).toBeLessThan(below.y);
     await expect(due.getByRole('listitem')).toHaveText([/Call the bank/]);
     // It can be finished early there.
     const early = comingUp.getByRole('checkbox', {

@@ -1,4 +1,6 @@
-import { shipOfTheDay, today, type ShipName } from '@personal-assistant/shared';
+import { shipOfTheDay, type ShipName } from '@personal-assistant/shared';
+import { useToday } from '@/hooks/use-today';
+import { cn } from '@/lib/utils';
 
 type Video = { still: string; av1: string; h264: string };
 
@@ -46,12 +48,15 @@ const videos: Record<ShipName, Video> = {
  * The day's ship under sail. Decorative, so it is hidden from screen readers. It
  * fades into the colour of the page, which is part of the video.
  */
-export function Ship() {
-  const { still, av1, h264 } = videos[shipOfTheDay(today())];
+export function Ship({ className }: { className?: string }) {
+  const name = shipOfTheDay(useToday());
+  const { still, av1, h264 } = videos[name];
   // With reduced motion no source applies, so only the still is loaded.
   const media = '(prefers-reduced-motion: no-preference)';
   return (
     <video
+      // A video that has loaded ignores new sources, so each day has its own.
+      key={name}
       aria-hidden
       autoPlay
       loop
@@ -62,7 +67,7 @@ export function Ship() {
       poster={still}
       width={896}
       height={780}
-      className="h-auto w-md max-w-full"
+      className={cn('h-auto w-md max-w-full', className)}
     >
       {/* The first that the browser can play, and AV1 is smaller. */}
       <source
