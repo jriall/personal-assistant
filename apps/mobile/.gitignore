@@ -14,3 +14,6 @@ credentials.json
 
 # Logs and a screenshot, from smoke-test.sh
 /smoke-test/
+
+# Firebase's settings. Not secret, but they name its project.
+google-services.json

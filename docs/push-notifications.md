@@ -14,6 +14,14 @@ These are separate from the notifications on the homepage, which stay until they
 
 A habit counts if today can still decide whether its target is met: daily habits, weekly or monthly ones that can now only be met by doing them today, and weekly or monthly amounts, such as 20 km, on the last day. The homepage does not say that the last kind is needed today, and counts only daily habits, so the numbers can differ.
 
+## On the phone
+
+They are off until you press **Turn on notifications** on the account screen. Android then asks whether to allow them, and the same screen can send a test. The choice is kept after signing out, so signing in again turns them back on.
+
+Android's own settings can turn off each kind by itself, and choose its sound and vibration. The app cannot change those after they first exist.
+
+Pressing the reminder opens the habits. Opening the app in any way removes it, because the app shows the same thing. Everything about this is in `apps/mobile/src/lib/push.ts`. An app built without [Firebase's settings](android.md#installing-the-everyday-app) hides all of it.
+
 ## When something fails
 
 - **The address no longer works**: the API forgets it. The app sends a new one when it is next opened.

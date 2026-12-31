@@ -55,6 +55,8 @@ Set this up once, in `apps/mobile`. The app needs its own signing key and Androi
    eas env:set production --name EXPO_PUBLIC_GOOGLE_CLIENT_ID --value <web client ID> --visibility plaintext
    ```
 
+4. Add Firebase's settings for push notifications, once [Firebase](deployment.md#firebase) has been set up. In the [Firebase console](https://console.firebase.google.com), open the project's settings, choose the Android app under **Your apps**, and download `google-services.json` to `apps/mobile`. Git ignores it. It is not a secret, but it names the project, so keep it out of this repository. The release script stops without it, because EAS does not give files that it holds to builds on your own computer.
+
 Then release it as below, and install it in the same way as the development app.
 
 ## Releasing the everyday app

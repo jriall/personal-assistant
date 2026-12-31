@@ -34,6 +34,12 @@ if (
   );
 }
 
+// The path of Firebase's settings file, which `build.sh` sets. Push notifications
+// are hidden without it, and the development app never has any.
+const googleServicesFile = isEveryday
+  ? process.env.GOOGLE_SERVICES_JSON
+  : undefined;
+
 const variant = isEveryday
   ? {
       name: 'Personal assistant',
@@ -62,6 +68,7 @@ export default {
   icon: `./assets/${variant.icon}.png`,
   android: {
     package: variant.id,
+    googleServicesFile,
     blockedPermissions: [
       // expo-haptics adds it, but only needs it for methods that are not used.
       'android.permission.VIBRATE',
@@ -69,6 +76,9 @@ export default {
       // approximate one, and only while the app is open.
       'android.permission.ACCESS_FINE_LOCATION',
       'android.permission.ACCESS_BACKGROUND_LOCATION',
+      // expo-notifications adds it for notifications that the phone schedules
+      // itself, but the API sends all of ours.
+      'android.permission.RECEIVE_BOOT_COMPLETED',
     ],
     adaptiveIcon: {
       backgroundColor: variant.background,
@@ -81,6 +91,11 @@ export default {
     // Also stops Android backing up saved tokens, which only this phone can read,
     // and new tasks that are waiting to be sent.
     'expo-secure-store',
+    // White, because Android only uses its shape.
+    [
+      'expo-notifications',
+      { icon: './assets/icon-notification.png', color: '#c8963e' },
+    ],
     // For the camera. It would otherwise also ask to use the microphone.
     ['expo-image-picker', { microphonePermission: false }],
     [
@@ -110,5 +125,6 @@ export default {
     eas: { projectId: 'a78e52c1-c2fa-48ab-89bd-29abc30f3d46' },
     // Each version of the app discards what an older one saved.
     commit: process.env.EAS_BUILD_GIT_COMMIT_HASH,
+    hasPush: !!googleServicesFile,
   },
 } satisfies ExpoConfig;

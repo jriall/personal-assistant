@@ -8,7 +8,7 @@ import {
   QueryClient,
 } from '@tanstack/react-query';
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { DarkTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, Stack, ThemeProvider, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
@@ -18,6 +18,11 @@ import { Toaster } from '@/components/toaster';
 import { reportError, startErrorReports } from '@/lib/error-reports';
 import { useSendWaitingTasks } from '@/hooks/use-waiting-tasks';
 import { forgetImages } from '@/lib/image-files';
+import {
+  clearShownNotifications,
+  useKeepPushAddress,
+  usePushTap,
+} from '@/lib/push';
 import { deleteSavedLists, createPersistOptions } from '@/lib/saved-lists';
 import { useIsSignedIn } from '@/lib/session';
 import { deleteTemporaryFiles } from '@/lib/temporary-files';
@@ -72,13 +77,17 @@ export default function RootLayout() {
   // Refresh when the user returns to the app. This also notices if the phone
   // has been signed out from the web app.
   useEffect(() => {
-    const subscription = AppState.addEventListener('change', (state) =>
-      focusManager.setFocused(state === 'active'),
-    );
+    clearShownNotifications();
+    const subscription = AppState.addEventListener('change', (state) => {
+      focusManager.setFocused(state === 'active');
+      if (state === 'active') clearShownNotifications();
+    });
     return () => subscription.remove();
   }, []);
 
   useSendWaitingTasks(queryClient, isSignedIn);
+  useKeepPushAddress(isSignedIn);
+  usePushTap(isSignedIn, useRouter().dismissTo);
 
   // Nothing is being added yet, so any that are left were abandoned.
   useEffect(deleteTemporaryFiles, []);

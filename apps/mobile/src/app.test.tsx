@@ -41,9 +41,11 @@ import {
   type LocationPermissionResponse,
 } from 'expo-location';
 import { performAndroidHapticsAsync } from 'expo-haptics';
+import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { AccessibilityInfo } from 'react-native';
 import * as Reanimated from 'react-native-reanimated';
+import Constants from 'expo-constants';
 import Account from '@/app/account';
 import RootLayout from '@/app/_layout';
 import TabsLayout from '@/app/(tabs)/_layout';
@@ -192,6 +194,44 @@ jest.mock('expo-haptics', () => ({
   AndroidHaptics: { Confirm: 'confirm' },
   performAndroidHapticsAsync: jest.fn(async () => undefined),
 }));
+// Turning them on has tests of its own.
+type Listener<T> = (value: T) => void;
+const mockTapListeners = new Set<Listener<{ screen?: string } | null>>();
+let mockTapped: { screen?: string } | null = null;
+let mockAddressListener: Listener<{ data: string }> | undefined;
+jest.mock('expo-notifications', () => {
+  const { useSyncExternalStore } =
+    jest.requireActual<typeof import('react')>('react');
+  let last: object | null = null;
+  let lastData: object | null = null;
+  const subscribe = (listener: () => void) => {
+    mockTapListeners.add(listener);
+    return () => mockTapListeners.delete(listener);
+  };
+  return {
+    dismissAllNotificationsAsync: jest.fn(async () => undefined),
+    getDevicePushTokenAsync: jest.fn(async () => ({ data: 'address-1' })),
+    addPushTokenListener: (listener: Listener<{ data: string }>) => {
+      mockAddressListener = listener;
+      return { remove: () => (mockAddressListener = undefined) };
+    },
+    clearLastNotificationResponse: () => mockTap(null),
+    useLastNotificationResponse: () =>
+      useSyncExternalStore(subscribe, () => {
+        if (mockTapped !== lastData) {
+          lastData = mockTapped;
+          last = mockTapped && {
+            notification: { request: { content: { data: mockTapped } } },
+          };
+        }
+        return last;
+      }),
+  };
+});
+function mockTap(data: { screen?: string } | null) {
+  mockTapped = data;
+  for (const listener of mockTapListeners) listener(data);
+}
 let mockImageCount = 0;
 jest.mock('expo-crypto', () => ({
   randomUUID: () => `image-${++mockImageCount}`,
@@ -757,6 +797,99 @@ it.each([
     expect(animations).toEqual([animation, animation]);
   },
 );
+
+describe('push notifications', () => {
+  const addresses = () =>
+    Promise.all(
+      mockApi.mock.calls
+        .map(([request]) => request)
+        .filter(({ url }) => url.endsWith('/push-address'))
+        .map(async (request) => [
+          request.method,
+          ((await request.clone().json()) as { address: string }).address,
+        ]),
+    );
+  /** Whether this build has Firebase, and they are turned on. */
+  function setUp({ hasPush = true, isOn = true } = {}) {
+    if (Constants.expoConfig) Constants.expoConfig.extra = { hasPush };
+    jest
+      .mocked(SecureStore.getItem)
+      .mockImplementation((key) => (key === 'push-on' && isOn ? 'true' : null));
+  }
+
+  beforeEach(() => {
+    startSession('session');
+    serveHabits();
+    mockTap(null);
+  });
+  afterEach(() => {
+    if (Constants.expoConfig) Constants.expoConfig.extra = {};
+    jest.mocked(SecureStore.getItem).mockReset().mockReturnValue(null);
+    mockTapped = null;
+  });
+
+  it.each([
+    ['habits', '/habits'],
+    ['home', '/'],
+    ['added_later', '/'],
+    [undefined, '/'],
+  ])('opens the right screen for %s, only once', async (screenName, path) => {
+    await openApp();
+    await openPage('Account');
+    await act(() => mockTap({ screen: screenName }));
+    await waitFor(() => expect(screen).toHavePathname(path));
+    expect(mockTapped).toBeNull();
+  });
+
+  it('opens from another tab, and when a tap starts the app', async () => {
+    mockTapped = { screen: 'habits' };
+    await openApp('/');
+    await waitFor(() => expect(screen).toHavePathname('/habits'));
+    await act(() => mockTap({ screen: 'home' }));
+    await waitFor(() => expect(screen).toHavePathname('/'));
+  });
+
+  it('waits for the user to sign in before opening one', async () => {
+    endSession();
+    await openApp('/');
+    await signInButton();
+    await act(() => mockTap({ screen: 'habits' }));
+    await signInButton();
+    await act(() => startSession('session'));
+    await waitFor(() => expect(screen).toHavePathname('/habits'));
+  });
+
+  it('gives the API the address at the start and when it changes', async () => {
+    setUp();
+    await openApp();
+    await waitFor(async () =>
+      expect(await addresses()).toEqual([['PUT', 'address-1']]),
+    );
+    await act(() => mockAddressListener?.({ data: 'address-2' }));
+    expect(await addresses()).toEqual([
+      ['PUT', 'address-1'],
+      ['PUT', 'address-2'],
+    ]);
+  });
+
+  it.each([
+    ['they are off', { isOn: false }],
+    ['the build has no Firebase', { hasPush: false }],
+  ])('sends no address while %s', async (_, options) => {
+    setUp(options);
+    await openApp();
+    await openPage('Account');
+    await act(() => mockAddressListener?.({ data: 'address-2' }));
+    expect(await addresses()).toEqual([]);
+  });
+
+  it('removes shown notifications when the app is opened', async () => {
+    jest.mocked(Notifications.dismissAllNotificationsAsync).mockClear();
+    await openApp();
+    await openPage('Account');
+    expect(Notifications.dismissAllNotificationsAsync).toHaveBeenCalled();
+  });
+});
 
 describe('task lists', () => {
   beforeEach(() => startSession('session'));

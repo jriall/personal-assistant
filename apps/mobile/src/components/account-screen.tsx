@@ -2,6 +2,7 @@ import { countLabel, errorMessage } from '@personal-assistant/shared';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { View } from 'react-native';
+import { PushSetting } from '@/components/push-setting';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Text } from '@/components/ui/text';
@@ -45,6 +46,7 @@ export function AccountScreen() {
           </Text>
         )
       )}
+      <PushSetting />
       {error && (
         <Text role="alert" className="text-destructive">
           {errorMessage(error)}
