@@ -22,6 +22,7 @@ const ships: Record<ShipName, ImageSourcePropType> = {
 // These have a sky of their own: the drawing of Endurance is bright, and those
 // made from models fade into the colour of the page.
 const withSky: ShipName[] = [
+  'cutty-sark',
   'endeavour',
   'endurance',
   'hms-beagle',
