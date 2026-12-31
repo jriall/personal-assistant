@@ -1,7 +1,21 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <title>JR</title>
-  <!-- Black and yellow ochre, as in globals.css. The J and R share one stem. -->
+  <title>Ship</title>
+  <!-- The ship from the Android app's icon-foreground.svg, larger so that it is clear in a tab. -->
   <circle cx="32" cy="32" r="32" fill="#1c1b1a" />
-  <path d="M31.5 12V40.5a8.5 8.5 0 0 1-17 0M17 15.5h22.5a9 9 0 0 1 0 18h-8" fill="none" stroke="#c8963e" stroke-width="7" />
-  <path d="M35.5 33.5h8L53 52.5h-8z" fill="#c8963e" />
+  <g transform="translate(33.5 32) scale(.09)" fill="#c8963e">
+    <rect x="-155" y="-190" width="10" height="320" />
+    <path d="M-180 -172h61q10 25 6 51q-36 -13 -73 0q-6 -25 6 -51z" />
+    <path d="M-191 -111h82q10 34 6 69q-47 -13 -94 0q-6 -34 6 -69z" />
+    <path d="M-200 -33h100q10 39 6 79q-56 -13 -112 0q-6 -39 6 -79z" />
+    <rect x="-5" y="-230" width="10" height="360" />
+    <path d="M-37 -212h74q12 31 6 62q-43 -16 -86 0q-6 -31 6 -62z" />
+    <path d="M-50 -138h100q12 42 6 84q-56 -16 -112 0q-6 -42 6 -84z" />
+    <path d="M-61 -42h122q12 48 6 96q-67 -16 -134 0q-6 -48 6 -96z" />
+    <rect x="145" y="-190" width="10" height="320" />
+    <path d="M120 -172h61q10 25 6 51q-36 -13 -73 0q-6 -25 6 -51z" />
+    <path d="M109 -111h82q10 34 6 69q-47 -13 -94 0q-6 -34 6 -69z" />
+    <path d="M100 -33h100q10 39 6 79q-56 -13 -112 0q-6 -39 6 -79z" />
+    <path d="M-245 118h490l20 -24l14 8q-28 98 -84 128h-380q-46 -40 -60 -112z" />
+    <path d="M-245 118L-318 72l5 -8L-222 118z" />
+  </g>
 </svg>
