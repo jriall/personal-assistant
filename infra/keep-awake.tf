@@ -12,7 +12,9 @@ resource "google_cloud_scheduler_job" "keep_awake" {
 
   http_target {
     http_method = "GET"
-    # The web app forwards this to the API, so it reaches both. It does not use
+    # Goes through Cloudflare, like visitors, so that the alert also notices when
+    # the app's own address stops working. The web app forwards this to the API, so
+    # it reaches both. It does not use
     # the database, because waking that would use up most of Neon's free hours.
     uri = "${local.web_url}/api/health/live"
   }

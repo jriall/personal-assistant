@@ -32,10 +32,15 @@ locals {
   project_number = "931112818529"
   region         = "europe-west2"
 
+  # The app's own address, which domain.tf forwards to the web app.
+  domain   = "jamesriall.com"
+  web_host = "assistant.${local.domain}"
+  web_url  = "https://${local.web_host}"
+
   # Cloud Run addresses are predictable, which lets each service know the
   # other's without a circular dependency.
-  web_url = "https://personal-assistant-web-${local.project_number}.${local.region}.run.app"
-  api_url = "https://personal-assistant-api-${local.project_number}.${local.region}.run.app"
+  web_cloud_run_url = "https://personal-assistant-web-${local.project_number}.${local.region}.run.app"
+  api_url           = "https://personal-assistant-api-${local.project_number}.${local.region}.run.app"
 
   # The API's address as browsers see it, through the web app.
   public_api_url = "${local.web_url}/api"

@@ -49,18 +49,36 @@ docker build --target api -t personal-assistant-api .
 
 Settings and secrets are passed when a container starts and are never built in. CI builds all three on every pull request.
 
+## The app's address
+
+The web app is at <https://assistant.jamesriall.com>. The domain is registered with Cloudflare, where a small Worker, `infra/web-proxy.js`, forwards every request to the web app on Cloud Run. Cloud Run cannot give services in London their own domain, and Google's load balancer would cost about $18 a month. The Worker is free for up to 100,000 requests a day, and refuses any more until the next day.
+
+Cloudflare decrypts what passes through, so it could read it. The Worker does not log, and tells Cloudflare not to cache anything or change any page.
+
+The web app's Cloud Run address, `https://personal-assistant-web-931112818529.europe-west2.run.app`, still opens and helps to find out whether a fault is with Cloudflare. Signing in and saving do not work there, because the API only accepts them from the app's own address. The Android app does not use the domain: it calls the API's Cloud Run address.
+
+If the domain or Cloudflare fails for long, set `web_url` in `infra/variables.tf` to `local.web_cloud_run_url`, plan and apply. The Google OAuth client keeps the redirect URI of that address for this. Signing in is needed again, and Claude has to be connected again at that address.
+
+`infra/domain.tf` defines the Worker and the address, and Cloudflare creates the DNS record and certificate for it. The domain itself, its renewal and Cloudflare's other settings are managed in its dashboard.
+
 ## Infrastructure
 
-[Terraform](https://developer.hashicorp.com/terraform/install) in `infra/` defines everything on Google Cloud except secret values, the Google OAuth client and the bucket holding Terraform's own state. It is run by hand, because it needs far more access than a release does.
+[Terraform](https://developer.hashicorp.com/terraform/install) in `infra/` defines everything on Google Cloud and the Cloudflare Worker, except secret values, the Google OAuth client and the bucket holding Terraform's own state. It is run by hand, because it needs far more access than a release does.
 
 ```sh
 gcloud auth application-default login
 cp infra/terraform.tfvars.example infra/terraform.tfvars
 ```
 
-Fill in `infra/terraform.tfvars`, which is not committed. Then, from `infra/`:
+Fill in `infra/terraform.tfvars`, which is not committed. Terraform also needs a [Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens). Start one from scratch that expires soon, with two policies:
+
+- an Account policy, with permission to edit Workers Scripts
+- a Zone policy, only for `jamesriall.com`, with permission to read Zone
+
+Then, from `infra/`, paste it when `read` waits, which keeps it out of the terminal's history:
 
 ```sh
+read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN
 terraform init
 terraform plan -out=changes.tfplan
 terraform apply changes.tfplan
@@ -77,7 +95,7 @@ Apply changes that depend on a migration only after it has been released. For ex
 Secret Manager holds two secrets. Add a new version by hand, then restart the API by running the `deploy` job again for the release that is live, normally the latest. If the API cannot reach the database with the new value, the release fails and the version already live stays:
 
 - `database-url`: Neon's direct connection string, not the pooled one. Its settings must include `sslmode=verify-full&sslaccept=strict`. The API reads the first setting and Prisma's migration tool reads the second; without it, migrations do not check the database's certificate.
-- `google-client-secret`: from the Google OAuth client, which also needs the redirect URI `<web address>/api/auth/google/callback`.
+- `google-client-secret`: from the Google OAuth client, which also needs the redirect URI `/api/auth/google/callback` at both the [app's address and its Cloud Run address](#the-apps-address).
 
 ## Staying awake
 

@@ -239,6 +239,8 @@ jobs:
         run: docker run --rm --user postgres -v "$PWD:/infra:ro" postgres:18-alpine sh /infra/backup.test.sh
       - name: Test the release scripts
         run: bash ../.github/release/release.test.sh
+      - name: Test the Cloudflare Worker
+        run: node --test web-proxy.test.js
 
   # On master, release-images builds them instead.
   images:
@@ -335,7 +337,7 @@ jobs:
       CLOUDSDK_RUN_REGION: europe-west2
       IMAGES: europe-west2-docker.pkg.dev/personal-assistant-518815/app
       TAG: ${{ github.sha }}
-      WEB_URL: https://personal-assistant-web-931112818529.europe-west2.run.app
+      WEB_URL: https://assistant.jamesriall.com
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
