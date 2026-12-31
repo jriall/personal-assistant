@@ -30,6 +30,7 @@ import {
   type Note,
   type PreviewDates,
   type Project,
+  type PushTest,
   type RecurringTask,
   type Task,
   type TaskView,
@@ -117,6 +118,22 @@ export async function signOut() {
     throw toRequestError(response.status, error);
   endSession();
 }
+
+/** Never log the address, or put it anywhere but in the body. */
+export async function savePushAddress(address: string) {
+  const { error, response } = await client.PUT('/push-address', {
+    body: { address },
+  });
+  if (!response.ok) throw toRequestError(response.status, error);
+}
+
+export async function removePushAddress() {
+  const { error, response } = await client.DELETE('/push-address');
+  if (!response.ok) throw toRequestError(response.status, error);
+}
+
+export const sendPushTest = async (): Promise<PushTest> =>
+  unwrap(await client.POST('/push-address/test'));
 
 export const currentUserQuery = queryOptions({
   queryKey: ['current-user'],
