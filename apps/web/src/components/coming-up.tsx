@@ -1,6 +1,6 @@
 import type { ComingUpDay } from '@personal-assistant/shared';
-import { CakeIcon } from 'lucide-react';
 import Link from 'next/link';
+import { BirthdayRow } from '@/components/birthday-row';
 import { DoneButton } from '@/components/done-button';
 import { EventRow } from '@/components/event-row';
 import { HomeRow } from '@/components/home-row';
@@ -31,19 +31,9 @@ function Day({
     <div className="relative border-b pt-2 pb-1">
       <h3 className="text-sm/6 text-muted-foreground">{label}</h3>
       <ul ref={rows}>
-        {/* Not links, because their pages are only for changing them. */}
-        {birthdays.map(({ id, text }) => (
-          <li key={id}>
-            <HomeRow
-              icon={
-                <CakeIcon
-                  aria-hidden
-                  className="size-5 text-muted-foreground"
-                />
-              }
-            >
-              {text}
-            </HomeRow>
+        {birthdays.map((birthday) => (
+          <li key={birthday.id}>
+            <BirthdayRow birthday={birthday} />
           </li>
         ))}
         {events.map((event) => (

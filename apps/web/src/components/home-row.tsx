@@ -21,3 +21,7 @@ export const HomeRow = ({
     </div>
   </div>
 );
+
+/** For a row under Today that is not a task, to be as high as one. */
+export const todayRow =
+  'flex min-h-14 flex-col justify-center border-b wide:py-1.5';

@@ -1,7 +1,7 @@
 import { calendarError, listEventsToday } from '@personal-assistant/shared';
 import { useSyncExternalStore } from 'react';
 import { EventRow } from '@/components/event-row';
-import { HomeSection } from '@/components/home-section';
+import { todayRow } from '@/components/home-row';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Button } from '@/components/ui/button';
 import { useCalendar } from '@/hooks/use-calendar';
@@ -27,36 +27,30 @@ export function CalendarToday() {
   if (!calendar.data) return null;
   if (calendar.data.status === 'unavailable') {
     return (
-      <HomeSection title="Calendar">
-        <div className="flex flex-col items-start gap-3">
-          <Alert variant="destructive">
-            <AlertTitle>{calendarError.title}</AlertTitle>
-            <AlertDescription>{calendarError.message}</AlertDescription>
-          </Alert>
-          <Button
-            variant="secondary"
-            disabled={calendar.isFetching}
-            onClick={() => void calendar.refetch()}
-          >
-            Try again
-          </Button>
-        </div>
-      </HomeSection>
+      <div className="flex flex-col items-start gap-3 border-b py-3">
+        <Alert variant="destructive">
+          <AlertTitle>{calendarError.title}</AlertTitle>
+          <AlertDescription>{calendarError.message}</AlertDescription>
+        </Alert>
+        <Button
+          variant="secondary"
+          disabled={calendar.isFetching}
+          onClick={() => void calendar.refetch()}
+        >
+          Try again
+        </Button>
+      </div>
     );
   }
   const events = listEventsToday(calendar.data.events, new Date(now));
   if (events.length === 0) return null;
   return (
-    <div className="animate-in fade-in-0">
-      <HomeSection title="Calendar">
-        <ul className="border-t">
-          {events.map((event) => (
-            <li key={event.id} className="border-b wide:py-1.5">
-              <EventRow event={event} />
-            </li>
-          ))}
-        </ul>
-      </HomeSection>
-    </div>
+    <ul aria-label="Calendar" className="animate-in fade-in-0">
+      {events.map((event) => (
+        <li key={event.id} className={todayRow}>
+          <EventRow event={event} />
+        </li>
+      ))}
+    </ul>
   );
 }

@@ -49,7 +49,7 @@ afterEach(async () => {
 
 it('lists an event until it is over', async () => {
   await show({ status: 'on', events: [dentist] });
-  expect(text()).toBe('CalendarYours: DentistHigh Street09:30');
+  expect(text()).toBe('Yours: DentistHigh Street09:30');
   await wait(59 * 60_000);
   expect(text()).toContain('Dentist');
   await wait(60_000);

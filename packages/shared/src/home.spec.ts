@@ -6,6 +6,8 @@ import {
   divideDue,
   formatToday,
   greeting,
+  labelDay,
+  listBirthdaysToday,
   listComingUp,
   summariseDay,
 } from './home';
@@ -83,29 +85,45 @@ it('finds the next day at the end of a year', () => {
   expect(dayAfter('2026-12-31')).toBe('2027-01-01');
 });
 
-it('lists the days that have something, with birthdays and tasks', () => {
-  const birthday = (
-    name: string,
-    nextDate: string,
-    nextAge: number | null,
-  ) => ({
-    id: name,
-    name,
-    nextDate,
-    nextAge,
-  });
+const birthday = (name: string, nextDate: string, nextAge: number | null) => ({
+  id: name,
+  name,
+  nextDate,
+  nextAge,
+});
+
+it.each([
+  [TODAY, 'Today'],
+  [TOMORROW, 'Tomorrow'],
+  ['2027-01-05', 'Tuesday'],
+  ['2027-01-06', 'Wed 6 Jan'],
+])('names %s %s', (date, expected) => {
+  expect(labelDay(date, TODAY)).toBe(expected);
+});
+
+it('lists the birthdays that are today', () => {
+  const birthdays = [
+    birthday('Past', YESTERDAY, 30),
+    birthday('Sam', TODAY, null),
+    birthday('Newborn', TODAY, 0),
+    birthday('Ada', TODAY, 36),
+    birthday('Alex', TOMORROW, 34),
+  ];
+  expect(listBirthdaysToday(birthdays, TODAY).map(({ text }) => text)).toEqual([
+    'Sam’s birthday',
+    'Newborn’s birthday',
+    'Ada turns 36',
+  ]);
+});
+
+it('lists what is tomorrow and the day after, if anything is', () => {
   const days = listComingUp(
-    [
-      task(TOMORROW),
-      task('2027-01-04'),
-      task('2027-01-06'),
-      task('2027-01-07'),
-    ],
+    [task(TOMORROW), task('2027-01-01'), task('2027-01-02')],
     [
       birthday('Past', YESTERDAY, 30),
       birthday('Sam', TODAY, null),
-      birthday('Alex', '2027-01-04', 34),
-      birthday('Later', '2027-01-07', 40),
+      birthday('Alex', '2027-01-01', 34),
+      birthday('Later', '2027-01-02', 40),
     ],
     TODAY,
   );
@@ -116,14 +134,13 @@ it('lists the days that have something, with birthdays and tasks', () => {
       tasks.length,
     ]),
   ).toEqual([
-    ['Today', ['Sam’s birthday'], 0],
     ['Tomorrow', [], 1],
-    ['Monday', ['Alex turns 34'], 1],
-    ['Wed 6 Jan', [], 1],
+    ['Friday', ['Alex turns 34'], 1],
   ]);
+  expect(listComingUp([task('2027-01-02')], [], TODAY)).toEqual([]);
 });
 
-it('lists calendar events on the days that they start, in the next week', () => {
+it('lists calendar events on the days that they start', () => {
   const event = (title: string, date: string) => ({
     id: title,
     date,
@@ -134,8 +151,8 @@ it('lists calendar events on the days that they start, in the next week', () => 
   });
   const days = listComingUp([task(TOMORROW)], [], TODAY, [
     event('Holiday', TOMORROW),
-    event('Swimming', '2027-01-06'),
-    event('Later', '2027-01-07'),
+    event('Swimming', '2027-01-01'),
+    event('Later', '2027-01-02'),
   ]);
   expect(
     days.map(({ label, events, tasks }) => [
@@ -145,7 +162,7 @@ it('lists calendar events on the days that they start, in the next week', () => 
     ]),
   ).toEqual([
     ['Tomorrow', ['Holiday'], 1],
-    ['Wed 6 Jan', ['Swimming'], 0],
+    ['Friday', ['Swimming'], 0],
   ]);
 });
 
