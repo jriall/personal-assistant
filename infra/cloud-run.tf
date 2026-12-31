@@ -75,6 +75,15 @@ resource "google_cloud_run_v2_service" "api" {
         value = google_service_account.notification_scheduler.email
       }
 
+      # The same for writing the morning briefing.
+      dynamic "env" {
+        for_each = google_service_account.morning_briefing_scheduler
+        content {
+          name  = "MORNING_BRIEFING_ACCOUNT"
+          value = env.value.email
+        }
+      }
+
       dynamic "env" {
         for_each = var.sentry_dsn == "" ? [] : [var.sentry_dsn]
         content {
@@ -94,10 +103,13 @@ resource "google_cloud_run_v2_service" "api" {
       }
 
       dynamic "env" {
-        for_each = {
-          DATABASE_URL         = "database-url"
-          GOOGLE_CLIENT_SECRET = "google-client-secret"
-        }
+        for_each = merge(
+          {
+            DATABASE_URL         = "database-url"
+            GOOGLE_CLIENT_SECRET = "google-client-secret"
+          },
+          var.morning_briefing_enabled ? { ANTHROPIC_API_KEY = "anthropic-api-key" } : {},
+        )
         content {
           name = env.key
           value_source {

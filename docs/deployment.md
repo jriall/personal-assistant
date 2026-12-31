@@ -92,10 +92,11 @@ Apply changes that depend on a migration only after it has been released. For ex
 
 ## Secrets
 
-Secret Manager holds two secrets. Add a new version by hand, then restart the API by running the `deploy` job again for the release that is live, normally the latest. If the API cannot reach the database with the new value, the release fails and the version already live stays:
+Secret Manager holds three secrets. Add a new version by hand, then restart the API by running the `deploy` job again for the release that is live, normally the latest. If the API cannot reach the database with the new value, the release fails and the version already live stays:
 
 - `database-url`: Neon's direct connection string, not the pooled one. Its settings must include `sslmode=verify-full&sslaccept=strict`. The API reads the first setting and Prisma's migration tool reads the second; without it, migrations do not check the database's certificate.
 - `google-client-secret`: from the Google OAuth client, which also needs the redirect URI `/api/auth/google/callback` at both the [app's address and its Cloud Run address](#the-apps-address).
+- `anthropic-api-key`: from the Claude Console, for the [morning briefing](morning-briefing.md#turning-it-on-or-off). The API only uses it while `morning_briefing_enabled` is `true`.
 
 ## Staying awake
 
