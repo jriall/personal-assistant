@@ -23,7 +23,7 @@ export function HomeHabits({
 }) {
   if (habits.length === 0) return null;
   return (
-    <HomeSection title="Habits">
+    <HomeSection title="Habits" isNested>
       {habits.map((habit) => (
         <HabitRow key={habit.id} habit={habit} canRecord={canRecord} />
       ))}
@@ -34,7 +34,7 @@ export function HomeHabits({
 /** Keeps the space for as many as there were on another day. */
 export const HomeHabitsLoading = ({ count }: { count: number }) =>
   count > 0 && (
-    <HomeSection title="Habits">
+    <HomeSection title="Habits" isNested>
       <View
         accessible
         accessibilityLabel="Loading your habits"

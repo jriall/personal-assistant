@@ -19,7 +19,13 @@ import {
   weekOf,
 } from '@personal-assistant/shared';
 import { captureException } from '@sentry/react-native';
-import { act, fireEvent, screen, waitFor } from '@testing-library/react-native';
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react-native';
 import { router } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';
 import { Image as Picture } from 'expo-image';
@@ -1001,10 +1007,11 @@ describe('the homepage', () => {
         'That’s everything for today. You finished one thing.',
       ),
     ).toBeOnTheScreen();
-    expect(await screen.findByText('Done today')).toBeOnTheScreen();
     expect(await circle('Buy milk')).toBeChecked();
     await press('Undo');
-    expect(await screen.findByText('To do today')).toBeOnTheScreen();
+    expect(
+      await screen.findByText('One thing is due today.'),
+    ).toBeOnTheScreen();
     expect(await circle('Buy milk')).not.toBeChecked();
     await fireEvent.press(screen.getByLabelText(/^Buy milk, /));
     expect(await screen.findByDisplayValue('Buy milk')).toBeOnTheScreen();
@@ -1032,7 +1039,7 @@ describe('the homepage', () => {
     await fireEvent.press(await circle('Buy milk'));
     await waitFor(() => expect(screen.queryByText('Coming up')).toBeNull());
     expect(saved.status).toBe('done');
-    expect(await screen.findByText('Done today')).toBeOnTheScreen();
+    expect(await circle('Buy milk')).toBeChecked();
     await press('Undo');
     expect(await screen.findByText('Coming up')).toBeOnTheScreen();
     expect(await circle('Buy milk')).not.toBeChecked();
@@ -1041,7 +1048,7 @@ describe('the homepage', () => {
     expect(await screen.findByDisplayValue('Buy milk')).toBeOnTheScreen();
   });
 
-  it('shows birthdays that are coming up, and the latest three books', async () => {
+  it('shows birthdays under the day that they are on', async () => {
     serve({
       birthdays: [
         { ...ada, nextDate: inDays(1), nextAge: 36 },
@@ -1052,23 +1059,19 @@ describe('the homepage', () => {
           nextDate: inDays(1),
           archivedAt: time,
         },
-        { ...ada, id: 'd3', name: 'Later', nextDate: inDays(8) },
+        { ...ada, id: 'd3', name: 'Later', nextDate: inDays(3) },
+        { ...ada, id: 'd4', name: 'Sam', nextDate: today(), nextAge: 30 },
       ],
-      books: ['One', 'Two', 'Three', 'Four'].map((title) => ({
-        ...dune,
-        id: title,
-        title,
-        author: 'Someone',
-      })),
     });
     await openApp('/');
     expect(await screen.findByLabelText('Ada turns 36')).toBeOnTheScreen();
     expect(screen.queryByLabelText(/^(Archived|Later) turns/)).toBeNull();
+    const section = (name: string) => within(screen.getByLabelText(name));
+    expect(section('Today').getByLabelText('Sam turns 30')).toBeOnTheScreen();
+    expect(section('Today').queryByLabelText('Ada turns 36')).toBeNull();
     expect(
-      screen.getAllByRole('button', { name: /, by Someone$/ }),
-    ).toHaveLength(3);
-    await press('One, by Someone');
-    expect(await screen.findByDisplayValue('One')).toBeOnTheScreen();
+      section('Coming up').getByLabelText('Ada turns 36'),
+    ).toBeOnTheScreen();
   });
 
   it('shows the calendar, without saving it on the phone', async () => {
@@ -1118,7 +1121,7 @@ describe('the homepage', () => {
     mockApi.mockRejectedValue(new TypeError('Network request failed'));
     await openApp('/');
     expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
-    expect(screen.queryByText('Calendar')).toBeNull();
+    expect(screen.queryByLabelText(/Book fair/)).toBeNull();
   });
 
   it('shows the tasks when the calendar cannot be read, and can try again', async () => {
@@ -1159,7 +1162,7 @@ describe('the homepage', () => {
   it('leaves out what was done on the day of an old copy', async () => {
     serveTasks({ ...task, status: 'done', completedAt: time });
     const app = await openApp('/');
-    await screen.findByText('Done today');
+    expect(await circle('Buy milk')).toBeChecked();
     await waitFor(() => expect(mockSaved).toContain('done_today'), {
       timeout: 5000,
     });
@@ -1172,7 +1175,9 @@ describe('the homepage', () => {
     mockApi.mockRejectedValue(new TypeError('Network request failed'));
     await openApp('/');
     expect(await screen.findByText('Nothing is due today.')).toBeOnTheScreen();
-    expect(screen.queryByText('Done today')).toBeNull();
+    expect(screen.queryByText('Buy milk')).toBeNull();
+    // Nothing is left in it.
+    expect(screen.queryByText('Today')).toBeNull();
   });
 
   it('shows the saved tasks and name without a connection', async () => {
@@ -2202,7 +2207,6 @@ describe('adding a task without a connection', () => {
     await press('Today');
     await press('Create');
     expect(await waitingRow('Dentist')).toBeOnTheScreen();
-    expect(screen.getByText('To do today')).toBeOnTheScreen();
     expect(screen.getByText('One thing is due today.')).toBeOnTheScreen();
     await add('Plumber');
     await waitFor(() => expect(mockWaiting.size).toBe(2));
