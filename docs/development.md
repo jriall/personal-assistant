@@ -28,6 +28,12 @@ The API has two health checks: `/health/live` shows that the process is up, and 
 
 To see what each request did, open its [trace](monitoring.md#traces).
 
+## Installing the web app
+
+Chrome and Edge can install the web app in a window of its own, from the button in the address bar. Right-click its icon on the taskbar for shortcuts, such as New task. It needs a connection, and a release updates it like any other page.
+
+`apps/web/src/app/manifest.ts` sets its name, colours, icons and shortcuts. Its icons in `apps/web/src/app-icons` are `apps/web/src/app/icon.svg` as PNG files of 192 and 512 pixels, with a transparent background, so export them again after changing it.
+
 ## Notifications
 
 The live app checks every hour what to notify about. Nothing does that locally, so run the same check by hand:

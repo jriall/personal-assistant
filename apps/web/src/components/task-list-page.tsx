@@ -22,6 +22,7 @@ import { TaskTable } from '@/components/task-table';
 import { useFilterCounts } from '@/hooks/use-filter-counts';
 import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas, useProjects } from '@/hooks/use-lists';
+import { useStartsNew } from '@/hooks/use-starts-new';
 import { countTasks } from '@/lib/api';
 
 const RECURRING = 'recurring';
@@ -33,6 +34,7 @@ const icons: Partial<Record<TaskView, LucideIcon>> = {
 
 export function TaskListPage() {
   const address = useListAddress('/tasks');
+  const startsNew = useStartsNew();
   const { view, empty } = findView(address.get('view'));
   // Not one of the shared views, because the API lists them separately.
   const isRecurring = address.get('view') === RECURRING;
@@ -72,6 +74,7 @@ export function TaskListPage() {
         projects.data &&
         areas.data && (
           <CreateTask
+            startsOpen={startsNew}
             action={actionForNewTask(view)}
             // The tab of recurring tasks does not have the filters.
             projectId={isRecurring ? null : project?.id}

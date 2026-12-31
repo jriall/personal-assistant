@@ -25,13 +25,15 @@ export const InSection = createContext(false);
 /** A + button that opens a form. The form starts afresh each time. */
 export function CreateDialog({
   title,
+  startsOpen = false,
   children,
 }: {
   title: string;
+  startsOpen?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const isInSection = use(InSection);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(startsOpen);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger

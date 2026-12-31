@@ -33,8 +33,17 @@ test.describe('signed in', () => {
     await page.goto('/tasks');
     await expect(page.getByText('Your inbox is empty.')).toBeVisible();
 
-    await page.getByRole('button', { name: 'New task' }).click();
+    // The installed app's shortcut opens the form once, and not after a reload.
     const dialog = page.getByRole('dialog', { name: 'New task' });
+    await page.goto('/tasks?new=true');
+    await expect(dialog).toBeVisible();
+    await expect(page).toHaveURL('/tasks');
+    await page.reload();
+    const newTask = page.getByRole('button', { name: 'New task' });
+    await expect(newTask).toBeVisible();
+    await expect(dialog).toBeHidden();
+
+    await newTask.click();
     await dialog.getByLabel('Title').fill('Buy milk');
     await dialog
       .getByRole('textbox', { name: 'Description' })
