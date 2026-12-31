@@ -103,9 +103,9 @@ export function HomePage() {
       {...container}
       className="grid animate-in grid-cols-[minmax(0,1fr)] gap-x-14 outline-none fade-in-0 wide:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] wide:grid-rows-[auto_1fr]"
     >
-      {/* Her edges are the colour of the page, so they go into the space around
-          her. */}
-      <Ship className="-mt-6 -mb-3 w-78 max-w-[80vw] justify-self-center sm:-mt-8 wide:col-start-2 wide:-mt-6 wide:-mb-4 wide:w-102 wide:max-w-full" />
+      {/* Her edges are the colour of the page, so the top goes into the space
+          above her. */}
+      <Ship className="-mt-6 mb-1 w-78 max-w-[80vw] justify-self-center sm:-mt-8 wide:col-start-2 wide:-mt-6 wide:mb-2 wide:w-102 wide:max-w-full" />
       <div className="wide:col-start-1 wide:row-span-2 wide:row-start-1">
         <div className="flex flex-col gap-2 pb-7">
           <p className="text-sm text-muted-foreground sm:text-base">
