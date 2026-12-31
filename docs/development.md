@@ -66,9 +66,9 @@ node scripts/draw-still-ships.ts hms-beagle
 
 ### Lifelike ships
 
-`illustrations/models` holds 3D models that are replacing the drawings, one ship at a time. So far there is only HMS Surprise. The web app shows a video of her model, and the Android app still shows her drawing. `kit.js` has what ships share, such as sails and rigging, `scene.js` has the sea and light, and each ship has a file of her own. They load three.js from the internet, so it is not a dependency of the apps.
+`illustrations/models` holds 3D models that are replacing the drawings, one ship at a time. So far there are HMS Surprise and HMS Beagle. The web app shows a video of HMS Surprise's model, and the Android app still shows her drawing. HMS Beagle's model is not in either app yet. `kit.js` has what ships share, such as sails and rigging, `scene.js` has the sea and light, and each ship has a file of her own. They load three.js from the internet, so it is not a dependency of the apps.
 
-To see a model beside the app's drawing, run this in the root of the repository, then open `http://localhost:8000/illustrations/models/`:
+To see a model beside the app's drawing, run this in the root of the repository, then open `http://localhost:8000/illustrations/models/?ship=hms-beagle`, or leave out `ship` for HMS Surprise:
 
 ```sh
 python3 -m http.server --bind 127.0.0.1

@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>HMS Surprise mockup</title>
+    <title>Lifelike ships</title>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
     <link
       rel="stylesheet"
@@ -139,16 +139,12 @@
   </head>
   <body>
     <div id="hero">
-      <canvas
-        id="sea"
-        role="img"
-        aria-label="HMS Surprise under full sail"
-      ></canvas>
+      <canvas id="sea" role="img"></canvas>
       <p id="wait">Setting sail…</p>
     </div>
     <main>
       <header>
-        <h1>HMS Surprise</h1>
+        <h1 id="name"></h1>
         <div class="bar" id="bar"></div>
       </header>
       <h2>At the size used in the app</h2>
@@ -174,22 +170,31 @@
     </main>
     <script type="module">
       const $ = (id) => document.getElementById(id);
+      const SHIPS = {
+        'hms-surprise': 'HMS Surprise',
+        'hms-beagle': 'HMS Beagle',
+      };
+      const asked = new URLSearchParams(location.search).get('ship'),
+        id = asked in SHIPS ? asked : 'hms-surprise';
+      $('name').textContent = SHIPS[id];
+      document.title = `${SHIPS[id]} mockup`;
+      $('sea').setAttribute('aria-label', `${SHIPS[id]} under full sail`);
       // The ship as the app shows it today
-      fetch('../../apps/web/src/components/ships/hms-surprise.json')
+      fetch(`../../apps/web/src/components/ships/${id}.json`)
         .then((r) => r.json())
         .then(({ layers }) => {
-          for (const { id, motion, style, shade } of layers) {
+          for (const { id: layer, motion, style, shade } of layers) {
             const d = document.createElement('div');
             d.className = `layer ${motion}`;
             for (const [k, v] of Object.entries(style))
               d.style.setProperty(k.replace(/[A-Z]/g, '-$&').toLowerCase(), v);
             for (const [i, c] of [
-              [id, ''],
+              [layer, ''],
               [shade, 'shade'],
             ])
               if (i) {
                 const m = new Image();
-                m.src = `../../apps/web/src/components/ships/hms-surprise.svg#${i}`;
+                m.src = `../../apps/web/src/components/ships/${id}.svg#${i}`;
                 m.alt = '';
                 m.className = c;
                 d.append(m);
@@ -199,7 +204,7 @@
         });
       try {
         const { createScene, MOODS } = await import('./scene.js');
-        const ship = await import('./hms-surprise.js');
+        const ship = await import(`./${id}.js`);
         await new Promise((r) => setTimeout(r, 30));
         const sea = $('sea'),
           hero = $('hero'),

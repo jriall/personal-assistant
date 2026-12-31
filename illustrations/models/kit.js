@@ -306,8 +306,11 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
   };
 
   // ---------- masts, yards and rigging
-  /** Its heights are those of the top, cap, topmast head, topgallant head and truck. */
-  const mast = (x, rake, top, cap, tm, tg, truck) => ({
+  /**
+   * Its heights are those of the top, cap, topmast head, topgallant head and truck. A mast without a topgallant has
+   * the same height for its head as for the topmast's. size is how thick it is beside the masts of HMS Surprise.
+   */
+  const mast = (x, rake, top, cap, tm, tg, truck, size = 1) => ({
     x,
     rake,
     top,
@@ -315,6 +318,7 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
     tm,
     tg,
     truck,
+    size,
     at: (z, dx = 0, y = 0) => [x - (z - 10) * tan(rad(rake)) + dx, y, z],
   });
   const D = [-sin(brace), cos(brace)],
@@ -325,24 +329,47 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
   };
   /** ch is the ledge that spreads the shrouds. Each yard has a height, half length and radius. */
   function rig(m, ch, yards) {
-    tube(M.spar, m.at(6), m.at(m.cap), 1.3, 1);
-    tube(M.spar, m.at(m.top - 1, 1.4), m.at(m.tm, 1.2), 0.78, 0.5);
-    tube(M.spar, m.at(m.tm - 6, 1.9), m.at(m.truck, 1.4), 0.46, 0.18);
-    blob(M.gold, m.at(m.truck, 1.4), 0.42, 0.42, 0.25);
-    for (let z = 25; z < m.top - 3; z += 4.4)
-      tube(M.black, m.at(z), m.at(z + 0.55), 1.34);
+    const k = m.size,
+      topgallant = m.tg > m.tm;
+    tube(M.spar, m.at(6), m.at(m.cap), 1.3 * k, k);
+    if (topgallant) {
+      tube(
+        M.spar,
+        m.at(m.top - 1, 1.4 * k),
+        m.at(m.tm, 1.2 * k),
+        0.78 * k,
+        0.5 * k,
+      );
+      tube(
+        M.spar,
+        m.at(m.tm - 6 * k, 1.9 * k),
+        m.at(m.truck, 1.4 * k),
+        0.46 * k,
+        0.18 * k,
+      );
+    } else
+      tube(
+        M.spar,
+        m.at(m.top - 1, 1.4 * k),
+        m.at(m.truck, 1.4 * k),
+        0.78 * k,
+        0.2 * k,
+      );
+    blob(M.gold, m.at(m.truck, 1.4 * k), 0.42 * k, 0.42 * k, 0.25 * k);
+    for (let z = 25 * k; z < m.top - 3; z += 4.4)
+      tube(M.black, m.at(z), m.at(z + 0.55), 1.34 * k);
     for (const [z, l, w] of [
       [m.cap, 3.6, 1.8],
-      [m.tm, 2.8, 1.1],
+      ...(topgallant ? [[m.tm, 2.8, 1.1]] : []),
     ])
-      box(M.dark, m.at(z, 0.8), l, w, 0.8);
+      box(M.dark, m.at(z, 0.8 * k), l * k, w * k, 0.8 * k);
     grid(
       M.dark,
       (u, v) =>
         m.at(
           m.top + 0.1 * v,
-          -5 + 9 * u * (1 - 0.0 * v),
-          (2 * v - 1) * 6.2 * (1 - 0.28 * u ** 3),
+          (-5 + 9 * u) * k,
+          (2 * v - 1) * 6.2 * k * (1 - 0.28 * u ** 3),
         ),
       8,
       6,
@@ -350,22 +377,39 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
     grid(
       M.dark,
       (u, v) =>
-        m.at(m.top - 0.1 - 2 * v, -5 * (1 - v) + 4 * u * (1 - v) * 2.2, 0),
+        m.at(
+          m.top - 0.1 - 2 * v * k,
+          (-5 * (1 - v) + 4 * u * (1 - v) * 2.2) * k,
+          0,
+        ),
       2,
       2,
     );
     for (const y of [-1, 1]) {
-      box(M.dark, m.at(m.top - 0.5, -0.5, y * 1.7), 9, 0.5, 0.7);
-      box(M.dark, m.at(m.tm - 6.4, 0.3, y * 1), 3.6, 0.3, 0.35);
+      box(
+        M.dark,
+        m.at(m.top - 0.5, -0.5 * k, y * 1.7 * k),
+        9 * k,
+        0.5 * k,
+        0.7 * k,
+      );
+      if (!topgallant) continue;
+      box(
+        M.dark,
+        m.at(m.tm - 6.4 * k, 0.3 * k, y * k),
+        3.6 * k,
+        0.3 * k,
+        0.35 * k,
+      );
       tube(
         M.dark,
-        m.at(m.tm - 6.4, -0.9, 0),
-        m.at(m.tm - 6.4, -0.9, y * 2.6),
-        0.14,
+        m.at(m.tm - 6.4 * k, -0.9 * k, 0),
+        m.at(m.tm - 6.4 * k, -0.9 * k, y * 2.6 * k),
+        0.14 * k,
       );
     }
     for (const s of [1, -1]) {
-      const head = m.at(m.top - 1.5, -0.3, s * 0.9),
+      const head = m.at(m.top - 1.5 * k, -0.3 * k, s * 0.9 * k),
         [a, b] = ch.ends;
       grid(M.black, (u, v) => ch.at(a + (b - a) * u, s, 2 * v), 12, 1);
       grid(M.black, (u, v) => ch.at(a + (b - a) * u, s, 2, -0.5 * v), 12, 1);
@@ -380,29 +424,36 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
         const q = side(x - 1, p[2] - 3.9, s, 0.15);
         rope(p, q, 0.13);
       }
-      const k = Math.floor((head[2] - feet[0][2]) / 1.25);
-      for (let j = 2; j < k - 1; j++)
+      const steps = Math.floor((head[2] - feet[0][2]) / 1.25);
+      for (let j = 2; j < steps - 1; j++)
         for (let i = 1; i < feet.length; i++)
           rope(
-            lerp(feet[i - 1], head, j / k),
-            lerp(feet[i], head, j / k),
+            lerp(feet[i - 1], head, j / steps),
+            lerp(feet[i], head, j / steps),
             0.035,
           );
-      const th = m.at(m.tm - 7, 0.6),
-        tf = [0.5, 2, 3.5, 5].map((dx) => m.at(m.top + 0.3, -dx, s * 5.6));
+      const th = m.at(m.tm - 7 * k, 0.6 * k),
+        tf = [0.5, 2, 3.5, 5].map((dx) =>
+          m.at(m.top + 0.3, -dx * k, s * 5.6 * k),
+        );
       for (const p of tf) {
         rope(p, th, 0.08);
-        rope(p, m.at(m.top - 5, -0.4, s * 1.1), 0.07);
+        rope(p, m.at(m.top - 5 * k, -0.4 * k, s * 1.1 * k), 0.07);
       }
       for (let j = 1; j < 24; j++)
         for (let i = 1; i < 4; i++)
           rope(lerp(tf[i - 1], th, j / 26), lerp(tf[i], th, j / 26), 0.03);
-      for (const dx of [0.3, 1.8])
-        rope(m.at(m.tm - 6.4, -dx, s * 2.5), m.at(m.tg, 1.2), 0.05);
+      if (topgallant)
+        for (const dx of [0.3, 1.8])
+          rope(
+            m.at(m.tm - 6.4 * k, -dx * k, s * 2.5 * k),
+            m.at(m.tg, 1.2 * k),
+            0.05,
+          );
       ch.bs.forEach((x, i) =>
         rope(
           ch.at(x, s, 1.8, 2.7),
-          m.at([m.tm - 6, m.tg, m.truck - 3][i], 0.8),
+          m.at([m.tm - 6 * k, m.tg, m.truck - 3 * k][i], 0.8 * k),
           0.085 - 0.012 * i,
         ),
       );
