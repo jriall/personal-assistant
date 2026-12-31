@@ -72,11 +72,6 @@ test('track a book from wanting to read it to finishing it', async ({
   // The API fills in today.
   const started = page.getByRole('button', { name: 'Start date of Dune' });
   await expect(started).toHaveText(/\d{4}$/);
-  await page.getByRole('link', { name: 'Personal assistant' }).click();
-  await expect(page.getByRole('region', { name: 'Reading' })).toContainText(
-    /Dune.*Frank Herbert/,
-  );
-  await page.goBack();
 
   // White space in the row opens the book.
   await row

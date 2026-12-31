@@ -106,16 +106,19 @@ export const countMoreNext = (nextTotal: number, due: Pick<Task, 'action'>[]) =>
 /** The day after a date. */
 export const dayAfter = (date: string) => fromDate(addDays(toDate(date), 1));
 
-/** How many days after today are coming up. The API's `due_soon` has the same. */
-const COMING_UP_DAYS = 7;
+/** How many days after today are coming up. */
+const COMING_UP_DAYS = 2;
 
 export type ComingUpEvent = Omit<EventRow, 'location'>;
+
+/** A birthday as it is listed on one day. */
+export type BirthdayRow = { id: string; text: string };
 
 export type ComingUpDay = {
   date: string;
   /** "Tomorrow", or "Monday". */
   label: string;
-  birthdays: { id: string; text: string }[];
+  birthdays: BirthdayRow[];
   events: ComingUpEvent[];
   tasks: Task[];
 };
@@ -127,20 +130,31 @@ export function labelDay(date: string, currentDate: string) {
   // The day in a week has the same name as today.
   return format(
     toDate(date),
-    date >= fromDate(addDays(toDate(currentDate), COMING_UP_DAYS))
-      ? 'EEE d MMM'
-      : 'EEEE',
+    date >= fromDate(addDays(toDate(currentDate), 7)) ? 'EEE d MMM' : 'EEEE',
   );
 }
 
-/**
- * The next days that have something in them. Today is only there for a
- * birthday, because what is due today is listed by itself.
- */
+type NextBirthday = Pick<Birthday, 'id' | 'name' | 'nextDate' | 'nextAge'>;
+
+const toBirthdayRow = ({ id, name, nextAge }: NextBirthday): BirthdayRow => ({
+  id,
+  // Someone born today is not turning 0.
+  text: nextAge ? `${name} turns ${nextAge}` : `${name}’s birthday`,
+});
+
+export const listBirthdaysToday = (
+  birthdays: NextBirthday[],
+  currentDate = today(),
+) =>
+  birthdays
+    .filter(({ nextDate }) => nextDate === currentDate)
+    .map(toBirthdayRow);
+
+/** Tomorrow and the day after, if they have something in them. */
 export function listComingUp(
   /** From `divideDue`, the soonest first. */
   upcoming: Task[],
-  birthdays: Pick<Birthday, 'id' | 'name' | 'nextDate' | 'nextAge'>[],
+  birthdays: NextBirthday[],
   currentDate = today(),
   /** From `listEventsComingUp`. */
   events: (ComingUpEvent & { date: string })[] = [],
@@ -158,12 +172,11 @@ export function listComingUp(
     days.set(date, found);
     return found;
   };
-  for (const { id, name, nextDate, nextAge } of birthdays) {
+  for (const birthday of birthdays) {
+    const { nextDate } = birthday;
     // An old copy can have dates that have passed.
-    if (nextDate < currentDate || nextDate > last) continue;
-    // Someone born today is not turning 0.
-    const text = nextAge ? `${name} turns ${nextAge}` : `${name}’s birthday`;
-    day(nextDate).birthdays.push({ id, text });
+    if (nextDate <= currentDate || nextDate > last) continue;
+    day(nextDate).birthdays.push(toBirthdayRow(birthday));
   }
   for (const { date, ...event } of events) {
     if (date <= last) day(date).events.push(event);

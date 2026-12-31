@@ -16,10 +16,19 @@ import { cn } from '@/lib/utils';
  * each.
  * Finished ones can only be opened, or opened again with the circle.
  */
-export function DueTasks({ tasks }: { tasks: Task[] }) {
+export function DueTasks({
+  label,
+  tasks,
+}: {
+  /** For screen readers, because the circles already show it. */
+  label: string;
+  tasks: Task[];
+}) {
   const rows = useSlideRows<HTMLUListElement>(tasks, 'due');
   return (
-    <ul ref={rows} className="border-t">
+    // Positioned, so that its rows slide only when they move within it, and not
+    // when the calendar loads above.
+    <ul ref={rows} aria-label={label} className="relative">
       {tasks.map((task) => (
         <li key={task.id} className="flex min-h-14 items-center gap-2 border-b">
           <DoneButton task={task} />

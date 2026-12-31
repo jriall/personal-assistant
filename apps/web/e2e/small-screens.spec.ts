@@ -61,10 +61,8 @@ for (const { name, ...viewport } of screens) {
       });
       await serveCalendar(page, title);
       await page.goto('/');
-      await expect(
-        page.getByRole('region', { name: 'Calendar' }),
-      ).toBeVisible();
-      const due = page.getByRole('region', { name: 'To do today' });
+      await expect(page.getByRole('list', { name: 'Calendar' })).toBeVisible();
+      const due = page.getByRole('list', { name: 'To do' });
       await expect(due.getByRole('listitem')).toHaveCount(1);
       await expectToFit(page);
       expect(await findSmall(page.getByRole('main'))).toEqual([]);

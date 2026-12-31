@@ -1,22 +1,24 @@
 'use client';
 
-import type { Book } from '@personal-assistant/api-client';
 import {
   countDailyLeft,
   countMoreNext,
   divideDue,
   formatToday,
   greeting,
+  listBirthdaysToday,
   listComingUp,
   listEventsComingUp,
   summariseDay,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import Link from 'next/link';
+import { BirthdayRow } from '@/components/birthday-row';
 import { CalendarToday } from '@/components/calendar-today';
 import { ComingUp } from '@/components/coming-up';
 import { DueTasks } from '@/components/due-tasks';
 import { HomeHabits } from '@/components/home-habits';
+import { todayRow } from '@/components/home-row';
 import { HomeSection } from '@/components/home-section';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
@@ -29,7 +31,6 @@ import { useToday } from '@/hooks/use-today';
 import {
   getCurrentUser,
   listBirthdays,
-  listBooks,
   listTasks,
   listTasksDoneToday,
   listTasksDueSoon,
@@ -60,13 +61,8 @@ export function HomePage() {
   });
   const birthdays = useQuery({
     queryKey: ['birthdays', 'soonest'],
-    // The soonest are first, and there are never this many in a week.
+    // The soonest are first, and there are never this many in three days.
     queryFn: () => listBirthdays({ view: 'active', limit: 25, offset: 0 }),
-  });
-  const reading = useQuery({
-    queryKey: ['books', 'latest-reading'],
-    // Many can be marked as being read, so only the latest started.
-    queryFn: () => listBooks({ view: 'reading', limit: 3, offset: 0 }),
   });
   // Not waited for, because Google can be slow.
   const calendar = useCalendar();
@@ -75,7 +71,7 @@ export function HomePage() {
   // A task that is done leaves the page.
   const container = useKeepFocus(dueSoon.data);
   const habits = useHabits('active');
-  const queries = [user, dueSoon, doneToday, birthdays, reading, habits];
+  const queries = [user, dueSoon, doneToday, birthdays, habits];
 
   // The time of day is the device's, which the server that first renders the
   // page does not know. Waiting for everything stops the page from moving as
@@ -86,6 +82,7 @@ export function HomePage() {
   const { due, upcoming } = divideDue(dueSoon.data ?? [], today);
   const done = doneToday.data ?? [];
   const running = habits.data?.filter(({ pausedOn }) => !pausedOn) ?? [];
+  const birthdaysToday = listBirthdaysToday(birthdays.data?.items ?? [], today);
   const comingUp = listComingUp(
     upcoming,
     birthdays.data?.items ?? [],
@@ -121,25 +118,30 @@ export function HomePage() {
           {...container}
           className="flex flex-col gap-x-14 gap-y-8 outline-none wide:flex-row"
         >
-          <div className="flex min-w-0 flex-5 flex-col gap-8">
-            <CalendarToday />
-            <div className="empty:hidden">
-              {!dueSoon.data ? (
+          <div className="min-w-0 flex-5">
+            <HomeSection title="Today">
+              {/* Its border is under the title, whatever comes first. */}
+              <div className="border-t empty:hidden">
+                {birthdaysToday.length > 0 && (
+                  <ul aria-label="Birthdays">
+                    {birthdaysToday.map((birthday) => (
+                      <li key={birthday.id} className={todayRow}>
+                        <BirthdayRow birthday={birthday} />
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <CalendarToday />
+                {due.length > 0 && <DueTasks label="To do" tasks={due} />}
+                {dueSoon.data && due.length === 0 && done.length > 0 && (
+                  <DueTasks label="Done today" tasks={done} />
+                )}
+              </div>
+              {!dueSoon.data && (
                 <LoadError
                   title="Could not load your tasks"
                   queries={[dueSoon]}
                 />
-              ) : (
-                due.length > 0 && (
-                  <HomeSection title="To do today">
-                    <DueTasks tasks={due} />
-                  </HomeSection>
-                )
-              )}
-              {dueSoon.data && due.length === 0 && done.length > 0 && (
-                <HomeSection title="Done today">
-                  <DueTasks tasks={done} />
-                </HomeSection>
               )}
               {(moreNext > 0 || !!inboxTotal) && (
                 <div className="flex flex-wrap gap-x-6 pt-1">
@@ -155,37 +157,39 @@ export function HomePage() {
                   )}
                 </div>
               )}
-            </div>
-            {!habits.data && (
-              <LoadError
-                title="Could not load your habits"
-                queries={[habits]}
-              />
-            )}
-            {running.length > 0 && (
-              <HomeSection
-                title="Habits"
-                link={<HomeLink href="/habits">All habits</HomeLink>}
-              >
-                <HomeHabits habits={running} />
-              </HomeSection>
-            )}
-          </div>
-          {(comingUp.length > 0 || !!reading.data?.total) && (
-            <div className="flex min-w-0 flex-3 flex-col gap-8">
-              {comingUp.length > 0 && (
-                <HomeSection
-                  title="Coming up"
-                  link={
-                    <HomeLink href="/tasks?view=scheduled">
-                      All scheduled
-                    </HomeLink>
-                  }
-                >
-                  <ComingUp days={comingUp} />
-                </HomeSection>
+              {!habits.data && (
+                <div className="pt-4">
+                  <LoadError
+                    title="Could not load your habits"
+                    queries={[habits]}
+                  />
+                </div>
               )}
-              {!!reading.data?.total && <Reading {...reading.data} />}
+              {running.length > 0 && (
+                <div className="pt-4">
+                  <HomeSection
+                    title="Habits"
+                    link={<HomeLink href="/habits">All habits</HomeLink>}
+                    isNested
+                  >
+                    <HomeHabits habits={running} />
+                  </HomeSection>
+                </div>
+              )}
+            </HomeSection>
+          </div>
+          {comingUp.length > 0 && (
+            <div className="min-w-0 flex-3">
+              <HomeSection
+                title="Coming up"
+                link={
+                  <HomeLink href="/tasks?view=scheduled">
+                    All scheduled
+                  </HomeLink>
+                }
+              >
+                <ComingUp days={comingUp} />
+              </HomeSection>
             </div>
           )}
         </div>
@@ -193,36 +197,6 @@ export function HomePage() {
     </div>
   );
 }
-
-const Reading = ({ items, total }: { items: Book[]; total: number }) => (
-  <HomeSection
-    title="Reading"
-    link={
-      total > items.length && (
-        <HomeLink href="/books">{`All ${total}`}</HomeLink>
-      )
-    }
-  >
-    <ul className="border-t">
-      {items.map(({ id, title, author }) => (
-        <li key={id} className="border-b">
-          <Link
-            href={`/books/${id}`}
-            prefetch={false}
-            className="group flex flex-wrap items-center justify-between gap-x-4 py-2.5"
-          >
-            <span className="wrap-anywhere underline-offset-4 group-hover:underline">
-              {title}
-            </span>
-            {author && (
-              <span className="text-sm text-muted-foreground">{author}</span>
-            )}
-          </Link>
-        </li>
-      ))}
-    </ul>
-  </HomeSection>
-);
 
 const HomeLink = ({ href, children }: { href: string; children: string }) => (
   <Link

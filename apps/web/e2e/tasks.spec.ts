@@ -637,13 +637,14 @@ test.describe('signed in', () => {
       longitude: 2.4,
     });
 
-    const due = page.getByRole('region', { name: 'To do today' });
+    const today = page.getByRole('region', { name: 'Today' });
+    const due = today.getByRole('list', { name: 'To do' });
     await expect(due.getByRole('listitem')).toHaveText([
       /Fix the gate.*overdue/,
       /Call the bank.*overdue/,
     ]);
     await expect(
-      page.getByRole('region', { name: 'Calendar' }).getByRole('listitem'),
+      today.getByRole('list', { name: 'Calendar' }).getByRole('listitem'),
     ).toHaveText(['Yours: Book fair1 Market Hall, High StreetAll day']);
     await expect(
       page.getByRole('link', { name: '1 in the inbox' }),
@@ -675,7 +676,7 @@ test.describe('signed in', () => {
     await due.getByRole('checkbox', { name: 'Done: Fix the gate' }).click();
     await expect(due.getByRole('listitem')).toHaveText([/Call the bank/]);
     await due.getByRole('checkbox', { name: 'Done: Call the bank' }).click();
-    const done = page.getByRole('region', { name: 'Done today' });
+    const done = today.getByRole('list', { name: 'Done today' });
     await expect(done.getByRole('listitem')).toHaveText([
       'Call the bank',
       'Fix the gate',
