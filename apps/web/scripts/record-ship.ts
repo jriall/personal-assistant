@@ -1,5 +1,6 @@
 // Records a ship modelled in illustrations/models as the looping videos and
-// still image that the web app shows. It loads three.js from the internet.
+// still image that the web app shows, and the still image that the Android app
+// shows. It loads three.js from the internet.
 //
 // Run in apps/web: node scripts/record-ship.ts hms-surprise frames
 //
@@ -21,6 +22,7 @@ if (!name || !folder)
 // Twice the size that the app shows, for sharp screens.
 const WIDTH = 896;
 const HEIGHT = 780;
+const ANDROID_WIDTH = 1080;
 const RATE = 30;
 const SECONDS = 10;
 const FRAMES = RATE * SECONDS;
@@ -164,6 +166,14 @@ await Promise.all([
   ffmpeg(
     ...['-i', loop, '-frames:v', '1', '-c:v', 'libwebp', '-quality', '90'],
     output('webp'),
+  ),
+  // From the frame as it was drawn, because phones show it larger.
+  ffmpeg(
+    ...['-i', frame(start), '-vf', `scale=${ANDROID_WIDTH}:-2:flags=lanczos`],
+    ...['-c:v', 'libwebp', '-quality', '90'],
+    fileURLToPath(
+      new URL(`../../mobile/assets/ships/${name}.webp`, import.meta.url),
+    ),
   ),
 ]);
 await Promise.all([whole, loop].map((file) => rm(file)));

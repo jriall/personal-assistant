@@ -19,22 +19,26 @@ const ships: Record<ShipName, ImageSourcePropType> = {
   'hms-victory': hmsVictory,
 };
 
+// These have a sky of their own: the drawing of Endurance is bright, and those
+// made from models fade into the colour of the page.
+const withSky: ShipName[] = ['endurance', 'hms-beagle', 'hms-surprise'];
+
 // The same moonlight as in the web app's ship.module.css. Without it, black
 // hulls and rigging would be lost against the background.
 const GLOW =
   'radial-gradient(closest-side, rgba(150, 172, 190, 0.6), rgba(150, 172, 190, 0.42) 45%, rgba(150, 172, 190, 0.14) 78%, rgba(150, 172, 190, 0))';
 
 /**
- * The day's ship under sail. Decorative, so screen readers skip it. Made from
- * the web app's drawings by apps/web/scripts/draw-still-ships.ts.
+ * The day's ship under sail. Decorative, so screen readers skip it. Made in
+ * apps/web/scripts, by record-ship.ts from a model or draw-still-ships.ts from
+ * the web app's drawing.
  */
 export function Ship() {
   const name = shipOfTheDay(useToday());
   return (
     <View
       className="w-full max-w-md"
-      // The drawing of Endurance has a bright sky of its own.
-      style={name !== 'endurance' && { backgroundImage: GLOW }}
+      style={!withSky.includes(name) && { backgroundImage: GLOW }}
     >
       <Image
         source={ships[name]}

@@ -1,5 +1,6 @@
 // Draws the web app's ships as still images for the Android app, which cannot
 // animate the layers of their SVGs. Run it again after changing a drawing.
+// Ships that have a model get theirs from record-ship.ts instead.
 //
 // Run in apps/web: node scripts/draw-still-ships.ts [ship...]
 import { mkdir, readdir, readFile, writeFile } from 'node:fs/promises';
@@ -19,10 +20,15 @@ const components = new URL('../src/components/', import.meta.url);
 const stills = new URL('../../mobile/assets/ships/', import.meta.url);
 
 const css = await readFile(new URL('ship.module.css', components), 'utf8');
-const names = (await readdir(new URL('ships/', components)))
+const files = await readdir(new URL('ships/', components));
+const names = files
   .filter((file) => file.endsWith('.json'))
-  .map((file) => file.replace('.json', ''));
+  .map((file) => file.replace('.json', ''))
+  // Only ships recorded from a model have a still here.
+  .filter((name) => !files.includes(`${name}.webp`));
 const chosen = process.argv.slice(2);
+const other = chosen.find((name) => !names.includes(name));
+if (other) throw new Error(`${other} has no drawing in use.`);
 
 await mkdir(stills, { recursive: true });
 const browser = await chromium.launch();
