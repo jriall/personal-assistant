@@ -15,6 +15,7 @@
     "build": "nest build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "evals": "vitest run --config vitest.evals.config.ts",
     "openapi": "vitest run test/openapi.spec.ts --update",
     "notifications:check": "nest start --entryFile check-notifications",
     "db:migrate": "prisma migrate dev && prisma generate"
