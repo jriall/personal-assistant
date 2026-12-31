@@ -252,12 +252,12 @@ const SKY = `uniform sampler2D uNoise; uniform vec3 uSunDir, uZenith, uHorizon, 
 
 /**
  * ship is the module of one ship, with its build() and waterline, and its size beside HMS Surprise, which decides how
- * close the camera is. ride lifts a small ship, whose side is lower, clear of the waves, in feet. With a period, everything repeats after that many
- * seconds, for a video.
+ * close the camera is. ride lifts a ship clear of the waves, in feet. centre is where along her the camera looks. With a period, everything
+ * repeats after that many seconds, for a video.
  */
 export function createScene(
   canvas,
-  { build, waterline, size = 1, ride = 0 },
+  { build, waterline, size = 1, ride = 0, centre = 16 * size },
   { period } = {},
 ) {
   const rate = pace(period),
@@ -358,7 +358,9 @@ export function createScene(
   const n = 320,
     pos = [],
     ix = [],
-    warp = (s) => 190 * s + 5200 * Math.sign(s) * Math.abs(s) ** 6;
+    // Reaches further for a large ship, so that her bow wave is smooth.
+    near = 190 * Math.max(1, size),
+    warp = (s) => near * s + 5200 * Math.sign(s) * Math.abs(s) ** 6;
   for (let j = 0; j <= n; j++)
     for (let i = 0; i <= n; i++)
       pos.push(warp((2 * i) / n - 1), 0, warp((2 * j) / n - 1));
@@ -451,7 +453,7 @@ export function createScene(
   uni.uMirror.value = mirror.texture;
   const camera = new T.PerspectiveCamera(24, 1, 20, 9000),
     twin = new T.PerspectiveCamera(),
-    look = new T.Vector3(16 * size, 66 * size, 0),
+    look = new T.Vector3(centre, 66 * size, 0),
     az = (27 * PI) / 180,
     D = 440 * size;
   camera.position.set(look.x + sin(az) * D, 24 * size, cos(az) * D);

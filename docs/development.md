@@ -59,14 +59,14 @@ Empty lists show a different ship on each day of the week, chosen in `packages/s
 
 ```sh
 cd illustrations
-python3 draw-hms-victory.py ../apps/web/src/components/ships/hms-victory
+python3 draw-cutty-sark.py ../apps/web/src/components/ships/cutty-sark
 cd ../apps/web
-node scripts/draw-still-ships.ts hms-victory
+node scripts/draw-still-ships.ts cutty-sark
 ```
 
 ### Lifelike ships
 
-`illustrations/models` holds 3D models that are replacing the drawings, one ship at a time. So far there are HMS Surprise and HMS Beagle. The web app shows videos of their models, and the Android app shows still images of them. `kit.js` has what ships share, such as sails and rigging, `scene.js` has the sea and light, and each ship has a file of her own. They load three.js from the internet, so it is not a dependency of the apps.
+`illustrations/models` holds 3D models that are replacing the drawings, one ship at a time. So far there are HMS Surprise, HMS Beagle and HMS Victory. The web app shows videos of their models, and the Android app shows still images of them. `kit.js` has what ships share, such as sails and rigging, `scene.js` has the sea and light, and each ship has a file of her own. They load three.js from the internet, so it is not a dependency of the apps.
 
 To see a model beside the app's drawing, run this in the root of the repository, then open `http://localhost:8000/illustrations/models/?ship=hms-beagle`, or leave out `ship` for HMS Surprise:
 
