@@ -5,18 +5,20 @@ import {
   formatToday,
   fromDate,
   greeting,
+  listBirthdaysToday,
   listComingUp,
   listEventsComingUp,
   summariseDay,
 } from '@personal-assistant/shared';
-import type { Book, Habit } from '@personal-assistant/api-client';
+import type { Habit } from '@personal-assistant/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import { AddButton } from '@/components/add-button';
-import { CalendarToday } from '@/components/calendar-today';
+import { CalendarError, CalendarToday } from '@/components/calendar-today';
 import { ComingUp } from '@/components/coming-up';
+import { HomeBirthday } from '@/components/home-birthday';
 import { HomeHabits, HomeHabitsLoading } from '@/components/home-habits';
 import { HomeSection } from '@/components/home-section';
 import { ListRow } from '@/components/list-row';
@@ -24,18 +26,17 @@ import { LoadError } from '@/components/load-error';
 import { NotificationStack } from '@/components/notification-stack';
 import { RefreshError } from '@/components/refresh-error';
 import { TaskRow } from '@/components/task-row';
-import { RowPressable } from '@/components/ui/row-pressable';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
 import { WaitingTaskRows } from '@/components/waiting-task-rows';
 import { Weather } from '@/components/weather';
+import { useEventsToday } from '@/hooks/use-events-today';
 import { useLoadedToday } from '@/hooks/use-loaded-today';
 import { useNewIds } from '@/hooks/use-new-ids';
 import { useToday } from '@/hooks/use-today';
 import { useWaitingTasks } from '@/hooks/use-waiting-tasks';
 import {
   birthdaysQuery,
-  booksQuery,
   calendarQuery,
   currentUserQuery,
   habitsQuery,
@@ -45,9 +46,6 @@ import {
 import { matchesView } from '@/lib/filters';
 import { colors } from '@/lib/theme';
 import { sendWaitingTasks } from '@/lib/waiting-tasks';
-
-/** Many can be marked as being read, so only the latest started are shown. */
-const BOOKS_SHOWN = 3;
 
 const isRunning = ({ archivedAt, pausedOn }: Habit) =>
   archivedAt === null && pausedOn === null;
@@ -64,13 +62,16 @@ export function HomeScreen() {
   const doneToday = useQuery(tasksQuery({ view: 'done_today' }));
   // The copies that are loaded ahead have everything.
   const birthdays = useQuery(birthdaysQuery);
-  const reading = useQuery(booksQuery({ view: 'reading' }));
   const notifications = useQuery(notificationsQuery);
   const habitsLoad = useQuery(habitsQuery);
   const habits = useLoadedToday(habitsLoad);
   const running = habits.data?.filter(isRunning);
   // Not saved on the phone, so there may be nothing to show.
   const calendar = useQuery(calendarQuery);
+  const events = useEventsToday(calendar.data);
+  // Says nothing if the API could not be reached, because the tasks do, and
+  // there may be no calendar.
+  const isCalendarUnavailable = calendar.data?.status === 'unavailable';
   // Only for a refresh that the user asked for.
   const [isRefreshing, setIsRefreshing] = useState(false);
   const divided = dueSoon.data && divideDue(dueSoon.data, today);
@@ -96,21 +97,32 @@ export function HomeScreen() {
       ? (doneToday.data ?? [])
       : [];
   const newIds = useNewIds(due, 'due');
+  const activeBirthdays = (birthdays.data ?? []).filter(
+    ({ archivedAt }) => archivedAt === null,
+  );
+  const birthdaysToday = listBirthdaysToday(activeBirthdays, today);
+  // These take the place of the tasks to do once none are left.
+  const shownDone = allDue?.length === 0 ? done : [];
+  const hasRows =
+    birthdaysToday.length +
+      events.length +
+      waitingDue.length +
+      (due?.length ?? 0) +
+      shownDone.length >
+      0 || isCalendarUnavailable;
+  const loadingHabits = (habitsLoad.data ?? []).filter(isRunning).length;
+  const hasHabits =
+    due !== undefined &&
+    (running ? running.length > 0 : !!habitsLoad.error || loadingHabits > 0);
 
   async function refresh() {
     setIsRefreshing(true);
     // Not waited for, because Google can be slow.
     void calendar.refetch();
     await Promise.all([
-      ...[
-        user,
-        dueSoon,
-        doneToday,
-        birthdays,
-        reading,
-        notifications,
-        habitsLoad,
-      ].map((query) => query.refetch()),
+      ...[user, dueSoon, doneToday, birthdays, notifications, habitsLoad].map(
+        (query) => query.refetch(),
+      ),
       sendWaitingTasks(queryClient),
     ]);
     setIsRefreshing(false);
@@ -151,25 +163,53 @@ export function HomeScreen() {
           <Weather />
         </View>
         <NotificationStack />
-        <CalendarToday />
         {refused.length > 0 && (
           <HomeSection title="Not uploaded">
             <WaitingTaskRows tasks={refused} />
           </HomeSection>
         )}
-        {due ? (
-          <>
-            {dueSoon.error && (
-              <RefreshError
-                name="your tasks"
-                queries={[dueSoon]}
-                className="px-4 py-3"
-              />
-            )}
-            {waitingDue.length + due.length > 0 && (
-              <HomeSection title="To do today">
+        {due && dueSoon.error && (
+          <RefreshError
+            name="your tasks"
+            queries={[dueSoon]}
+            className="px-4 py-3"
+          />
+        )}
+        {(hasRows || hasHabits) && (
+          <HomeSection
+            title="Today"
+            nested={
+              !due ? null : running ? (
+                <HomeHabits habits={running} canRecord={habits.canRecord} />
+              ) : habitsLoad.error ? (
+                <Text
+                  role="alert"
+                  className="px-4 py-3 text-sm text-destructive"
+                >
+                  {`Could not load your habits. ${errorMessage(habitsLoad.error)}`}
+                </Text>
+              ) : (
+                <HomeHabitsLoading count={loadingHabits} />
+              )
+            }
+          >
+            {hasRows && (
+              <>
+                {birthdaysToday.map((birthday) => (
+                  <View key={birthday.id} className="border-b border-border">
+                    <HomeBirthday birthday={birthday} />
+                  </View>
+                ))}
+                {isCalendarUnavailable ? (
+                  <CalendarError
+                    isRetrying={calendar.isFetching}
+                    onRetry={() => void calendar.refetch()}
+                  />
+                ) : (
+                  <CalendarToday events={events} />
+                )}
                 <WaitingTaskRows tasks={waitingDue} />
-                {due.map((task) => (
+                {due?.map((task) => (
                   <ListRow
                     key={task.id}
                     isNew={newIds.includes(task.id)}
@@ -178,40 +218,24 @@ export function HomeScreen() {
                     <TaskRow task={task} today={today} isBrief />
                   </ListRow>
                 ))}
-              </HomeSection>
-            )}
-            {allDue?.length === 0 && done.length > 0 && (
-              <HomeSection title="Done today">
-                {done.map((task) => (
+                {shownDone.map((task) => (
                   <ListRow key={task.id} isNew={false} canSlide>
                     <TaskRow task={task} today={today} isBrief />
                   </ListRow>
                 ))}
-              </HomeSection>
+              </>
             )}
-            {running ? (
-              <HomeHabits habits={running} canRecord={habits.canRecord} />
-            ) : habitsLoad.error ? (
-              <Text role="alert" className="px-4 py-3 text-sm text-destructive">
-                {`Could not load your habits. ${errorMessage(habitsLoad.error)}`}
-              </Text>
-            ) : (
-              <HomeHabitsLoading
-                count={(habitsLoad.data ?? []).filter(isRunning).length}
-              />
+          </HomeSection>
+        )}
+        {due ? (
+          <ComingUp
+            days={listComingUp(
+              divided.upcoming,
+              activeBirthdays,
+              today,
+              listEventsComingUp(calendar.data?.events ?? [], today),
             )}
-            <ComingUp
-              days={listComingUp(
-                divided.upcoming,
-                (birthdays.data ?? []).filter(
-                  ({ archivedAt }) => archivedAt === null,
-                ),
-                today,
-                listEventsComingUp(calendar.data?.events ?? [], today),
-              )}
-            />
-            <Reading books={(reading.data ?? []).slice(0, BOOKS_SHOWN)} />
-          </>
+          />
         ) : dueSoon.error ? (
           <LoadError
             title="Could not load your tasks"
@@ -240,29 +264,5 @@ export function HomeScreen() {
         }
       />
     </View>
-  );
-}
-
-function Reading({ books }: { books: Book[] }) {
-  const router = useRouter();
-  if (books.length === 0) return null;
-  return (
-    <HomeSection title="Reading">
-      {books.map(({ id, title, author }) => (
-        <RowPressable
-          key={id}
-          accessibilityLabel={author ? `${title}, by ${author}` : title}
-          className="min-h-14 justify-center border-b border-border px-4 py-2"
-          onPress={() =>
-            router.navigate({ pathname: '/books/[id]', params: { id } })
-          }
-        >
-          <Text>{title}</Text>
-          {author && (
-            <Text className="text-sm text-muted-foreground">{author}</Text>
-          )}
-        </RowPressable>
-      ))}
-    </HomeSection>
   );
 }
