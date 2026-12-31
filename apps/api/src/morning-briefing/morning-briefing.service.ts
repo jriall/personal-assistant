@@ -13,6 +13,8 @@ import { morningBriefingRequestedEvent } from './morning-briefing-events.js';
 const FROM_HOUR = 5;
 const UNTIL_HOUR = 18;
 
+const DAY = 24 * 60 * 60 * 1000;
+
 /** Undefined if it could not be written, so that the next visit tries again. */
 type Written = string | null | undefined;
 
@@ -52,7 +54,8 @@ export class MorningBriefingService {
     const kept = this.kept.get(key);
     if (kept?.date === date) return (await kept.text) ?? null;
 
-    this.forgetBefore(date);
+    // Today's can still be shown in a time zone where it is a day earlier.
+    this.forgetBefore(today(timeZone, new Date(now.getTime() - DAY)));
     const writing = { date, text: this.write(userId, timeZone, now) };
     this.kept.set(key, writing);
     let text: Written;

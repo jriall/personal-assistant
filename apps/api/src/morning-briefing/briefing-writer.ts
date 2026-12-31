@@ -141,8 +141,11 @@ function readMessage({ stop_reason, content }: Message): {
     .join('')
     .trim()
     .replace(/\s+/g, ' ');
-  // Sometimes it explains why as well, which is not worth showing.
-  if (/\bNOTHING\b|^Nothing\.?$/.test(text)) return { outcome: 'nothing' };
+  // Sometimes it explains why as well, or says so in a few words of its own. One
+  // with a time, a name or a second part may be useful, so that is kept.
+  if (/\bNOTHING\b|^Nothing( [a-z'’]+){0,7}\.?$/.test(text)) {
+    return { outcome: 'nothing' };
+  }
   if (text === '' || text.split(' ').length > WORDS_MAX) {
     return { outcome: 'unusable' };
   }

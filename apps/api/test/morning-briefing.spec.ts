@@ -21,6 +21,8 @@ const anthropic = await startFakeAnthropic();
 const google = await startFakeCalendar();
 process.env.ANTHROPIC_API_KEY = KEY;
 process.env.ANTHROPIC_ENDPOINT = anthropic.address;
+// Anthropic's library would log what is sent, if it were not told not to.
+process.env.ANTHROPIC_LOG = 'debug';
 process.env.CALENDAR_IDS = 'private@example.com, second@example.com';
 // Imported afterwards, because the settings are read when it loads.
 const { useSignedInApp } = await import('./signed-in-app.js');
@@ -29,6 +31,12 @@ const { MorningBriefingService } =
   await import('../src/morning-briefing/morning-briefing.service.js');
 
 const app = useSignedInApp(google.addresses);
+
+/** What is written to the console, where Anthropic's library logs. */
+const printed = vi.fn();
+for (const level of ['debug', 'info', 'log', 'warn', 'error'] as const) {
+  console[level] = printed;
+}
 
 /** What is logged, which is only ever why there is no briefing. */
 let logged: string[];
@@ -69,6 +77,7 @@ beforeEach(async () => {
   anthropic.reset();
   google.reset();
   app.find(MorningBriefingService)['kept'].clear();
+  printed.mockClear();
   logged = [];
   for (const level of ['warn', 'error'] as const) {
     vi.spyOn(Logger.prototype, level).mockImplementation((message: unknown) => {
@@ -82,6 +91,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.useRealTimers();
   vi.restoreAllMocks();
+  expect(printed).not.toHaveBeenCalled();
 });
 afterAll(anthropic.stop);
 afterAll(google.stop);
@@ -221,6 +231,15 @@ describe('when it is written', () => {
     expect(await get('America/New_York')).toBeNull();
   });
 
+  it('is kept while it is already the next day elsewhere', async () => {
+    await goTo('21:00');
+    await get('America/New_York');
+    await get('Pacific/Auckland');
+    expect(sentDay()).toContain('Now: Thursday 08:00');
+    await get('America/New_York');
+    expect(anthropic.requests).toHaveLength(2);
+  });
+
   it('is once for a time zone that has two names', async () => {
     await get('Asia/Calcutta');
     await get('Asia/Kolkata');
@@ -237,19 +256,23 @@ describe('when it is written', () => {
 });
 
 describe('when there is nothing to say', () => {
-  it.each(['NOTHING', 'NOTHING.', ' Nothing.\n', 'NOTHING\n\nA quiet day.'])(
-    'reads %j as no briefing, and keeps that for the day',
-    async (text) => {
-      anthropic.answer((response) => sendReply(response, reply(text)));
-      expect(await get()).toBeNull();
-      expect(await get()).toBeNull();
-      expect(anthropic.requests).toHaveLength(1);
-      expect(logged).toEqual([]);
-      expect(await findEvents()).toMatchObject([
-        { data: { outcome: 'nothing', textLength: 0 } },
-      ]);
-    },
-  );
+  it.each([
+    'NOTHING',
+    'NOTHING.',
+    ' Nothing.\n',
+    'NOTHING\n\nA quiet day.',
+    'Nothing stands out today.',
+    'Nothing worth mentioning today.',
+  ])('reads %j as no briefing, and keeps that for the day', async (text) => {
+    anthropic.answer((response) => sendReply(response, reply(text)));
+    expect(await get()).toBeNull();
+    expect(await get()).toBeNull();
+    expect(anthropic.requests).toHaveLength(1);
+    expect(logged).toEqual([]);
+    expect(await findEvents()).toMatchObject([
+      { data: { outcome: 'nothing', textLength: 0 } },
+    ]);
+  });
 
   it('does not ask about an empty day', async () => {
     await app.prisma.task.deleteMany({ where: { userId: app.ownerId } });
@@ -257,6 +280,12 @@ describe('when there is nothing to say', () => {
     expect(anthropic.requests).toEqual([]);
     expect(await findEvents()).toEqual([]);
   });
+});
+
+it('keeps a briefing that only begins with nothing', async () => {
+  const text = 'Nothing is planned after 14:00, so do the tax form then.';
+  anthropic.answer((response) => sendReply(response, reply(text)));
+  expect(await get()).toBe(text);
 });
 
 it('puts the text on one line', async () => {
@@ -403,15 +432,16 @@ describe('when it fails', () => {
         response.writeHead(529, { 'retry-after': '20' }).end(error('a')),
     ],
   ])('stops waiting for Claude after 10 seconds of %s', async (_, answer) => {
-    // Shorter here, so that the test is quick.
+    // Shorter here, so that the test is quick, except the first, which is for
+    // the calendar.
     const timeout = AbortSignal.timeout.bind(AbortSignal);
     const spy = vi
       .spyOn(AbortSignal, 'timeout')
-      .mockImplementation(() => timeout(300));
+      .mockImplementation(() => timeout(300))
+      .mockImplementationOnce(timeout);
     anthropic.answer(answer);
     expect(await get()).toBeNull();
-    // The first is for the calendar.
-    expect(spy.mock.calls.at(-1)).toEqual([10_000]);
+    expect(spy.mock.calls).toEqual([[10_000], [10_000]]);
     expect(logged).toEqual(['Claude took too long']);
     expect(await findEvents()).toMatchObject([
       { data: { outcome: 'timed_out' } },

@@ -12,7 +12,7 @@ export function createOpenApiDocument(app: INestApplication) {
       in: 'header',
       required: false,
       description:
-        "The device's IANA time zone, for the history of events. Anything else is ignored.",
+        "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
       schema: { type: 'string', example: 'Europe/London' },
     })
     .build();
