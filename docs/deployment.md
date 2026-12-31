@@ -84,6 +84,21 @@ A change to a service's settings, such as an environment variable, creates a new
 
 Apply changes that depend on a migration only after it has been released. For example, the backup script counts the rows of each table, so every backup fails if it is applied before a table exists.
 
+### Firebase
+
+Push notifications to the Android app go through Firebase Cloud Messaging. It has a Google Cloud project of its own, defined in `infra/firebase.tf`, which holds nothing else and has no billing account. The API sends with its own service account, whose only permission there is to send messages, so there is no key.
+
+Before applying it for the first time:
+
+1. Open the [Firebase console](https://console.firebase.google.com/) with the Google account that applies Terraform, and accept the terms if it asks. Do not create a project there.
+2. Choose an ID for the new project and set it as `firebase_project_id` in `infra/terraform.tfvars`. Nobody else may be using it, and it can never be changed or reused. Keep it out of this public repository.
+
+If applying fails because the terms were not accepted, or because a service was only just turned on, wait a few minutes, then plan and apply again. It continues from where it stopped.
+
+Afterwards, open the new project's [API keys](https://console.cloud.google.com/apis/credentials) and check that the Android key is restricted to Firebase's services, which Firebase should have done itself.
+
+Terraform refuses to delete the project, because replacing it would need a new build of the Android app.
+
 ### Cloudflare
 
 `infra/cloudflare/` defines the Worker and the app's address, with its own state in the same bucket, under `cloudflare/`. It is separate so that only changing Cloudflare needs a token for it. The address and the web app's Cloud Run address are also in `infra/variables.tf`, so change both together.

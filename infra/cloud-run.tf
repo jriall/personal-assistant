@@ -68,6 +68,12 @@ resource "google_cloud_run_v2_service" "api" {
         value = "true"
       }
 
+      # Where push notifications are sent. Set only once Firebase has been added.
+      env {
+        name  = "FIREBASE_PROJECT_ID"
+        value = google_firebase_project.push.project
+      }
+
       # The only account that may ask for notifications to be checked. Without this,
       # the API has no endpoint for that.
       env {
