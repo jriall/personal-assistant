@@ -21,7 +21,12 @@ const ships: Record<ShipName, ImageSourcePropType> = {
 
 // These have a sky of their own: the drawing of Endurance is bright, and those
 // made from models fade into the colour of the page.
-const withSky: ShipName[] = ['endurance', 'hms-beagle', 'hms-surprise'];
+const withSky: ShipName[] = [
+  'endurance',
+  'hms-beagle',
+  'hms-surprise',
+  'hms-victory',
+];
 
 // The same moonlight as in the web app's ship.module.css. Without it, black
 // hulls and rigging would be lost against the background.

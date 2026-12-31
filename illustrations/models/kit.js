@@ -491,8 +491,8 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
   }
 
   // ---------- boats and people
-  /** White below, ochre sides and a black top strake. No source gives one official scheme. */
-  function boat(x, y, l) {
+  /** White below, ochre sides and a black top strake. No source gives one official scheme. z is the height of her side. */
+  function boat(x, y, l, z = 17) {
     const shell = (m, a0, a1, o = 0) =>
       grid(
         m,
@@ -503,7 +503,7 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
           return [
             x + s * (l / 2 + o),
             y + w * cos(a),
-            17 - (3 + o) * sin(a) * (1 - 0.35 * s ** 4) + 1.1 * s ** 4,
+            z - (3 + o) * sin(a) * (1 - 0.35 * s ** 4) + 1.1 * s ** 4,
           ];
         },
         24,
@@ -519,13 +519,13 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
       (u, v) => {
         const s = 2 * u - 1,
           w = 3 * max(0, 1 - abs(s) ** 2.6) ** 0.6;
-        return [x + (s * l) / 2, y + w * (2 * v - 1), 16.4 + 1.1 * s ** 4];
+        return [x + (s * l) / 2, y + w * (2 * v - 1), z - 0.6 + 1.1 * s ** 4];
       },
       24,
       2,
     );
     for (const k of [-0.3, -0.05, 0.2])
-      box(M.spar, [x + k * l, y, 16.8], 0.8, 5, 0.18);
+      box(M.spar, [x + k * l, y, z - 0.2], 0.8, 5, 0.18);
   }
   const man = (x, y, z, coat, hat) => {
     tube(M.white, [x, y, z], [x, y, z + 2.8], 0.42, 0.5, 8);
