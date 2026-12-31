@@ -13,6 +13,7 @@ import { Image, ImagesProperty } from '../images/image.dto.js';
 import { IsDateOnly } from '../validation/date.js';
 import { Schedule } from '../recurring-tasks/schedule.dto.js';
 import {
+  DESCRIPTION_MAX,
   DescriptionField,
   IsOmittable,
   RequiredText,
@@ -169,6 +170,12 @@ export class UpdateTask {
   @IsOmittable()
   @IsDateOnly()
   finishedOn?: string;
+}
+
+/** Text from Claude for the end of a description. Not in the OpenAPI spec. */
+export class AddToDescription {
+  @RequiredText(DESCRIPTION_MAX)
+  text: string;
 }
 
 export class ListTasks extends Paging {

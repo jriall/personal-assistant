@@ -3,6 +3,7 @@ export const Permission = {
   readTasks: 'tasks:read',
   createTasks: 'tasks:create',
   updateTasks: 'tasks:update',
+  addToTaskDescriptions: 'tasks:add_to_descriptions',
   readProjects: 'projects:read',
   readAreas: 'areas:read',
   readNotes: 'notes:read',

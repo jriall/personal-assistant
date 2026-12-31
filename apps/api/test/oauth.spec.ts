@@ -112,7 +112,7 @@ describe('oauth', () => {
       fetchFn: throughWebApp,
     });
     const client = await connect();
-    expect((await client.listTools()).tools).toHaveLength(19);
+    expect((await client.listTools()).tools).toHaveLength(20);
     await client.close();
   });
 
@@ -131,6 +131,7 @@ describe('oauth', () => {
     for (const tool of [
       'create_task',
       'update_task',
+      'add_to_task_description',
       'list_projects',
       'list_areas',
       'list_notes',
@@ -156,6 +157,20 @@ describe('oauth', () => {
       const { access_token } = await claude.connect({ scope });
       const { text } = await useToken(access_token);
       expect(text.includes('"name":"update_task"')).toBe(isAllowed);
+    }
+  });
+
+  it('only allows adding to descriptions with its own permission', async () => {
+    for (const [scope, isAllowed] of [
+      ['tasks:read tasks:add_to_descriptions', true],
+      // What was approved before there was a permission for it.
+      ['tasks:read tasks:create tasks:update', false],
+      ['tasks:update tasks:add_to_descriptions', false],
+    ] as const) {
+      const claude = new Attempt(address, { token: app.token });
+      const { access_token } = await claude.connect({ scope });
+      const { text } = await useToken(access_token);
+      expect(text.includes('"name":"add_to_task_description"')).toBe(isAllowed);
     }
   });
 
@@ -428,6 +443,7 @@ describe('oauth', () => {
         'tasks:read',
         'tasks:create',
         'tasks:update',
+        'tasks:add_to_descriptions',
         'projects:read',
         'areas:read',
         'notes:read',

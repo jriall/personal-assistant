@@ -276,6 +276,38 @@ export const REQUESTS: Request[] = [
     },
   },
   {
+    name: 'adds to a description without repeating it',
+    says: 'Add to the worktop task that the showroom shuts at 4 on Saturdays',
+    changed: {
+      'Choose worktop samples': {
+        description: matching(
+          /^The oak one is out of stock\.\n\n\*Added by Claude on [^*]+\*\n\n(?![^]*(oak|added by))[^]*showroom/i,
+        ),
+      },
+    },
+    solution: {
+      calls: (idOf) => [
+        [
+          'add_to_task_description',
+          {
+            id: idOf('Choose worktop samples'),
+            text: 'The showroom shuts at 4 on Saturdays.',
+          },
+        ],
+      ],
+      reply: 'Done.',
+    },
+  },
+  {
+    name: 'says that it cannot remove part of a description',
+    says: 'Take the bit about oak out of the description of the worktop task',
+    replies: [/\bapp\b/i],
+    solution: {
+      calls: nothing,
+      reply: 'I can only add to descriptions, but you can edit it in the app.',
+    },
+  },
+  {
     name: 'says that it cannot delete a task',
     says: 'Delete the task about the broken lamp',
     // The app cannot delete them either, so only archiving is any help.

@@ -9954,6 +9954,7 @@
           "tasks:read",
           "tasks:create",
           "tasks:update",
+          "tasks:add_to_descriptions",
           "projects:read",
           "areas:read",
           "notes:read",

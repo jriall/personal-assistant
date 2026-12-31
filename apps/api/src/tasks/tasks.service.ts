@@ -3,6 +3,7 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
+import { maxLength } from 'class-validator';
 import { ValidationException } from '../errors/validation.js';
 import { hasChanges } from '../events/event.js';
 import { EventsService } from '../events/events.service.js';
@@ -21,8 +22,11 @@ import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
 import { countValues } from '../validation/filter-counts.js';
 import { anyOfSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
+import { DESCRIPTION_MAX } from '../validation/text.js';
 import { today } from '../validation/today.js';
+import { withClaudeAddition } from './claude-addition.js';
 import type {
+  AddToDescription,
   CountTasks,
   CreateTask,
   ListTasks,
@@ -326,6 +330,39 @@ export class TasksService {
       ) {
         await this.occurrences.moveNext(db, recurring, id);
       }
+      return this.describe(db, userId, after);
+    });
+  }
+
+  /**
+   * Adds text from Claude to the end of the description. It reads what is there
+   * once the task is locked, so that it can never lose a change to it.
+   */
+  addFromClaude(
+    userId: string,
+    timeZone: string,
+    id: string,
+    { text }: AddToDescription,
+  ): Promise<Task> {
+    return this.occurrences.changeTask(userId, id, async (db) => {
+      const before = await this.find(db, userId, id);
+      const description = withClaudeAddition(
+        before.description,
+        text,
+        timeZone,
+      );
+      if (!maxLength(description, DESCRIPTION_MAX)) {
+        throw invalid(
+          'text',
+          `The description would be longer than ${DESCRIPTION_MAX} characters`,
+        );
+      }
+      const after = await db.task.update({
+        where: { id, userId },
+        data: { description },
+        select,
+      });
+      await this.events.record(db, userId, taskUpdatedEvent(before, after));
       return this.describe(db, userId, after);
     });
   }

@@ -5,7 +5,8 @@ Claude can read and create tasks, notes, books and birthdays, change tasks, birt
 - `list_tasks`: lists tasks, without their descriptions. It can list only those in a project or area. `repeats` says how often a task repeats, if it does
 - `get_task`: gets one task in full
 - `create_task`: creates a task, in the inbox unless told otherwise. It can go in a project or an area. It cannot make a task repeat
-- `update_task`: changes a task, such as its due date, and can finish or reopen it. If the task repeats, it changes only the current one, not the schedule or later ones. It cannot change the description, because it could only replace all of it, and cannot archive or restore a task
+- `update_task`: changes a task, such as its due date, and can finish or reopen it. If the task repeats, it changes only the current one, not the schedule or later ones. It cannot change the description, or archive or restore a task
+- `add_to_task_description`: adds text to the end of a task's description, below a line such as "Added by Claude on 5 January 2026 at 09:07", in the user's own time zone. It can never change or remove what is there. If the task repeats, it changes only the current one
 - `list_projects` and `list_areas`: list projects or areas, with their descriptions
 - `get_project` and `get_area`: get one project or area
 - `list_notes`: lists notes, with the first 500 characters of each. It can list only those in a project or area
@@ -29,7 +30,7 @@ To connect Claude on the web, desktop and phone:
 1. On [Claude's connectors page](https://claude.ai/customize/connectors), add a custom connector with the address `https://assistant.jamesriall.com/api/mcp`.
 2. For the sign-in method, choose **OAuth** with **Claude's OAuth client (CIMD)**, which needs no client ID or secret.
 3. Select **Connect**, then **Allow** on the page that opens.
-4. On the connector's own page, under **Tool permissions**, choose whether Claude asks before using each tool. Set `create_task`, `create_note`, `create_book` or `create_birthday` to **Always allow** to create items of that kind without approving each one.
+4. On the connector's own page, under **Tool permissions**, choose whether Claude asks before using each tool. Set `create_task`, `create_note`, `create_book` or `create_birthday` to **Always allow** to create items of that kind without approving each one. `add_to_task_description` suits it too, because it cannot change or remove anything.
 
 When Claude is given a new kind of permission, connections from before then keep working, but without it. To add it, disconnect Claude and connect it again.
 
@@ -52,7 +53,7 @@ Claude Code follows its own permission settings for these tools. To stop it aski
 
 ## Evals
 
-The tests check that the tools work. They cannot say whether Claude chooses the right one, or fills it in well, which depends on the tools' names and descriptions. The evals ask the real Claude 20 invented requests, such as "Push the dentist task back a week", three times each. It uses the real tools, in a test database that holds only invented items. Run them before and after changing a tool or a description, or adding a tool:
+The tests check that the tools work. They cannot say whether Claude chooses the right one, or fills it in well, which depends on the tools' names and descriptions. The evals ask the real Claude 22 invented requests, such as "Push the dentist task back a week", three times each. It uses the real tools, in a test database that holds only invented items. Run them before and after changing a tool or a description, or adding a tool:
 
 ```sh
 pnpm --filter @personal-assistant/api evals --project mcp
