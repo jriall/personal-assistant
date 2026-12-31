@@ -70,11 +70,10 @@ gcloud auth application-default login
 cp infra/terraform.tfvars.example infra/terraform.tfvars
 ```
 
-Fill in `infra/terraform.tfvars`, which is not committed. Terraform also needs a [Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens). Create a custom one, limited to the account and to `jamesriall.com`, that expires soon, with these permissions:
+Fill in `infra/terraform.tfvars`, which is not committed. Terraform also needs a [Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens). Start one from scratch that expires soon, with two policies:
 
-- Account, Workers Scripts, Edit
-- Zone, Workers Routes, Edit
-- Zone, Zone, Read
+- an Account policy, with permission to edit Workers Scripts
+- a Zone policy, only for `jamesriall.com`, with permission to read Zone
 
 Then, from `infra/`, paste it when `read` waits, which keeps it out of the terminal's history:
 
