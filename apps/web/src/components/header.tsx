@@ -70,7 +70,7 @@ export function Header() {
             <span aria-hidden className="h-5 w-px shrink-0 bg-border" />
             <PageLinks
               pages={otherPages}
-              className="text-[0.8rem] text-muted-foreground aria-[current]:text-primary min-[25rem]:text-sm sm:text-base"
+              className="text-[0.8rem] text-primary/80 aria-[current]:text-primary min-[25rem]:text-sm sm:text-base"
             />
           </nav>
           <Link
