@@ -55,6 +55,7 @@ Emails warn the owner about:
 - **Web app down**: no scheduled request through the web app has worked for over 30 minutes. See [below](#when-the-web-app-is-down).
 - **Backups**: one [failed, is missing, or found missing data or events](backups.md).
 - **Notifications**: there has been no successful [check](#notification-checks) for 3 hours.
+- **Reminders**: no run of the [evening reminders](#evening-reminders) has worked for over a day.
 - **Traffic and spending**: see [below](#unexpected-traffic-or-costs).
 
 They are defined in `infra/monitoring.tf`, apart from the budget, which is in `infra/project.tf`.
@@ -97,6 +98,25 @@ gcloud logging read 'httpRequest.requestUrl:"/notification-checks"' --project pe
 - **404**: the API has no such endpoint, because that variable is not set or its version is from before notifications.
 - **500**: a kind of notification could not be checked. The API's log says which.
 
+## Evening reminders
+
+A Cloud Scheduler job, `personal-assistant-reminders`, asks the API at 21:00 in London to send the [push notification](push-notifications.md) of the habits left today. A run that fails is tried twice more within a few minutes. An email arrives about an hour and a half after the first evening without one that worked.
+
+It is defined in `infra/reminders.tf`. To run it now, then see what the API replied:
+
+```sh
+gcloud scheduler jobs run personal-assistant-reminders --project personal-assistant-518815 --location europe-west2
+gcloud logging read 'httpRequest.requestUrl:"/reminders/runs"' --project personal-assistant-518815 --freshness 1h --format 'table(timestamp, httpRequest.status)'
+```
+
+- **204**: it worked, which includes having nothing to send: no habits are left, or no phone has notifications on.
+- **401**: the token was refused. The API's log says why, starting with `Authentication rejected`.
+- **403**: the token was for another account than the one in `REMINDERS_ACCOUNT`.
+- **404**: the API has no such endpoint, because that variable is not set or its version is from before reminders.
+- **500**: at least one phone's reminder was refused, or Google could not be reached. The API's log has Google's code. `403` there means that the API's account may not send through the Firebase project.
+
+A 204 does not prove that the phone showed anything. For that, send a test from the app's account screen.
+
 ## Unexpected traffic or costs
 
 Normal use should cost about £2 a month, mostly for the alerts, which Google starts charging for no sooner than September 2027. Emails warn the owner when:
@@ -114,6 +134,6 @@ for service in web api; do
 done
 ```
 
-Within a few minutes, Google refuses every request with a 403 error before it reaches the app. Nobody can use the app, including you, but its data is not affected. Expect emails that the web app is down and that checks for notifications are missing.
+Within a few minutes, Google refuses every request with a 403 error before it reaches the app. Nobody can use the app, including you, but its data is not affected. Expect emails that the web app is down and that checks for notifications are missing, and after a day that reminders are.
 
 This is the one change to make outside Terraform. To bring the app back, plan and apply in `infra/`, which restores public access. Until then, do not apply anything else, and expect releases to fail when they check the API, which leaves the version already live in place. Afterwards, run the `deploy` job of the latest one again.

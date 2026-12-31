@@ -7,7 +7,7 @@ These are separate from the notifications on the homepage, which stay until they
 ## How it works
 
 1. The app asks FCM for the phone's push address, and gives it to the API with `PUT /push-address`. The API keeps it on the phone's session, so signing out removes it.
-2. `POST /reminders/runs` works out what is left for each user, in their own time zone, and sends it to each of their phones. If nothing is left, nothing is sent.
+2. A Cloud Scheduler job, `personal-assistant-reminders`, calls `POST /reminders/runs` at 21:00 in London. It works out what is left for each user, in their own time zone, and sends it to each of their phones. If nothing is left, nothing is sent.
 3. FCM holds a message for a phone that is offline until midnight, then drops it.
 
 `src/push` knows how to send, and only `fcm.ts` there knows about FCM. `src/reminders` knows what to say.
@@ -25,7 +25,8 @@ Pressing the reminder opens the habits. Opening the app in any way removes it, b
 ## When something fails
 
 - **The address no longer works**: the API forgets it. The app sends a new one when it is next opened.
-- **Google refuses a message or cannot be reached**: the address is kept, the other phones are still tried, and `POST /reminders/runs` answers with a 500. The API's log has Google's code, but never the address.
+- **Google refuses a message or cannot be reached**: the address is kept, the other phones are still tried, and `POST /reminders/runs` answers with a 500, so the job tries twice more. The API's log has Google's code, but never the address.
+- **No run works for over a day**: an email says so. See [Evening reminders](monitoring.md#evening-reminders).
 
 A message that FCM accepted may still not be shown, such as when the phone's battery settings block it. `POST /push-address/test` sends a test to the phone that asks.
 

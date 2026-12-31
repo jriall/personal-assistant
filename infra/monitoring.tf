@@ -84,6 +84,16 @@ locals {
       query        = "(sum(increase(logging_googleapis_com:user_${google_logging_metric.notification_checks.name}{monitored_resource=\"cloud_run_revision\"}[3h])) or vector(0)) < 1"
       advice       = "A birthday today is missed if every check fails until midnight. Check the schedule and the API's log. See \"Notification checks\" in docs/monitoring.md."
     }
+    # Alerts on metrics from logs can look back 25 hours at most. That is also how
+    # long it is between runs when the clocks go back, so wait another 30 minutes.
+    # A new metric has no data, so run the job once soon after applying this, or
+    # it sends an email.
+    reminders-missing = {
+      display_name = "No evening reminders for over a day"
+      query        = "(sum(increase(logging_googleapis_com:user_${google_logging_metric.reminder_runs.name}{monitored_resource=\"cloud_run_revision\"}[25h])) or vector(0)) < 1"
+      duration     = "1800s"
+      advice       = "The reminder of the habits left today did not reach Google. Check the schedule and the API's log. See \"Evening reminders\" in docs/monitoring.md."
+    }
     # The scheduled request runs every 10 minutes, so one or two failures are
     # ignored. Three in a row leave none that worked in the last 15 minutes, for
     # 20 minutes. Waiting also gives a new metric time to get its first data,
@@ -111,7 +121,7 @@ resource "google_monitoring_alert_policy" "health" {
       evaluation_interval = "60s"
       # Google otherwise refuses an alert whose metric it does not know yet, and a
       # new metric from logs can take minutes to appear.
-      disable_metric_validation = contains(["notifications-missing", "web-down"], each.key) ? true : null
+      disable_metric_validation = contains(["notifications-missing", "reminders-missing", "web-down"], each.key) ? true : null
     }
   }
 
