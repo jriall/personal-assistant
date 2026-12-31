@@ -70,7 +70,7 @@ The tests use `apps/api/test/fake-anthropic.ts` and never the real service.
 The wording varies each time, so the tests cannot say whether the briefings are any good. The evals ask the real Claude about 20 invented days, five times each, through the same code as the API. Run them before and after any change to the prompt, the model or `describe-day.ts`:
 
 ```sh
-pnpm --filter @personal-assistant/api evals
+pnpm --filter @personal-assistant/api evals --project morning-briefing
 ```
 
 They need `ANTHROPIC_API_KEY` in `apps/api/.env`, take one to two minutes and cost about 5 US cents. CI does not run them.
