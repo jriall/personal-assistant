@@ -19,6 +19,7 @@
 @theme inline {
   --font-heading: var(--font-sans);
   --font-sans: var(--font-geist-sans);
+  --font-brand: var(--font-sansita-swashed);
   --color-ring: var(--ring);
   --color-input: var(--input);
   --color-border: var(--border);

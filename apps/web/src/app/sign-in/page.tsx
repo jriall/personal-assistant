@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { buttonVariants } from '@/components/ui/button';
 
-export const metadata: Metadata = { title: 'Personal assistant' };
+export const metadata: Metadata = { title: 'Personal Assistant' };
 
 const messages = new Map([
   ['not-allowed', 'That Google account is not allowed to use this app.'],
@@ -21,7 +21,9 @@ export default async function SignIn({ searchParams }: PageProps<'/sign-in'>) {
   return (
     <main className="mx-auto flex min-h-dvh max-w-sm flex-col justify-center gap-6 px-4">
       <div className="flex flex-col gap-1 text-center">
-        <h1 className="text-xl font-semibold">Personal assistant</h1>
+        <h1 className="font-brand text-3xl font-extrabold">
+          Personal Assistant
+        </h1>
         <p className="text-sm text-muted-foreground">Sign in to continue.</p>
       </div>
       {message && (

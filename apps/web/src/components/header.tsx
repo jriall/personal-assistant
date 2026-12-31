@@ -54,9 +54,10 @@ export function Header() {
           <Link
             href="/"
             aria-current={pathname === '/' ? 'page' : undefined}
-            className="mr-auto text-xl font-semibold sm:text-2xl wide:mr-0"
+            // The space below lifts this font onto the same line as the links.
+            className="mr-auto font-brand text-xl font-extrabold sm:text-2xl wide:mr-0 wide:pb-2"
           >
-            Personal assistant
+            Personal Assistant
           </Link>
           <nav
             aria-label="Main"
