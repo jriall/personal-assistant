@@ -630,6 +630,11 @@ export async function getCalendar(): Promise<Calendar> {
   return unwrap(await client.GET('/calendar'));
 }
 
+/** Null when there is none, such as in the evening. */
+export async function getMorningBriefing(): Promise<string | null> {
+  return unwrap(await client.GET('/morning-briefing')).text;
+}
+
 /** The location goes in the body, because Cloud Run logs addresses. */
 export async function getWeather(body: WeatherLocation): Promise<Weather> {
   return unwrap(await client.POST('/weather', { body }));
