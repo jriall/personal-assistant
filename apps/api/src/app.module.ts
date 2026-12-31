@@ -22,6 +22,8 @@ import { HealthController } from './health/health.controller.js';
 import { ImagesModule } from './images/images.module.js';
 import { rememberTrace } from './logging/request-trace.js';
 import { McpModule } from './mcp/mcp.module.js';
+import { BriefingRunsModule } from './morning-briefing/briefing-runs.module.js';
+import { MorningBriefingModule } from './morning-briefing/morning-briefing.module.js';
 import { NotesModule } from './notes/notes.module.js';
 import { NotificationChecksModule } from './notifications/notification-checks.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
@@ -49,6 +51,7 @@ import { WeatherModule } from './weather/weather.module.js';
     HabitsModule,
     NotificationsModule,
     CalendarModule,
+    MorningBriefingModule,
     SearchModule,
     ImagesModule,
     AttachmentsModule,
@@ -61,6 +64,11 @@ import { WeatherModule } from './weather/weather.module.js';
     ConditionalModule.registerWhen(
       NotificationChecksModule,
       ({ NOTIFICATION_CHECKS_ACCOUNT }) => !!NOTIFICATION_CHECKS_ACCOUNT,
+      { debug: false },
+    ),
+    ConditionalModule.registerWhen(
+      BriefingRunsModule,
+      ({ MORNING_BRIEFING_ACCOUNT }) => !!MORNING_BRIEFING_ACCOUNT,
       { debug: false },
     ),
   ],

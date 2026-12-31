@@ -6,5 +6,6 @@ import { GOOGLE } from './google-calendar.js';
 @Module({
   controllers: [CalendarController],
   providers: [CalendarService, { provide: GOOGLE_CALENDAR, useValue: GOOGLE }],
+  exports: [CalendarService],
 })
 export class CalendarModule {}

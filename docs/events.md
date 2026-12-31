@@ -1,6 +1,6 @@
 # Events
 
-The `events` table is a history for analytics: every change to tasks, recurring tasks, projects, areas, books, notes, birthdays, habits, images, attachments and notifications, and also searches, what Claude reads, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
+The `events` table is a history for analytics: every change to tasks, recurring tasks, projects, areas, books, notes, birthdays, habits, images, attachments and notifications, and also searches, what Claude reads, requests for the morning briefing, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
 
 ## What an event holds
 
@@ -46,6 +46,7 @@ An attachment has `attachment.created` and `attachment.deleted`. Their `state` h
 
 - `search.performed`: how long the text was and how many different words it had, how many items were found, and whether they were only similar. Never the text. Loading more results, or the same ones again, does not count, but reloading the web page does. Android apps from before `isRefresh` was added do not say when they load the same ones again, so they count too often.
 - `claude.tasks_listed`, `claude.task_opened`, and the same for projects, areas, notes and books: what Claude read. Birthdays have only `claude.birthdays_listed`, because there is no more to open. `claude.search_results_listed` is each page of a search that it read, and the search itself is also a `search.performed`. `projectId` and `areaId` in `claude.tasks_listed` are missing from events recorded before Claude could ask for the tasks in one. Failed attempts are not recorded. What it creates or changes is an ordinary event, such as `task.created`.
+- `morning_briefing.requested`: each time that Claude was asked for the [morning briefing](morning-briefing.md), including when it failed. Reading one that is already written records nothing. `outcome` is `written`, `nothing` if there was nothing worth saying, `declined`, `cut_off`, `unusable` if the answer was empty, far too long or not in a known form, `timed_out` or `failed`. The counts are of what was sent, and `textLength` is the length of the briefing. The tokens are empty only if Claude did not answer in a known form, so an answer that was not used can have them. `source` is `system` for the scheduled run, or the app whose visit wrote it.
 - `session.started`: signing in, or connecting Claude. `client` is the app that can now use the account, and `source` is where that was approved, so connecting Claude has `claude` and `web`. Signing in to the web app has no time zone, because Google sends the browser back, not our own page.
 - `session.ended`: `reason` is `signed_out`, `removed` if it was ended from the list of devices, or `revoked` if Claude disconnected or one of its used codes or tokens was sent again. Sessions that expire are not recorded, so one without this event may have ended after 30 days without use.
 

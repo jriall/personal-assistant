@@ -116,7 +116,8 @@ export type ApiError = components['schemas']['ApiError'];
 /**
  * Creates a client for the API. Browsers send their session cookie
  * automatically; other clients pass an `Authorization` header. Each request
- * says which time zone the device is in, for the history of events.
+ * says which time zone the device is in, for the history of events and the
+ * morning briefing.
  */
 export function createApiClient(options: ClientOptions) {
   const client = createClient<paths>(options);

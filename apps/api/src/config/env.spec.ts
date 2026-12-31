@@ -16,11 +16,15 @@ describe('validateEnv', () => {
     ['someone@example.com', false],
     ['scheduler@my-project.iam.gserviceaccount.com', true],
     ['', true],
-  ])('checks the account %j for scheduled checks', (account, isValid) => {
-    const validate = () =>
-      validateEnv({ ...valid, NOTIFICATION_CHECKS_ACCOUNT: account });
-    if (isValid) expect(validate).not.toThrow();
-    else expect(validate).toThrow(/NOTIFICATION_CHECKS_ACCOUNT/);
+  ])('checks the account %j for scheduled requests', (account, isValid) => {
+    for (const name of [
+      'NOTIFICATION_CHECKS_ACCOUNT',
+      'MORNING_BRIEFING_ACCOUNT',
+    ]) {
+      const validate = () => validateEnv({ ...valid, [name]: account });
+      if (isValid) expect(validate).not.toThrow();
+      else expect(validate).toThrow(name);
+    }
   });
 
   it.each([
@@ -38,6 +42,30 @@ describe('validateEnv', () => {
       expect(validate).toThrow(/CALENDAR_IDS/);
       expect(validate).not.toThrow(ids);
     }
+  });
+
+  it.each([
+    ['sk-ant-api03-Ab_1', true],
+    ['', true],
+    ['sk-ant-api03-Ab_1\n', false],
+  ])(
+    'checks the key %j for Anthropic, without repeating it',
+    (key, isValid) => {
+      const validate = () => validateEnv({ ...valid, ANTHROPIC_API_KEY: key });
+      if (isValid) expect(validate).not.toThrow();
+      else {
+        expect(validate).toThrow(/ANTHROPIC_API_KEY/);
+        expect(validate).not.toThrow('sk-ant');
+      }
+    },
+  );
+
+  it('only accepts a stand-in for Anthropic on plain HTTP', () => {
+    const validate = (ANTHROPIC_ENDPOINT: string) => () =>
+      validateEnv({ ...valid, ANTHROPIC_ENDPOINT });
+    expect(validate('')).not.toThrow();
+    expect(validate('http://localhost:4444')).not.toThrow();
+    expect(validate('https://example.com')).toThrow(/ANTHROPIC_ENDPOINT/);
   });
 
   it('applies the default port', () => {

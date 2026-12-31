@@ -4,7 +4,7 @@ The API can read Google calendars, to show their events together in the apps. It
 
 Each calendar is shared with the API's own service account, in the same way as with a person. That account can read only what is shared with it. It gets a token from Google Cloud, so there is no key and no permission on anyone's Google account. Google documents each part of this, but not using them together on a personal calendar, so [test it](#testing-it) first.
 
-Events are only ever passed on to the apps. They are never saved, logged, traced or sent to Sentry, and Claude cannot read them. A calendar's ID is an email address, so keep it out of the repository, pull requests and issues.
+Events are only ever passed on to the apps, and to Anthropic for the [morning briefing](morning-briefing.md) if that is on. They are never saved, logged, traced or sent to Sentry, and Claude cannot read them when it is connected to the app. A calendar's ID is an email address, so keep it out of the repository, pull requests and issues.
 
 ## Setting it up
 

@@ -115,6 +115,32 @@ export class Env {
       'CALENDAR_IDS must look like email addresses with commas between them',
   })
   CALENDAR_IDS?: string;
+
+  /** Signs in to Anthropic. There is no morning briefing without it. */
+  @ValidateIf((env: Env) => !!env.ANTHROPIC_API_KEY)
+  @Matches(/^[\w-]+$/, {
+    message: 'ANTHROPIC_API_KEY must have only letters, digits, - and _',
+  })
+  ANTHROPIC_API_KEY?: string;
+
+  /** A stand-in for Anthropic, which is used without it. */
+  @ValidateIf((env: Env) => !!env.ANTHROPIC_ENDPOINT)
+  @Matches(/^http:\/\/[\w.-]+:\d+$/, {
+    message: 'ANTHROPIC_ENDPOINT must look like http://<host>:<port>',
+  })
+  ANTHROPIC_ENDPOINT?: string;
+
+  /**
+   * The only Google service account that may ask for the morning briefing to be
+   * written. Without it, there is no endpoint for that, and the first visit of
+   * the day writes it.
+   */
+  @ValidateIf((env: Env) => !!env.MORNING_BRIEFING_ACCOUNT)
+  @Matches(/^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/, {
+    message:
+      "MORNING_BRIEFING_ACCOUNT must be a service account's email address",
+  })
+  MORNING_BRIEFING_ACCOUNT?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {

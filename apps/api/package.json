@@ -20,6 +20,7 @@
     "db:migrate": "prisma migrate dev && prisma generate"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
     "@google-cloud/storage": "^9.1.0",
     "@modelcontextprotocol/node": "^2.1.3",
     "@modelcontextprotocol/server": "^2.6.0",

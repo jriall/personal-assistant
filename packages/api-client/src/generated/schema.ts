@@ -1009,6 +1009,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/morning-briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a few sentences about what is easy to miss today
+         * @description Written by Claude once a day, for the time zone in the Time-Zone header or else the user’s own. Usually ready, but the first request of the day can take several seconds.
+         */
+        get: operations["MorningBriefingController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/search": {
         parameters: {
             query?: never;
@@ -2118,6 +2138,13 @@ export interface components {
             status: components["schemas"]["CalendarStatus"];
             events: components["schemas"]["CalendarEvent"][];
         };
+        MorningBriefing: {
+            /**
+             * @description Plain text. Null when there is nothing to say, before 05:00, from 18:00, and when it could not be written
+             * @example Your physio and bank call overlap from 10:30 to 11:00, so move one of them.
+             */
+            text: string | null;
+        };
         Search: {
             /** @description The most items to return. Without it, all are returned */
             limit?: number;
@@ -2253,7 +2280,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2275,7 +2302,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2305,7 +2332,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2364,7 +2391,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2394,7 +2421,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2435,7 +2462,7 @@ export interface operations {
                 offset?: number;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2473,7 +2500,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -2538,7 +2565,7 @@ export interface operations {
                 direction?: components["schemas"]["SortDirection"];
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2576,7 +2603,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2626,7 +2653,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -2674,7 +2701,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -2734,7 +2761,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -2790,7 +2817,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -2861,7 +2888,7 @@ export interface operations {
                 direction?: components["schemas"]["SortDirection"];
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2899,7 +2926,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2956,7 +2983,7 @@ export interface operations {
                 due?: components["schemas"]["ProjectDue"];
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -2994,7 +3021,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3042,7 +3069,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3102,7 +3129,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3158,7 +3185,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3234,7 +3261,7 @@ export interface operations {
                 direction?: components["schemas"]["SortDirection"];
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -3272,7 +3299,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -3337,7 +3364,7 @@ export interface operations {
                 areaId?: string;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -3375,7 +3402,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3423,7 +3450,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3491,7 +3518,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3547,7 +3574,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3610,7 +3637,7 @@ export interface operations {
                 view?: components["schemas"]["ItemView"];
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -3648,7 +3675,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -3713,7 +3740,7 @@ export interface operations {
                 recurringTaskId?: string;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -3759,7 +3786,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3807,7 +3834,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3867,7 +3894,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3931,7 +3958,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -3999,7 +4026,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -4059,7 +4086,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -4131,7 +4158,7 @@ export interface operations {
                 direction?: components["schemas"]["SortDirection"];
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -4169,7 +4196,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -4223,7 +4250,7 @@ export interface operations {
                 areaId?: string;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -4261,7 +4288,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -4309,7 +4336,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -4369,7 +4396,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -4425,7 +4452,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -4496,7 +4523,7 @@ export interface operations {
                 direction?: components["schemas"]["SortDirection"];
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -4534,7 +4561,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -4591,7 +4618,7 @@ export interface operations {
                 areaId?: string;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -4629,7 +4656,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -4677,7 +4704,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -4737,7 +4764,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -4793,7 +4820,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -4860,7 +4887,7 @@ export interface operations {
                 direction?: components["schemas"]["SortDirection"];
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -4898,7 +4925,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -4948,7 +4975,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5008,7 +5035,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5064,7 +5091,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5123,7 +5150,7 @@ export interface operations {
                 view?: components["schemas"]["ItemView"];
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -5161,7 +5188,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -5223,7 +5250,7 @@ export interface operations {
                 to: string;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -5263,7 +5290,7 @@ export interface operations {
                 weeks?: number;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -5301,7 +5328,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5349,7 +5376,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5413,7 +5440,7 @@ export interface operations {
                 to: string;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5461,7 +5488,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5530,7 +5557,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5578,7 +5605,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5642,7 +5669,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5706,7 +5733,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5762,7 +5789,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5818,7 +5845,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -5848,7 +5875,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -5896,7 +5923,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -5952,7 +5979,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -5978,11 +6005,41 @@ export interface operations {
             };
         };
     };
+    MorningBriefingController_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MorningBriefing"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     SearchController_search: {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -6035,7 +6092,7 @@ export interface operations {
                 itemId: string;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -6124,7 +6181,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -6181,7 +6238,7 @@ export interface operations {
                 itemId: string;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -6230,7 +6287,7 @@ export interface operations {
                 itemId: string;
             };
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -6321,7 +6378,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -6375,7 +6432,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -6422,7 +6479,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -6470,7 +6527,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path?: never;
@@ -6529,7 +6586,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -6569,7 +6626,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
@@ -6617,7 +6674,7 @@ export interface operations {
         parameters: {
             query?: never;
             header?: {
-                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
                 "Time-Zone"?: string;
             };
             path: {
