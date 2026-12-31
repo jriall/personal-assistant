@@ -38,10 +38,9 @@ locals {
   project_number = "931112818529"
   region         = "europe-west2"
 
-  # The app's own address, which domain.tf forwards to the web app.
-  domain   = "jamesriall.com"
-  web_host = "assistant.${local.domain}"
-  web_url  = "https://${local.web_host}"
+  # The app's own address, which Cloudflare forwards to the web app. The setup in
+  # cloudflare/ repeats this and web_cloud_run_url, so change both together.
+  web_url = "https://assistant.jamesriall.com"
 
   # Cloud Run addresses are predictable, which lets each service know the
   # other's without a circular dependency.

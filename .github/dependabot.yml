@@ -90,6 +90,7 @@ updates:
         patterns: ['*']
 
   - package-ecosystem: terraform
-    directory: /infra
+    # Two setups, each with its own state.
+    directories: [/infra, /infra/cloudflare]
     schedule:
       interval: weekly

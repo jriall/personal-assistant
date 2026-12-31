@@ -51,7 +51,7 @@ Settings and secrets are passed when a container starts and are never built in. 
 
 ## The app's address
 
-The web app is at <https://assistant.jamesriall.com>. The domain is registered with Cloudflare, where a small Worker, `infra/web-proxy.js`, forwards every request to the web app on Cloud Run. Cloud Run cannot give services in London their own domain, and Google's load balancer would cost about $18 a month. The Worker is free for up to 100,000 requests a day, and refuses any more until the next day.
+The web app is at <https://assistant.jamesriall.com>. The domain is registered with Cloudflare, where a small Worker, `infra/cloudflare/web-proxy.js`, forwards every request to the web app on Cloud Run. Cloud Run cannot give services in London their own domain, and Google's load balancer would cost about $18 a month. The Worker is free for up to 100,000 requests a day, and refuses any more until the next day.
 
 Cloudflare decrypts what passes through, so it could read it. The Worker does not log, and tells Cloudflare not to cache anything or change any page.
 
@@ -59,26 +59,20 @@ The web app's Cloud Run address, `https://personal-assistant-web-931112818529.eu
 
 If the domain or Cloudflare fails for long, set `web_url` in `infra/variables.tf` to `local.web_cloud_run_url`, plan and apply. The Google OAuth client keeps the redirect URI of that address for this. Signing in is needed again, and Claude has to be connected again at that address.
 
-`infra/domain.tf` defines the Worker and the address, and Cloudflare creates the DNS record and certificate for it. The domain itself, its renewal and Cloudflare's other settings are managed in its dashboard.
+`infra/cloudflare/` [defines the Worker and the address](#cloudflare), and Cloudflare creates the DNS record and certificate for it. The domain itself, its renewal and Cloudflare's other settings are managed in its dashboard.
 
 ## Infrastructure
 
-[Terraform](https://developer.hashicorp.com/terraform/install) in `infra/` defines everything on Google Cloud and the Cloudflare Worker, except secret values, the Google OAuth client and the bucket holding Terraform's own state. It is run by hand, because it needs far more access than a release does.
+[Terraform](https://developer.hashicorp.com/terraform/install) defines everything on Google Cloud in `infra/`, except secret values, the Google OAuth client and the bucket holding Terraform's own state. The Worker and address on Cloudflare are a [separate setup](#cloudflare). Both are applied by hand, because they need far more access than a release does.
 
 ```sh
 gcloud auth application-default login
 cp infra/terraform.tfvars.example infra/terraform.tfvars
 ```
 
-Fill in `infra/terraform.tfvars`, which is not committed. Terraform also needs a [Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens). Start one from scratch that expires soon, with two policies:
-
-- an Account policy, with permission to edit Workers Scripts
-- a Zone policy, only for `jamesriall.com`, with permission to read Zone
-
-Then, from `infra/`, paste it when `read` waits, which keeps it out of the terminal's history:
+Fill in `infra/terraform.tfvars`, which is not committed. Then, from `infra/`:
 
 ```sh
-read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN
 terraform init
 terraform plan -out=changes.tfplan
 terraform apply changes.tfplan
@@ -89,6 +83,27 @@ Read the plan before applying it. Releases change the images and their labels, w
 A change to a service's settings, such as an environment variable, creates a new version. It goes live once it has started, without the checks that a release makes. After a failed release or a rollback, it gets no traffic until the next successful release, because it may hold the faulty code. To make it live sooner, run the `deploy` job again for the commit that should be live.
 
 Apply changes that depend on a migration only after it has been released. For example, the backup script counts the rows of each table, so every backup fails if it is applied before a table exists.
+
+### Cloudflare
+
+`infra/cloudflare/` defines the Worker and the app's address, with its own state in the same bucket, under `cloudflare/`. It is separate so that only changing Cloudflare needs a token for it. The address and the web app's Cloud Run address are also in `infra/variables.tf`, so change both together.
+
+Create a [Cloudflare API token](https://dash.cloudflare.com/profile/api-tokens) from scratch that expires soon, with two policies:
+
+- an Account policy, with permission to edit Workers Scripts
+- a Zone policy, only for `jamesriall.com`, with permission to read Zone
+
+Then, from `infra/cloudflare/`, paste it when `read` waits, which keeps it out of the terminal's history. It also needs the Google sign-in above, to reach the state:
+
+```sh
+read -rs CLOUDFLARE_API_TOKEN && export CLOUDFLARE_API_TOKEN
+terraform init
+terraform plan -out=changes.tfplan
+terraform apply changes.tfplan
+unset CLOUDFLARE_API_TOKEN
+```
+
+Never apply Terraform from a branch older than this split, in either folder. It would try to create the Worker and address a second time.
 
 ## Secrets
 
