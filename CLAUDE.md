@@ -177,7 +177,7 @@ pnpm monorepo in TypeScript.
 ## Testing
 
 - Unit test logic with meaningful branches.
-- The evals in `apps/api/evals` ask the real Claude, which costs money. Ask the owner before every run, saying which model and about how much it will cost, even where this file says to run them. Never run them in CI.
+- Evals, and any other script or test that calls a real LLM API, cost money. This applies in every folder and to every provider. Never run them in CI. Never run them locally without the owner's explicit permission for that run, after saying which model and about how much it will cost, even where this file says to run them.
 - Test API behaviour over HTTP against a real PostgreSQL database; do not mock Prisma. Do mock third-party services. Tests and local development must never use the real images bucket: `IMAGES_ENDPOINT` points to a stand-in. Tests must never use the real Open-Meteo or Anthropic either: `WEATHER_ENDPOINT` and `ANTHROPIC_ENDPOINT` point to theirs.
 - Keep Playwright end-to-end tests to the core user flows, because they are slow to run. Cover variations and edge cases with unit or API tests, and extend an existing flow before adding a new test.
 - Fix a bug by first writing a test that fails because of it.
