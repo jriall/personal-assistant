@@ -615,7 +615,13 @@ test.describe('signed in', () => {
     await add({ title: 'Read a map', action: 'next' });
     await add({ title: 'Sort this' });
     await serveCalendar(page, 'Book fair');
+    // The API has no key for Anthropic in these tests.
+    const briefing = 'The book fair is on all day, so call the bank first.';
+    await page.route('**/api/morning-briefing', (route) =>
+      route.fulfill({ json: { text: briefing } }),
+    );
     await page.getByRole('link', { name: 'Personal assistant' }).click();
+    await expect(page.getByText(briefing)).toBeVisible();
 
     const summary = page.getByRole('status').filter({ hasText: 'due today' });
     await expect(summary).toHaveText(

@@ -22,11 +22,13 @@ import { todayRow } from '@/components/home-row';
 import { HomeSection } from '@/components/home-section';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
+import { MorningBriefing } from '@/components/morning-briefing';
 import { NotificationStack } from '@/components/notification-stack';
 import { Weather } from '@/components/weather';
 import { useCalendar } from '@/hooks/use-calendar';
 import { useHabits } from '@/hooks/use-habits';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
+import { useMorningBriefing } from '@/hooks/use-morning-briefing';
 import { useToday } from '@/hooks/use-today';
 import {
   getCurrentUser,
@@ -66,6 +68,8 @@ export function HomePage() {
   });
   // Not waited for, because Google can be slow.
   const calendar = useCalendar();
+  // Asked for here, so that one that is already written is there with the page.
+  useMorningBriefing();
   const nextTotal = useTaskTotal('next');
   const inboxTotal = useTaskTotal('inbox');
   // A task that is done leaves the page.
@@ -100,16 +104,19 @@ export function HomePage() {
         <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
           {greeting(user.data?.name)}
         </h1>
-        {dueSoon.data && (
-          <p role="status" className="text-lg sm:text-xl">
-            {summariseDay(
-              due,
-              done.length,
-              today,
-              habits.data ? countDailyLeft(running) : null,
-            )}
-          </p>
-        )}
+        <div className="empty:hidden">
+          {dueSoon.data && (
+            <p role="status" className="text-lg sm:text-xl">
+              {summariseDay(
+                due,
+                done.length,
+                today,
+                habits.data ? countDailyLeft(running) : null,
+              )}
+            </p>
+          )}
+          <MorningBriefing />
+        </div>
         <Weather />
       </div>
       <div>
