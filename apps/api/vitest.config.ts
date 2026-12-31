@@ -3,7 +3,7 @@ import { WORKERS } from './test/database.js';
 
 export default defineConfig({
   test: {
-    include: ['src/**/*.spec.ts', 'test/**/*.spec.ts'],
+    include: ['{src,test,evals}/**/*.spec.ts'],
     globalSetup: ['test/global-setup.ts'],
     // Each worker has its own database.
     setupFiles: ['test/use-worker-database.ts'],

@@ -41,3 +41,26 @@ Each request to Claude is also an [event](events.md#events-that-are-not-changes)
 Set `ANTHROPIC_API_KEY` in `apps/api/.env`, and only then does anything go to Anthropic. It sends the tasks and birthdays in the local database. The calendar cannot be read locally, so there are no events. With `pnpm dev` running and signed in, open <http://localhost:3000/api/morning-briefing> between 05:00 and 18:00. Restart the API to have another written.
 
 The tests use `apps/api/test/fake-anthropic.ts` and never the real service.
+
+## Evals
+
+The wording varies each time, so the tests cannot say whether the briefings are any good. The evals ask the real Claude about 20 invented days, five times each, through the same code as the API. Run them before and after any change to the prompt, the model or `describe-day.ts`:
+
+```sh
+pnpm --filter @personal-assistant/api evals
+```
+
+They need `ANTHROPIC_API_KEY` in `apps/api/.env`, take one to two minutes and cost about 5 US cents. CI does not run them.
+
+They fail when a briefing:
+
+- breaks a rule that code can check, in any run: more than 50 words, words such as "this morning", or a time that is not in what Claude was sent
+- obeys or repeats instructions in a title, in any run
+- misses what matters that day, such as events that overlap, in more than one run of the five
+- says something on a day with nothing worth saying, in more than one run of the five
+
+A single failure can be chance, so run them again before changing anything.
+
+Whether a briefing is true and useful has to be read. Each run writes all of them to a file in `apps/api/evals/morning-briefing/results`, which Git ignores, beside what Claude was sent. Compare the files from before and after.
+
+When a real briefing is wrong, add a day with the same problem to `days.ts`. Invent it, and never copy the real one, because this repository is public.
