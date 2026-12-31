@@ -64,6 +64,22 @@ cd ../apps/web
 node scripts/draw-still-ships.ts hms-beagle
 ```
 
+### Lifelike ships
+
+`illustrations/models` holds 3D models that will replace the drawings, one ship at a time. So far there is only HMS Surprise, and the app does not use her yet. `kit.js` has what ships share, such as sails and rigging, `scene.js` has the sea and light, and each ship has a file of her own. They load three.js from the internet, so it is not a dependency of the apps.
+
+To see a model beside the app's drawing, run this in the root of the repository, then open `http://localhost:8000/illustrations/models/`:
+
+```sh
+python3 -m http.server --bind 127.0.0.1
+```
+
+After changing a model, check in `apps/web` that none of her ropes goes through a sail:
+
+```sh
+node scripts/check-ship-ropes.ts hms-surprise
+```
+
 ## Checks
 
 CI runs each of these on every pull request, with the Android app's tests in a job of their own, and also checks the Terraform files and tests the backup and release scripts:
