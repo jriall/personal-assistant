@@ -19,7 +19,7 @@ It is a TypeScript monorepo, using pnpm:
 | `apps/mobile`         | Android app, with React Native and Expo                  |
 | `packages/api-client` | Typed client, generated from the API's OpenAPI spec      |
 | `packages/shared`     | Labels, date rules and error wording that the apps share |
-| `infra`               | Google Cloud resources, defined with Terraform           |
+| `infra`               | Google Cloud and Cloudflare, defined with Terraform      |
 
 The API holds all the business logic and is the only part that uses the database. The web app, the Android app and Claude are all clients of it.
 
