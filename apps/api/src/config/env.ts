@@ -141,6 +141,30 @@ export class Env {
       "MORNING_BRIEFING_ACCOUNT must be a service account's email address",
   })
   MORNING_BRIEFING_ACCOUNT?: string;
+
+  /**
+   * The only Google service account that may ask for reminders to be sent.
+   * Without it, there is no endpoint for that.
+   */
+  @ValidateIf((env: Env) => !!env.REMINDERS_ACCOUNT)
+  @Matches(/^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/, {
+    message: "REMINDERS_ACCOUNT must be a service account's email address",
+  })
+  REMINDERS_ACCOUNT?: string;
+
+  /** The project that push notifications go through. None are sent without it. */
+  @ValidateIf((env: Env) => !!env.FIREBASE_PROJECT_ID)
+  @Matches(/^[a-z][a-z0-9-]+$/, {
+    message: 'FIREBASE_PROJECT_ID must be a project ID',
+  })
+  FIREBASE_PROJECT_ID?: string;
+
+  /** A stand-in for Firebase Cloud Messaging, which is used without it. */
+  @ValidateIf((env: Env) => !!env.FCM_ENDPOINT)
+  @Matches(/^http:\/\/[\w.-]+:\d+$/, {
+    message: 'FCM_ENDPOINT must look like http://<host>:<port>',
+  })
+  FCM_ENDPOINT?: string;
 }
 
 export function validateEnv(raw: Record<string, unknown>): Env {

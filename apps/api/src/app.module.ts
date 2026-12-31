@@ -29,7 +29,9 @@ import { NotificationChecksModule } from './notifications/notification-checks.mo
 import { NotificationsModule } from './notifications/notifications.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
+import { PushModule } from './push/push.module.js';
 import { RecurringTasksModule } from './recurring-tasks/recurring-tasks.module.js';
+import { RemindersModule } from './reminders/reminders.module.js';
 import { SearchModule } from './search/search.module.js';
 import { TasksModule } from './tasks/tasks.module.js';
 import { TracingShutdown } from './tracing/tracing-shutdown.js';
@@ -56,6 +58,7 @@ import { WeatherModule } from './weather/weather.module.js';
     ImagesModule,
     AttachmentsModule,
     WeatherModule,
+    PushModule,
     ConditionalModule.registerWhen(
       McpModule,
       ({ MCP_ENABLED }) => MCP_ENABLED === 'true',
@@ -69,6 +72,11 @@ import { WeatherModule } from './weather/weather.module.js';
     ConditionalModule.registerWhen(
       BriefingRunsModule,
       ({ MORNING_BRIEFING_ACCOUNT }) => !!MORNING_BRIEFING_ACCOUNT,
+      { debug: false },
+    ),
+    ConditionalModule.registerWhen(
+      RemindersModule,
+      ({ REMINDERS_ACCOUNT }) => !!REMINDERS_ACCOUNT,
       { debug: false },
     ),
   ],

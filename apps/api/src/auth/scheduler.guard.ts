@@ -25,7 +25,10 @@ export abstract class SchedulerGuard implements CanActivate {
     private readonly google: GoogleService,
     config: ConfigService<Env, true>,
     /** The setting that holds the only account to accept. */
-    setting: 'NOTIFICATION_CHECKS_ACCOUNT' | 'MORNING_BRIEFING_ACCOUNT',
+    setting:
+      | 'NOTIFICATION_CHECKS_ACCOUNT'
+      | 'MORNING_BRIEFING_ACCOUNT'
+      | 'REMINDERS_ACCOUNT',
     /** The endpoint's path, such as `/notification-checks`. */
     path: string,
   ) {

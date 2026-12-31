@@ -1171,6 +1171,44 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/push-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn on push notifications for this phone
+         * @description Send it again whenever the app starts or it changes.
+         */
+        put: operations["PushAddressController_save"];
+        post?: never;
+        /** Turn off push notifications for this phone */
+        delete: operations["PushAddressController_remove"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/push-address/test": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Send a test notification to this phone */
+        post: operations["PushAddressController_test"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/connections/{id}": {
         parameters: {
             query?: never;
@@ -2255,6 +2293,19 @@ export interface components {
             isDay: boolean;
             /** @description When it next starts or stops raining or snowing. Null if it does not for the rest of the day */
             change: components["schemas"]["WeatherChange"] | null;
+        };
+        SavePushAddress: {
+            /** @description What Firebase Cloud Messaging gave the app */
+            address: string;
+        };
+        /**
+         * @description Sent if Google accepted it, which does not mean that the phone showed it. Turned off if the phone has no address, or one that no longer works: save it again
+         * @enum {string}
+         */
+        PushTestStatus: "sent" | "turned_off" | "failed";
+        PushTest: {
+            /** @description Sent if Google accepted it, which does not mean that the phone showed it. Turned off if the phone has no address, or one that no longer works: save it again */
+            status: components["schemas"]["PushTestStatus"];
         };
         /** @enum {string} */
         Permission: "tasks:read" | "tasks:create" | "tasks:update" | "tasks:add_to_descriptions" | "projects:read" | "areas:read" | "notes:read" | "notes:create" | "books:read" | "books:create" | "books:update_status" | "birthdays:read" | "birthdays:create" | "birthdays:update";
@@ -6573,6 +6624,128 @@ export interface operations {
             };
             /** @description Open-Meteo did not answer */
             503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    PushAddressController_save: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SavePushAddress"];
+            };
+        };
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    PushAddressController_remove: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    PushAddressController_test: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PushTest"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

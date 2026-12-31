@@ -20,6 +20,7 @@ describe('validateEnv', () => {
     for (const name of [
       'NOTIFICATION_CHECKS_ACCOUNT',
       'MORNING_BRIEFING_ACCOUNT',
+      'REMINDERS_ACCOUNT',
     ]) {
       const validate = () => validateEnv({ ...valid, [name]: account });
       if (isValid) expect(validate).not.toThrow();
@@ -66,6 +67,24 @@ describe('validateEnv', () => {
     expect(validate('')).not.toThrow();
     expect(validate('http://localhost:4444')).not.toThrow();
     expect(validate('https://example.com')).toThrow(/ANTHROPIC_ENDPOINT/);
+  });
+
+  it('only accepts a stand-in for Firebase on plain HTTP', () => {
+    const validate = (FCM_ENDPOINT: string) => () =>
+      validateEnv({ ...valid, FCM_ENDPOINT });
+    expect(validate('')).not.toThrow();
+    expect(validate('http://localhost:4444')).not.toThrow();
+    expect(validate('https://example.com')).toThrow(/FCM_ENDPOINT/);
+  });
+
+  it.each([
+    ['', true],
+    ['my-project-1', true],
+    ['projects/mine', false],
+  ])('checks the Firebase project %j', (FIREBASE_PROJECT_ID, isValid) => {
+    const validate = () => validateEnv({ ...valid, FIREBASE_PROJECT_ID });
+    if (isValid) expect(validate).not.toThrow();
+    else expect(validate).toThrow(/FIREBASE_PROJECT_ID/);
   });
 
   it('applies the default port', () => {

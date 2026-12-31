@@ -6730,6 +6730,170 @@
         ]
       }
     },
+    "/push-address": {
+      "put": {
+        "description": "Send it again whenever the app starts or it changes.",
+        "operationId": "PushAddressController_save",
+        "parameters": [
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavePushAddress"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Turn on push notifications for this phone",
+        "tags": [
+          "push-address"
+        ]
+      },
+      "delete": {
+        "operationId": "PushAddressController_remove",
+        "parameters": [
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Turn off push notifications for this phone",
+        "tags": [
+          "push-address"
+        ]
+      }
+    },
+    "/push-address/test": {
+      "post": {
+        "operationId": "PushAddressController_test",
+        "parameters": [
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PushTest"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Send a test notification to this phone",
+        "tags": [
+          "push-address"
+        ]
+      }
+    },
     "/connections/{id}": {
       "get": {
         "operationId": "ConnectionsController_get",
@@ -9946,6 +10110,44 @@
           "condition",
           "isDay",
           "change"
+        ]
+      },
+      "SavePushAddress": {
+        "type": "object",
+        "properties": {
+          "address": {
+            "type": "string",
+            "maxLength": 4096,
+            "description": "What Firebase Cloud Messaging gave the app"
+          }
+        },
+        "required": [
+          "address"
+        ]
+      },
+      "PushTestStatus": {
+        "type": "string",
+        "enum": [
+          "sent",
+          "turned_off",
+          "failed"
+        ],
+        "description": "Sent if Google accepted it, which does not mean that the phone showed it. Turned off if the phone has no address, or one that no longer works: save it again"
+      },
+      "PushTest": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "Sent if Google accepted it, which does not mean that the phone showed it. Turned off if the phone has no address, or one that no longer works: save it again",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PushTestStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status"
         ]
       },
       "Permission": {

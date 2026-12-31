@@ -24,6 +24,9 @@ export default defineConfig({
       // The same for Anthropic, which would also cost money.
       ANTHROPIC_API_KEY: '',
       ANTHROPIC_ENDPOINT: 'http://localhost:9',
+      // The same for Firebase, which could reach a real phone.
+      FIREBASE_PROJECT_ID: '',
+      FCM_ENDPOINT: 'http://localhost:9',
     },
   },
 });
