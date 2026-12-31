@@ -3,12 +3,12 @@
 import type { Area, Book } from '@personal-assistant/api-client';
 import {
   AUTHOR_MAX,
-  bookAreaOptions,
   bookStatusColors,
   bookStatusLabels,
   ifActive,
   NONE,
   pastShortcuts,
+  placeOptions,
   ratingOptions,
   TITLE_MAX,
   toOptions,
@@ -138,7 +138,7 @@ function BookForm({
           id="areas"
           className="w-full"
           values={areaIds}
-          options={bookAreaOptions(areas)}
+          options={placeOptions(areas)}
           empty="No areas yet."
           onChange={setAreaIds}
         />

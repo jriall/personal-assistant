@@ -28,6 +28,7 @@ export function NoteListPage() {
   const find = (name: 'project' | 'area') =>
     findPlace(
       filterOptions(name, (name === 'project' ? projects : areas).data ?? [], {
+        currentId: address.get(name),
         hasNone: true,
       }),
       address.get(name),

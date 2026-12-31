@@ -1,10 +1,10 @@
 import type { Area, Book } from '@personal-assistant/api-client';
 import {
-  bookAreaOptions,
   bookStatusColors,
   bookStatusLabels,
   NONE,
   pastShortcuts,
+  placeOptions,
   ratingOptions,
   type Option,
   toOptions,
@@ -73,7 +73,7 @@ export const BookFields = ({
     <MultiOptionField
       label="Areas"
       values={values.areaIds}
-      options={bookAreaOptions(areas, values.areaIds)}
+      options={placeOptions(areas, values.areaIds)}
       empty="No areas yet."
       trailing={
         canOpenAreas && <OpenAreasButton ids={values.areaIds} areas={areas} />
