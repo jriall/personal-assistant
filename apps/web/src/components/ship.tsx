@@ -11,8 +11,6 @@ import goldenHind from '@/components/ships/golden-hind.json';
 import goldenHindDrawing from '@/components/ships/golden-hind.svg';
 import hmsBeagle from '@/components/ships/hms-beagle.json';
 import hmsBeagleDrawing from '@/components/ships/hms-beagle.svg';
-import hmsSurprise from '@/components/ships/hms-surprise.json';
-import hmsSurpriseDrawing from '@/components/ships/hms-surprise.svg';
 import hmsVictory from '@/components/ships/hms-victory.json';
 import hmsVictoryDrawing from '@/components/ships/hms-victory.svg';
 import { cn } from '@/lib/utils';
@@ -27,23 +25,71 @@ type Layout = { width: number; height: number; layers: Layer[] };
 
 const source = (drawing: unknown) => (drawing as { src: string }).src;
 
+// Recorded from the models in illustrations/models, which will replace the
+// drawings one at a time.
+const videos = {
+  'hms-surprise': {
+    still: new URL('./ships/hms-surprise.webp', import.meta.url).href,
+    av1: new URL('./ships/hms-surprise.av1.mp4', import.meta.url).href,
+    h264: new URL('./ships/hms-surprise.h264.mp4', import.meta.url).href,
+  },
+};
+type Filmed = keyof typeof videos;
+const isFilmed = (name: ShipName): name is Filmed => name in videos;
+
 // The drawings are only addresses here, so the browser loads just one of them.
-const ships: Record<ShipName, Layout & { src: string }> = {
+const ships: Record<Exclude<ShipName, Filmed>, Layout & { src: string }> = {
   'cutty-sark': { ...cuttySark, src: source(cuttySarkDrawing) },
   endeavour: { ...endeavour, src: source(endeavourDrawing) },
   endurance: { ...endurance, src: source(enduranceDrawing) },
   'golden-hind': { ...goldenHind, src: source(goldenHindDrawing) },
   'hms-beagle': { ...hmsBeagle, src: source(hmsBeagleDrawing) },
-  'hms-surprise': { ...hmsSurprise, src: source(hmsSurpriseDrawing) },
   'hms-victory': { ...hmsVictory, src: source(hmsVictoryDrawing) },
 };
 
-/**
- * The day's ship under sail. Decorative, so it is hidden from screen readers.
- * Made by the scripts in illustrations/, where layers.py explains the layers.
- */
+/** The day's ship under sail. Decorative, so it is hidden from screen readers. */
 export function Ship() {
   const name = shipOfTheDay(today());
+  return isFilmed(name) ? (
+    <FilmedShip {...videos[name]} />
+  ) : (
+    <DrawnShip name={name} />
+  );
+}
+
+/** Fades into the colour of the page, which is part of the video. */
+function FilmedShip({ still, av1, h264 }: (typeof videos)[Filmed]) {
+  // With reduced motion no source applies, so only the still is loaded.
+  const media = '(prefers-reduced-motion: no-preference)';
+  return (
+    <video
+      aria-hidden
+      autoPlay
+      loop
+      muted
+      playsInline
+      disablePictureInPicture
+      disableRemotePlayback
+      poster={still}
+      width={896}
+      height={780}
+      className="h-auto w-md max-w-full"
+    >
+      {/* The first that the browser can play, and AV1 is smaller. */}
+      <source
+        src={av1}
+        type='video/mp4; codecs="av01.0.04M.10"'
+        media={media}
+      />
+      <source src={h264} type='video/mp4; codecs="avc1.64001f"' media={media} />
+    </video>
+  );
+}
+
+/**
+ * Made by the scripts in illustrations/, where layers.py explains the layers.
+ */
+function DrawnShip({ name }: { name: Exclude<ShipName, Filmed> }) {
   const { width, height, layers, src } = ships[name];
   return (
     <div

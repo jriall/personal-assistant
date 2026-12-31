@@ -11,6 +11,13 @@ export const up = (f, d) => (x) => f(x) + d;
 let seed = 1799;
 export const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
+/**
+ * Turns the speed of a movement, in radians a second, into the nearest that comes back to where it started after
+ * period seconds, so that a video of it can repeat. Without a period, speeds stay as they are.
+ */
+export const pace = (period) => (speed) =>
+  period ? (Math.round((speed * period) / (2 * PI)) * 2 * PI) / period : speed;
+
 /** A smooth curve through points: the height for any x. */
 export function curve(q) {
   return (x) => {
@@ -182,7 +189,7 @@ function woodTexture(base, planks) {
  * hull is the textures of its planking, and brace is how far her yards are
  * swung round.
  */
-export function createKit({ uni, side, hull, brace }) {
+export function createKit({ uni, side, hull, brace, rate = pace() }) {
   const ship = new T.Group(),
     parts = new Map(),
     ropes = [],
@@ -525,7 +532,10 @@ export function createKit({ uni, side, hull, brace }) {
       const s = 2 * u - 1,
         h = (ht + (hb - ht) * v) * (1 - 0.05 * sin(PI * v)),
         z = zt + (zb - zt) * v + roach * (1 - s * s) * v ** 3;
-      const br = 1 + 0.055 * sin(t * 0.9 + ph) + 0.03 * sin(t * 2.1 + ph * 2),
+      const br =
+          1 +
+          0.055 * sin(t * rate(0.9) + ph) +
+          0.03 * sin(t * rate(2.1) + ph * 2),
         free = sin(PI * min(1, v * 0.95)) * (1 - s ** 8);
       let belly =
         1.25 *
@@ -536,8 +546,8 @@ export function createKit({ uni, side, hull, brace }) {
         depth * 0.25 * v * (1 - (1 - br) * 0);
       belly +=
         free *
-          (0.16 * sin(9 * u + 5 * v - t * 2.6 + ph) +
-            0.1 * sin(17 * u - 7 * v + t * 3.7)) *
+          (0.16 * sin(9 * u + 5 * v - t * rate(2.6) + ph) +
+            0.1 * sin(17 * u - 7 * v + t * rate(3.7))) *
           min(1, ht / 14) +
         0.22 * abs(sin(PI * ht * u * 0.5)) * Math.exp(-v * 9);
       return [
@@ -562,11 +572,11 @@ export function createKit({ uni, side, hull, brace }) {
               u *
               (1 - u) *
               (1 - 0.3 * v) *
-              (1 + 0.06 * sin(t * 1.1 + ph)) +
+              (1 + 0.06 * sin(t * rate(1.1) + ph)) +
             v *
               sin(PI * min(1, u * 1.02)) *
-              (0.12 * sin(8 * v + 7 * u - t * 3.4 + ph) +
-                0.07 * sin(15 * u - t * 5));
+              (0.12 * sin(8 * v + 7 * u - t * rate(3.4) + ph) +
+                0.07 * sin(15 * u - t * rate(5)));
         return [
           p[0] + 0.35 * w,
           p[1] + w + 1.2 * sin(PI * v) * (1 - u),
@@ -593,10 +603,11 @@ export function createKit({ uni, side, hull, brace }) {
       const [c, g] = canvas(1024, fl.taper ? 64 : 512);
       fl.paint(g, c.width, c.height);
       const f = (u, v, t) => {
-        const a = u * 8.5 + 0.6 - t * 5,
+        const s = u * 8.5 + 0.6,
+          a = s - t * rate(5),
           w =
             fl.amp *
-            (sin(a + v * 0.5) + 0.3 * sin(a * 1.9 + v * 1.4)) *
+            (sin(a + v * 0.5) + 0.3 * sin(s * 1.9 - t * rate(9.5) + v * 1.4)) *
             u ** 0.7,
           k = 1 - (fl.taper ?? 0) * u;
         return [
@@ -605,7 +616,7 @@ export function createKit({ uni, side, hull, brace }) {
           fl.at[2] -
             fl.h * (0.5 + (v - 0.5) * k) -
             u * u * fl.h * 0.24 -
-            0.3 * sin(a * 0.5) * u,
+            0.3 * sin(s * 0.5 - t * rate(2.5)) * u,
         ];
       };
       const geo = grid(

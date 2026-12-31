@@ -66,7 +66,7 @@ node scripts/draw-still-ships.ts hms-beagle
 
 ### Lifelike ships
 
-`illustrations/models` holds 3D models that will replace the drawings, one ship at a time. So far there is only HMS Surprise, and the app does not use her yet. `kit.js` has what ships share, such as sails and rigging, `scene.js` has the sea and light, and each ship has a file of her own. They load three.js from the internet, so it is not a dependency of the apps.
+`illustrations/models` holds 3D models that are replacing the drawings, one ship at a time. So far there is only HMS Surprise. The web app shows a video of her model, and the Android app still shows her drawing. `kit.js` has what ships share, such as sails and rigging, `scene.js` has the sea and light, and each ship has a file of her own. They load three.js from the internet, so it is not a dependency of the apps.
 
 To see a model beside the app's drawing, run this in the root of the repository, then open `http://localhost:8000/illustrations/models/`:
 
@@ -79,6 +79,14 @@ After changing a model, check in `apps/web` that none of her ropes goes through 
 ```sh
 node scripts/check-ship-ropes.ts hms-surprise
 ```
+
+Then record her again, which takes about 15 minutes without a graphics card:
+
+```sh
+node scripts/record-ship.ts hms-surprise /tmp/hms-surprise
+```
+
+This needs a full copy of [ffmpeg](https://ffmpeg.org/download.html), with SVT-AV1 and x264. Set `FFMPEG` to its path if it is not on yours. It draws a loop of 10 seconds and saves it as AV1, as H.264 for browsers that cannot play that, and as a still for when the video is loading or the device asks for reduced motion. Movement in a model must go through `rate`, which adjusts its speed so that it repeats.
 
 ## Checks
 

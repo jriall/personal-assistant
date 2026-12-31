@@ -1,5 +1,6 @@
 // Sky, sea, light and motion around the ship.
 import * as T from 'three';
+import { pace, rnd } from './kit.js';
 const { sin, cos, PI, min, sqrt, floor } = Math;
 const col = (h, k = 1) => new T.Color(h).multiplyScalar(k);
 const dir = (x, y, z) => new T.Vector3(x, y, z).normalize();
@@ -112,13 +113,14 @@ const WAVES = [
   [0.8, 0.6, 0.13, 12.5],
 ];
 const SPEED = 13;
-const wave = (x, z, t) =>
-  WAVES.reduce((h, [dx, dz, a, l]) => {
-    const k = (2 * PI) / l;
-    return (
-      h + a * sin(k * (dx * (x + SPEED * t) + dz * z) - sqrt(32.2 * k) * t)
-    );
-  }, 0);
+// How fast ripples run before the wind, and foam runs past the ship, in feet a second.
+const WIND = [0.86, 0.51];
+const FOAM = [SPEED * 0.8, 0];
+// How fast each wave passes the ship, in radians a second.
+const PASSING = WAVES.map(([dx, , , l]) => {
+  const k = (2 * PI) / l;
+  return k * SPEED * dx - sqrt(32.2 * k);
+});
 
 function noises() {
   // everything that tiles, made once
@@ -232,14 +234,14 @@ function noises() {
   return [T1, T2];
 }
 
-const SKY = `uniform sampler2D uNoise; uniform vec3 uSunDir, uZenith, uHorizon, uGlow, uCloudLit, uCloudDark, uSun; uniform float uCover, uTime, uDisc, uFade; uniform vec2 uRes;
+const SKY = `uniform sampler2D uNoise; uniform vec3 uSunDir, uZenith, uHorizon, uGlow, uCloudLit, uCloudDark, uSun; uniform float uCover, uTime, uDrift, uDisc, uFade; uniform vec2 uRes;
   // Fades to the colour of the page, like the glow behind today's drawing. The ship herself never fades.
   vec2 place() { return (gl_FragCoord.xy-.5*uRes)/(uRes.y*vec2(.5745,.5)); }
   vec3 toPage(vec3 c, float k) { return mix(vec3(.1098,.1059,.1020),c,mix(1.,k,uFade)); }
   vec3 skyBase(vec3 d) { float h = max(d.y,0.), g = max(dot(d,uSunDir),0.);
     vec3 c = mix(uHorizon,uZenith,1.-exp(-h*6.)); float az = max(0.,dot(normalize(d.xz+1e-4),normalize(uSunDir.xz)));
     return c + uGlow*(pow(g,6.)*.45+pow(g,60.)*.5+pow(az,3.)*exp(-h*7.)*.4); }
-  float cloudAt(vec2 p) { vec2 q = p+vec2(uTime*.0009,0.); float n = texture2D(uNoise,q*vec2(.55,1.15)).r*.62+texture2D(uNoise,q*vec2(1.7,3.1)+.3).b*.26+texture2D(uNoise,q*vec2(4.9,8.3)+.7).r*.12; return n; }
+  float cloudAt(vec2 p) { vec2 q = p+vec2(uTime*uDrift,0.); float n = texture2D(uNoise,q*vec2(.55,1.15)).r*.62+texture2D(uNoise,q*vec2(1.7,3.1)+.3).b*.26+texture2D(uNoise,q*vec2(4.9,8.3)+.7).r*.12; return n; }
   vec3 sky(vec3 d) { vec3 c = skyBase(d); float el = max(d.y,0.); vec2 p = vec2(atan(d.x,-d.z)*.75,el*1.35);
     vec2 s = normalize(vec2(uSunDir.x,uSunDir.y+.35))*.02;
     float n = cloudAt(p), a = smoothstep(uCover,uCover+.17,n), l = clamp(.5+(n-cloudAt(p+s))*5.5,0.,1.);
@@ -248,8 +250,24 @@ const SKY = `uniform sampler2D uNoise; uniform vec3 uSunDir, uZenith, uHorizon, 
     vec3 k = mix(uCloudDark,uCloudLit,l)+uGlow*pow(g,24.)*(1.-a)*1.2; a *= smoothstep(0.,.05,el)*.93;
     return mix(c,mix(k,uHorizon,exp(-el*11.)*.75),a); }`;
 
-/** ship is the module of one ship, with its build() and waterline. */
-export function createScene(canvas, { build, waterline }) {
+/**
+ * ship is the module of one ship, with its build() and waterline. With a period, everything repeats after that many
+ * seconds, for a video.
+ */
+export function createScene(canvas, { build, waterline }, { period } = {}) {
+  const rate = pace(period),
+    passing = PASSING.map(rate);
+  const wave = (x, z, t) =>
+    WAVES.reduce(
+      (h, [dx, dz, a, l], i) =>
+        h + a * sin(((2 * PI) / l) * (dx * x + dz * z) + passing[i] * t),
+      0,
+    );
+  // GLSL for where to read a repeating texture that is w by h feet and moves at vx, vy feet a second.
+  const scroll = (p, [vx, vy], [w, h]) => {
+    const turns = [vx / w, vy / h].map((n) => rate(n * 2 * PI) / (2 * PI));
+    return `(${p})/vec2(${w.toFixed(1)},${h.toFixed(1)})+vec2(${turns.map((n) => n.toFixed(7)).join()})*uTime`;
+  };
   const BOW = waterline.bow.toFixed(1),
     STERN = waterline.stern.toFixed(1);
   const renderer = new T.WebGLRenderer({
@@ -266,6 +284,10 @@ export function createScene(canvas, { build, waterline }) {
     uNoise: u(noise),
     uRipples: u(ripples),
     uTime: u(0),
+    // Clouds move too little to notice in the length of a video, so they stay still in one.
+    uDrift: u(period ? 0 : 0.0009),
+    uPeriod: u(period ?? 0),
+    uPassing: u(passing),
     uRes: u(new T.Vector2()),
     uSunDir: u(new T.Vector3()),
     uSun: u(new T.Color()),
@@ -289,7 +311,7 @@ export function createScene(canvas, { build, waterline }) {
   };
   const scene = new T.Scene(),
     world = new T.Group(),
-    { ship, update, M } = build(uni);
+    { ship, update, M } = build(uni, rate);
   world.add(ship);
   scene.add(world);
   const light = new T.DirectionalLight(0xffffff, 1);
@@ -350,16 +372,15 @@ export function createScene(canvas, { build, waterline }) {
     sg,
     new T.ShaderMaterial({
       uniforms: uni,
-      vertexShader: `uniform vec4 uW[7]; uniform float uTime, uPitch; varying vec3 vP; varying vec2 vQ; varying float vH; ${HULL}
+      vertexShader: `uniform vec4 uW[7]; uniform float uPassing[7], uTime, uPitch; varying vec3 vP; varying vec2 vQ; varying float vH; ${HULL}
       void main(){ vec3 p = position; vQ = p.xz; vec3 o = p; float far = exp(-length(p.xz)/1500.);
-        for (int i = 0; i < 7; i++) { float k = 6.28318/uW[i].w, a = k*dot(uW[i].xy,p.xz+vec2(${SPEED}.*uTime,0.))-sqrt(32.2*k)*uTime; o.y += uW[i].z*sin(a)*far; o.xz += uW[i].xy*uW[i].z*.7*cos(a)*far; }
+        for (int i = 0; i < 7; i++) { float k = 6.28318/uW[i].w, a = k*dot(uW[i].xy,p.xz)+uPassing[i]*uTime; o.y += uW[i].z*sin(a)*far; o.xz += uW[i].xy*uW[i].z*.7*cos(a)*far; }
         o.y += ridge(p.xz)*(4.2+uPitch*30.); vH = o.y; vP = o; gl_Position = projectionMatrix*viewMatrix*vec4(o,1.); }`,
-      fragmentShader: `${SKY} ${HULL} uniform sampler2D uRipples, uMirror; uniform mat4 uMirrorPV; uniform vec4 uW[7]; uniform vec3 uDeep, uScatter, uAmb; uniform float uHaze, uPitch; varying vec3 vP; varying vec2 vQ; varying float vH;
-      void main(){ vec3 view = cameraPosition-vP; float dist = length(view); view /= dist; vec2 q = vQ+vec2(${SPEED}.*uTime,0.); vec2 g = vec2(0.);
-        for (int i = 0; i < 7; i++) { float k = 6.28318/uW[i].w, a = k*dot(uW[i].xy,q)-sqrt(32.2*k)*uTime; g += uW[i].xy*k*uW[i].z*cos(a)*exp(-dist/(uW[i].w*42.)); }
+      fragmentShader: `${SKY} ${HULL} uniform sampler2D uRipples, uMirror; uniform mat4 uMirrorPV; uniform vec4 uW[7]; uniform vec3 uDeep, uScatter, uAmb; uniform float uPassing[7], uHaze, uPitch; varying vec3 vP; varying vec2 vQ; varying float vH;
+      void main(){ vec3 view = cameraPosition-vP; float dist = length(view); view /= dist; vec2 g = vec2(0.);
+        for (int i = 0; i < 7; i++) { float k = 6.28318/uW[i].w, a = k*dot(uW[i].xy,vQ)+uPassing[i]*uTime; g += uW[i].xy*k*uW[i].z*cos(a)*exp(-dist/(uW[i].w*42.)); }
         float e = .45; vec2 rg = vec2(ridge(vQ+vec2(e,0.))-ridge(vQ-vec2(e,0.)),ridge(vQ+vec2(0.,e))-ridge(vQ-vec2(0.,e)))/(2.*e)*2.2; g += rg;
-        vec2 wd = vec2(.86,.51)*uTime;
-        vec2 r = texture2D(uRipples,(q-wd*5.)/46.).xy*.085+texture2D(uRipples,(q.yx*vec2(1.,-1.)-wd.yx*3.)/21.).yx*.07+texture2D(uRipples,(q-wd*7.)/131.).xy*.10; float calm = exp(-dist/1500.); g += r*mix(.35,1.,calm);
+        vec2 r = texture2D(uRipples,${scroll('vQ', [SPEED - WIND[0] * 5, -WIND[1] * 5], [46, 46])}).xy*.085+texture2D(uRipples,${scroll('vQ.yx*vec2(1.,-1.)', [-WIND[1] * 3, -SPEED - WIND[0] * 3], [21, 21])}).yx*.07+texture2D(uRipples,${scroll('vQ', [SPEED - WIND[0] * 7, -WIND[1] * 7], [131, 131])}).xy*.10; float calm = exp(-dist/1500.); g += r*mix(.35,1.,calm);
         vec3 N = normalize(vec3(-g.x,1.,-g.y)); float nv = max(dot(N,view),.02), F = .02+.98*pow(1.-nv,5.); F *= mix(.72,1.,calm);
         vec3 R = reflect(-view,N); R.y = abs(R.y)+.03; R = normalize(R); vec3 refl = skyBase(R)*.92;
         float cl = smoothstep(uCover,uCover+.2,cloudAt(vec2(atan(R.x,-R.z)*.75,R.y*1.35))); refl = mix(refl,mix(uCloudDark,uCloudLit,.45),cl*.5*smoothstep(0.,.1,R.y));
@@ -374,9 +395,9 @@ export function createScene(canvas, { build, waterline }) {
         float ast = max(0.,${STERN}+4.-vQ.x), wake = step(.01,ast)*exp(-ast/120.)*smoothstep(1.35,.55,abs(vQ.y)/(9.+ast*.09))*.95;
         float rd = ridge(vQ+r*3.)*(1.15+uPitch*6.); float f = max(max(along,wake),rd);
         float churn = smoothstep(0.,1.,exp(-max(d-1.,0.)/(5.+max(b,0.)*.12))*inside*step(0.,b))*.48; f = min(max(f,churn),.68);
-        vec2 fl = vec2(vQ.x+uTime*${SPEED}.*.8,vQ.y+sin(vQ.x*.11+uTime*.6)*.7); float lace = texture2D(uNoise,fl/vec2(52.,30.)).g*.62+texture2D(uNoise,fl/vec2(19.,12.)+.37).g*.38, soft = texture2D(uNoise,fl/vec2(75.,34.)).r;
+        vec2 fl = vec2(vQ.x,vQ.y+sin(vQ.x*.11+uTime*${rate(0.6).toFixed(7)})*.7); float lace = texture2D(uNoise,${scroll('fl', FOAM, [52, 30])}).g*.62+texture2D(uNoise,${scroll('fl', FOAM, [19, 12])}+.37).g*.38, soft = texture2D(uNoise,${scroll('fl', FOAM, [75, 34])}).r;
         float foam = smoothstep(1.03-f,1.38-f,lace*.72+soft*.42);
-        float crest = smoothstep(2.1,4.2,vH+(texture2D(uNoise,q/160.).b-.5)*6.)*smoothstep(.56,.86,texture2D(uNoise,(q-wd*4.)/vec2(43.,60.)).g*.75+soft*.3); foam = max(foam,crest*.75*exp(-dist/2200.));
+        float crest = smoothstep(2.1,4.2,vH+(texture2D(uNoise,${scroll('vQ', [SPEED, 0], [160, 160])}).b-.5)*6.)*smoothstep(.56,.86,texture2D(uNoise,${scroll('vQ', [SPEED - WIND[0] * 4, -WIND[1] * 4], [43, 60])}).g*.75+soft*.3); foam = max(foam,crest*.75*exp(-dist/2200.));
         vec3 white = (uAmb*.42+uSun*.17*clamp(dot(N,uSunDir)*.8+.3,0.,1.))*(.45+.75*lace); c = mix(c,mix(c,uScatter*1.3+uAmb*.12,.5),clamp(f*.75,0.,.6)); c = mix(c,white,clamp(foam,0.,1.)*.93);
         c = mix(skyBase(normalize(vec3(-view.x,.012,-view.z))),c,exp(-max(dist-250.,0.)*uHaze)); gl_FragColor = vec4(c,1.);
         #include <tonemapping_fragment>
@@ -391,7 +412,7 @@ export function createScene(canvas, { build, waterline }) {
   // Spray thrown up by the bow. Each drop follows a path worked out from the time.
   const K = 3200,
     sd = new Float32Array(K * 4);
-  for (let i = 0; i < K * 4; i++) sd[i] = Math.random();
+  for (let i = 0; i < K * 4; i++) sd[i] = rnd();
   const pg = new T.BufferGeometry();
   pg.setAttribute(
     'position',
@@ -404,8 +425,8 @@ export function createScene(canvas, { build, waterline }) {
       uniforms: uni,
       transparent: true,
       depthWrite: false,
-      vertexShader: `attribute vec4 s; uniform float uTime, uPitch; uniform vec2 uRes; varying float vA; ${HULL}
-      void main(){ float T = .9+s.y*1.1, a = fract(uTime/T+s.x), t = a*T, side = s.z > .32 ? 1. : -1., x0 = ${BOW}+2.-pow(s.w,1.6)*20.; float pw = clamp(.8+uPitch*13.,.5,1.7), v = fract(s.x*37.+s.w*11.);
+      vertexShader: `attribute vec4 s; uniform float uTime, uPeriod, uPitch; uniform vec2 uRes; varying float vA; ${HULL}
+      void main(){ float T = .9+s.y*1.1; if (uPeriod > 0.) T = uPeriod/floor(uPeriod/T+.5); float a = fract(uTime/T+s.x), t = a*T, side = s.z > .32 ? 1. : -1., x0 = ${BOW}+2.-pow(s.w,1.6)*20.; float pw = clamp(.8+uPitch*13.,.5,1.7), v = fract(s.x*37.+s.w*11.);
         vec3 p = vec3(x0-t*(9.+6.*s.y),1.4+(5.+13.*v*v)*pw*t-16.*t*t,side*(hull(x0)+.6+t*(4.+9.*fract(s.z*13.)))); vec4 m = viewMatrix*vec4(p,1.); gl_Position = projectionMatrix*m;
         gl_PointSize = (.22+.7*fract(s.y*17.)+a*1.5*step(.6,fract(s.w*23.)))*projectionMatrix[1][1]*uRes.y*.5/-m.z; vA = sin(3.1416*min(1.,a*1.1))*.55*pw*(1.-.6*a); }`,
       fragmentShader: `uniform vec3 uSun, uAmb; varying float vA; void main(){ float r = length(gl_PointCoord-.5)*2.; gl_FragColor = vec4(uAmb*.45+uSun*.13,vA*smoothstep(1.,.1,r));
@@ -494,14 +515,14 @@ export function createScene(canvas, { build, waterline }) {
       pitch = ((bow - aft) / 96) * 0.62;
     world.rotation.set(
       0.075 +
-        0.016 * sin(t * 0.62) +
+        0.016 * sin(t * rate(0.62)) +
         ((wave(0, 12, t) - wave(0, -12, t)) / 24) * 0.22,
       0,
       pitch,
       'ZXY',
     );
     world.position.y = ((bow + aft + wave(0, 0, t)) / 3) * 0.55 - 0.3;
-    uni.uPitch.value = -pitch + 0.02 * sin(t * 1.3);
+    uni.uPitch.value = -pitch + 0.02 * sin(t * rate(1.3));
     twin.copy(camera);
     twin.position.set(camera.position.x, -camera.position.y, camera.position.z);
     twin.up.set(0, 1, 0);

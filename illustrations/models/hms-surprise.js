@@ -2,7 +2,18 @@
 // Plymouth in 1796 (commons.wikimedia.org, "Plan of HMS Surprise.jpg"; positions
 // are its pixels), as in ../draw-hms-surprise.py, which says more.
 import * as T from 'three';
-import { canvas, createKit, curve, lerp, rad, rnd, tex, up, V } from './kit.js';
+import {
+  canvas,
+  createKit,
+  curve,
+  lerp,
+  pace,
+  rad,
+  rnd,
+  tex,
+  up,
+  V,
+} from './kit.js';
 const { sin, cos, PI, max, min } = Math;
 
 /** Her outline at the water in GLSL, which must match half(), and where it ends. */
@@ -222,8 +233,14 @@ function hullTextures() {
   return { map: tex(c), bumpMap: tex(b, false) };
 }
 
-export function build(uni) {
-  const kit = createKit({ uni, side, hull: hullTextures(), brace: rad(27) });
+export function build(uni, rate = pace()) {
+  const kit = createKit({
+    uni,
+    side,
+    hull: hullTextures(),
+    brace: rad(27),
+    rate,
+  });
   const {
     M,
     D,
@@ -982,8 +999,8 @@ export function build(uni) {
               u *
               (1 - u) *
               sin(PI * (0.15 + 0.7 * v)) *
-              (1 + 0.05 * sin(t)) +
-            u * (1 - u) * 0.5 * sin(9 * u + 5 * v - t * 3);
+              (1 + 0.05 * sin(t * rate(1))) +
+            u * (1 - u) * 0.5 * sin(9 * u + 5 * v - t * rate(3));
         return [p[0], p[1] + w, p[2] + 1.6 * 4 * u * (1 - u) * v ** 4];
       },
       24,
