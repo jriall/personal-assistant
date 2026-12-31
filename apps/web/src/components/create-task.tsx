@@ -48,8 +48,11 @@ type FormProps = {
   areas: Area[];
 };
 
-export const CreateTask = (props: FormProps) => (
-  <CreateDialog title="New task">
+export const CreateTask = ({
+  startsOpen,
+  ...props
+}: FormProps & { startsOpen?: boolean }) => (
+  <CreateDialog title="New task" startsOpen={startsOpen}>
     {(close) => <TaskForm {...props} onCreated={close} />}
   </CreateDialog>
 );
