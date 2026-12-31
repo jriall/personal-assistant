@@ -27,6 +27,7 @@ import { LoadError } from '@/components/load-error';
 import { MorningBriefing } from '@/components/morning-briefing';
 import { NotificationStack } from '@/components/notification-stack';
 import { RefreshError } from '@/components/refresh-error';
+import { Ship } from '@/components/ship';
 import { TaskRow } from '@/components/task-row';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Text } from '@/components/ui/text';
@@ -151,7 +152,10 @@ export function HomeScreen() {
           />
         }
       >
-        <View className="gap-1 px-4 pt-4 pb-2">
+        {/* Her edges are the colour of the page, so they go into the space
+            around her. */}
+        <Ship className="-mt-2 -mb-3 w-4/5 self-center" />
+        <View className="gap-1 px-4 pt-1 pb-2">
           <Text className="text-sm text-muted-foreground">
             {formatToday(today)}
           </Text>

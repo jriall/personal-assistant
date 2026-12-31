@@ -992,6 +992,8 @@ describe('the homepage', () => {
     );
     await openApp('/');
     expect(await screen.findByText(/^Good \w+, Test$/)).toBeOnTheScreen();
+    // There whatever is due, unlike in a list.
+    expect(screen.getByTestId('ship')).toBeOnTheScreen();
     expect(
       await screen.findByText('One thing is due today, and one is late.'),
     ).toBeOnTheScreen();

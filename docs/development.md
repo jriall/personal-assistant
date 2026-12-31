@@ -55,7 +55,7 @@ To try it from the command line, use the middle of a city instead of where you a
 
 ## Ships
 
-The web app's homepage and the empty lists of both apps show a different ship on each day of the week, chosen in `packages/shared/src/ships.ts`. `illustrations/models` holds a 3D model of each. The web app shows videos of the models, and the Android app shows still images of them. `kit.js` has what ships share, such as sails and rigging, `fittings.js` has smaller things such as flags, boats and anchors, `scene.js` has the sea and light, `ice.js` has the ice around Endurance, and each ship has a file of her own, which lists her historical sources. They load three.js from the internet, so it is not a dependency of the apps.
+The homepage and empty lists of both apps show a different ship on each day of the week, chosen in `packages/shared/src/ships.ts`. `illustrations/models` holds a 3D model of each. The web app shows videos of the models, and the Android app shows still images of them. `kit.js` has what ships share, such as sails and rigging, `fittings.js` has smaller things such as flags, boats and anchors, `scene.js` has the sea and light, `ice.js` has the ice around Endurance, and each ship has a file of her own, which lists her historical sources. They load three.js from the internet, so it is not a dependency of the apps.
 
 To see a model, run this in the root of the repository, then open `http://localhost:8000/illustrations/models/?ship=hms-beagle`, or leave out `ship` for HMS Surprise:
 
