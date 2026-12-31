@@ -81,6 +81,12 @@ resource "google_cloud_run_v2_service" "api" {
         value = google_service_account.notification_scheduler.email
       }
 
+      # The same for sending the evening reminders.
+      env {
+        name  = "REMINDERS_ACCOUNT"
+        value = google_service_account.reminder_scheduler.email
+      }
+
       # The same for writing the morning briefing.
       dynamic "env" {
         for_each = google_service_account.morning_briefing_scheduler
