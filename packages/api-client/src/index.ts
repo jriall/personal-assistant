@@ -53,6 +53,7 @@ export type NoteSort = components['schemas']['NoteSort'];
 export type ListNotes = NonNullable<
   paths['/notes']['get']['parameters']['query']
 >;
+export type PushTest = components['schemas']['PushTest'];
 export type Birthday = components['schemas']['Birthday'];
 export type CreateBirthday = components['schemas']['CreateBirthday'];
 export type UpdateBirthday = components['schemas']['UpdateBirthday'];
