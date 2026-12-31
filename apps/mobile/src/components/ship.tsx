@@ -22,6 +22,7 @@ const ships: Record<ShipName, ImageSourcePropType> = {
 // These have a sky of their own: the drawing of Endurance is bright, and those
 // made from models fade into the colour of the page.
 const withSky: ShipName[] = [
+  'endeavour',
   'endurance',
   'hms-beagle',
   'hms-surprise',
@@ -49,8 +50,8 @@ export function Ship() {
         source={ships[name]}
         accessible={false}
         resizeMode="contain"
-        // Fits the tallest of them, HMS Endeavour.
-        className="aspect-[16/15] h-auto w-full"
+        // Fits the tallest of them, the Golden Hind.
+        className="aspect-[32/29] h-auto w-full"
       />
     </View>
   );

@@ -14,6 +14,7 @@ import {
   tex,
   up,
 } from './kit.js';
+import { createFittings, pennant, redEnsign } from './fittings.js';
 const { sin, cos, PI, abs, max, min } = Math;
 
 /** How big she is beside HMS Surprise. */
@@ -238,6 +239,11 @@ export function build(uni, rate = pace()) {
     square,
     triangle,
   } = kit;
+  const { clinker, anchor } = createFittings(kit, {
+    half,
+    stem,
+    stern: sternx,
+  });
   const paint = (color, roughness = 0.6) =>
     new T.MeshStandardMaterial({ color, roughness, side: T.DoubleSide });
   const cap = paint('#4d443a'),
@@ -506,58 +512,6 @@ export function build(uni, rate = pace()) {
     box(M.spar, [x, 0, 10.7], 0.7, 9, 0.6);
   }
 
-  /** z is the height of her side amidships. A whaleboat is sharp at both ends, and the yawl has a flat stern. */
-  function clinker(x, y, z, l, w, deep, main, top, flat = false) {
-    const point = (u, a, o = 0) => {
-      const wide =
-        u < 0 && flat
-          ? 1 - 0.42 * abs(u) ** 2.6
-          : max(0, 1 - abs(u) ** 2.3) ** 0.85;
-      return [
-        x + (l / 2 + o * 0.3) * u * (1 - 0.09 * sin(a) * abs(u)),
-        y + (w / 2) * wide * cos(a) * (1 + 0.12 * sin(a)) + o * cos(a) * wide,
-        z + 1.4 * abs(u) ** 2.4 - deep * sin(a) ** 0.85 - o * sin(a) * 0.5,
-      ];
-    };
-    const strakes = 6;
-    for (const f of [(a) => a, (a) => PI - a])
-      for (let i = 0; i < strakes; i++) {
-        const a0 = (PI / 2) * (i / strakes),
-          a1 = (PI / 2) * ((i + 1) / strakes);
-        // Each strake laps over the one below.
-        grid(
-          i ? main : top,
-          (u, v) => point(2 * u - 1, f(a0 + (a1 - a0) * v), i ? 0.1 * v : 0.12),
-          28,
-          1,
-        );
-      }
-    if (flat)
-      grid(
-        M.spar,
-        (u, v) => {
-          const a = PI * u,
-            p = point(-1, a);
-          return [p[0], y + (p[1] - y) * v, z + 1.4 + (p[2] - z - 1.4) * v];
-        },
-        12,
-        2,
-      );
-    grid(
-      brown,
-      (u, v) => {
-        const s = 2 * u - 1,
-          a = point(s, 0.9);
-        return [a[0], y + (a[1] - y) * (2 * v - 1), a[2]];
-      },
-      24,
-      2,
-    );
-    for (const k of [-0.62, -0.32, 0, 0.32, 0.62]) {
-      const p = point(k, 0.18);
-      box(M.spar, [p[0], y, p[2]], 0.8, 2 * (p[1] - y), 0.14);
-    }
-  }
   const boats = -25,
     out = 16.4,
     hung = RAIL(boats) + 3.6;
@@ -668,28 +622,7 @@ export function build(uni, rate = pace()) {
       crown = o(30.6, 9.4, 1.5);
     rope(b, ring, 0.13);
     rope(o(31.5, CASTLE(31.5), 0.3), crown, 0.12);
-    tube(M.iron, ring, crown, 0.24, 0.38);
-    const c = lerp(ring, crown, 0.1);
-    for (const k of [-1, 1]) {
-      tube(
-        M.spar,
-        c,
-        [c[0] + k * 0.4, c[1] + k * s * 1.4, c[2] + k * 3.4],
-        0.46,
-        0.28,
-        4,
-      );
-      const fluke = [0, 1, 2, 3, 4, 5, 6].map((t) => [
-        crown[0] + 3 * (t / 6) ** 2,
-        crown[1] + (k * s * 0.35 * 3.5 * t) / 6,
-        crown[2] + (k * 0.93 * 3.5 * t) / 6,
-      ]);
-      pipe(M.iron, fluke, 0.3, 12);
-      blob(M.iron, fluke[5], 0.32, 0.75, 0.75, k * -0.6);
-    }
-    const g = new T.TorusGeometry(0.6, 0.1, 6, 16);
-    g.translate(ring[0], ring[2], ring[1]);
-    put(M.iron, g);
+    anchor(ring, crown, s);
   }
 
   // ---------- masts and rigging
@@ -896,7 +829,7 @@ export function build(uni, rate = pace()) {
       l: 17,
       h: 9,
       amp: 1.1,
-      paint: ensign,
+      paint: redEnsign,
     });
   }
   flags.push({
@@ -908,63 +841,5 @@ export function build(uni, rate = pace()) {
     paint: pennant,
   });
 
-  function ensign(g, W, H) {
-    const red = '#9c2a22',
-      white = '#e8e0cc',
-      blue = '#1d2f52',
-      w = W * 0.5,
-      h = H * 0.5;
-    g.fillStyle = red;
-    g.fillRect(0, 0, W, H);
-    g.save();
-    g.beginPath();
-    g.rect(0, 0, w, h);
-    g.clip();
-    g.fillStyle = blue;
-    g.fillRect(0, 0, w, h);
-    const spoke = (x, y, off, col, width) => {
-      // From the middle to a corner, moved sideways by off
-      const l = Math.hypot(w, h) / 2,
-        n = [(-y * h) / 2 / l, (x * w) / 2 / l];
-      g.strokeStyle = col;
-      g.lineWidth = h * width;
-      g.beginPath();
-      g.moveTo(w / 2 + n[0] * off * h, h / 2 + n[1] * off * h);
-      g.lineTo(
-        w / 2 + (x * w * 1.1) / 2 + n[0] * off * h,
-        h / 2 + (y * h * 1.1) / 2 + n[1] * off * h,
-      );
-      g.stroke();
-    };
-    const corners = [
-      [-1, -1],
-      [1, -1],
-      [1, 1],
-      [-1, 1],
-    ];
-    for (const [x, y] of corners) spoke(x, y, 0, white, 0.2);
-    // St Patrick's cross, since 1801, turns about the middle.
-    for (const [x, y] of corners) spoke(x, y, -0.033, red, 0.067);
-    for (const [c, k] of [
-      [white, 0.34],
-      [red, 0.2],
-    ]) {
-      g.fillStyle = c;
-      g.fillRect(w / 2 - (h * k) / 2, 0, h * k, h);
-      g.fillRect(0, h / 2 - (h * k) / 2, w, h * k);
-    }
-    g.restore();
-  }
-  function pennant(g, W, H) {
-    for (const [i, c] of ['#9c2a22', '#e8e0cc', '#1d2f52'].entries()) {
-      g.fillStyle = c;
-      g.fillRect(0, (H * i) / 3, W, H / 3 + 1);
-    }
-    g.fillStyle = '#e8e0cc';
-    g.fillRect(0, 0, W * 0.15, H);
-    g.fillStyle = '#9c2a22';
-    g.fillRect(0, H * 0.36, W * 0.15, H * 0.28);
-    g.fillRect(W * 0.06, 0, W * 0.014, H);
-  }
   return kit.finish();
 }
