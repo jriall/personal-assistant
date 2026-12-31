@@ -8,6 +8,7 @@ Start with [Get started](../README.md#get-started) in the main README. The long-
 - [Android app](android.md): installing, releasing and updating it
 - [Claude](mcp.md): the MCP server, and connecting Claude to it
 - [Calendar](calendar.md): showing a Google calendar, and testing that it can be read
+- [Morning briefing](morning-briefing.md): how Claude writes it, what is sent to Anthropic, and why there may be none
 - [Images](images.md): how images are stored, and recovering them
 - [Attachments](attachments.md): how attachments are stored, and recovering them
 - [Events](events.md): the history of changes, and how to read it

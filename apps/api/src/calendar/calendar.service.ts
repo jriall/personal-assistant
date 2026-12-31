@@ -14,8 +14,9 @@ import {
 export const GOOGLE_CALENDAR = Symbol('GOOGLE_CALENDAR');
 
 /**
- * Reads the shared calendars. What they hold is only ever passed on to the apps:
- * never save, log or record it, or let Claude read it.
+ * Reads the shared calendars. What they hold is only ever passed on to the apps,
+ * and to Anthropic by `MorningBriefingService`: never save, log or record it, or
+ * let Claude read it through the MCP server.
  */
 @Injectable()
 export class CalendarService {

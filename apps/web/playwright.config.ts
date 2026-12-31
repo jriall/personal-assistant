@@ -50,6 +50,8 @@ export default defineConfig({
         IMAGES_ENDPOINT: stack.storageUrl,
         WEATHER_ENDPOINT: stack.weatherUrl,
         MCP_ENABLED: 'true',
+        // Otherwise .env could make the tests ask the real Anthropic.
+        ANTHROPIC_API_KEY: '',
         ...noTraces,
       },
     },

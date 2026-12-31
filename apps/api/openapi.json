@@ -5864,6 +5864,50 @@
         ]
       }
     },
+    "/morning-briefing": {
+      "get": {
+        "description": "Written by Claude once a day, for the time zone in the Time-Zone header or else the user’s own. Usually ready, but the first request of the day can take several seconds.",
+        "operationId": "MorningBriefingController_get",
+        "parameters": [
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MorningBriefing"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a few sentences about what is easy to miss today",
+        "tags": [
+          "morning-briefing"
+        ]
+      }
+    },
     "/search": {
       "post": {
         "description": "Finds items with every word in the title, author, description or names of attachments, including finished and archived ones. If there are none, finds titles and authors with similar words. The best matches come first.",
@@ -9545,6 +9589,20 @@
         "required": [
           "status",
           "events"
+        ]
+      },
+      "MorningBriefing": {
+        "type": "object",
+        "properties": {
+          "text": {
+            "type": "string",
+            "nullable": true,
+            "example": "Your physio and bank call overlap from 10:30 to 11:00, so move one of them.",
+            "description": "Plain text. Null when there is nothing to say, before 05:00, from 18:00, and when it could not be written"
+          }
+        },
+        "required": [
+          "text"
         ]
       },
       "Search": {

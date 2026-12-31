@@ -1009,6 +1009,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/morning-briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get a few sentences about what is easy to miss today
+         * @description Written by Claude once a day, for the time zone in the Time-Zone header or else the user’s own. Usually ready, but the first request of the day can take several seconds.
+         */
+        get: operations["MorningBriefingController_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/search": {
         parameters: {
             query?: never;
@@ -2117,6 +2137,13 @@ export interface components {
             /** @description Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events */
             status: components["schemas"]["CalendarStatus"];
             events: components["schemas"]["CalendarEvent"][];
+        };
+        MorningBriefing: {
+            /**
+             * @description Plain text. Null when there is nothing to say, before 05:00, from 18:00, and when it could not be written
+             * @example Your physio and bank call overlap from 10:30 to 11:00, so move one of them.
+             */
+            text: string | null;
         };
         Search: {
             /** @description The most items to return. Without it, all are returned */
@@ -5966,6 +5993,36 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Calendar"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    MorningBriefingController_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MorningBriefing"];
                 };
             };
             401: {
