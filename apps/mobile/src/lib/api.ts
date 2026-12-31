@@ -636,6 +636,19 @@ export const calendarQuery = queryOptions({
   staleTime: ({ state }) => calendarStaleTime(state.data),
 });
 
+/**
+ * What Claude wrote about the day, or null when there is none, such as in the
+ * evening. It can repeat events, so it is only ever kept in memory too.
+ */
+export const morningBriefingQuery = (today: string) =>
+  queryOptions({
+    queryKey: ['morning-briefing', today],
+    queryFn: async (): Promise<string | null> =>
+      unwrap(await client.GET('/morning-briefing')).text,
+    // It would only keep the placeholder there for longer.
+    retry: false,
+  });
+
 /** The location goes in the body, because Cloud Run logs addresses. */
 export const getWeather = async (body: WeatherLocation): Promise<Weather> =>
   unwrap(await client.POST('/weather', { body }));

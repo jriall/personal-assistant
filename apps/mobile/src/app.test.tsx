@@ -341,8 +341,11 @@ const adaTurns: Notification = {
 
 /** Off, unless a test turns it on. */
 let calendar: Calendar;
+/** What the API answers about the morning briefing. */
+let answerBriefing: () => Promise<Response>;
 beforeEach(() => {
   calendar = { status: 'off', events: [] };
+  answerBriefing = async () => reply(200, { text: null });
 });
 
 type Items = {
@@ -371,6 +374,7 @@ function serve({
     const { pathname, searchParams } = new URL(request.url);
     const [, collection, id, step] = pathname.split('/');
     if (collection === 'calendar') return reply(200, calendar);
+    if (collection === 'morning-briefing') return answerBriefing();
     if (collection === 'notifications') {
       if (request.method === 'GET') return reply(200, { items: notifications });
       const { ids } = (await request.json()) as { ids: string[] };
@@ -467,6 +471,7 @@ function serveTasks(...tasks: Task[]) {
     const [, collection, id, step] = pathname.split('/');
     if (pathname === '/auth/me') return reply(200, owner);
     if (collection === 'calendar') return reply(200, calendar);
+    if (collection === 'morning-briefing') return answerBriefing();
     if (collection === 'projects') {
       return reply(200, { items: [house], total: 1 });
     }
@@ -1122,6 +1127,53 @@ describe('the homepage', () => {
     await openApp('/');
     expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
     expect(screen.queryByLabelText(/Book fair/)).toBeNull();
+  });
+
+  it('shows the morning briefing, without saving it on the phone', async () => {
+    const text = 'Return the library books today, before 12:00.';
+    let finish: () => void = () => undefined;
+    answerBriefing = () =>
+      new Promise((resolve) => {
+        finish = () => resolve(reply(200, { text }));
+      });
+    serveTasks({ ...task, dueDate: today() });
+    const app = await openApp('/');
+    // The rest of the page does not wait for it.
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    expect(
+      screen.getByLabelText('Loading your morning briefing'),
+    ).toBeOnTheScreen();
+    await act(async () => finish());
+    expect(await screen.findByText(text)).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Loading your morning briefing')).toBeNull();
+    await waitFor(() => expect(mockSaved).toContain('Buy milk'), {
+      timeout: 5000,
+    });
+    expect(mockSaved).not.toMatch(/briefing|library books/);
+
+    await app.unmount();
+    mockApi.mockRejectedValue(new TypeError('Network request failed'));
+    await openApp('/');
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    expect(screen.queryByText(text)).toBeNull();
+  });
+
+  it.each([
+    ['there is nothing to say', async () => reply(200, { text: null })],
+    ['it cannot be loaded', async () => reply(503, { message: 'Broken' })],
+  ])('shows no morning briefing when %s', async (_, answer) => {
+    const asked = jest.fn(answer);
+    answerBriefing = asked;
+    serveTasks({ ...task, dueDate: today() });
+    await openApp('/');
+    expect(await screen.findByText('Buy milk')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(
+        screen.queryByLabelText('Loading your morning briefing'),
+      ).toBeNull(),
+    );
+    expect(asked).toHaveBeenCalledTimes(1);
+    expect(screen.queryByText(/Broken|briefing/)).toBeNull();
   });
 
   it('shows the tasks when the calendar cannot be read, and can try again', async () => {
