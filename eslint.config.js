@@ -38,6 +38,10 @@ export default defineConfig([
     languageOptions: { globals: globals.browser },
   },
   {
+    files: ['illustrations/models/**'],
+    languageOptions: { globals: globals.browser },
+  },
+  {
     files: ['apps/mobile/src/**'],
     extends: [reactHooks.configs.flat.recommended],
   },

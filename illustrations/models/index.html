@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>HMS Surprise mockup</title>
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <link
+      rel="stylesheet"
+      href="../../apps/web/src/components/ship.module.css"
+    />
+    <style>
+      * {
+        box-sizing: border-box;
+        min-width: 0;
+      }
+      body {
+        margin: 0;
+        background: #1c1b1a;
+        color: #ece4d3;
+        color-scheme: dark;
+        font:
+          16px/1.5 ui-sans-serif,
+          system-ui,
+          sans-serif;
+        overflow-x: clip;
+      }
+      #hero {
+        position: relative;
+        height: min(84svh, 87vw);
+        min-height: 300px;
+      }
+      #sea {
+        display: block;
+        width: 100%;
+        height: 100%;
+      }
+      #wait {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        padding: 16px;
+        text-align: center;
+        color: #b5ab98;
+      }
+      main {
+        max-width: 1040px;
+        margin: auto;
+        padding: 0 16px 56px;
+      }
+      header {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px 24px;
+        align-items: center;
+        justify-content: space-between;
+        margin: 12px 0 48px;
+      }
+      h1 {
+        font-size: clamp(28px, 4vw, 36px);
+        line-height: 1.1;
+        font-weight: 600;
+        margin: 0;
+      }
+      h2 {
+        font-size: 20px;
+        font-weight: 600;
+        margin: 0 0 20px;
+      }
+      .bar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      button {
+        font: inherit;
+        min-height: 44px;
+        padding: 0 16px;
+        border-radius: 10px;
+        border: 1px solid #4a453c;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+      }
+      button:hover {
+        background: #2b2926;
+      }
+      button[aria-pressed='true'] {
+        background: #c8963e;
+        border-color: #c8963e;
+        color: #1c1b1a;
+      }
+      button:focus-visible {
+        outline: 3px solid #ece4d3;
+        outline-offset: 2px;
+      }
+      .two {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
+        gap: 40px 32px;
+      }
+      figure {
+        margin: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr);
+        justify-items: center;
+        gap: 16px;
+      }
+      figcaption {
+        order: -1;
+        color: #b5ab98;
+      }
+      .pic {
+        position: relative;
+        width: 448px;
+        max-width: 100%;
+        aspect-ratio: 864/752;
+        overflow: hidden;
+      }
+      #small {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .pic + p {
+        margin: 0;
+        font-size: 18px;
+        color: #b5ab98;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="hero">
+      <canvas
+        id="sea"
+        role="img"
+        aria-label="HMS Surprise under full sail"
+      ></canvas>
+      <p id="wait">Setting sail…</p>
+    </div>
+    <main>
+      <header>
+        <h1>HMS Surprise</h1>
+        <div class="bar" id="bar"></div>
+      </header>
+      <h2>At the size used in the app</h2>
+      <div class="two">
+        <figure>
+          <figcaption>Now</figcaption>
+          <div class="pic glow" id="old" aria-hidden="true"></div>
+          <p>Nothing is archived.</p>
+        </figure>
+        <figure>
+          <figcaption>Mockup</figcaption>
+          <div class="pic">
+            <canvas
+              id="small"
+              width="896"
+              height="780"
+              aria-hidden="true"
+            ></canvas>
+          </div>
+          <p>Nothing is archived.</p>
+        </figure>
+      </div>
+    </main>
+    <script type="module">
+      const $ = (id) => document.getElementById(id);
+      // The ship as the app shows it today
+      fetch('../../apps/web/src/components/ships/hms-surprise.json')
+        .then((r) => r.json())
+        .then(({ layers }) => {
+          for (const { id, motion, style, shade } of layers) {
+            const d = document.createElement('div');
+            d.className = `layer ${motion}`;
+            for (const [k, v] of Object.entries(style))
+              d.style.setProperty(k.replace(/[A-Z]/g, '-$&').toLowerCase(), v);
+            for (const [i, c] of [
+              [id, ''],
+              [shade, 'shade'],
+            ])
+              if (i) {
+                const m = new Image();
+                m.src = `../../apps/web/src/components/ships/hms-surprise.svg#${i}`;
+                m.alt = '';
+                m.className = c;
+                d.append(m);
+              }
+            $('old').append(d);
+          }
+        });
+      try {
+        const { createScene, MOODS } = await import('./scene.js');
+        const ship = await import('./hms-surprise.js');
+        await new Promise((r) => setTimeout(r, 30));
+        const sea = $('sea'),
+          hero = $('hero'),
+          small = $('small'),
+          g = small.getContext('2d'),
+          scene = createScene(sea, ship);
+        let quality = 1,
+          t = 6,
+          last = 0,
+          playing = !matchMedia('(prefers-reduced-motion: reduce)').matches,
+          slow = 0,
+          frames = 0;
+        const seen = new Set();
+        const draw = () => {
+          scene.render(t);
+          const h = sea.height,
+            w = Math.min(sea.width, (h * 864) / 752);
+          g.imageSmoothingQuality = 'high';
+          g.drawImage(
+            sea,
+            (sea.width - w) / 2,
+            0,
+            w,
+            h,
+            0,
+            0,
+            small.width,
+            small.height,
+          );
+        };
+        const fit = () => {
+          const w = hero.clientWidth,
+            h = hero.clientHeight;
+          scene.resize(
+            w,
+            h,
+            Math.min(devicePixelRatio, 2, Math.sqrt(2.6e6 / (w * h))) * quality,
+          );
+          draw();
+        };
+        const bar = $('bar'),
+          pick = (m) => {
+            scene.mood(m);
+            for (const b of bar.querySelectorAll('[data-m]'))
+              b.setAttribute('aria-pressed', b.dataset.m === m);
+            draw();
+          };
+        for (const m of ['morning', 'evening', 'moonlight']) {
+          const b = document.createElement('button');
+          b.textContent = MOODS[m].name;
+          b.dataset.m = m;
+          b.onclick = () => pick(m);
+          bar.append(b);
+        }
+        const p = document.createElement('button'),
+          label = () => {
+            p.textContent = playing ? 'Pause' : 'Play';
+          };
+        p.onclick = () => {
+          playing = !playing;
+          last = 0;
+          label();
+        };
+        label();
+        bar.append(p);
+        scene.mood('morning');
+        fit();
+        pick('morning');
+        $('wait').remove();
+        const resized = new ResizeObserver(fit);
+        resized.observe(hero);
+        const watch = new IntersectionObserver((es) =>
+          es.forEach((e) =>
+            seen[e.isIntersecting ? 'add' : 'delete'](e.target),
+          ),
+        );
+        watch.observe(hero);
+        watch.observe(small);
+        requestAnimationFrame(function loop(now) {
+          requestAnimationFrame(loop);
+          if (!playing || !seen.size) {
+            last = 0;
+            return;
+          }
+          if (last && now - last < 30) return;
+          if (last) {
+            const d = now - last;
+            t += Math.min(d, 100) / 1000;
+            slow += d;
+            if (++frames === 40) {
+              if (slow / 40 > 50 && quality > 0.5) {
+                quality *= 0.8;
+                fit();
+              }
+              slow = frames = 0;
+            }
+          }
+          last = now;
+          draw();
+        });
+      } catch (e) {
+        console.error(e);
+        ($('wait') ?? $('hero')).textContent =
+          'This browser could not draw the 3D ship. It needs WebGL, which may be turned off.';
+      }
+    </script>
+  </body>
+</html>
