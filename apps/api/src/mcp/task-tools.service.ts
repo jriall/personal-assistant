@@ -226,7 +226,7 @@ export class TaskTools {
       {
         title: 'Change a task',
         description:
-          "Changes one of the user's tasks, such as its due date, or finishes it, and returns it without its description. Anything left out stays as it is, so give only what the user asked to change. If the task repeats, this changes only the current one, not its schedule or the ones after it. It cannot change the description, or archive or restore a task: if the user asks for that, tell them to do it in the app.",
+          "Changes one of the user's tasks, such as its due date, or finishes it, and returns it without its description. Anything left out stays as it is, so give only what the user asked to change. If the task repeats, this changes only the current one, not its schedule or the ones after it. It cannot change the description, or archive or restore a task: if the user asks for that, tell them to do it in the app. Tasks cannot be deleted, even in the app: if the user asks for that, tell them that they can archive it there instead.",
         // Only the shape. `UpdateTask` has the limits, as for other clients.
         // It leaves out the description, which Claude could only replace whole.
         inputSchema: z.strictObject({
