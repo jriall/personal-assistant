@@ -1,4 +1,4 @@
-import type { Area, Book, BookView } from '@personal-assistant/api-client';
+import type { Book, BookView } from '@personal-assistant/api-client';
 import type { Option, PillColor } from './options';
 
 export const AUTHOR_MAX = 200;
@@ -54,12 +54,3 @@ export const findBookView = (name: string | null) =>
 /** A new book starts in the current tab, unless that tab is not a status. */
 export const statusForNewBook = (view: BookView): Book['status'] =>
   view in bookStatusLabels ? (view as Book['status']) : 'want_to_read';
-
-/** Nothing can be added to an archived area, but a book already in one stays. */
-export const bookAreaOptions = (
-  areas: Area[],
-  currentIds: string[] = [],
-): Option<string>[] =>
-  areas
-    .filter(({ id, archivedAt }) => !archivedAt || currentIds.includes(id))
-    .map(({ id, name }) => ({ value: id, label: name }));

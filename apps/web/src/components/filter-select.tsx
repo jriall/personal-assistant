@@ -82,7 +82,10 @@ export const PlaceFilterSelect = ({
 }) => (
   <FilterSelect
     name={name}
-    options={filterOptions(name, items, { hasNone })}
+    options={filterOptions(name, items, {
+      currentId: props.value,
+      hasNone,
+    })}
     {...props}
   />
 );

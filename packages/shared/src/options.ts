@@ -44,16 +44,27 @@ export const toOptions = <Value extends string>(
     color: colors[value],
   }));
 
-/** Nothing can be added to an archived item, but a task already in one stays. */
+/**
+ * Projects or areas to choose from, from A to Z. Archived ones are left out,
+ * except any already chosen, which would otherwise seem to have no name.
+ */
+export const placeOptions = (
+  items: (Project | Area)[],
+  currentIds: (string | null)[] = [],
+): Option<string>[] =>
+  items
+    .filter(({ id, archivedAt }) => !archivedAt || currentIds.includes(id))
+    .sort((a, b) => a.name.localeCompare(b.name))
+    .map(({ id, name, archivedAt }) => ({
+      value: id,
+      label: archivedAt ? `${name} (archived)` : name,
+    }));
+
+/** Where something can be, including nowhere. */
 export const available = (
   items: (Project | Area)[],
   currentId: string | null = null,
-) => [
-  NONE,
-  ...items
-    .filter(({ id, archivedAt }) => archivedAt === null || id === currentId)
-    .map(({ id, name }) => ({ value: id, label: name })),
-];
+): Option<string | null>[] => [NONE, ...placeOptions(items, [currentId])];
 
 export const nameOf = (items: (Project | Area)[], id: string | null) =>
   items.find((item) => item.id === id)?.name ?? null;
@@ -68,22 +79,21 @@ export const findFilter = <Value extends string>(
   name: string | null,
 ) => options.find(({ value }) => value === name)?.value ?? null;
 
-/** Archived items can be chosen too, because they still have tasks in them. */
+/** An archived project or area lists what is still in it on its own page. */
 export const filterOptions = (
   name: 'project' | 'area',
   items: (Project | Area)[],
-  /** Whether to offer what is not in any project or area. */
-  { hasNone = false } = {},
-): Option<string | null>[] => {
-  const isArchived = ({ archivedAt }: Project | Area) => archivedAt !== null;
-  return [
-    { value: null, label: `All ${name}s` },
-    ...(hasNone ? [{ value: NO_PLACE, label: `No ${name}` }] : []),
-    ...[...items]
-      .sort((a, b) => Number(isArchived(a)) - Number(isArchived(b)))
-      .map((item) => ({
-        value: item.id,
-        label: isArchived(item) ? `${item.name} (archived)` : item.name,
-      })),
-  ];
-};
+  {
+    currentId = null,
+    hasNone = false,
+  }: {
+    /** The filter in use, which may have been archived since. */
+    currentId?: string | null;
+    /** Whether to offer what is not in any project or area. */
+    hasNone?: boolean;
+  } = {},
+): Option<string | null>[] => [
+  { value: null, label: `All ${name}s` },
+  ...(hasNone ? [{ value: NO_PLACE, label: `No ${name}` }] : []),
+  ...placeOptions(items, [currentId]),
+];

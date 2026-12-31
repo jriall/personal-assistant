@@ -3,12 +3,12 @@
 import type { Area, Book } from '@personal-assistant/api-client';
 import {
   AUTHOR_MAX,
-  bookAreaOptions,
   bookStatusColors,
   bookStatusLabels,
   EMPTY,
   NONE,
   pastShortcuts,
+  placeOptions,
   ratingOptions,
   TITLE_MAX,
   toOptions,
@@ -139,7 +139,7 @@ export function BookAreasCell({ book, areas }: Props & { areas: Area[] }) {
     <MultiSelectCell
       label={`Areas of ${book.title}`}
       values={currentValue(save, book, 'areaIds')}
-      options={bookAreaOptions(areas, book.areaIds)}
+      options={placeOptions(areas, book.areaIds)}
       empty="No areas yet."
       onSave={(areaIds) => save.mutate({ areaIds })}
     />

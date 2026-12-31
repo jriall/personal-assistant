@@ -14,7 +14,7 @@ test('write a note, file it in a project, and find it again', async ({
     return ((await response.json()) as { id: string }).id;
   };
   const areaId = await add('/areas', { name: 'Home' });
-  await add('/projects', { name: 'Kitchen', areaId });
+  const projectId = await add('/projects', { name: 'Kitchen', areaId });
   await page.goto('/');
   await page.getByRole('link', { name: 'Notes' }).click();
   await expect(page).toHaveTitle('Notes');
@@ -68,6 +68,34 @@ test('write a note, file it in a project, and find it again', async ({
   await filter('project', 'All projects');
   await filter('area', 'Home');
   await expect(row.getByTitle('Set by the project')).toHaveText('Home');
+
+  // An archived project is only offered where it is already chosen.
+  const noteProject = page.getByRole('combobox', {
+    name: 'Project of Paint colours',
+  });
+  const projectFilter = page.getByRole('combobox', {
+    name: 'Filter by project',
+  });
+  const changeProject = async (action: 'archive' | 'restore') => {
+    const path = `/api/projects/${projectId}/${action}`;
+    const response = await page.request.post(path, { headers });
+    expect(response.ok()).toBe(true);
+  };
+  await changeProject('archive');
+  await page.reload();
+  await expect(noteProject).toContainText('Kitchen (archived)');
+  await projectFilter.click();
+  await expect(page.getByRole('option')).toHaveText([
+    /^All projects/,
+    /^No project/,
+  ]);
+  await page.keyboard.press('Escape');
+  await page.goto(`/notes?project=${projectId}`);
+  await expect(projectFilter).toContainText('Kitchen (archived)');
+  await expect(row).toBeVisible();
+  await changeProject('restore');
+  await page.goto('/notes');
+  await expect(noteProject).not.toContainText('archived');
 
   // The description is rich text, which saves by itself.
   await page.getByRole('link', { name: 'Open Paint colours' }).press('Enter');
