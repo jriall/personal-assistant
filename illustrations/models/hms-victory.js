@@ -1156,7 +1156,8 @@ export function build(uni, rate = pace()) {
   }
 
   // ---------- masts and rigging
-  const fore = mast(71, 0, 76, 92, 137, 167, 182, 1.27),
+  // The pole of the foremast is about 8 ft taller than measured, so that Nelson's flag flies clear above her sails.
+  const fore = mast(71, 0, 76, 92, 137, 167, 190, 1.27),
     main = mast(-8.4, 2.2, 87, 103.5, 154, 188, 205, 1.35),
     miz = mast(-58.9, 3.8, 79, 88.5, 127, 149, 160, 0.9);
   const channel = (ends, z, sh, bs) => ({
@@ -1446,7 +1447,8 @@ export function build(uni, rate = pace()) {
     rope(tip, miz.at(miz.cap), 0.07);
     rope([pk[0] - 1, pk[1] + 0.8, pk[2]], tip, 0.045);
     flags.push({
-      at: [pk[0] - 0.8, pk[1] + 0.9, pk[2] - 1.4],
+      // Far enough out that it never touches the sail
+      at: [pk[0] - 2.6, pk[1] + 2, pk[2] - 0.6],
       l: 34,
       h: 18.5,
       amp: 2,
@@ -1455,10 +1457,10 @@ export function build(uni, rate = pace()) {
   }
   // A vice-admiral of the White flew St George's cross at the fore.
   flags.push({
-    at: [fore.at(182)[0] + 2, 0, 181.4],
-    l: 19,
-    h: 12.5,
-    amp: 1.3,
+    at: [fore.at(190)[0] + 2, 0, 189.4],
+    l: 13.5,
+    h: 9,
+    amp: 0.9,
     paint: george,
   });
 
