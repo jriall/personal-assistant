@@ -152,9 +152,9 @@ export function HomeScreen() {
           />
         }
       >
-        {/* Her edges are the colour of the page, so they go into the space
-            around her. */}
-        <Ship className="-mt-2 -mb-3 w-4/5 self-center" />
+        {/* Her edges are the colour of the page, so the top goes into the space
+            above her. */}
+        <Ship className="-mt-2 w-4/5 self-center" />
         <View className="gap-1 px-4 pt-1 pb-2">
           <Text className="text-sm text-muted-foreground">
             {formatToday(today)}
