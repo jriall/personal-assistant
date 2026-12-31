@@ -15,6 +15,16 @@ variable "billing_account" {
   type        = string
 }
 
+variable "firebase_project_id" {
+  description = "ID of the Google Cloud project to create for Firebase. Must be unused by anyone, and cannot be changed later."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{4,28}[a-z0-9]$", var.firebase_project_id)) && var.firebase_project_id != local.project
+    error_message = "Must be 6 to 30 lowercase letters, digits and hyphens, and not the project that runs the app."
+  }
+}
+
 variable "sentry_dsn" {
   description = "Where the API reports errors, from Sentry. Reports none if empty."
   type        = string

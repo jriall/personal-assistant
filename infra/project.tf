@@ -6,6 +6,9 @@ resource "google_project_service" "enabled" {
     "cloudresourcemanager.googleapis.com",
     "cloudscheduler.googleapis.com",
     "cloudtrace.googleapis.com",
+    # Google needs this in the project of the account that sends push
+    # notifications, as well as in the Firebase project.
+    "fcm.googleapis.com",
     "iam.googleapis.com",
     "iamcredentials.googleapis.com",
     "logging.googleapis.com",

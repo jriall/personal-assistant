@@ -5,5 +5,8 @@ billing_account  = "000000-000000-000000"
 sentry_dsn       = "" # optional
 calendar_ids     = [] # optional
 
+# A new project, which Terraform creates. See "Firebase" in docs/deployment.md.
+firebase_project_id = "example-push-000000"
+
 # Only once the secret anthropic-api-key has a value. See docs/morning-briefing.md.
 morning_briefing_enabled = false
