@@ -327,21 +327,36 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
     const c = m.at(z, 2.2);
     return [c[0] + D[0] * h * s, c[1] + D[1] * h * s, z];
   };
-  /** ch is the ledge that spreads the shrouds. Each yard has a height, half length and radius. */
-  function rig(m, ch, yards) {
+  /**
+   * ch is the ledge that spreads the shrouds. Each yard has a height, half length and radius. A platform is the kind of
+   * top that most ships have, where the lower mast ends. Hoops bind the lower mast.
+   */
+  function rig(
+    m,
+    ch,
+    yards,
+    {
+      lower = M.spar,
+      upper = M.spar,
+      yard = M.dark,
+      platform = true,
+      hoops = true,
+      ledge = true,
+    } = {},
+  ) {
     const k = m.size,
       topgallant = m.tg > m.tm;
-    tube(M.spar, m.at(6), m.at(m.cap), 1.3 * k, k);
+    tube(lower, m.at(6), m.at(m.cap), 1.3 * k, k);
     if (topgallant) {
       tube(
-        M.spar,
+        upper,
         m.at(m.top - 1, 1.4 * k),
         m.at(m.tm, 1.2 * k),
         0.78 * k,
         0.5 * k,
       );
       tube(
-        M.spar,
+        upper,
         m.at(m.tm - 6 * k, 1.9 * k),
         m.at(m.truck, 1.4 * k),
         0.46 * k,
@@ -349,42 +364,44 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
       );
     } else
       tube(
-        M.spar,
+        upper,
         m.at(m.top - 1, 1.4 * k),
         m.at(m.truck, 1.4 * k),
         0.78 * k,
         0.2 * k,
       );
     blob(M.gold, m.at(m.truck, 1.4 * k), 0.42 * k, 0.42 * k, 0.25 * k);
-    for (let z = 25 * k; z < m.top - 3; z += 4.4)
+    for (let z = 25 * k; hoops && z < m.top - 3; z += 4.4)
       tube(M.black, m.at(z), m.at(z + 0.55), 1.34 * k);
     for (const [z, l, w] of [
       [m.cap, 3.6, 1.8],
       ...(topgallant ? [[m.tm, 2.8, 1.1]] : []),
     ])
       box(M.dark, m.at(z, 0.8 * k), l * k, w * k, 0.8 * k);
-    grid(
-      M.dark,
-      (u, v) =>
-        m.at(
-          m.top + 0.1 * v,
-          (-5 + 9 * u) * k,
-          (2 * v - 1) * 6.2 * k * (1 - 0.28 * u ** 3),
-        ),
-      8,
-      6,
-    );
-    grid(
-      M.dark,
-      (u, v) =>
-        m.at(
-          m.top - 0.1 - 2 * v * k,
-          (-5 * (1 - v) + 4 * u * (1 - v) * 2.2) * k,
-          0,
-        ),
-      2,
-      2,
-    );
+    if (platform) {
+      grid(
+        M.dark,
+        (u, v) =>
+          m.at(
+            m.top + 0.1 * v,
+            (-5 + 9 * u) * k,
+            (2 * v - 1) * 6.2 * k * (1 - 0.28 * u ** 3),
+          ),
+        8,
+        6,
+      );
+      grid(
+        M.dark,
+        (u, v) =>
+          m.at(
+            m.top - 0.1 - 2 * v * k,
+            (-5 * (1 - v) + 4 * u * (1 - v) * 2.2) * k,
+            0,
+          ),
+        2,
+        2,
+      );
+    }
     for (const y of [-1, 1]) {
       box(
         M.dark,
@@ -411,8 +428,10 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
     for (const s of [1, -1]) {
       const head = m.at(m.top - 1.5 * k, -0.3 * k, s * 0.9 * k),
         [a, b] = ch.ends;
-      grid(M.black, (u, v) => ch.at(a + (b - a) * u, s, 2 * v), 12, 1);
-      grid(M.black, (u, v) => ch.at(a + (b - a) * u, s, 2, -0.5 * v), 12, 1);
+      if (ledge) {
+        grid(M.black, (u, v) => ch.at(a + (b - a) * u, s, 2 * v), 12, 1);
+        grid(M.black, (u, v) => ch.at(a + (b - a) * u, s, 2, -0.5 * v), 12, 1);
+      }
       const feet = ch.sh.map((x) => ch.at(x, s, 1.8, 2.7));
       for (const p of feet) rope(p, head, 0.115);
       for (const x of [...ch.sh, ...ch.bs]) {
@@ -460,14 +479,8 @@ export function createKit({ uni, side, hull, brace, rate = pace() }) {
     }
     for (const [z, h, r] of yards) {
       for (const s of [-1, 1]) {
-        tube(M.dark, arm(m, z, 0, 0), arm(m, z, h * 0.5, s), r, r * 0.88);
-        tube(
-          M.dark,
-          arm(m, z, h * 0.5, s),
-          arm(m, z, h, s),
-          r * 0.88,
-          r * 0.42,
-        );
+        tube(yard, arm(m, z, 0, 0), arm(m, z, h * 0.5, s), r, r * 0.88);
+        tube(yard, arm(m, z, h * 0.5, s), arm(m, z, h, s), r * 0.88, r * 0.42);
         rope(
           arm(m, z, h * 0.96, s),
           m.at(min(z + h * 0.42, m.truck - 1), 1),

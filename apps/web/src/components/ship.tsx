@@ -3,8 +3,6 @@ import type { CSSProperties } from 'react';
 import styles from '@/components/ship.module.css';
 import cuttySark from '@/components/ships/cutty-sark.json';
 import cuttySarkDrawing from '@/components/ships/cutty-sark.svg';
-import endeavour from '@/components/ships/endeavour.json';
-import endeavourDrawing from '@/components/ships/endeavour.svg';
 import endurance from '@/components/ships/endurance.json';
 import enduranceDrawing from '@/components/ships/endurance.svg';
 import goldenHind from '@/components/ships/golden-hind.json';
@@ -24,6 +22,11 @@ const source = (drawing: unknown) => (drawing as { src: string }).src;
 // Recorded from the models in illustrations/models, which will replace the
 // drawings one at a time.
 const videos = {
+  endeavour: {
+    still: new URL('./ships/endeavour.webp', import.meta.url).href,
+    av1: new URL('./ships/endeavour.av1.mp4', import.meta.url).href,
+    h264: new URL('./ships/endeavour.h264.mp4', import.meta.url).href,
+  },
   'hms-beagle': {
     still: new URL('./ships/hms-beagle.webp', import.meta.url).href,
     av1: new URL('./ships/hms-beagle.av1.mp4', import.meta.url).href,
@@ -46,7 +49,6 @@ const isFilmed = (name: ShipName): name is Filmed => name in videos;
 // The drawings are only addresses here, so the browser loads just one of them.
 const ships: Record<Exclude<ShipName, Filmed>, Layout & { src: string }> = {
   'cutty-sark': { ...cuttySark, src: source(cuttySarkDrawing) },
-  endeavour: { ...endeavour, src: source(endeavourDrawing) },
   endurance: { ...endurance, src: source(enduranceDrawing) },
   'golden-hind': { ...goldenHind, src: source(goldenHindDrawing) },
 };
