@@ -251,10 +251,15 @@ const SKY = `uniform sampler2D uNoise; uniform vec3 uSunDir, uZenith, uHorizon, 
     return mix(c,mix(k,uHorizon,exp(-el*11.)*.75),a); }`;
 
 /**
- * ship is the module of one ship, with its build() and waterline. With a period, everything repeats after that many
+ * ship is the module of one ship, with its build() and waterline, and its size beside HMS Surprise, which decides how
+ * close the camera is. ride lifts a small ship, whose side is lower, clear of the waves, in feet. With a period, everything repeats after that many
  * seconds, for a video.
  */
-export function createScene(canvas, { build, waterline }, { period } = {}) {
+export function createScene(
+  canvas,
+  { build, waterline, size = 1, ride = 0 },
+  { period } = {},
+) {
   const rate = pace(period),
     passing = PASSING.map(rate);
   const wave = (x, z, t) =>
@@ -320,14 +325,14 @@ export function createScene(canvas, { build, waterline }, { period } = {}) {
   light.shadow.bias = -0.0045;
   light.shadow.radius = 2;
   Object.assign(light.shadow.camera, {
-    left: -125,
-    right: 125,
-    top: 100,
-    bottom: -100,
+    left: -125 * size,
+    right: 125 * size,
+    top: 100 * size,
+    bottom: -100 * size,
     near: 50,
     far: 550,
   });
-  light.target.position.set(10, 62, 0);
+  light.target.position.set(10 * size, 62 * size, 0);
   const fill = new T.DirectionalLight(0xffffff, 1);
   fill.position.set(160, 70, 240);
   scene.add(light, light.target, fill);
@@ -375,7 +380,7 @@ export function createScene(canvas, { build, waterline }, { period } = {}) {
       vertexShader: `uniform vec4 uW[7]; uniform float uPassing[7], uTime, uPitch; varying vec3 vP; varying vec2 vQ; varying float vH; ${HULL}
       void main(){ vec3 p = position; vQ = p.xz; vec3 o = p; float far = exp(-length(p.xz)/1500.);
         for (int i = 0; i < 7; i++) { float k = 6.28318/uW[i].w, a = k*dot(uW[i].xy,p.xz)+uPassing[i]*uTime; o.y += uW[i].z*sin(a)*far; o.xz += uW[i].xy*uW[i].z*.7*cos(a)*far; }
-        o.y += ridge(p.xz)*(4.2+uPitch*30.); vH = o.y; vP = o; gl_Position = projectionMatrix*viewMatrix*vec4(o,1.); }`,
+        o.y += ridge(p.xz)*(4.2+uPitch*30.)*${size.toFixed(2)}; vH = o.y; vP = o; gl_Position = projectionMatrix*viewMatrix*vec4(o,1.); }`,
       fragmentShader: `${SKY} ${HULL} uniform sampler2D uRipples, uMirror; uniform mat4 uMirrorPV; uniform vec4 uW[7]; uniform vec3 uDeep, uScatter, uAmb; uniform float uPassing[7], uHaze, uPitch; varying vec3 vP; varying vec2 vQ; varying float vH;
       void main(){ vec3 view = cameraPosition-vP; float dist = length(view); view /= dist; vec2 g = vec2(0.);
         for (int i = 0; i < 7; i++) { float k = 6.28318/uW[i].w, a = k*dot(uW[i].xy,vQ)+uPassing[i]*uTime; g += uW[i].xy*k*uW[i].z*cos(a)*exp(-dist/(uW[i].w*42.)); }
@@ -446,10 +451,10 @@ export function createScene(canvas, { build, waterline }, { period } = {}) {
   uni.uMirror.value = mirror.texture;
   const camera = new T.PerspectiveCamera(24, 1, 20, 9000),
     twin = new T.PerspectiveCamera(),
-    look = new T.Vector3(16, 66, 0),
+    look = new T.Vector3(16 * size, 66 * size, 0),
     az = (27 * PI) / 180,
-    D = 440;
-  camera.position.set(16 + sin(az) * D, 24, cos(az) * D);
+    D = 440 * size;
+  camera.position.set(look.x + sin(az) * D, 24 * size, cos(az) * D);
   camera.lookAt(look);
   const clip = [new T.Plane(new T.Vector3(0, 1, 0), 0.6)],
     pm = new T.PMREMGenerator(renderer);
@@ -521,7 +526,7 @@ export function createScene(canvas, { build, waterline }, { period } = {}) {
       pitch,
       'ZXY',
     );
-    world.position.y = ((bow + aft + wave(0, 0, t)) / 3) * 0.55 - 0.3;
+    world.position.y = ((bow + aft + wave(0, 0, t)) / 3) * 0.55 - 0.3 + ride;
     uni.uPitch.value = -pitch + 0.02 * sin(t * rate(1.3));
     twin.copy(camera);
     twin.position.set(camera.position.x, -camera.position.y, camera.position.z);

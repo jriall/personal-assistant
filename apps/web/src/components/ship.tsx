@@ -9,8 +9,6 @@ import endurance from '@/components/ships/endurance.json';
 import enduranceDrawing from '@/components/ships/endurance.svg';
 import goldenHind from '@/components/ships/golden-hind.json';
 import goldenHindDrawing from '@/components/ships/golden-hind.svg';
-import hmsBeagle from '@/components/ships/hms-beagle.json';
-import hmsBeagleDrawing from '@/components/ships/hms-beagle.svg';
 import hmsVictory from '@/components/ships/hms-victory.json';
 import hmsVictoryDrawing from '@/components/ships/hms-victory.svg';
 import { cn } from '@/lib/utils';
@@ -28,6 +26,11 @@ const source = (drawing: unknown) => (drawing as { src: string }).src;
 // Recorded from the models in illustrations/models, which will replace the
 // drawings one at a time.
 const videos = {
+  'hms-beagle': {
+    still: new URL('./ships/hms-beagle.webp', import.meta.url).href,
+    av1: new URL('./ships/hms-beagle.av1.mp4', import.meta.url).href,
+    h264: new URL('./ships/hms-beagle.h264.mp4', import.meta.url).href,
+  },
   'hms-surprise': {
     still: new URL('./ships/hms-surprise.webp', import.meta.url).href,
     av1: new URL('./ships/hms-surprise.av1.mp4', import.meta.url).href,
@@ -43,7 +46,6 @@ const ships: Record<Exclude<ShipName, Filmed>, Layout & { src: string }> = {
   endeavour: { ...endeavour, src: source(endeavourDrawing) },
   endurance: { ...endurance, src: source(enduranceDrawing) },
   'golden-hind': { ...goldenHind, src: source(goldenHindDrawing) },
-  'hms-beagle': { ...hmsBeagle, src: source(hmsBeagleDrawing) },
   'hms-victory': { ...hmsVictory, src: source(hmsVictoryDrawing) },
 };
 
