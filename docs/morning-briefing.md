@@ -1,6 +1,6 @@
 # Morning briefing
 
-One to three sentences about what is easy to miss in the day, such as events that overlap or something to do before a trip. Claude Haiku 5.5 writes it from calendar events, birthdays and tasks. The web app shows it under the line that counts what is due, and gets it from the API at `GET /morning-briefing`. The Android app does not show it yet.
+One to three sentences about what is easy to miss in the day, such as events that overlap or something to do before a trip. Claude Haiku 5.5 writes it from calendar events, birthdays and tasks. Both apps show it under the line that counts what is due on the homepage, and get it from the API at `GET /morning-briefing`. The Android app keeps it in memory only, so there is none after opening the app without a connection.
 
 It is written once a day and stays the same until 18:00. There is none before 05:00, after 18:00, or when there is nothing worth saying. It is off unless the API has a key for Anthropic.
 
@@ -25,7 +25,7 @@ The API never saves, logs or traces what was sent or written.
 
 ## When there is no briefing
 
-The web app shows nothing, and the next visit tries again, unless Claude said that nothing was worth mentioning. The API's log has one line that says why:
+The apps show nothing, and the next visit tries again, unless Claude said that nothing was worth mentioning. The API's log has one line that says why:
 
 - **Claude answered 401**: the key is wrong or was removed.
 - **Claude answered 400 or 403**, with Anthropic's code for the error: the credit may have run out, or the workspace may have reached its limit. The [Claude Console](https://platform.claude.com/) says which.

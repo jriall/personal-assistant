@@ -15,6 +15,7 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
+import Animated from 'react-native-reanimated';
 import { AddButton } from '@/components/add-button';
 import { CalendarError, CalendarToday } from '@/components/calendar-today';
 import { ComingUp } from '@/components/coming-up';
@@ -23,6 +24,7 @@ import { HomeHabits, HomeHabitsLoading } from '@/components/home-habits';
 import { HomeSection } from '@/components/home-section';
 import { ListRow } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
+import { MorningBriefing } from '@/components/morning-briefing';
 import { NotificationStack } from '@/components/notification-stack';
 import { RefreshError } from '@/components/refresh-error';
 import { TaskRow } from '@/components/task-row';
@@ -40,10 +42,12 @@ import {
   calendarQuery,
   currentUserQuery,
   habitsQuery,
+  morningBriefingQuery,
   notificationsQuery,
   tasksQuery,
 } from '@/lib/api';
 import { matchesView } from '@/lib/filters';
+import { slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 import { sendWaitingTasks } from '@/lib/waiting-tasks';
 
@@ -69,6 +73,8 @@ export function HomeScreen() {
   // Not saved on the phone, so there may be nothing to show.
   const calendar = useQuery(calendarQuery);
   const events = useEventsToday(calendar.data);
+  // Not saved either. The date is so that yesterday's is never shown.
+  const briefing = useQuery(morningBriefingQuery(today));
   // Says nothing if the API could not be reached, because the tasks do, and
   // there may be no calendar.
   const isCalendarUnavailable = calendar.data?.status === 'unavailable';
@@ -119,6 +125,8 @@ export function HomeScreen() {
     setIsRefreshing(true);
     // Not waited for, because Google can be slow.
     void calendar.refetch();
+    // Nor for this, because Claude may be writing it.
+    void briefing.refetch();
     await Promise.all([
       ...[user, dueSoon, doneToday, birthdays, notifications, habitsLoad].map(
         (query) => query.refetch(),
@@ -160,7 +168,14 @@ export function HomeScreen() {
               )}
             </Text>
           )}
-          <Weather />
+          <MorningBriefing
+            text={briefing.data}
+            isLoading={briefing.isLoading}
+          />
+          {/* Moves up when there is no briefing, as the sections below do. */}
+          <Animated.View layout={slide}>
+            <Weather />
+          </Animated.View>
         </View>
         <NotificationStack />
         {refused.length > 0 && (
