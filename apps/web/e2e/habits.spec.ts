@@ -54,7 +54,7 @@ test('add habits, fill in days and undo them', async ({
   await expect(stretch).toContainText('1 of 2 today');
 
   // The homepage has them too.
-  await page.getByRole('link', { name: 'Personal assistant' }).click();
+  await page.getByRole('link', { name: 'Personal Assistant' }).click();
   const home = page.getByRole('region', { name: 'Habits' });
   await expect(home.getByRole('listitem')).toHaveCount(2);
   await expect(page.getByText('One daily habit is left.')).toBeVisible();

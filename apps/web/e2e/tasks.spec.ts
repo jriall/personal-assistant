@@ -586,7 +586,7 @@ test.describe('signed in', () => {
     await page.getByRole('button', { name: 'Restore New kitchen' }).click();
     await expect(page.getByText('Nothing is archived.')).toBeVisible();
 
-    await page.getByRole('link', { name: 'Personal assistant' }).click();
+    await page.getByRole('link', { name: 'Personal Assistant' }).click();
     await expect(page).toHaveURL('/');
     await expect(page).toHaveTitle('Home');
   });
@@ -620,7 +620,7 @@ test.describe('signed in', () => {
     await page.route('**/api/morning-briefing', (route) =>
       route.fulfill({ json: { text: briefing } }),
     );
-    await page.getByRole('link', { name: 'Personal assistant' }).click();
+    await page.getByRole('link', { name: 'Personal Assistant' }).click();
     await expect(page.getByText(briefing)).toBeVisible();
 
     const summary = page.getByRole('status').filter({ hasText: 'due today' });
@@ -944,7 +944,7 @@ test.describe('signed in', () => {
 test('asks for sign-in without a session', async ({ page }) => {
   await page.goto('/');
   await expect(page).toHaveURL('/sign-in');
-  await expect(page).toHaveTitle('Personal assistant');
+  await expect(page).toHaveTitle('Personal Assistant');
   await expect(
     page.getByRole('link', { name: 'Sign in with Google' }),
   ).toHaveAttribute('href', '/api/auth/google');
@@ -958,5 +958,5 @@ test('asks for sign-in without a session', async ({ page }) => {
     document.body.append(image, script);
     return new Promise((resolve) => setTimeout(resolve, 200));
   });
-  await expect(page).toHaveTitle('Personal assistant');
+  await expect(page).toHaveTitle('Personal Assistant');
 });

@@ -562,6 +562,9 @@ importers:
       '@blocknote/shadcn':
         specifier: ^0.59.0
         version: 0.59.0(@date-fns/tz@1.5.0)(@floating-ui/dom@1.8.1)(@types/hast@3.0.5)(@types/react-dom@19.3.0(@types/react@19.3.4))(@types/react@19.3.4)(date-fns@4.4.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tailwindcss@4.3.5)(typescript@6.0.3)
+      '@fontsource/sansita-swashed':
+        specifier: ^6.0.1
+        version: 6.0.1
       '@opentelemetry/api':
         specifier: ^1.10.0
         version: 1.10.0
@@ -1637,6 +1640,9 @@ packages:
 
   '@floating-ui/utils@0.2.13':
     resolution: {integrity: sha512-5dSoJ3TQsGLtUbvINWs/cpQv8VIzMF7s3axJYsYdhE7D8CFVwT60c3RTEuXZVCmwlIp36dqaeBQ5mvy4c0A2jg==}
+
+  '@fontsource/sansita-swashed@6.0.1':
+    resolution: {integrity: sha512-DriW1/cExQPga4Uy0wHhVALFsPaZm/G+vfXRjtI4Ymno5XYhN7RIZC/8T5ssrVz/Usrd3JxQ+sqyUJE1G6e95A==}
 
   '@google-cloud/paginator@7.3.0':
     resolution: {integrity: sha512-S4b7aboiB8lVZezHQp/ub32A3vzJo6h4TzR0pjliMM/qYHMqzAoZtlS8q5nrJ0R6b9kXvlf4TjQXM7O+HY4IkA==}
@@ -10726,6 +10732,8 @@ snapshots:
       tabbable: 6.5.3
 
   '@floating-ui/utils@0.2.13': {}
+
+  '@fontsource/sansita-swashed@6.0.1': {}
 
   '@google-cloud/paginator@7.3.0':
     dependencies:
