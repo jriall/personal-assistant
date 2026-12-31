@@ -1,12 +1,8 @@
 import { shipOfTheDay, today, type ShipName } from '@personal-assistant/shared';
 import type { CSSProperties } from 'react';
 import styles from '@/components/ship.module.css';
-import cuttySark from '@/components/ships/cutty-sark.json';
-import cuttySarkDrawing from '@/components/ships/cutty-sark.svg';
 import endurance from '@/components/ships/endurance.json';
 import enduranceDrawing from '@/components/ships/endurance.svg';
-import goldenHind from '@/components/ships/golden-hind.json';
-import goldenHindDrawing from '@/components/ships/golden-hind.svg';
 import { cn } from '@/lib/utils';
 
 type Layer = {
@@ -22,10 +18,20 @@ const source = (drawing: unknown) => (drawing as { src: string }).src;
 // Recorded from the models in illustrations/models, which will replace the
 // drawings one at a time.
 const videos = {
+  'cutty-sark': {
+    still: new URL('./ships/cutty-sark.webp', import.meta.url).href,
+    av1: new URL('./ships/cutty-sark.av1.mp4', import.meta.url).href,
+    h264: new URL('./ships/cutty-sark.h264.mp4', import.meta.url).href,
+  },
   endeavour: {
     still: new URL('./ships/endeavour.webp', import.meta.url).href,
     av1: new URL('./ships/endeavour.av1.mp4', import.meta.url).href,
     h264: new URL('./ships/endeavour.h264.mp4', import.meta.url).href,
+  },
+  'golden-hind': {
+    still: new URL('./ships/golden-hind.webp', import.meta.url).href,
+    av1: new URL('./ships/golden-hind.av1.mp4', import.meta.url).href,
+    h264: new URL('./ships/golden-hind.h264.mp4', import.meta.url).href,
   },
   'hms-beagle': {
     still: new URL('./ships/hms-beagle.webp', import.meta.url).href,
@@ -48,9 +54,7 @@ const isFilmed = (name: ShipName): name is Filmed => name in videos;
 
 // The drawings are only addresses here, so the browser loads just one of them.
 const ships: Record<Exclude<ShipName, Filmed>, Layout & { src: string }> = {
-  'cutty-sark': { ...cuttySark, src: source(cuttySarkDrawing) },
   endurance: { ...endurance, src: source(enduranceDrawing) },
-  'golden-hind': { ...goldenHind, src: source(goldenHindDrawing) },
 };
 
 /** The day's ship under sail. Decorative, so it is hidden from screen readers. */
