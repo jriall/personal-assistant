@@ -235,7 +235,7 @@ function noises() {
 }
 
 const SKY = `uniform sampler2D uNoise; uniform vec3 uSunDir, uZenith, uHorizon, uGlow, uCloudLit, uCloudDark, uSun; uniform float uCover, uTime, uDrift, uDisc, uFade; uniform vec2 uRes;
-  // Fades to the colour of the page, like the glow behind today's drawing. The ship herself never fades.
+  // Fades to the colour of the page. The ship herself never fades.
   vec2 place() { return (gl_FragCoord.xy-.5*uRes)/(uRes.y*vec2(.5745,.5)); }
   vec3 toPage(vec3 c, float k) { return mix(vec3(.1098,.1059,.1020),c,mix(1.,k,uFade)); }
   vec3 skyBase(vec3 d) { float h = max(d.y,0.), g = max(dot(d,uSunDir),0.);
@@ -253,7 +253,8 @@ const SKY = `uniform sampler2D uNoise; uniform vec3 uSunDir, uZenith, uHorizon, 
 /**
  * ship is the module of one ship, with its build() and waterline, and its size beside HMS Surprise, which decides how
  * close the camera is. ride lifts a ship clear of the waves, in feet. centre is where along her the camera looks, and height is
- * how far above the water. With a period, everything repeats after that many seconds, for a video.
+ * how far above the water. surroundings makes what else is in the sea, such as ice. With a period, everything
+ * repeats after that many seconds, for a video.
  */
 export function createScene(
   canvas,
@@ -264,6 +265,7 @@ export function createScene(
     ride = 0,
     centre = 16 * size,
     height = 66 * size,
+    surroundings,
   },
   { period } = {},
 ) {
@@ -422,6 +424,8 @@ export function createScene(
   );
   sea.frustumCulled = false;
   scene.add(sea);
+  const around = surroundings?.({ uni, wave, speed: SPEED, lap: SPEED * 10 });
+  if (around) scene.add(around.group);
 
   // Spray thrown up by the bow. Each drop follows a path worked out from the time.
   const K = 3200,
@@ -524,6 +528,7 @@ export function createScene(
   function render(t) {
     uni.uTime.value = t;
     update(t);
+    around?.update(t);
     const bow = wave(48, 0, t),
       aft = wave(-48, 0, t),
       pitch = ((bow - aft) / 96) * 0.62;
@@ -548,6 +553,7 @@ export function createScene(
     );
     const tone = renderer.toneMapping;
     sea.visible = dome.visible = spray.visible = false;
+    uni.uFade.value = 0;
     renderer.clippingPlanes = clip;
     renderer.setClearColor(0, 0);
     renderer.setRenderTarget(mirror);
@@ -556,6 +562,7 @@ export function createScene(
     renderer.setRenderTarget(null);
     renderer.clippingPlanes = [];
     sea.visible = dome.visible = spray.visible = true;
+    uni.uFade.value = 1;
     renderer.toneMapping = tone;
     renderer.shadowMap.autoUpdate = false;
     renderer.render(scene, camera);

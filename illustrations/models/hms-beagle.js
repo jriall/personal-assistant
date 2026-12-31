@@ -1,7 +1,20 @@
-// HMS Beagle on the voyage of 1831 to 1836 with Charles Darwin. Her measurements
-// and their sources are those of ../draw-hms-beagle.py, which says more. The
-// exact lengths of the spars, the sails' curves and the running rigging are
+// HMS Beagle on the voyage of 1831 to 1836 with Charles Darwin. The exact
+// lengths of the spars, the sails' curves and the running rigging are
 // estimates.
+//
+// Sources, the pictures all on commons.wikimedia.org:
+// - Lengths: 90 ft 3 in along the gun deck and 24 ft 6 in wide (Wikipedia, "HMS
+//   Beagle").
+// - Hull's profile, the raised poop and forecastle, the masts' positions and
+//   rakes, boats, waterline and the small head on the stem: the section drawn
+//   of her as in 1832 ("HMS Beagle 1832 longitudinal section larger.jpg"). 9.2
+//   pixels are a foot.
+// - Proportions of the masts and yards, the barque's rig, white band and
+//   ensign: Owen Stanley's watercolour ("HMSBeagle.jpg").
+// - The bow, its rails and the boats' davits: the engraving of her laid ashore
+//   at the Santa Cruz ("TheBeagleLaidAshore.png").
+// - Contemporary pictures disagree on where the white band ran, but show it
+//   narrow (Sea History 31, 1984).
 import * as T from 'three';
 import {
   canvas,

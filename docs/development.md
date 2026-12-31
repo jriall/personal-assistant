@@ -55,20 +55,9 @@ To try it from the command line, use the middle of a city instead of where you a
 
 ## Ships
 
-Empty lists show a different ship on each day of the week, chosen in `packages/shared/src/ships.ts`. The scripts in `illustrations/` draw them, using only Python's standard library, and list their historical sources. After changing one, draw it again, then update the still image that the Android app shows:
+Empty lists show a different ship on each day of the week, chosen in `packages/shared/src/ships.ts`. `illustrations/models` holds a 3D model of each. The web app shows videos of the models, and the Android app shows still images of them. `kit.js` has what ships share, such as sails and rigging, `fittings.js` has smaller things such as flags, boats and anchors, `scene.js` has the sea and light, `ice.js` has the ice around Endurance, and each ship has a file of her own, which lists her historical sources. They load three.js from the internet, so it is not a dependency of the apps.
 
-```sh
-cd illustrations
-python3 draw-cutty-sark.py ../apps/web/src/components/ships/cutty-sark
-cd ../apps/web
-node scripts/draw-still-ships.ts cutty-sark
-```
-
-### Lifelike ships
-
-`illustrations/models` holds 3D models that are replacing the drawings, one ship at a time. So far there are HMS Surprise, HMS Beagle, HMS Victory, HMS Endeavour, Cutty Sark and the Golden Hind. The web app shows videos of their models, and the Android app shows still images of them. `kit.js` has what ships share, such as sails and rigging, `fittings.js` has smaller things such as flags, boats and anchors, `scene.js` has the sea and light, and each ship has a file of her own. They load three.js from the internet, so it is not a dependency of the apps.
-
-To see a model beside the app's drawing, run this in the root of the repository, then open `http://localhost:8000/illustrations/models/?ship=hms-beagle`, or leave out `ship` for HMS Surprise:
+To see a model, run this in the root of the repository, then open `http://localhost:8000/illustrations/models/?ship=hms-beagle`, or leave out `ship` for HMS Surprise:
 
 ```sh
 python3 -m http.server --bind 127.0.0.1

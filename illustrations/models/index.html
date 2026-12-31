@@ -4,10 +4,6 @@
     <meta charset="utf-8" />
     <title>Lifelike ships</title>
     <meta name="viewport" content="width=device-width,initial-scale=1" />
-    <link
-      rel="stylesheet"
-      href="../../apps/web/src/components/ship.module.css"
-    />
     <style>
       * {
         box-sizing: border-box;
@@ -94,21 +90,12 @@
         outline: 3px solid #ece4d3;
         outline-offset: 2px;
       }
-      .two {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(min(100%, 400px), 1fr));
-        gap: 40px 32px;
-      }
       figure {
         margin: 0;
         display: grid;
         grid-template-columns: minmax(0, 1fr);
         justify-items: center;
         gap: 16px;
-      }
-      figcaption {
-        order: -1;
-        color: #b5ab98;
       }
       .pic {
         position: relative;
@@ -148,25 +135,17 @@
         <div class="bar" id="bar"></div>
       </header>
       <h2>At the size used in the app</h2>
-      <div class="two">
-        <figure>
-          <figcaption>Now</figcaption>
-          <div class="pic glow" id="old" aria-hidden="true"></div>
-          <p>Nothing is archived.</p>
-        </figure>
-        <figure>
-          <figcaption>Mockup</figcaption>
-          <div class="pic">
-            <canvas
-              id="small"
-              width="896"
-              height="780"
-              aria-hidden="true"
-            ></canvas>
-          </div>
-          <p>Nothing is archived.</p>
-        </figure>
-      </div>
+      <figure>
+        <div class="pic">
+          <canvas
+            id="small"
+            width="896"
+            height="780"
+            aria-hidden="true"
+          ></canvas>
+        </div>
+        <p>Nothing is archived.</p>
+      </figure>
     </main>
     <script type="module">
       const $ = (id) => document.getElementById(id);
@@ -174,6 +153,7 @@
         'hms-surprise': 'HMS Surprise',
         'cutty-sark': 'Cutty Sark',
         endeavour: 'HMS Endeavour',
+        endurance: 'Endurance',
         'golden-hind': 'Golden Hind',
         'hms-beagle': 'HMS Beagle',
         'hms-victory': 'HMS Victory',
@@ -181,31 +161,8 @@
       const asked = new URLSearchParams(location.search).get('ship'),
         id = asked in SHIPS ? asked : 'hms-surprise';
       $('name').textContent = SHIPS[id];
-      document.title = `${SHIPS[id]} mockup`;
+      document.title = `${SHIPS[id]} model`;
       $('sea').setAttribute('aria-label', `${SHIPS[id]} under full sail`);
-      // The ship as the app shows it today
-      fetch(`../../apps/web/src/components/ships/${id}.json`)
-        .then((r) => r.json())
-        .then(({ layers }) => {
-          for (const { id: layer, motion, style, shade } of layers) {
-            const d = document.createElement('div');
-            d.className = `layer ${motion}`;
-            for (const [k, v] of Object.entries(style))
-              d.style.setProperty(k.replace(/[A-Z]/g, '-$&').toLowerCase(), v);
-            for (const [i, c] of [
-              [layer, ''],
-              [shade, 'shade'],
-            ])
-              if (i) {
-                const m = new Image();
-                m.src = `../../apps/web/src/components/ships/${id}.svg#${i}`;
-                m.alt = '';
-                m.className = c;
-                d.append(m);
-              }
-            $('old').append(d);
-          }
-        });
       try {
         const { createScene, MOODS } = await import('./scene.js');
         const ship = await import(`./${id}.js`);

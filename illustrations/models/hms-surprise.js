@@ -1,6 +1,9 @@
-// HMS Surprise. Measured from the Admiralty's survey of the real ship, drawn at
-// Plymouth in 1796 (commons.wikimedia.org, "Plan of HMS Surprise.jpg"; positions
-// are its pixels), as in ../draw-hms-surprise.py, which says more.
+// HMS Surprise. Her hull, ports, channels, masts and head are measured from the
+// Admiralty's survey of the real ship, drawn at Plymouth in 1796
+// (commons.wikimedia.org, "Plan of HMS Surprise.jpg"; positions are its
+// pixels). It gives no colours, so those follow the ship used in the film
+// Master and Commander. Neither shows how tall the real masts were, so the
+// heights above the deck are estimates.
 import * as T from 'three';
 import {
   canvas,

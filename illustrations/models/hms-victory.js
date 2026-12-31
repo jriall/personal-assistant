@@ -1,7 +1,22 @@
-// HMS Victory as she was at Trafalgar in October 1805, flying the flag of Vice-Admiral Lord Nelson. Her measurements
-// and their sources are those of ../draw-hms-victory.py, which says more. The colours are those found by the research
-// of 2015, and the head, stern and figurehead follow photographs of the ship at Portsmouth. The sails' curves, the
+// HMS Victory as she was at Trafalgar in October 1805, flying the flag of
+// Vice-Admiral Lord Nelson. The head, stern and figurehead follow photographs
+// of the ship at Portsmouth. The sails' curves, the heights of the yards, the
 // boats, the height of the barricades and the running rigging are estimates.
+//
+// Sources:
+// - Gunports, rails, masts' positions and rakes, bowsprit: the hull patterns in
+//   the manual of Caldercraft's 1:72 model, which was drawn from the Admiralty
+//   plans (jotika-ltd.com). The decks are lined up with each other, and the
+//   heights of the bands, galleries and head measured, from photographs of the
+//   ship at Portsmouth (commons.wikimedia.org, "HMSVictoryPortsmouthEngland
+//   (version 2).jpg").
+// - Lengths of masts and yards: the table at
+//   dbwebsite.de/en/hms-victory-technical-details.
+// - The fore topsail follows the one that survives from Trafalgar: about 80 ft
+//   wide at the foot, 54 ft at the head and 54 ft deep.
+// - Colours: the paint found by the 2015 research, which is paler than the
+//   yellow she wore before.
+// - In 1805, unlike today, she had high barricades on the forecastle and poop.
 import * as T from 'three';
 import {
   canvas,
