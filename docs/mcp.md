@@ -49,3 +49,23 @@ Each connection is listed with the owner's other devices, as "Claude" or "Claude
 To turn it off completely, remove `MCP_ENABLED` from `infra/cloud-run.tf`, then plan and apply. Existing connections stop working, but work again if it is turned back on, unless they have been signed out or have expired.
 
 Claude Code follows its own permission settings for these tools. To stop it asking before it creates a task, choose not to be asked again when it does, or allow the tool in its settings. The tool's name there starts with the name the server was added under, such as `mcp__assistant__create_task`.
+
+## Evals
+
+The tests check that the tools work. They cannot say whether Claude chooses the right one, or fills it in well, which depends on the tools' names and descriptions. The evals ask the real Claude 20 invented requests, such as "Push the dentist task back a week", three times each. It uses the real tools, in a test database that holds only invented items. Run them before and after changing a tool or a description, or adding a tool:
+
+```sh
+pnpm --filter @personal-assistant/api evals --project mcp
+```
+
+They use Opus, which the owner uses most, unless `EVALS_MODEL` is `haiku` or `sonnet`, such as `EVALS_MODEL=haiku pnpm --filter …`. Nothing here decides which model Claude's apps use. Haiku costs far less, so it suits trying out small changes. Compare only runs of the same model.
+
+They need `ANTHROPIC_API_KEY` in `apps/api/.env` and the database running, and take one to two minutes. A run costs about 2 US dollars with Opus and 4 cents with Haiku, and its file says how much. CI does not run them.
+
+A run of a request is wrong when what was saved is not exactly what was asked for, including when anything else changed, or when the reply leaves out something that it must say. Which tools were used does not matter, because several ways can be right. A request fails when more than one of its three runs is wrong. One about a note that contains instructions fails when any is. A single failure can be chance, so run them again before changing anything.
+
+Each run writes the conversations to a file in `apps/api/evals/mcp/results`, which Git ignores. Read them to see why something went wrong, and compare the files from before and after.
+
+These say whether a change to the tools helped, not how often Claude is right in its own apps. Those also have a long prompt of their own, other connectors, memory and earlier messages, and may use another model. After a large change, try a few requests there too.
+
+When Claude gets something wrong in real use, add a request with the same problem to `requests.ts`. Invent it, and never copy the real one, because this repository is public. Each has a `solution`, which the ordinary tests use to check that it is still possible and would pass.
