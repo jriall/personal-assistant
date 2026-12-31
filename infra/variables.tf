@@ -27,6 +27,12 @@ variable "calendar_ids" {
   default     = []
 }
 
+variable "morning_briefing_enabled" {
+  description = "Whether Claude writes a morning briefing, which sends events, birthdays and tasks to Anthropic. The secret anthropic-api-key must have a value first, or the API cannot start."
+  type        = bool
+  default     = false
+}
+
 locals {
   project        = "personal-assistant-518815"
   project_number = "931112818529"

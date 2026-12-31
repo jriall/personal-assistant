@@ -4,3 +4,6 @@ google_client_id = "example.apps.googleusercontent.com"
 billing_account  = "000000-000000-000000"
 sentry_dsn       = "" # optional
 calendar_ids     = [] # optional
+
+# Only once the secret anthropic-api-key has a value. See docs/morning-briefing.md.
+morning_briefing_enabled = false

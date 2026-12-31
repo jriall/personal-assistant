@@ -5,6 +5,7 @@ locals {
   secret_readers = {
     "database-url"         = ["api", "migrate"]
     "google-client-secret" = ["api"]
+    "anthropic-api-key"    = ["api"]
   }
 }
 
