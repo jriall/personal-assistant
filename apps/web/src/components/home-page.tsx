@@ -24,6 +24,7 @@ import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { MorningBriefing } from '@/components/morning-briefing';
 import { NotificationStack } from '@/components/notification-stack';
+import { Ship } from '@/components/ship';
 import { Weather } from '@/components/weather';
 import { useCalendar } from '@/hooks/use-calendar';
 import { useHabits } from '@/hooks/use-habits';
@@ -96,111 +97,107 @@ export function HomePage() {
   const moreNext =
     dueSoon.data && nextTotal !== undefined ? countMoreNext(nextTotal, due) : 0;
   return (
-    <div className="flex animate-in flex-col gap-7 fade-in-0">
-      <div className="flex flex-col gap-2">
-        <p className="text-sm text-muted-foreground sm:text-base">
-          {formatToday(today)}
-        </p>
-        <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-          {greeting(user.data?.name)}
-        </h1>
-        <div className="empty:hidden">
-          {dueSoon.data && (
-            <p role="status" className="text-lg sm:text-xl">
-              {summariseDay(
-                due,
-                done.length,
-                today,
-                habits.data ? countDailyLeft(running) : null,
-              )}
-            </p>
-          )}
-          <MorningBriefing />
-        </div>
-        <Weather />
-      </div>
-      <div>
-        <NotificationStack className="pb-7" />
-        <div
-          {...container}
-          className="flex flex-col gap-x-14 gap-y-8 outline-none wide:flex-row"
-        >
-          <div className="min-w-0 flex-5">
-            <HomeSection title="Today">
-              {/* Its border is under the title, whatever comes first. */}
-              <div className="border-t empty:hidden">
-                {birthdaysToday.length > 0 && (
-                  <ul aria-label="Birthdays">
-                    {birthdaysToday.map((birthday) => (
-                      <li key={birthday.id} className={todayRow}>
-                        <BirthdayRow birthday={birthday} />
-                      </li>
-                    ))}
-                  </ul>
+    // On a wide screen, the ship is above what is coming up. Everything else is
+    // in the other column, so nothing there moves down to make room for her.
+    <div
+      {...container}
+      className="grid animate-in grid-cols-[minmax(0,1fr)] gap-x-14 outline-none fade-in-0 wide:grid-cols-[minmax(0,5fr)_minmax(0,3fr)] wide:grid-rows-[auto_1fr]"
+    >
+      {/* Her edges are the colour of the page, so they go into the space around
+          her. */}
+      <Ship className="-mt-6 -mb-3 w-78 max-w-[80vw] justify-self-center sm:-mt-8 wide:col-start-2 wide:-mt-6 wide:-mb-4 wide:w-102 wide:max-w-full" />
+      <div className="wide:col-start-1 wide:row-span-2 wide:row-start-1">
+        <div className="flex flex-col gap-2 pb-7">
+          <p className="text-sm text-muted-foreground sm:text-base">
+            {formatToday(today)}
+          </p>
+          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
+            {greeting(user.data?.name)}
+          </h1>
+          <div className="empty:hidden">
+            {dueSoon.data && (
+              <p role="status" className="text-lg sm:text-xl">
+                {summariseDay(
+                  due,
+                  done.length,
+                  today,
+                  habits.data ? countDailyLeft(running) : null,
                 )}
-                <CalendarToday />
-                {due.length > 0 && <DueTasks label="To do" tasks={due} />}
-                {dueSoon.data && due.length === 0 && done.length > 0 && (
-                  <DueTasks label="Done today" tasks={done} />
-                )}
-              </div>
-              {!dueSoon.data && (
-                <LoadError
-                  title="Could not load your tasks"
-                  queries={[dueSoon]}
-                />
-              )}
-              {(moreNext > 0 || !!inboxTotal) && (
-                <div className="flex flex-wrap gap-x-6 pt-1">
-                  {moreNext > 0 && (
-                    <HomeLink href="/tasks?view=next">
-                      {`${moreNext} more to do next`}
-                    </HomeLink>
-                  )}
-                  {!!inboxTotal && (
-                    <HomeLink href="/tasks?view=inbox">
-                      {`${inboxTotal} in the inbox to sort`}
-                    </HomeLink>
-                  )}
-                </div>
-              )}
-              {!habits.data && (
-                <div className="pt-4">
-                  <LoadError
-                    title="Could not load your habits"
-                    queries={[habits]}
-                  />
-                </div>
-              )}
-              {running.length > 0 && (
-                <div className="pt-4">
-                  <HomeSection
-                    title="Habits"
-                    link={<HomeLink href="/habits">All habits</HomeLink>}
-                    isNested
-                  >
-                    <HomeHabits habits={running} />
-                  </HomeSection>
-                </div>
-              )}
-            </HomeSection>
+              </p>
+            )}
+            <MorningBriefing />
           </div>
-          {comingUp.length > 0 && (
-            <div className="min-w-0 flex-3">
+          <Weather />
+        </div>
+        <NotificationStack className="pb-7" />
+        <HomeSection title="Today">
+          {/* Its border is under the title, whatever comes first. */}
+          <div className="border-t empty:hidden">
+            {birthdaysToday.length > 0 && (
+              <ul aria-label="Birthdays">
+                {birthdaysToday.map((birthday) => (
+                  <li key={birthday.id} className={todayRow}>
+                    <BirthdayRow birthday={birthday} />
+                  </li>
+                ))}
+              </ul>
+            )}
+            <CalendarToday />
+            {due.length > 0 && <DueTasks label="To do" tasks={due} />}
+            {dueSoon.data && due.length === 0 && done.length > 0 && (
+              <DueTasks label="Done today" tasks={done} />
+            )}
+          </div>
+          {!dueSoon.data && (
+            <LoadError title="Could not load your tasks" queries={[dueSoon]} />
+          )}
+          {(moreNext > 0 || !!inboxTotal) && (
+            <div className="flex flex-wrap gap-x-6 pt-1">
+              {moreNext > 0 && (
+                <HomeLink href="/tasks?view=next">
+                  {`${moreNext} more to do next`}
+                </HomeLink>
+              )}
+              {!!inboxTotal && (
+                <HomeLink href="/tasks?view=inbox">
+                  {`${inboxTotal} in the inbox to sort`}
+                </HomeLink>
+              )}
+            </div>
+          )}
+          {!habits.data && (
+            <div className="pt-4">
+              <LoadError
+                title="Could not load your habits"
+                queries={[habits]}
+              />
+            </div>
+          )}
+          {running.length > 0 && (
+            <div className="pt-4">
               <HomeSection
-                title="Coming up"
-                link={
-                  <HomeLink href="/tasks?view=scheduled">
-                    All scheduled
-                  </HomeLink>
-                }
+                title="Habits"
+                link={<HomeLink href="/habits">All habits</HomeLink>}
+                isNested
               >
-                <ComingUp days={comingUp} />
+                <HomeHabits habits={running} />
               </HomeSection>
             </div>
           )}
-        </div>
+        </HomeSection>
       </div>
+      {comingUp.length > 0 && (
+        <div className="pt-8 wide:col-start-2 wide:pt-0">
+          <HomeSection
+            title="Coming up"
+            link={
+              <HomeLink href="/tasks?view=scheduled">All scheduled</HomeLink>
+            }
+          >
+            <ComingUp days={comingUp} />
+          </HomeSection>
+        </div>
+      )}
     </div>
   );
 }

@@ -65,6 +65,16 @@ for (const { name, ...viewport } of screens) {
       const due = page.getByRole('list', { name: 'To do' });
       await expect(due.getByRole('listitem')).toHaveCount(1);
       await expectToFit(page);
+      // The ship is first, in the middle, with the greeting below her.
+      const ship = await page.locator('video').boundingBox();
+      const greeting = await page
+        .getByRole('heading', { level: 1 })
+        .boundingBox();
+      if (!ship || !greeting) throw new Error('The homepage is incomplete');
+      expect(ship.y + ship.height).toBeLessThan(greeting.y);
+      expect(
+        Math.abs(ship.x + ship.width / 2 - viewport.width / 2),
+      ).toBeLessThan(2);
       expect(await findSmall(page.getByRole('main'))).toEqual([]);
       await due.getByRole('checkbox').tap();
       await expect(due).toBeHidden();
