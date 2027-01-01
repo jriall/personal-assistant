@@ -2,6 +2,7 @@ import { EMPTY, type Option } from '@personal-assistant/shared';
 import { CheckIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Pill } from '@/components/pill';
+import { Stars } from '@/components/stars';
 import { Sheet } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
@@ -94,6 +95,8 @@ export const OptionLabel = ({
     <Text className="text-xs text-muted-foreground">{option.label}</Text>
   ) : option.color ? (
     <Pill color={option.color} label={option.label} />
+  ) : option.stars ? (
+    <Stars count={option.stars} />
   ) : (
     <Text
       className={cn(

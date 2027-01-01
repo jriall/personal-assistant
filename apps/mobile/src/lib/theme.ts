@@ -15,6 +15,7 @@ export const colors = {
   green: '#8fcb95',
   calendarOwn: '#8fbf3f',
   calendarShared: '#a873e8',
+  ochre: '#ecca66',
   topBar: '#100f0e',
 };
 

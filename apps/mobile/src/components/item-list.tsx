@@ -14,6 +14,8 @@ import type { PagedList } from '@/hooks/use-paged-list';
 import { slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 
+type PageShown = NonNullable<PagedList<{ id: string }>['data']>;
+
 /** A list of items, such as tasks, and what to show when there is none. */
 export function ItemList<Item extends { id: string }>({
   item,
@@ -35,7 +37,9 @@ export function ItemList<Item extends { id: string }>({
     | 'note'
     | 'birthday'
     | 'result';
-  list: PagedList<Item>;
+  list: Omit<PagedList<{ id: string }>, 'data'> & {
+    data: (Omit<PageShown, 'items'> & { items: Item[] }) | undefined;
+  };
   /** What else the rows need. The list waits for all of them. */
   queries?: UseQueryResult[];
   empty: string;

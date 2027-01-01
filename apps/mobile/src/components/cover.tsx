@@ -24,7 +24,7 @@ import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Sheet, SheetButton } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { FailedUpload, Problem } from '@/components/uploads';
-import { useCoverLink } from '@/hooks/use-cover';
+import { savedAs, useCoverLink } from '@/hooks/use-cover';
 import type { CoverEditor } from '@/hooks/use-cover-editor';
 import { apiUrl } from '@/lib/api';
 import { toSavedSource } from '@/lib/storage-source';
@@ -214,7 +214,7 @@ function CoverPicture({
   // make it fade in again.
   const [isFromPhone, setIsFromPhone] = useState(false);
   const used = isFromPhone ? undefined : link;
-  const source = toSavedSource(id, `cover-${id}`, used, apiUrl);
+  const source = toSavedSource(id, savedAs(id), used, apiUrl);
   return (
     <Picture
       // For the same reason as for a thumbnail: failures are reported late.
