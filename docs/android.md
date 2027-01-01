@@ -141,5 +141,3 @@ pnpm --filter @personal-assistant/web update react react-dom
 ```
 
 Expo does not manage `react-native-enriched-markdown`, `react-native-nitro-google-signin` and `react-native-nitro-modules`. Check that they support the new React Native version and update them by hand.
-
-`patches` holds a fix to `react-native-enriched-markdown`, for descriptions that lost their last lines. It is for one exact version, so `pnpm install` stops when that changes. Check whether the new version still needs it: its `toDynamic` for `EnrichedMarkdownTextInputProps` should include `markdownStyle`, and `initialMeasure` should apply every style. If not, make the patch again with `pnpm patch`. Otherwise remove it.
