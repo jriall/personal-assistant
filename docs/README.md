@@ -12,7 +12,7 @@ Start with [Get started](../README.md#get-started) in the main README. The long-
 - [Area suggestions](area-suggestions.md): how Claude suggests an area for a new task, what is sent to Anthropic, and measuring how well it chooses
 - [Push notifications](push-notifications.md): the reminder on the phone, and why it may not arrive
 - [Images](images.md): how images are stored, and recovering them
-- [Covers](covers.md): the wide image across the top of a page, and recovering one
+- [Covers](covers.md): the wide image across the top of a page, the covers of books, and recovering one
 - [Attachments](attachments.md): how attachments are stored, and recovering them
 - [Events](events.md): the history of changes, and how to read it
 

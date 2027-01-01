@@ -44,7 +44,7 @@ An attachment has `attachment.created` and `attachment.deleted`. Their `state` h
 
 ## Covers
 
-A cover has `cover.created`, `cover.updated` when it is moved up or down, and `cover.deleted`. `position` in their `state` goes from 0 for the top to 100 for the bottom. Replacing one deletes it and creates another, so both events have the same `request_id`. The events of a project, area or note do not mention its cover.
+A cover has `cover.created`, `cover.updated` when it is moved up or down, and `cover.deleted`. `position` in their `state` goes from 0 for the top to 100 for the bottom. Replacing one deletes it and creates another, so both events have the same `request_id`. The events of a project, area, book or note do not mention its cover. `bookId` is missing from events recorded before books could have one.
 
 ## Events that are not changes
 

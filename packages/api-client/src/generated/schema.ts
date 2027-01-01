@@ -1132,6 +1132,26 @@ export interface paths {
         patch: operations["CoversController_update"];
         trace?: never;
     };
+    "/covers/links": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get links to the smaller copies of several covers, for a list
+         * @description Anyone who has a link can see the cover until it expires, so do not store or log them.
+         */
+        get: operations["CoversController_linkMany"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/covers/{id}/link": {
         parameters: {
             query?: never;
@@ -1398,7 +1418,7 @@ export interface components {
             id: string;
             width: number;
             height: number;
-            /** @description Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom */
+            /** @description Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom. A book’s cover is shown whole instead */
             position: number;
         };
         Image: {
@@ -1860,6 +1880,8 @@ export interface components {
             areaIds: string[];
             /** @description Oldest first. Links to them are a separate request */
             images: components["schemas"]["Image"][];
+            /** @description Not one of its images. A link to it is a separate request */
+            cover: components["schemas"]["Cover"] | null;
             /** @description Oldest first. A link to open one is a separate request */
             attachments: components["schemas"]["Attachment"][];
             /**
@@ -2357,7 +2379,22 @@ export interface components {
             items: components["schemas"]["ImageLink"][];
         };
         /** @enum {string} */
-        CoverItemType: "project" | "area" | "note";
+        CoverItemType: "project" | "area" | "book" | "note";
+        SmallCoverLink: {
+            /** Format: uuid */
+            id: string;
+            /** @description The smaller copy, at most 1280 pixels long, or 720 for a book */
+            thumbnailUrl: string;
+        };
+        SmallCoverLinks: {
+            /**
+             * Format: date-time
+             * @description When the links stop working
+             */
+            expiresAt: string;
+            /** @description Leaves out any cover that is not there, in no set order */
+            items: components["schemas"]["SmallCoverLink"][];
+        };
         CoverLink: {
             /**
              * Format: date-time
@@ -2366,11 +2403,11 @@ export interface components {
             expiresAt: string;
             /** @description The whole cover, at most 2560 pixels long */
             url: string;
-            /** @description A smaller copy, at most 1280 pixels long */
+            /** @description A smaller copy, at most 1280 pixels long, or 720 for a book */
             thumbnailUrl: string;
         };
         UpdateCover: {
-            /** @description Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom */
+            /** @description Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom. A book’s cover is shown whole instead */
             position: number;
         };
         AttachmentLink: {
@@ -6687,6 +6724,47 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    CoversController_linkMany: {
+        parameters: {
+            query: {
+                /** @description The IDs of covers, each repeated as its own parameter */
+                ids: string[];
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SmallCoverLinks"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };

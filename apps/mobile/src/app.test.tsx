@@ -366,6 +366,7 @@ const dune: Book = {
   startDate: null,
   finishDate: null,
   areaIds: [],
+  cover: null,
   ...common,
 };
 

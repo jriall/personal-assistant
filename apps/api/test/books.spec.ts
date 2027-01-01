@@ -85,6 +85,7 @@ it('creates a book from only a title', async () => {
     finishDate: null,
     areaIds: [],
     images: [],
+    cover: null,
     attachments: [],
     archivedAt: null,
     createdAt: expect.any(String),
