@@ -115,7 +115,7 @@ function CoverChoices({ editor, choices: { query, current }, choose }: Props) {
                 style={
                   isMarked && {
                     outlineStyle: 'solid',
-                    outlineWidth: 4,
+                    outlineWidth: 2,
                     outlineOffset: 2,
                     outlineColor: colors.primary,
                   }
