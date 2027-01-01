@@ -67,6 +67,20 @@ export class Env {
   })
   WEATHER_ENDPOINT?: string;
 
+  /** A stand-in for Open Library, which is used without it. */
+  @ValidateIf((env: Env) => !!env.OPEN_LIBRARY_ENDPOINT)
+  @Matches(/^http:\/\/[\w.-]+:\d+$/, {
+    message: 'OPEN_LIBRARY_ENDPOINT must look like http://<host>:<port>',
+  })
+  OPEN_LIBRARY_ENDPOINT?: string;
+
+  /** A stand-in for the pictures of Open Library, which is used without it. */
+  @ValidateIf((env: Env) => !!env.OPEN_LIBRARY_COVERS_ENDPOINT)
+  @Matches(/^http:\/\/[\w.-]+:\d+$/, {
+    message: 'OPEN_LIBRARY_COVERS_ENDPOINT must look like http://<host>:<port>',
+  })
+  OPEN_LIBRARY_COVERS_ENDPOINT?: string;
+
   /** Where to report errors. Nothing is reported without it. */
   @ValidateIf((env: Env) => !!env.SENTRY_DSN)
   @Matches(/^https:\/\/\w+@[\w.-]+\/\d+$/, {

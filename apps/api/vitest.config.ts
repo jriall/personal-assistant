@@ -21,6 +21,8 @@ export default defineConfig({
       // Otherwise .env could make the tests ask for a real calendar.
       CALENDAR_IDS: '',
       WEATHER_ENDPOINT: 'http://localhost:9',
+      OPEN_LIBRARY_ENDPOINT: 'http://localhost:9',
+      OPEN_LIBRARY_COVERS_ENDPOINT: 'http://localhost:9',
       // The same for Anthropic, which would also cost money.
       ANTHROPIC_API_KEY: '',
       ANTHROPIC_ENDPOINT: 'http://localhost:9',

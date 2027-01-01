@@ -8,5 +8,6 @@ import { CoversService } from './covers.service.js';
   imports: [ImagesModule, UploadsModule],
   controllers: [CoversController],
   providers: [CoversService],
+  exports: [CoversService],
 })
 export class CoversModule {}

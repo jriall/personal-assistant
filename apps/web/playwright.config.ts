@@ -34,6 +34,11 @@ export default defineConfig({
       url: overIPv6(stack.weatherUrl),
     },
     {
+      command: `exec node -e "import('./test/fake-open-library.ts').then((fake) => fake.startFakeOpenLibrary({ port: ${stack.openLibraryPort}, host: '::' }))"`,
+      cwd: '../api',
+      url: overIPv6(stack.openLibraryUrl),
+    },
+    {
       command:
         'pnpm exec prisma migrate deploy && exec node --import ../web/e2e/fake-claude.ts dist/main.js',
       cwd: '../api',
@@ -49,6 +54,8 @@ export default defineConfig({
         ATTACHMENTS_BUCKET: 'e2e-attachments',
         IMAGES_ENDPOINT: stack.storageUrl,
         WEATHER_ENDPOINT: stack.weatherUrl,
+        OPEN_LIBRARY_ENDPOINT: stack.openLibraryUrl,
+        OPEN_LIBRARY_COVERS_ENDPOINT: stack.openLibraryUrl,
         MCP_ENABLED: 'true',
         // Otherwise .env could make the tests ask the real Anthropic.
         ANTHROPIC_API_KEY: '',

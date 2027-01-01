@@ -3,7 +3,9 @@ import { afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { Attempt } from './claude.js';
 import { BRIEFING, startFakeAnthropic } from './fake-anthropic.js';
 import { startFakeCalendar } from './fake-calendar.js';
+import { LANTERNS, startFakeOpenLibrary } from './fake-open-library.js';
 import { startFakeOpenMeteo } from './fake-open-meteo.js';
+import { startFakeStorage } from './fake-storage.js';
 import { startTracing, stopTracing } from '../src/tracing/tracing.js';
 
 const SECRET = 'Private title';
@@ -24,6 +26,11 @@ await startTracing(
 const google = await startFakeCalendar();
 const openMeteo = await startFakeOpenMeteo();
 process.env.WEATHER_ENDPOINT = openMeteo.address;
+const openLibrary = await startFakeOpenLibrary();
+process.env.OPEN_LIBRARY_ENDPOINT = openLibrary.address;
+process.env.OPEN_LIBRARY_COVERS_ENDPOINT = openLibrary.address;
+const storage = await startFakeStorage();
+process.env.IMAGES_ENDPOINT = storage.address;
 const anthropic = await startFakeAnthropic();
 process.env.ANTHROPIC_API_KEY = 'sk-ant-private';
 process.env.ANTHROPIC_ENDPOINT = anthropic.address;
@@ -73,6 +80,8 @@ describe('tracing', () => {
   afterAll(stopTracing);
   afterAll(google.stop);
   afterAll(openMeteo.stop);
+  afterAll(openLibrary.stop);
+  afterAll(storage.stop);
   afterAll(anthropic.stop);
 
   it('follows a request from its route to the database', async () => {
@@ -318,6 +327,25 @@ describe('tracing', () => {
     });
     expect(sent()).toContain('"server.address":"localhost"');
     expect(sent()).not.toMatch(/48\.8|48\.9|2\.35|2\.4|latitude|longitude/);
+  });
+
+  it('leaves out which books the user has, even from requests to Open Library', async () => {
+    const [author] = LANTERNS.author_name ?? [];
+    const { body } = await api
+      .send('post', '/books', { title: LANTERNS.title, author })
+      .expect(201);
+    await api.send('post', `/books/${body.id}/find-cover`).expect(200);
+    const { root } = await traceOf('/books/:id/find-cover');
+    expect(root.name).toBe('POST /books/:id/find-cover');
+    // Its own requests are in the trace, so what they say has been checked.
+    const port = Number(new URL(openLibrary.address).port);
+    const outgoing = spans.filter(
+      ({ kind, attributes }) =>
+        kind === 2 && attributes['server.port'] === port,
+    );
+    expect(outgoing).toHaveLength(2);
+    expect(sent()).not.toMatch(/lantern|ellwood|search\.json|101-L/i);
+    expect(sent()).not.toContain(body.id);
   });
 
   it('leaves out codes from Google and other queries', async () => {

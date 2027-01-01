@@ -32,9 +32,10 @@ model User {
   attachments Attachment[]
   events      Event[]
 
-  recurringTasks RecurringTask[]
-  notifications  Notification[]
-  habits         Habit[]
+  recurringTasks    RecurringTask[]
+  notifications     Notification[]
+  habits            Habit[]
+  bookCoverSearches BookCoverSearch[]
 
   @@map("users")
 }
@@ -293,6 +294,7 @@ model Book {
   images      Image[]
   covers      Cover[]
   attachments Attachment[]
+  coverSearch BookCoverSearch?
 
   @@index([userId, createdAt])
   @@map("books")
@@ -535,6 +537,39 @@ model Cover {
   @@index([bookId])
   @@index([noteId])
   @@map("covers")
+}
+
+enum BookCoverSearchStatus {
+  /// The API found one by itself.
+  found
+  not_found
+  /// Open Library could not be reached, so it is tried again later.
+  failed
+  /// The user chose or removed one, so the API never looks again.
+  manual
+}
+
+/// What came of looking for a book's cover on Open Library. A book without one
+/// is waiting. It is apart from the book, so that looking does not change when
+/// the book was last changed. It is not an item, so it has no events of its own.
+/// The migration also adds checks that Prisma cannot express: see
+/// `create_book_cover_searches`.
+model BookCoverSearch {
+  bookId             String                @id @map("book_id") @db.Uuid
+  book               Book                  @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  userId             String                @map("user_id") @db.Uuid
+  user               User                  @relation(fields: [userId], references: [id], onDelete: Restrict)
+  status             BookCoverSearchStatus
+  /// How many times in a row it has failed.
+  attempts           Int                   @default(0)
+  /// Only for one that failed.
+  nextAttemptAt      DateTime?             @map("next_attempt_at") @db.Timestamptz(3)
+  /// Open Library's number for the cover in use. Empty for a photo.
+  openLibraryCoverId Int?                  @map("open_library_cover_id")
+  updatedAt          DateTime              @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@map("book_cover_searches")
 }
 
 /// A file on an item. Its content is in Cloud Storage. The migration also adds
