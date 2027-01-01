@@ -40,7 +40,7 @@ export class ProjectTools {
       {
         title: 'List projects',
         description:
-          "Lists the user's projects in full, newest first. To see what is in one, use its ID with list_tasks or list_notes. Returns one page at a time, with the total number that match.",
+          "Lists the user's projects in full, from A to Z. To see what is in one, use its ID with list_tasks or list_notes. Returns one page at a time, with the total number that match.",
         inputSchema: z.strictObject({
           view: z
             .enum(ItemView)

@@ -54,7 +54,7 @@ export class ProjectsController {
   @Get()
   @ApiOperation({
     summary:
-      'List projects, optionally limited by status, due date or area, newest first unless sorted',
+      'List projects, optionally limited by status, due date or area, from A to Z unless sorted',
   })
   @ApiOkResponse({ type: ProjectList })
   @ApiBadRequestResponse({ type: ApiError })

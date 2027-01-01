@@ -47,7 +47,7 @@ export class ListAreas extends Paging {
   @OptionalEnum(ItemView, 'ItemView', 'Both active and archived unless given')
   view?: ItemView;
 
-  @OptionalEnum(AreaSort, 'AreaSort', 'Newest first unless given')
+  @OptionalEnum(AreaSort, 'AreaSort', 'By name unless given')
   sort?: AreaSort;
 
   @SortDirectionParam()

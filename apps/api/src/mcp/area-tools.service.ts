@@ -37,7 +37,7 @@ export class AreaTools {
       {
         title: 'List areas',
         description:
-          "Lists the user's areas in full, newest first. Areas are the parts of their life that other items belong to. To see what is in one, use its ID with list_projects, list_tasks, list_notes or list_books. Returns one page at a time, with the total number that match.",
+          "Lists the user's areas in full, from A to Z. Areas are the parts of their life that other items belong to. To see what is in one, use its ID with list_projects, list_tasks, list_notes or list_books. Returns one page at a time, with the total number that match.",
         inputSchema: z.strictObject({
           view: z
             .enum(ItemView)
