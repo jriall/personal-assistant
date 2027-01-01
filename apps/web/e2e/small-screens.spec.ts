@@ -164,6 +164,33 @@ for (const { name, propertyHeight, ...viewport } of screens) {
       // A row can be a pixel higher, where its text falls between two.
       expect(status.y - action.y).toBeLessThan(propertyHeight + 2);
       await expectToFit(page);
+
+      // The buttons on a cover are always there, and fit in one line.
+      const headers = { origin: baseURL ?? '' };
+      const response = await page.request.post('/api/areas', {
+        data: { name: 'Home' },
+        headers,
+      });
+      const { id } = (await response.json()) as { id: string };
+      const picture = {
+        name: 'cover.png',
+        mimeType: 'image/png',
+        buffer: await page.screenshot(),
+      };
+      await page.request.put(
+        `/api/covers/${crypto.randomUUID()}?itemType=area&itemId=${id}`,
+        { multipart: { file: picture }, headers },
+      );
+      await page.goto(`/areas/${id}`);
+      const cover = page.getByRole('region', { name: 'Cover' });
+      const reposition = cover.getByRole('button', { name: 'Reposition' });
+      await expect(reposition).toBeInViewport({ ratio: 1 });
+      await expect(reposition.locator('..')).toHaveCSS('opacity', '1');
+      await expectToFit(page);
+      expect(await findSmall(cover)).toEqual([]);
+      await reposition.tap();
+      expect(await findSmall(cover)).toEqual([]);
+      await cover.getByRole('button', { name: 'Cancel' }).tap();
       await page.getByRole('button', { name: 'Account' }).tap();
       await page.getByRole('menuitem', { name: 'Devices' }).tap();
       await expect(page.getByText('This device')).toBeVisible();

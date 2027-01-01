@@ -67,6 +67,7 @@ function Details({
     <DetailsPage
       item="note"
       name={note.title}
+      cover={{ kind: 'note', item: note }}
       title={<NoteTitleCell note={note} className="font-semibold" />}
       times={note}
       archiveButton={<ArchiveNoteButton note={note} />}

@@ -139,6 +139,57 @@ test('write a note, file it in a project, and find it again', async ({
   await expect(thumbnail).toBeHidden();
   await expect(page.getByRole('button', { name: 'Add images' })).toBeFocused();
 
+  // It can have a cover, as wide as the window, which is not one of the images.
+  const chooseCover = async (button: string) => {
+    const chooser = page.waitForEvent('filechooser');
+    await page.getByRole('button', { name: button }).click();
+    await (
+      await chooser
+    ).setFiles({ name: 'cover.png', mimeType: 'image/png', buffer: png });
+  };
+  await chooseCover('Add cover');
+  const cover = page.getByRole('region', { name: 'Cover' });
+  const coverImage = cover.locator('img');
+  await expect.poll(() => widthOf(coverImage)).toBe(1280);
+  const sides = () =>
+    cover.evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect();
+      const { clientWidth, scrollWidth } = document.documentElement;
+      return {
+        isFull: left <= 0 && right >= clientWidth,
+        scrolls: scrollWidth > clientWidth,
+      };
+    });
+  expect(await sides()).toEqual({ isFull: true, scrolls: false });
+  await expect(thumbnail).toBeHidden();
+  await cover.hover();
+  await cover.getByRole('button', { name: 'Reposition' }).click();
+  const handle = cover.getByRole('slider');
+  await handle.hover({ position: { x: 300, y: 100 } });
+  await page.mouse.down();
+  await page.mouse.move(300, 20, { steps: 4 });
+  await page.mouse.up();
+  await expect(handle).not.toHaveAttribute('aria-valuenow', '50');
+  await handle.press('End');
+  await cover.getByRole('button', { name: 'Save position' }).click();
+  await expect(
+    page.getByText('Cover position updated successfully'),
+  ).toBeVisible();
+  await page.reload();
+  await expect(coverImage).toHaveCSS('object-position', '50% 100%');
+  await cover.hover();
+  await chooseCover('Change cover');
+  await page.getByRole('button', { name: 'Replace cover' }).click();
+  await expect(coverImage).toHaveCSS('object-position', '50% 50%');
+  await cover.hover();
+  await cover.getByRole('button', { name: 'Remove cover' }).click();
+  await page
+    .getByRole('alertdialog')
+    .getByRole('button', { name: 'Remove cover' })
+    .click();
+  await expect(cover).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Add cover' })).toBeFocused();
+
   // It can also have PDFs, which open in the browser's own viewer.
   const pdf = Buffer.from('%PDF-1.7 not much of one');
   const attach = async (name: string, buffer: Buffer) => {
