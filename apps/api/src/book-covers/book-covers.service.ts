@@ -3,12 +3,15 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  Logger,
   NotFoundException,
 } from '@nestjs/common';
 import { randomUUID } from 'node:crypto';
 import type { Book } from '../books/book.dto.js';
 import { BooksService } from '../books/books.service.js';
 import { CoversService } from '../covers/covers.service.js';
+import { describeError } from '../errors/describe-error.js';
+import { Prisma } from '../generated/prisma/client.js';
 import { imageSize } from '../images/clean-image.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -41,6 +44,14 @@ const COVER_BYTES_MAX = 2 * 1024 * 1024;
 const PREVIEW_BYTES_MAX = 500 * 1024;
 /** For one book, in milliseconds. Requests are stopped after 30 seconds. */
 const SEARCH_TIMEOUT = 12_000;
+/** How long a run starts on new books for, which leaves time for the last. */
+const RUN_TIME = 15_000;
+/** More than one run can manage. */
+const RUN_BOOKS_MAX = 20;
+/** Titles are saved while they are typed. */
+const EDIT_TIME = 5 * 60_000;
+/** What is on screen first is filled in first. */
+const RUN_ORDER = ['reading', 'want_to_read', 'read'] as const;
 const HOUR = 60 * 60_000;
 const RETRY_HOURS_MAX = 24;
 /** The same as in `book.dto.ts`, as a match can become a book. */
@@ -55,6 +66,8 @@ type Searched = Pick<Book, 'title' | 'author'>;
  */
 @Injectable()
 export class BookCoversService {
+  private readonly logger = new Logger(BookCoversService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly books: BooksService,
@@ -146,29 +159,82 @@ export class BookCoversService {
   }
 
   /**
+   * Looks for the covers of as many books as there is time for, one at a time.
+   * Returns how many it looked for and found. Leaves the rest to the next run.
+   */
+  async run(): Promise<{ looked: number; found: number }> {
+    const stopAt = Date.now() + RUN_TIME;
+    const result = { looked: 0, found: 0 };
+    for (const { userId, ...book } of await this.findWaiting()) {
+      if (Date.now() >= stopAt) break;
+      try {
+        result.looked += 1;
+        if (await this.find(userId, book)) result.found += 1;
+      } catch (error) {
+        if (mustStop(error)) break;
+        this.logger.error(`Finding a cover failed: ${describeError(error)}`);
+      }
+    }
+    return result;
+  }
+
+  /** The next books to look for, of every user. */
+  private async findWaiting() {
+    const waiting: Prisma.BookWhereInput = {
+      archivedAt: null,
+      updatedAt: { lt: new Date(Date.now() - EDIT_TIME) },
+      covers: { none: { deletedAt: null } },
+      OR: [
+        { coverSearch: null },
+        {
+          coverSearch: {
+            status: 'failed',
+            nextAttemptAt: { lte: new Date() },
+          },
+        },
+      ],
+    };
+    const books = [];
+    for (const status of RUN_ORDER) {
+      books.push(
+        ...(await this.prisma.book.findMany({
+          where: { ...waiting, status },
+          select: { id: true, userId: true, title: true, author: true },
+          orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
+          take: RUN_BOOKS_MAX - books.length,
+        })),
+      );
+    }
+    return books;
+  }
+
+  /**
    * Looks for the cover of a book without one, and remembers what came of it.
-   * Only throws if nothing more should be tried for now, or for a mistake of our
-   * own.
+   * Returns whether there was one. Only throws if nothing more should be tried
+   * for now, or if something of our own failed.
    */
   private async find(
     userId: string,
     { id: bookId, title, author }: Pick<Book, 'id' | 'title' | 'author'>,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const search = await this.prisma.bookCoverSearch.findUnique({
       where: { bookId, userId },
     });
-    if (search?.status === 'manual') return;
+    if (search?.status === 'manual') return false;
     const searched = { title, author };
     try {
       const isFound =
         author !== null &&
         (await this.addBest(userId, bookId, { title, author }));
       if (!isFound) await this.remember(userId, bookId, searched, 'not_found');
+      return isFound;
     } catch (error) {
       if (mustStop(error)) throw error;
-      if (isChanged(error)) return;
-      if (!(error instanceof OpenLibraryException)) throw error;
+      if (isChanged(error)) return false;
+      // Also for something of our own, which must not be tried first every hour.
       await this.remember(userId, bookId, searched, 'failed');
+      if (!(error instanceof OpenLibraryException)) throw error;
+      return false;
     }
   }
 

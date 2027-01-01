@@ -58,6 +58,14 @@ To try it from the command line, use the middle of a city instead of where you a
 
 The covers of books come from [Open Library](https://openlibrary.org/developers/api), which is free and needs no account. Local development uses the real one, which is sent the titles and authors of your local books, and the tests use `apps/api/test/fake-open-library.ts`. To use another stand-in, set `OPEN_LIBRARY_ENDPOINT` and `OPEN_LIBRARY_COVERS_ENDPOINT` in `apps/api/.env`.
 
+The live app looks for missing covers every hour. Nothing does that locally, so run the same search by hand, which does a few books at a time:
+
+```sh
+pnpm --filter @personal-assistant/api book-covers:find
+```
+
+It leaves out books that changed in the last 5 minutes. Its endpoint, `POST /book-covers/runs`, only exists when `BOOK_COVERS_ACCOUNT` is set. Leave it empty locally.
+
 ## Changing the API
 
 - After editing `apps/api/prisma/schema.prisma`, run `pnpm --filter @personal-assistant/api db:migrate` to create a migration, apply it and regenerate the Prisma client.

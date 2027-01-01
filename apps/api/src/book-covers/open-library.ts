@@ -182,7 +182,7 @@ export class OpenLibrary {
 
   /** Spaces searches out, also when several requests need one at once. */
   private async waitForTurn() {
-    const now = Date.now();
+    const now = performance.now(); // never jumps, unlike the time of day
     const startAt = Math.max(now, this.nextSearchAt);
     this.nextSearchAt = startAt + OpenLibrary.pause;
     if (startAt > now) await setTimeout(startAt - now);

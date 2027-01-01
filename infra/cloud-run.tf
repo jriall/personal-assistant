@@ -87,6 +87,12 @@ resource "google_cloud_run_v2_service" "api" {
         value = google_service_account.reminder_scheduler.email
       }
 
+      # The same for finding the covers of books.
+      env {
+        name  = "BOOK_COVERS_ACCOUNT"
+        value = google_service_account.book_cover_scheduler.email
+      }
+
       # The same for writing the morning briefing.
       dynamic "env" {
         for_each = google_service_account.morning_briefing_scheduler

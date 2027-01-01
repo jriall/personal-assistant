@@ -173,6 +173,16 @@ export class Env {
   })
   REMINDERS_ACCOUNT?: string;
 
+  /**
+   * The only Google service account that may ask for the covers of books to be
+   * found. Without it, there is no endpoint for that.
+   */
+  @ValidateIf((env: Env) => !!env.BOOK_COVERS_ACCOUNT)
+  @Matches(/^[a-z0-9-]+@[a-z0-9-]+\.iam\.gserviceaccount\.com$/, {
+    message: "BOOK_COVERS_ACCOUNT must be a service account's email address",
+  })
+  BOOK_COVERS_ACCOUNT?: string;
+
   /** The project that push notifications go through. None are sent without it. */
   @ValidateIf((env: Env) => !!env.FIREBASE_PROJECT_ID)
   @Matches(/^[a-z][a-z0-9-]+$/, {
