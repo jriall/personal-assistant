@@ -67,6 +67,13 @@
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
 
+/* As high as in the Android app. */
+@media (width < 40rem) {
+  .description-field .bn-editor {
+    min-height: 6rem;
+  }
+}
+
 @media (width >= 48rem) {
   .description-field .bn-default-styles {
     font-size: 0.875rem;

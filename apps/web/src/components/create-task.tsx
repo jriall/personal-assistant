@@ -23,6 +23,7 @@ import {
   CreateDialog,
   CreateForm,
   FormField,
+  FormProperties,
 } from '@/components/create-dialog';
 import { DescriptionField } from '@/components/description';
 import { FormDatePicker } from '@/components/date-picker';
@@ -54,7 +55,7 @@ export const CreateTask = ({
   startsOpen,
   ...props
 }: FormProps & { startsOpen?: boolean }) => (
-  <CreateDialog title="New task" startsOpen={startsOpen}>
+  <CreateDialog title="New task" fillsPhone startsOpen={startsOpen}>
     {(close) => <TaskForm {...props} onCreated={close} />}
   </CreateDialog>
 );
@@ -156,113 +157,117 @@ function TaskForm({
         />
       </FormField>
       <DescriptionField value={description} onChange={setDescription} />
-      {/* Further apart on a touch screen, so that the suggestion can be tapped. */}
-      <div className="grid grid-cols-2 gap-4 pointer-coarse:gap-y-6">
-        {/* A recurring task always starts as a scheduled one. */}
-        {!repeat && (
-          <>
-            <FormField id="action" label="Action">
-              <OptionSelect
-                id="action"
-                className="w-full"
-                value={action}
-                options={toOptions(actionLabels, actionColors)}
-                onChange={setAction}
-              />
-            </FormField>
-            <FormField id="status" label="Status">
-              <OptionSelect
-                id="status"
-                className="w-full"
-                value={status}
-                options={toOptions(statusLabels, statusColors)}
-                onChange={setStatus}
-              />
-            </FormField>
-          </>
-        )}
-        <FormField id="priority" label="Priority">
-          <OptionSelect
-            id="priority"
-            className="w-full"
-            value={priority}
-            options={[NONE, ...toOptions(priorityLabels, priorityColors)]}
-            onChange={setPriority}
-          />
-        </FormField>
-        {!repeat && (
-          <FormField id="due-date" label="Due date">
-            <FormDatePicker
-              ref={dueDateButton}
-              id="due-date"
-              label="Due date"
-              value={dueDate}
-              onChange={setDueDate}
-              aria-invalid={showDueDateError}
-              aria-describedby={showDueDateError ? 'due-date-error' : undefined}
+      <FormProperties>
+        {/* Further apart on a touch screen, so that the suggestion can be tapped. */}
+        <div className="sm:grid sm:grid-cols-2 sm:gap-4 sm:pointer-coarse:gap-y-6">
+          {/* A recurring task always starts as a scheduled one. */}
+          {!repeat && (
+            <>
+              <FormField id="action" label="Action">
+                <OptionSelect
+                  id="action"
+                  className="w-full"
+                  value={action}
+                  options={toOptions(actionLabels, actionColors)}
+                  onChange={setAction}
+                />
+              </FormField>
+              <FormField id="status" label="Status">
+                <OptionSelect
+                  id="status"
+                  className="w-full"
+                  value={status}
+                  options={toOptions(statusLabels, statusColors)}
+                  onChange={setStatus}
+                />
+              </FormField>
+            </>
+          )}
+          <FormField id="priority" label="Priority">
+            <OptionSelect
+              id="priority"
+              className="w-full"
+              value={priority}
+              options={[NONE, ...toOptions(priorityLabels, priorityColors)]}
+              onChange={setPriority}
             />
-            {showDueDateError && (
-              <p
-                id="due-date-error"
-                role="alert"
-                className="text-sm text-destructive"
-              >
-                {DUE_DATE_NEEDED}
-              </p>
-            )}
           </FormField>
-        )}
-        <FormField id="project" label="Project">
-          <OptionSelect
-            id="project"
-            className="w-full"
-            value={projectId}
-            options={available(projects)}
-            onChange={setProjectId}
-          />
-        </FormField>
-        <FormField
-          id="area"
-          label="Area"
-          action={
-            <SuggestedArea
-              area={suggested}
-              onAccept={({ id: areaId }) => {
-                chooseArea(areaId);
-                // The button is about to go, and would lose the focus.
-                document.getElementById('area')?.focus();
-              }}
+          {!repeat && (
+            <FormField id="due-date" label="Due date">
+              <FormDatePicker
+                ref={dueDateButton}
+                id="due-date"
+                label="Due date"
+                value={dueDate}
+                onChange={setDueDate}
+                aria-invalid={showDueDateError}
+                aria-describedby={
+                  showDueDateError ? 'due-date-error' : undefined
+                }
+              />
+              {showDueDateError && (
+                <p
+                  id="due-date-error"
+                  role="alert"
+                  className="text-sm text-destructive"
+                >
+                  {DUE_DATE_NEEDED}
+                </p>
+              )}
+            </FormField>
+          )}
+          <FormField id="project" label="Project">
+            <OptionSelect
+              id="project"
+              className="w-full"
+              value={projectId}
+              options={available(projects)}
+              onChange={setProjectId}
             />
-          }
-        >
-          <OptionSelect
+          </FormField>
+          <FormField
             id="area"
-            className="w-full"
-            disabled={project !== undefined}
-            value={project ? project.areaId : ownAreaId}
-            options={available(areas, project?.areaId)}
-            onChange={chooseArea}
-          />
-        </FormField>
-      </div>
-      <div className="grid grid-cols-2 gap-4">
-        <RepeatSelect
-          value={repeat}
-          startsOn={dueDate}
-          onChange={(next) => {
-            setRepeat(next);
-            setShowsMissing(false);
-          }}
-        />
-        {repeat && (
-          <RepeatFields
+            label="Area"
+            action={
+              <SuggestedArea
+                area={suggested}
+                onAccept={({ id: areaId }) => {
+                  chooseArea(areaId);
+                  // The button is about to go, and would lose the focus.
+                  document.getElementById('area')?.focus();
+                }}
+              />
+            }
+          >
+            <OptionSelect
+              id="area"
+              className="w-full"
+              disabled={project !== undefined}
+              value={project ? project.areaId : ownAreaId}
+              options={available(areas, project?.areaId)}
+              onChange={chooseArea}
+            />
+          </FormField>
+        </div>
+        <div className="sm:grid sm:grid-cols-2 sm:gap-4">
+          <RepeatSelect
             value={repeat}
-            onChange={setRepeat}
-            startsOnButton={dueDateButton}
-            showsMissing={showsMissing}
+            startsOn={dueDate}
+            onChange={(next) => {
+              setRepeat(next);
+              setShowsMissing(false);
+            }}
           />
-        )}
-      </div>
+          {repeat && (
+            <RepeatFields
+              value={repeat}
+              onChange={setRepeat}
+              startsOnButton={dueDateButton}
+              showsMissing={showsMissing}
+            />
+          )}
+        </div>
+      </FormProperties>
       {schedule && <RepeatPreview schedule={schedule} query={schedule} />}
     </CreateForm>
   );

@@ -36,7 +36,7 @@ The API and web app run on Google Cloud Run, with the database on Neon. Merging 
 - **Hosting is cheap and easy to move.** The services are ordinary containers that can stop at any time, and the database uses only standard PostgreSQL. Kubernetes would have cost too much.
 - **Infrastructure is code, applied by hand.** GitHub can release the app, but cannot change its infrastructure or read its secrets.
 
-[CLAUDE.md](CLAUDE.md) has the full list, with the conventions that follow from it.
+[CLAUDE.md](CLAUDE.md) and [.claude/rules](.claude/rules) have the full list, with the conventions that follow from it.
 
 ## Get started
 

@@ -50,7 +50,7 @@ const FormEditor = dynamic(
   {
     ssr: false,
     // As high as the empty editor, so that the form does not move.
-    loading: () => <Loading className="h-16" />,
+    loading: () => <Loading className="h-24 sm:h-16" />,
   },
 );
 

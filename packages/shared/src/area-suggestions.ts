@@ -57,7 +57,9 @@ export class AreaSuggestions {
   private async ask(title: string) {
     const areaId = await this.options.ask(title).catch(() => null);
     if (this.pending !== title) return;
-    this.pending = null;
+    // Also stops the timer, which runs again if the title was changed and then
+    // changed back before this answer.
+    this.stop();
     this.answered = { title, areaId };
     this.show(areaId);
   }
@@ -73,7 +75,7 @@ export class AreaSuggestions {
 export const findSuggestedArea = (areas: Area[], id: string | null) =>
   areas.find((area) => area.id === id && !area.archivedAt);
 
-export const SUGGESTED = 'Suggested:';
+const SUGGESTED = 'Suggested:';
 
 export const suggestedAreaLabel = ({ name }: Pick<Area, 'name'>) =>
   `${SUGGESTED} ${name}`;

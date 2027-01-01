@@ -18,6 +18,7 @@ import {
   CreateDialog,
   CreateForm,
   FormField,
+  FormProperties,
 } from '@/components/create-dialog';
 import { DescriptionField } from '@/components/description';
 import { FormDatePicker } from '@/components/date-picker';
@@ -34,7 +35,7 @@ type FormProps = {
 };
 
 export const CreateBook = (props: FormProps) => (
-  <CreateDialog title="New book">
+  <CreateDialog title="New book" fillsPhone>
     {(close) => <BookForm {...props} onCreated={close} />}
   </CreateDialog>
 );
@@ -98,51 +99,53 @@ function BookForm({
         />
       </FormField>
       <DescriptionField value={description} onChange={setDescription} />
-      <div className="grid grid-cols-2 gap-4">
-        <FormField id="status" label="Status">
-          <OptionSelect
-            id="status"
+      <FormProperties>
+        <div className="sm:grid sm:grid-cols-2 sm:gap-4">
+          <FormField id="status" label="Status">
+            <OptionSelect
+              id="status"
+              className="w-full"
+              value={status}
+              options={toOptions(bookStatusLabels, bookStatusColors)}
+              onChange={setStatus}
+            />
+          </FormField>
+          <FormField id="rating" label="Rating">
+            <OptionSelect<number | null>
+              id="rating"
+              className="w-full"
+              value={rating}
+              options={[NONE, ...ratingOptions]}
+              onChange={setRating}
+            />
+          </FormField>
+          <DateField
+            id="start-date"
+            label="Started"
+            value={startDate}
+            isFilledIn={status === 'reading'}
+            onChange={setStartDate}
+          />
+          <DateField
+            id="finish-date"
+            label="Finished"
+            value={isRead ? finishDate : null}
+            isFilledIn={isRead}
+            disabled={!isRead}
+            onChange={setFinishDate}
+          />
+        </div>
+        <FormField id="areas" label="Areas">
+          <MultiSelect
+            id="areas"
             className="w-full"
-            value={status}
-            options={toOptions(bookStatusLabels, bookStatusColors)}
-            onChange={setStatus}
+            values={areaIds}
+            options={placeOptions(areas)}
+            empty="No areas yet."
+            onChange={setAreaIds}
           />
         </FormField>
-        <FormField id="rating" label="Rating">
-          <OptionSelect<number | null>
-            id="rating"
-            className="w-full"
-            value={rating}
-            options={[NONE, ...ratingOptions]}
-            onChange={setRating}
-          />
-        </FormField>
-        <DateField
-          id="start-date"
-          label="Started"
-          value={startDate}
-          isFilledIn={status === 'reading'}
-          onChange={setStartDate}
-        />
-        <DateField
-          id="finish-date"
-          label="Finished"
-          value={isRead ? finishDate : null}
-          isFilledIn={isRead}
-          disabled={!isRead}
-          onChange={setFinishDate}
-        />
-      </div>
-      <FormField id="areas" label="Areas">
-        <MultiSelect
-          id="areas"
-          className="w-full"
-          values={areaIds}
-          options={placeOptions(areas)}
-          empty="No areas yet."
-          onChange={setAreaIds}
-        />
-      </FormField>
+      </FormProperties>
     </CreateForm>
   );
 }
@@ -163,7 +166,12 @@ const DateField = ({
   disabled?: boolean;
   onChange: (value: string | null) => void;
 }) => (
-  <FormField id={id} label={label}>
+  <FormField
+    id={id}
+    label={label}
+    // A row that does nothing would only take up space on a phone.
+    className={disabled ? 'max-sm:hidden' : undefined}
+  >
     <FormDatePicker
       id={id}
       label={label}
