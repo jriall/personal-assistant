@@ -367,6 +367,7 @@ describe('covers', () => {
     const state = {
       projectId: null,
       areaId: null,
+      bookId: null,
       noteId: note.id,
       width: 6,
       height: 4,
@@ -394,6 +395,25 @@ describe('covers', () => {
     ]);
     // Replacing is one request that did both.
     expect(later[0]?.requestId).toBe(events[2]?.requestId);
+  });
+
+  it('say which book they are on', async () => {
+    const book = await create('/books', { title: PRIVATE });
+    const file = await sharp({
+      create: { width: 4, height: 6, channels: 3, background: 'red' },
+    })
+      .png()
+      .toBuffer();
+    const id = randomUUID();
+    await app
+      .sendSignedOut('put', `/covers/${id}?itemType=book&itemId=${book.id}`)
+      .auth(app.token, { type: 'bearer' })
+      .attach('file', file, 'a.png')
+      .expect(200);
+    const [event] = await findEvents(id);
+    expect(event?.data).toMatchObject({
+      state: { bookId: book.id, noteId: null },
+    });
   });
 });
 

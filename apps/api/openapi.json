@@ -6666,6 +6666,75 @@
         ]
       }
     },
+    "/covers/links": {
+      "get": {
+        "description": "Anyone who has a link can see the cover until it expires, so do not store or log them.",
+        "operationId": "CoversController_linkMany",
+        "parameters": [
+          {
+            "name": "ids",
+            "required": true,
+            "in": "query",
+            "description": "The IDs of covers, each repeated as its own parameter",
+            "schema": {
+              "minItems": 1,
+              "maxItems": 100,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "format": "uuid"
+              }
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SmallCoverLinks"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get links to the smaller copies of several covers, for a list",
+        "tags": [
+          "covers"
+        ]
+      }
+    },
     "/covers/{id}/link": {
       "get": {
         "description": "Anyone who has a link can see the cover until it expires, so do not store or log them.",
@@ -7775,7 +7844,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100,
-            "description": "Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom"
+            "description": "Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom. A book’s cover is shown whole instead"
           }
         },
         "required": [
@@ -9110,6 +9179,16 @@
               "$ref": "#/components/schemas/Image"
             }
           },
+          "cover": {
+            "nullable": true,
+            "description": "Not one of its images. A link to it is a separate request",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Cover"
+              }
+            ]
+          },
           "attachments": {
             "description": "Oldest first. A link to open one is a separate request",
             "type": "array",
@@ -9143,6 +9222,7 @@
           "finishDate",
           "areaIds",
           "images",
+          "cover",
           "attachments",
           "archivedAt",
           "createdAt",
@@ -10559,7 +10639,46 @@
         "enum": [
           "project",
           "area",
+          "book",
           "note"
+        ]
+      },
+      "SmallCoverLink": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "description": "The smaller copy, at most 1280 pixels long, or 720 for a book"
+          }
+        },
+        "required": [
+          "id",
+          "thumbnailUrl"
+        ]
+      },
+      "SmallCoverLinks": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the links stop working"
+          },
+          "items": {
+            "description": "Leaves out any cover that is not there, in no set order",
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SmallCoverLink"
+            }
+          }
+        },
+        "required": [
+          "expiresAt",
+          "items"
         ]
       },
       "CoverLink": {
@@ -10576,7 +10695,7 @@
           },
           "thumbnailUrl": {
             "type": "string",
-            "description": "A smaller copy, at most 1280 pixels long"
+            "description": "A smaller copy, at most 1280 pixels long, or 720 for a book"
           }
         },
         "required": [
@@ -10592,7 +10711,7 @@
             "type": "integer",
             "minimum": 0,
             "maximum": 100,
-            "description": "Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom"
+            "description": "Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom. A book’s cover is shown whole instead"
           }
         },
         "required": [

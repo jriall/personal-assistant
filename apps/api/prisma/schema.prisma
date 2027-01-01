@@ -291,6 +291,7 @@ model Book {
 
   areas       BookArea[]
   images      Image[]
+  covers      Cover[]
   attachments Attachment[]
 
   @@index([userId, createdAt])
@@ -505,11 +506,13 @@ model Cover {
   id             String    @id @db.Uuid
   userId         String    @map("user_id") @db.Uuid
   user           User      @relation(fields: [userId], references: [id], onDelete: Restrict)
-  /// Exactly one of these three is set.
+  /// Exactly one of these four is set.
   projectId      String?   @map("project_id") @db.Uuid
   project        Project?  @relation(fields: [projectId], references: [id], onDelete: Restrict)
   areaId         String?   @map("area_id") @db.Uuid
   area           Area?     @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  bookId         String?   @map("book_id") @db.Uuid
+  book           Book?     @relation(fields: [bookId], references: [id], onDelete: Restrict)
   noteId         String?   @map("note_id") @db.Uuid
   note           Note?     @relation(fields: [noteId], references: [id], onDelete: Restrict)
   /// Where its files are. New for each attempt to upload it, so that cleaning
@@ -529,6 +532,7 @@ model Cover {
   @@index([userId])
   @@index([projectId])
   @@index([areaId])
+  @@index([bookId])
   @@index([noteId])
   @@map("covers")
 }

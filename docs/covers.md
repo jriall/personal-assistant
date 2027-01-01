@@ -1,10 +1,10 @@
 # Covers
 
-A project, area or note can have a cover: a wide image across the top of its page. It is only for show, so it is separate from the item's [images](images.md) and does not count towards their limit.
+A project, area or note can have a cover: a wide image across the top of its page. A book can have one too, which is a picture of its front. A cover is only for show, so it is separate from the item's [images](images.md) and does not count towards their limit.
 
-The API cleans a cover in the same way as an image, and keeps it in the same bucket, so it needs no other setup. Its two files are also called `image.webp` and `thumbnail.webp`, but the smaller one is up to 1,280 pixels long instead of 400, because a phone shows it across the whole screen.
+The API cleans a cover in the same way as an image, and keeps it in the same bucket, so it needs no other setup. Its two files are also called `image.webp` and `thumbnail.webp`, but the smaller one is up to 1,280 pixels long instead of 400, because a phone shows it across the whole screen. A book's is up to 720, because it takes up less of the screen and a list loads many.
 
-`position` is which part to show when the cover is taller than its space, from 0 for the top to 100 for the bottom. It is the same as `object-position: 50% <position>%` in CSS. Both apps use the same one, although their spaces have different shapes.
+`position` is which part to show when the cover is taller than its space, from 0 for the top to 100 for the bottom. It is the same as `object-position: 50% <position>%` in CSS. Both apps use the same one, although their spaces have different shapes. A book's cover is shown whole, so its position is ignored.
 
 Adding a cover replaces any other. The old one stays until the new one is saved, and its files are then removed. They can be recovered for 90 days, like those of images.
 
@@ -18,7 +18,7 @@ In both apps the picture scrolls away a little more slowly than the page, unless
 
 Run the SQL below in Neon's SQL editor. Restore the files first, so that the app never shows a cover without them.
 
-**A cover removed or replaced by mistake.** Find it by the item it was on, using `project_id` or `area_id` instead for other items:
+**A cover removed or replaced by mistake.** Find it by the item it was on, using `project_id`, `area_id` or `book_id` instead for other items:
 
 ```sql
 SELECT id, file_key, deleted_at FROM covers
@@ -37,7 +37,7 @@ UPDATE covers SET deleted_at = NULL, files_deleted_at = NULL WHERE id = '<cover 
 
 Then [record it](images.md#recording-a-recovered-image) in the same way as an image, with `cover.restored` as the name.
 
-**After [restoring a backup](backups.md#restoring-a-backup)**, compare the bucket with the database, as described for [images](images.md#recovering-images). To add back a cover that is missing from the database, use the labels of its file:
+**After [restoring a backup](backups.md#restoring-a-backup)**, compare the bucket with the database, as described for [images](images.md#recovering-images). To add back a cover that is missing from the database, use the labels of its file, and the column and table that match `itemType`:
 
 ```sql
 INSERT INTO covers (id, user_id, note_id, file_key, width, height, size_bytes, created_at)

@@ -15,6 +15,7 @@ import {
   Attachment,
   AttachmentsProperty,
 } from '../attachments/attachment.dto.js';
+import { Cover, CoverProperty } from '../covers/cover.dto.js';
 import { Image, ImagesProperty } from '../images/image.dto.js';
 import { IsDateOnly } from '../validation/date.js';
 import {
@@ -223,6 +224,9 @@ export class Book {
 
   @ImagesProperty()
   images: Image[];
+
+  @CoverProperty()
+  cover: Cover | null;
 
   @AttachmentsProperty()
   attachments: Attachment[];

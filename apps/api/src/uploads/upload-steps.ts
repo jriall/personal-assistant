@@ -55,7 +55,7 @@ export abstract class UploadSteps<
   ) {}
 
   /** Checks the file, and makes what will be saved. */
-  protected abstract prepare(upload: Upload): Promise<Ready>;
+  protected abstract prepare(upload: Upload, item: Item): Promise<Ready>;
 
   protected abstract saveFiles(
     attempt: Attempt<Item>,
@@ -174,7 +174,7 @@ export abstract class UploadSteps<
     item: Item,
     upload: Upload,
   ): Promise<Saved> {
-    const ready = await this.prepare(upload);
+    const ready = await this.prepare(upload, item);
     const attempt = { userId, id, item, fileKey: randomUUID() };
     try {
       await this.saveFiles(attempt, ready);

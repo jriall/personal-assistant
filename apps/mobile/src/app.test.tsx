@@ -46,7 +46,12 @@ import { performAndroidHapticsAsync } from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import type { VideoPlayer } from 'expo-video';
-import { AccessibilityInfo, AppState } from 'react-native';
+import {
+  AccessibilityInfo,
+  AppState,
+  Dimensions,
+  StyleSheet,
+} from 'react-native';
 import {
   fireGestureHandler,
   getByGestureTestId,
@@ -366,6 +371,7 @@ const dune: Book = {
   startDate: null,
   finishDate: null,
   areaIds: [],
+  cover: null,
   ...common,
 };
 
@@ -2064,6 +2070,35 @@ describe('the tab bar', () => {
     await openPage('Tasks');
     expect(screen).toHavePathname('/tasks');
   });
+
+  it.each([
+    { tab: 'Books', from: 'the right', isReduced: false, widths: 1 },
+    { tab: 'Home', from: 'the left', isReduced: false, widths: -1 },
+    { tab: 'Books', from: 'nowhere', isReduced: true, widths: null },
+  ])(
+    'slides $tab in from $from when reduced motion is $isReduced',
+    async ({ tab, isReduced, widths }) => {
+      const setting = jest
+        .spyOn(Reanimated, 'useReducedMotion')
+        .mockReturnValue(isReduced);
+      serve({});
+      await openApp('/tasks');
+      await openPage(tab);
+      setting.mockRestore();
+
+      // The phone runs the animation, so here a tab stays where it starts.
+      const opened = screen.container
+        .queryAll(({ props }) => props.activityState === 2)
+        .at(-1);
+      const [scene] = opened?.children ?? [];
+      if (!scene || typeof scene === 'string') throw new Error('No tab');
+      expect(StyleSheet.flatten(scene.props.style).transform).toEqual(
+        widths === null
+          ? undefined
+          : [{ translateX: widths * Dimensions.get('window').width }],
+      );
+    },
+  );
 
   it('asks before leaving a form with unsaved text', async () => {
     serve({});

@@ -66,4 +66,9 @@ export class ImageStorage {
     ]);
     return { url, thumbnailUrl };
   }
+
+  /** The same for only the smaller copy, as each link can be a request. */
+  linkThumbnail(key: string, expires: Date) {
+    return signLink(this.bucket, filesOf(key).thumbnail, expires);
+  }
 }

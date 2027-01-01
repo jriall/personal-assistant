@@ -33,7 +33,14 @@ import type { CurrentSession as Session } from '../auth/auth.guard.js';
 import { CurrentSession } from '../auth/current-session.decorator.js';
 import { ApiError } from '../errors/api-error.js';
 import { uploadReader } from '../uploads/read-upload.js';
-import { Cover, CoverItem, CoverLink, UpdateCover } from './cover.dto.js';
+import {
+  Cover,
+  CoverItem,
+  CoverLink,
+  ListCoverLinks,
+  SmallCoverLinks,
+  UpdateCover,
+} from './cover.dto.js';
 import { CoversService } from './covers.service.js';
 
 const readUpload = uploadReader(8 * 1024 * 1024, {
@@ -85,6 +92,22 @@ export class CoversController {
     return this.covers.add(userId, id, item, () =>
       readUpload(request, response),
     );
+  }
+
+  @Get('links')
+  @Header('Cache-Control', 'no-store')
+  @ApiOperation({
+    summary: 'Get links to the smaller copies of several covers, for a list',
+    description:
+      'Anyone who has a link can see the cover until it expires, so do not store or log them.',
+  })
+  @ApiOkResponse({ type: SmallCoverLinks })
+  @ApiBadRequestResponse({ type: ApiError })
+  linkMany(
+    @CurrentSession() { userId }: Session,
+    @Query() { ids }: ListCoverLinks,
+  ): Promise<SmallCoverLinks> {
+    return this.covers.linkMany(userId, ids);
   }
 
   @Get(':id/link')
