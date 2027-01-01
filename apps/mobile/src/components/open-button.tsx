@@ -18,7 +18,8 @@ export const OpenButton = ({
   <Pressable
     role="button"
     accessibilityLabel={`Open ${name}`}
-    className="size-12 items-center justify-center rounded-full active:bg-accent"
+    // As high as the row that it is in.
+    className="h-9 w-12 items-center justify-center rounded-full active:bg-accent"
     onPress={onPress}
   >
     <ArrowUpRightIcon size={20} color={colors.mutedForeground} />

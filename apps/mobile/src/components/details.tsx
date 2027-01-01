@@ -14,6 +14,7 @@ import { Pressable, View, type TextInput } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Attachments } from '@/components/attachments';
 import { DescriptionEditor } from '@/components/description-editor';
+import { CompactFieldsContext } from '@/components/field';
 import { HeaderButton } from '@/components/header-buttons';
 import { Images } from '@/components/images';
 import { LoadError } from '@/components/load-error';
@@ -70,10 +71,13 @@ export const HeadingInput = ({
 
 /**
  * The properties of an item, with a line between them and what is below. They
- * have none between each other, so that this one stands out.
+ * have none between each other, so that this one stands out. They are close
+ * together, to leave room for the text.
  */
 export const Properties = ({ children }: { children: ReactNode }) => (
-  <View className="border-b border-border pb-2">{children}</View>
+  <CompactFieldsContext value>
+    <View className="border-b border-border pb-2">{children}</View>
+  </CompactFieldsContext>
 );
 
 /** A row for a short text property, edited in place. It goes with `Field`s. */
@@ -102,7 +106,7 @@ export function TextRow({
           placeholder={EMPTY}
           placeholderTextColor={colors.mutedForeground}
           editable={editable}
-          className="border-0 bg-transparent px-0"
+          className="min-h-9 border-0 bg-transparent px-0 py-1"
           maxLength={maxLength}
           value={text.value}
           onChangeText={(value) => text.change(toOneLine(value))}
