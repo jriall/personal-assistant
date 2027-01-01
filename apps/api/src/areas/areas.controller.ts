@@ -51,7 +51,7 @@ export class AreasController {
 
   @Get()
   @ApiOperation({
-    summary: 'List areas, newest first unless sorted',
+    summary: 'List areas, from A to Z unless sorted',
   })
   @ApiOkResponse({ type: AreaList })
   @ApiBadRequestResponse({ type: ApiError })

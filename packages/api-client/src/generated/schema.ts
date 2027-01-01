@@ -130,7 +130,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List areas, newest first unless sorted */
+        /** List areas, from A to Z unless sorted */
         get: operations["AreasController_list"];
         put?: never;
         /** Create an area */
@@ -200,7 +200,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List projects, optionally limited by status, due date or area, newest first unless sorted */
+        /** List projects, optionally limited by status, due date or area, from A to Z unless sorted */
         get: operations["ProjectsController_list"];
         put?: never;
         /** Create a project */
@@ -2683,7 +2683,7 @@ export interface operations {
                 offset?: number;
                 /** @description Both active and archived unless given */
                 view?: components["schemas"]["ItemView"];
-                /** @description Newest first unless given */
+                /** @description By name unless given */
                 sort?: components["schemas"]["AreaSort"];
                 /** @description Ascending unless given. Empty values come last in both directions */
                 direction?: components["schemas"]["SortDirection"];
@@ -3006,7 +3006,7 @@ export interface operations {
                 status?: components["schemas"]["ProjectStatus"];
                 /** @description Overdue is before today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date */
                 due?: components["schemas"]["ProjectDue"];
-                /** @description Newest first unless given */
+                /** @description By name unless given */
                 sort?: components["schemas"]["ProjectSort"];
                 /** @description Ascending unless given. Empty values come last in both directions */
                 direction?: components["schemas"]["SortDirection"];

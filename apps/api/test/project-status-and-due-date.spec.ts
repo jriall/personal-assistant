@@ -109,8 +109,8 @@ it('filters by status, together with other filters', async () => {
     'Started later': { status: 'in_progress', dueDate: TODAY },
   });
   expect(await names('?status=in_progress')).toEqual([
-    'Started later',
     'Started',
+    'Started later',
   ]);
   expect(await names('?status=not_doing')).toEqual(['Dropped']);
   expect(await names('?status=in_progress&due=none')).toEqual(['Started']);
@@ -146,7 +146,7 @@ describe('the due filter', () => {
   it("uses the date in the user's time zone", async () => {
     // Already 3 July in London, which is an hour ahead of UTC in summer.
     setTime(`${TODAY}T23:30:00Z`);
-    expect(await names('?due=within_week')).toEqual(['Later', 'In a week']);
+    expect(await names('?due=within_week')).toEqual(['In a week', 'Later']);
   });
 });
 

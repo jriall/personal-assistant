@@ -25,7 +25,7 @@ import {
   type Project,
   type ProjectCounts,
   type ProjectList,
-  type ProjectSort,
+  ProjectSort,
   type UpdateProject,
 } from './project.dto.js';
 import {
@@ -139,14 +139,22 @@ export class ProjectsService {
     });
   }
 
-  /** Newest first unless sorted, and including archived projects by default. */
+  /** From A to Z unless sorted, and including archived projects by default. */
   async list(
     userId: string,
     timeZone: string,
-    { view, areaId, status, due, sort, direction, ...paging }: ListProjects,
+    {
+      view,
+      areaId,
+      status,
+      due,
+      sort = ProjectSort.name,
+      direction,
+      ...paging
+    }: ListProjects,
   ): Promise<ProjectList> {
     const order = [
-      ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
+      sortSql(sortColumns[sort], direction),
       Prisma.sql`p.created_at DESC`,
       Prisma.sql`p.id DESC`,
     ];

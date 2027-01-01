@@ -58,14 +58,14 @@ export class AreasService {
     });
   }
 
-  /** Newest first unless sorted, and including archived areas by default. */
+  /** From A to Z unless sorted, and including archived areas by default. */
   list(
     userId: string,
-    { view, sort, direction, ...paging }: ListAreas,
+    { view, direction, ...paging }: ListAreas,
   ): Promise<AreaList> {
     const order = [
-      // The name is the only choice.
-      ...(sort ? [sortSql(Prisma.sql`lower(name)`, direction)] : []),
+      // The name is the only choice of sort, and also the default.
+      sortSql(Prisma.sql`lower(name)`, direction),
       Prisma.sql`created_at DESC`,
       Prisma.sql`id DESC`,
     ];
