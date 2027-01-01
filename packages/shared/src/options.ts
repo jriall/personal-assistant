@@ -28,6 +28,8 @@ export type Option<Value> = {
   label: string;
   /** For screen readers, when the label is made of symbols. */
   spokenLabel?: string;
+  /** Shows the option as this many stars out of five. */
+  stars?: number;
   /** Shows the option as a pill. */
   color?: PillColor;
 };
