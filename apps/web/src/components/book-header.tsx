@@ -108,26 +108,29 @@ export function BookHeader({ book }: { book: Book }) {
   );
 }
 
-/** The cover again, too blurred to be more than its colours. */
+/**
+ * The cover again, too blurred to be more than its colours. Only this comes down
+ * behind the text, because a cover has words of its own.
+ */
 function Backdrop({ book: { cover } }: { book: Book }) {
   const { query } = useSmallCoverLink(cover);
   return (
     <div
       aria-hidden
-      // As wide as the window, like the covers of other pages. Isolated, or the
-      // picture would be behind the colour of the band.
-      className="leaving isolate absolute inset-y-0 left-[calc(50%-50vw)] w-screen overflow-hidden bg-muted wide:bottom-auto wide:h-50"
+      // As wide as the window, like the covers of other pages.
+      className="leaving absolute inset-y-0 left-[calc(50%-50vw)] w-screen wide:bottom-auto wide:h-50"
     >
-      {cover && query.data && (
-        <div className="lag absolute inset-0">
+      <div className="lag absolute inset-0 overflow-hidden bg-muted">
+        {cover && query.data && (
           <img
             src={query.data}
             alt=""
             className="absolute -inset-10 size-[calc(100%+5rem)] max-w-none animate-in object-cover blur-[24px] brightness-60 saturate-115 fade-in-0 wide:-inset-15 wide:size-[calc(100%+7.5rem)] wide:blur-[40px]"
           />
-        </div>
-      )}
-      <div className="absolute inset-0 bg-linear-to-b from-transparent from-45% to-background to-98% wide:hidden" />
+        )}
+        {/* Fades into the page, so that no edge shows behind the text. */}
+        <div className="absolute inset-0 bg-linear-to-b from-transparent from-45% to-background to-98%" />
+      </div>
     </div>
   );
 }
