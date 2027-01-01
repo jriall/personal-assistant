@@ -1,4 +1,5 @@
 import { serveCalendar } from './calendar';
+import { suggestArea } from './area-suggestions';
 import { addInboxTasks, signIn, signInElsewhere } from './database';
 import { expect, test, type Locator, withCount } from './test';
 
@@ -43,8 +44,20 @@ test.describe('signed in', () => {
     await expect(newTask).toBeVisible();
     await expect(dialog).toBeHidden();
 
+    await page.request.post('/api/areas', {
+      data: { name: 'Shopping' },
+      headers: { origin: baseURL ?? '' },
+    });
+    await suggestArea(page, 'Shopping');
+    await page.reload();
     await newTask.click();
     await dialog.getByLabel('Title').fill('Buy milk');
+    await dialog
+      .getByRole('button', { name: 'Use suggested area, Shopping' })
+      .click();
+    const area = dialog.getByRole('combobox', { name: 'Area' });
+    await expect(area).toContainText('Shopping');
+    await expect(area).toBeFocused();
     await dialog
       .getByRole('textbox', { name: 'Description' })
       .fill('Two cartons');
