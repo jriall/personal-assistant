@@ -9,7 +9,7 @@ This file holds the long-term decisions and conventions that affect most work, a
 Run these in the root of the repository. [docs/development.md](docs/development.md) has the rest.
 
 - `pnpm dev`: start the database, the API and the web app
-- `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`: the checks, which need the database running
+- `pnpm format:check`, `pnpm lint`, `pnpm typecheck`, `pnpm test` and `pnpm build`: the full checks, which CI runs. See [Workflow](#workflow) for what to run locally. The API's tests need the database running
 - `pnpm format`: fix formatting
 - `pnpm --filter @personal-assistant/api test test/tasks.spec.ts`: one test file
 - `pnpm e2e`: the browser tests
@@ -107,7 +107,9 @@ pnpm monorepo in TypeScript.
 
 - Work in small pull requests that the owner reviews. Do not commit directly to `master` or merge pull requests.
 - Write descriptive pull request descriptions: what the change does and how it works, the main decisions and why, what was left out, how it was tested, and where to focus the review.
-- Before pushing, run all the checks listed in [docs/development.md](docs/development.md#checks). Do not weaken or skip a check to make it pass.
+- Run only quick, relevant checks locally, and leave the full set to CI, which runs it in parallel. Do not run checks before starting a change. While developing, run the tests for the feature being changed. Before pushing, run the [quick checks](docs/development.md#before-pushing). Run a full suite, the build or the browser tests locally only when the change directly affects them, such as their configuration or a browser test itself, or to fix a failure in CI.
+- After pushing, open a draft pull request without asking, if the branch has none, because CI only runs on pull requests. Watch CI and fix what fails. Work is not finished until every CI job passes, including any that GitHub does not require. Say so plainly if they have not finished.
+- Do not weaken or skip a check to make it pass.
 - Check current library documentation and versions before installing or configuring anything. Do not rely on memory.
 - Update documentation in the same pull request as the change it describes. Put a lasting decision in the narrowest file in `.claude/rules` that covers it, or here only if it affects most work. Everything else belongs in `docs/`. Keep the README a short overview.
 - When a pull request changes `infra/`, say so clearly in its description, and whether to apply the change before or after the app is released, and why.
