@@ -14,7 +14,7 @@ import type { Habit } from '@personal-assistant/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useRef, useState } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { AddButton } from '@/components/add-button';
 import { CalendarError, CalendarToday } from '@/components/calendar-today';
@@ -22,6 +22,7 @@ import { ComingUp } from '@/components/coming-up';
 import { HomeBirthday } from '@/components/home-birthday';
 import { HomeHabits, HomeHabitsLoading } from '@/components/home-habits';
 import { HomeSection } from '@/components/home-section';
+import { Lagging, LaggingEdge, LaggingScrollView } from '@/components/lagging';
 import { ListRow } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
 import { MorningBriefing } from '@/components/morning-briefing';
@@ -142,7 +143,7 @@ export function HomeScreen() {
 
   return (
     <View className="flex-1 bg-background">
-      <ScrollView
+      <LaggingScrollView
         testID="home"
         onScroll={({ nativeEvent }) =>
           setIsShipInView(nativeEvent.contentOffset.y < shipBottom.current)
@@ -160,13 +161,18 @@ export function HomeScreen() {
       >
         {/* Her edges are the colour of the page, so the top goes into the space
             above her. */}
-        <Ship
-          className="-mt-2 w-4/5 self-center"
-          isInView={isShipInView}
+        <View
+          testID="ship-space"
+          className="-mt-2 w-4/5 max-w-md self-center overflow-hidden"
           onLayout={({ nativeEvent: { layout } }) => {
             shipBottom.current = layout.y + layout.height;
           }}
-        />
+        >
+          <Lagging>
+            <Ship isInView={isShipInView} />
+          </Lagging>
+          <LaggingEdge />
+        </View>
         <View className="gap-1 px-4 pt-1 pb-2">
           <Text className="text-sm text-muted-foreground">
             {formatToday(today)}
@@ -284,7 +290,7 @@ export function HomeScreen() {
             <Skeleton className="h-16" />
           </View>
         )}
-      </ScrollView>
+      </LaggingScrollView>
       <AddButton
         label="New task"
         onPress={() =>
