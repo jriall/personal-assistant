@@ -193,6 +193,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/area-suggestions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Suggest an area for a new task, from its title
+         * @description Claude chooses from the areas that are not archived. The title and the areas’ names and descriptions are sent to Anthropic, and the title is not saved. Succeeds even when Claude cannot be asked.
+         */
+        post: operations["AreaSuggestionsController_suggest"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/projects": {
         parameters: {
             query?: never;
@@ -1434,6 +1454,22 @@ export interface components {
         UpdateArea: {
             name?: string;
             description?: string | null;
+        };
+        SuggestArea: {
+            /**
+             * Format: uuid
+             * @description The ID that the new task or recurring task will be created with. Only used to compare the suggestion with what is saved
+             */
+            taskId: string;
+            /** @description Of the new task, as it is so far */
+            title: string;
+        };
+        AreaSuggestion: {
+            /**
+             * Format: uuid
+             * @description Null when there is no suggestion, whatever the reason, including when Claude could not be asked
+             */
+            areaId: string | null;
         };
         /** @enum {string} */
         ProjectStatus: "not_started" | "in_progress" | "done" | "not_doing";
@@ -2984,6 +3020,56 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    AreaSuggestionsController_suggest: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestArea"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AreaSuggestion"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

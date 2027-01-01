@@ -1,10 +1,47 @@
 # Area suggestions
 
-When a task is created, Claude will suggest one of the owner's areas from its title. Only the evals exist so far.
+Claude Haiku 5.5 suggests one of the owner's areas for a new task, from its title. The API does this at `POST /area-suggestions`. Neither app asks for suggestions yet. It is off unless `AREA_SUGGESTIONS_ENABLED` is `true`.
+
+## How it works
+
+1. `area-suggestions.service.ts` reads the areas that are not archived, each time, so a change to one counts at once.
+2. `prompt.ts` writes the request. Claude can only answer with the number of an area, or 0 for none.
+3. `area-suggester.ts` sends it to Anthropic and checks the answer. It waits at most 4 seconds and never tries again, because a late suggestion is of no use.
+4. Each request to Claude is recorded as an [event](events.md#events-that-are-not-changes), without the title.
+
+Nothing is kept between requests.
+
+## Improving suggestions
+
+Claude knows only what the areas' descriptions say. Facts help most, such as which area holds tasks about a particular person. Where two areas overlap, say in one what belongs in the other. Only the first 500 characters of each description are used.
+
+## What is sent to Anthropic
+
+- The title of the new task, as it is so far.
+- The name and the first 500 characters of the description of each area that is not archived.
+
+Nothing else is sent, such as IDs, other tasks or who the user is. Anthropic [does not use API requests for training by default](https://platform.claude.com/docs/en/manage-claude/api-and-data-retention). Its pages differ on how long it keeps them, so assume up to 30 days.
+
+The API never logs, traces or records the title or the areas' text.
+
+## When there is no suggestion
+
+The API answers without an area and without an error. Often Claude decided that no area fits or that the title says too little. Otherwise, the API's log says why: "No area was suggested, because Claude…" or "Claude's suggestion of an area was not used". The [morning briefing](morning-briefing.md#when-there-is-no-briefing) explains what Anthropic's codes mean.
+
+## Turning it on or off
+
+It uses the same key as the morning briefing, which has to be [on](morning-briefing.md#turning-it-on-or-off) first.
+
+1. Release the version of the API that has the endpoint.
+2. Set `area_suggestions_enabled = true` in `infra/terraform.tfvars` and [apply Terraform](deployment.md#infrastructure). **Real titles and areas can be sent to Anthropic from now on.**
+
+To turn it off, set it to `false` and apply. The apps then show no suggestions, and need no release.
+
+To try it locally, set `ANTHROPIC_API_KEY` and `AREA_SUGGESTIONS_ENABLED=true` in `apps/api/.env`. The key also turns on the morning briefing there. The tests use `apps/api/test/fake-anthropic.ts` and never the real service.
 
 ## Evals
 
-The evals measure how often Claude chooses the right area. They send everything in the chosen files to Anthropic, and cost about 2 US cents for 120 tasks. CI does not run them. They need `ANTHROPIC_API_KEY` in `apps/api/.env`:
+The evals measure how often Claude chooses the right area, with the same prompt and settings as the API. They send everything in the chosen files to Anthropic, and cost about 2 US cents for 120 tasks. CI does not run them. They need `ANTHROPIC_API_KEY` in `apps/api/.env`:
 
 ```sh
 pnpm --filter @personal-assistant/api evals --project area-suggestions

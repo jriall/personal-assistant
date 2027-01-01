@@ -96,6 +96,15 @@ resource "google_cloud_run_v2_service" "api" {
         }
       }
 
+      # Lets Claude suggest areas for new tasks. It needs the key below.
+      dynamic "env" {
+        for_each = var.area_suggestions_enabled ? ["true"] : []
+        content {
+          name  = "AREA_SUGGESTIONS_ENABLED"
+          value = env.value
+        }
+      }
+
       dynamic "env" {
         for_each = var.sentry_dsn == "" ? [] : [var.sentry_dsn]
         content {
