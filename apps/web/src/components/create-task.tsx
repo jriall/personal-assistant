@@ -27,12 +27,14 @@ import {
 import { DescriptionField } from '@/components/description';
 import { FormDatePicker } from '@/components/date-picker';
 import { OptionSelect } from '@/components/option-select';
+import { SuggestedArea } from '@/components/suggested-area';
 import {
   RepeatFields,
   RepeatPreview,
   RepeatSelect,
 } from '@/components/repeat-fields';
 import { Input } from '@/components/ui/input';
+import { useAreaSuggestion } from '@/hooks/use-area-suggestion';
 import { useCreateRecurringTask } from '@/hooks/use-recurring-task-mutations';
 import { useCreateTask } from '@/hooks/use-task-mutations';
 
@@ -82,10 +84,25 @@ function TaskForm({
     repeats ? newRepeat('week', null) : null,
   );
   // Kept while the form is open, so that trying again cannot create two.
-  const [recurringId] = useState(() => crypto.randomUUID());
+  const [id] = useState(() => crypto.randomUUID());
+  // Even choosing none is a choice, so nothing is suggested after it.
+  const [hasChosenArea, setHasChosenArea] = useState(ownAreaId !== null);
   const create = useCreateTask();
   const createRecurring = useCreateRecurringTask();
   const project = projects.find(({ id }) => id === projectId);
+
+  const isCreating = create.isPending || createRecurring.isPending;
+  const suggested = useAreaSuggestion({
+    taskId: id,
+    title,
+    areas,
+    isWanted: projectId === null && !hasChosenArea && !isCreating,
+  });
+
+  function chooseArea(areaId: string | null) {
+    setOwnAreaId(areaId);
+    setHasChosenArea(true);
+  }
 
   const isDueDateMissing = needsDueDate({ action, dueDate });
   const schedule = repeat && toSchedule(repeat);
@@ -107,7 +124,7 @@ function TaskForm({
         return;
       }
       createRecurring.mutate(
-        { id: recurringId, ...text, schedule },
+        { id, ...text, schedule },
         { onSuccess: onCreated },
       );
       return;
@@ -118,16 +135,14 @@ function TaskForm({
       return;
     }
     create.mutate(
-      { ...text, action, status, dueDate },
+      { id, ...text, action, status, dueDate },
       { onSuccess: onCreated },
     );
   }
 
   return (
     <CreateForm
-      canSubmit={
-        title.trim() !== '' && !create.isPending && !createRecurring.isPending
-      }
+      canSubmit={title.trim() !== '' && !isCreating}
       onSubmit={submit}
     >
       <FormField id="title" label="Title">
@@ -141,7 +156,8 @@ function TaskForm({
         />
       </FormField>
       <DescriptionField value={description} onChange={setDescription} />
-      <div className="grid grid-cols-2 gap-4">
+      {/* Further apart on a touch screen, so that the suggestion can be tapped. */}
+      <div className="grid grid-cols-2 gap-4 pointer-coarse:gap-y-6">
         {/* A recurring task always starts as a scheduled one. */}
         {!repeat && (
           <>
@@ -205,14 +221,27 @@ function TaskForm({
             onChange={setProjectId}
           />
         </FormField>
-        <FormField id="area" label="Area">
+        <FormField
+          id="area"
+          label="Area"
+          action={
+            <SuggestedArea
+              area={suggested}
+              onAccept={({ id: areaId }) => {
+                chooseArea(areaId);
+                // The button is about to go, and would lose the focus.
+                document.getElementById('area')?.focus();
+              }}
+            />
+          }
+        >
           <OptionSelect
             id="area"
             className="w-full"
             disabled={project !== undefined}
             value={project ? project.areaId : ownAreaId}
             options={available(areas, project?.areaId)}
-            onChange={setOwnAreaId}
+            onChange={chooseArea}
           />
         </FormField>
       </div>

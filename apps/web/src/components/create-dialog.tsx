@@ -90,14 +90,18 @@ export function CreateForm({
 export const FormField = ({
   id,
   label,
+  action,
   children,
 }: {
   id: string;
   label: string;
+  /** A button beside the label, which comes after the field for the keyboard. */
+  action?: ReactNode;
   children: ReactNode;
 }) => (
-  <div className="flex min-w-0 flex-col gap-2">
+  <div className="relative flex min-w-0 flex-col gap-2">
     <Label htmlFor={id}>{label}</Label>
     {children}
+    {action}
   </div>
 );

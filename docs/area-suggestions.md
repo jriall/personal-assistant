@@ -1,15 +1,16 @@
 # Area suggestions
 
-Claude Haiku 5.5 suggests one of the owner's areas for a new task, from its title. The API does this at `POST /area-suggestions`. Neither app asks for suggestions yet. It is off unless `AREA_SUGGESTIONS_ENABLED` is `true`.
+Claude Haiku 5.5 suggests one of the owner's areas for a new task, from its title. The API does this at `POST /area-suggestions`. The form for a new task in the web app shows a button by the Area field, such as “Suggested: Garden”, and pressing it fills in the area. Ignoring it changes nothing. It is off unless `AREA_SUGGESTIONS_ENABLED` is `true`.
 
 ## How it works
 
-1. `area-suggestions.service.ts` reads the areas that are not archived, each time, so a change to one counts at once.
-2. `prompt.ts` writes the request. Claude can only answer with the number of an area, or 0 for none.
-3. `area-suggester.ts` sends it to Anthropic and checks the answer. It waits at most 4 seconds and never tries again, because a late suggestion is of no use.
-4. Each request to Claude is recorded as an [event](events.md#events-that-are-not-changes), without the title.
+1. `AreaSuggestions` in `packages/shared` decides when to ask: 0.6 seconds after typing stops, once the title has 3 characters. It asks nothing once a project or area has been chosen, even if that is none.
+2. `area-suggestions.service.ts` reads the areas that are not archived, each time, so a change to one counts at once.
+3. `prompt.ts` writes the request. Claude can only answer with the number of an area, or 0 for none.
+4. `area-suggester.ts` sends it to Anthropic and checks the answer. It waits at most 4 seconds and never tries again, because a late suggestion is of no use.
+5. Each request to Claude is recorded as an [event](events.md#events-that-are-not-changes), without the title.
 
-Nothing is kept between requests.
+Nothing is kept between requests. The form keeps titles in memory only, while it is open.
 
 ## Improving suggestions
 
@@ -26,7 +27,7 @@ The API never logs, traces or records the title or the areas' text.
 
 ## When there is no suggestion
 
-The API answers without an area and without an error. Often Claude decided that no area fits or that the title says too little. Otherwise, the API's log says why: "No area was suggested, because Claude…" or "Claude's suggestion of an area was not used". The [morning briefing](morning-briefing.md#when-there-is-no-briefing) explains what Anthropic's codes mean.
+The form shows nothing and no error, and the API answers without an area. Often Claude decided that no area fits or that the title says too little. Otherwise, the API's log says why: "No area was suggested, because Claude…" or "Claude's suggestion of an area was not used". The [morning briefing](morning-briefing.md#when-there-is-no-briefing) explains what Anthropic's codes mean.
 
 ## Turning it on or off
 

@@ -1,3 +1,4 @@
+export * from './area-suggestions';
 export * from './attachments';
 export * from './autosave';
 export * from './birthdays';

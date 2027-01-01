@@ -53,6 +53,7 @@ import {
   type UpdateProject,
   type UpdateRecurringTask,
   type UpdateTask,
+  type SuggestArea,
   type Weather,
   type WeatherLocation,
 } from '@personal-assistant/api-client';
@@ -679,6 +680,11 @@ export async function getCalendar(): Promise<Calendar> {
 /** Null when there is none, such as in the evening. */
 export async function getMorningBriefing(): Promise<string | null> {
   return unwrap(await client.GET('/morning-briefing')).text;
+}
+
+/** Null when there is no suggestion. The title goes in the body, like a location. */
+export async function suggestArea(body: SuggestArea): Promise<string | null> {
+  return unwrap(await client.POST('/area-suggestions', { body })).areaId;
 }
 
 /** The location goes in the body, because Cloud Run logs addresses. */
