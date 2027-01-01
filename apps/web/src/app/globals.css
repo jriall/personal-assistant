@@ -158,40 +158,40 @@
   }
 }
 
-/* A picture at the top of a page leaves the window more slowly than the page
-   does, so that what is below seems to slide over it, as in the Android app's lagging.tsx. `leaving` goes on what holds the
-   picture and hides the rest of it, and `lag` on the picture. Browsers that
-   cannot do this scroll them together. */
+/* A picture at the top of a page comes down 40% as far as the page scrolls, and
+   fades, while the text below goes over it, as in the Android app's lagging.tsx.
+   `leaving` goes on the space that the picture is in, and `lag` on the picture,
+   which needs something `isolate` around the text and itself, so that it can be
+   behind the one without being behind the page. It starts once the space reaches
+   the top of the window, and takes twice its height, by when the picture is out
+   of sight. Browsers that cannot do this scroll them together. */
 @utility leaving {
   view-timeline: --leaving;
 }
 @utility lag {
+  z-index: -1;
   @supports (animation-timeline: view()) {
     @media (prefers-reduced-motion: no-preference) {
-      animation: lag linear both;
+      /* Scrolling decides how long they take, but without a duration the build
+         sets it to 0, and they end at once. */
+      animation:
+        lag 1ms linear both,
+        lag-fade 1ms linear both;
       animation-timeline: --leaving;
-      animation-range: exit;
-    }
-  }
-}
-/* Fades in what covers the lower edge of a picture that lags. */
-@utility lag-edge {
-  @supports (animation-timeline: view()) {
-    @media (prefers-reduced-motion: no-preference) {
-      animation: lag-edge linear both;
-      animation-timeline: --leaving;
-      animation-range: exit 0% exit 9%;
+      animation-range:
+        exit-crossing 0% exit-crossing 200%,
+        exit-crossing 0% exit-crossing 260px;
     }
   }
 }
 @keyframes lag {
   to {
-    transform: translateY(60%);
+    transform: translateY(80%);
   }
 }
-@keyframes lag-edge {
+@keyframes lag-fade {
   to {
-    opacity: 1;
+    opacity: 0.3;
   }
 }
 

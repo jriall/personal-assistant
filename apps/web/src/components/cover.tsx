@@ -43,7 +43,7 @@ import { cn } from '@/lib/utils';
 
 /** As wide as the window, and straight below the header. */
 const BAND =
-  'relative leaving -mt-6 mx-[calc(50%-50vw)] h-45 w-screen overflow-hidden bg-muted sm:-mt-8 sm:h-60';
+  'relative leaving -mt-6 mx-[calc(50%-50vw)] h-45 w-screen sm:-mt-8 sm:h-60';
 /** In line with the rest of the page. */
 const CONTROLS =
   'absolute inset-x-0 bottom-3 mx-auto flex max-w-7xl justify-end gap-2 px-4 sm:bottom-4 sm:px-6';
@@ -83,15 +83,19 @@ export function Cover({ editor }: { editor: CoverEditor }) {
     <>
       {(cover || isAdding) && (
         <section aria-label="Cover" className={cn('group/cover', BAND)}>
-          {cover && (
-            <CoverPicture
-              key={cover.id}
-              cover={cover}
-              link={query.data}
-              position={editor.position}
-              onFail={refresh}
-            />
-          )}
+          <div className="lag absolute inset-0 bg-muted">
+            {cover && (
+              <CoverPicture
+                key={cover.id}
+                cover={cover}
+                link={query.data}
+                position={editor.position}
+                onFail={refresh}
+              />
+            )}
+            {/* Fades into the page, so that no edge shows behind the text. */}
+            <div className="absolute inset-x-0 bottom-0 h-[55%] bg-linear-to-t from-background" />
+          </div>
           {cover && editor.isMoving ? (
             <MoveCover
               cover={cover}
@@ -258,7 +262,7 @@ function CoverPicture({
       draggable={false}
       onFail={onFail}
       fadesIn
-      className="lag size-full object-cover"
+      className="size-full object-cover"
       style={{ objectPosition: `50% ${position}%` }}
     />
   );

@@ -109,7 +109,7 @@ export const DetailsPage = ({
 }) => {
   const heading = { title, actions, archiveButton };
   return (
-    <article className="flex animate-in flex-col gap-8 fade-in-0">
+    <article className="isolate flex animate-in flex-col gap-8 fade-in-0">
       <TabTitle item={item} name={name} />
       {cover ? (
         <HeadingWithCover key={cover.item.id} cover={cover} {...heading} />

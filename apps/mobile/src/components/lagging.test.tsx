@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import type { ViewStyle } from 'react-native';
 import { getAnimatedStyle, type SharedValue } from 'react-native-reanimated';
-import { Lagging, LaggingEdge, LaggingScrollView } from '@/components/lagging';
+import { Lagging, LaggingScrollView, leavesAfter } from '@/components/lagging';
 
 // Nothing scrolls in the tests, so they set how far the page has.
 let mockOffset: SharedValue<number>;
@@ -25,15 +25,11 @@ async function show() {
   await render(
     <LaggingScrollView>
       <Lagging testID="picture" />
-      <LaggingEdge testID="edge" />
     </LaggingScrollView>,
   );
-  const layOut = (id: string, height: number) =>
-    fireEvent(screen.getByTestId(id), 'layout', {
-      nativeEvent: { layout: { height } },
-    });
-  await layOut('picture', 200);
-  await layOut('edge', 70);
+  await fireEvent(screen.getByTestId('picture'), 'layout', {
+    nativeEvent: { layout: { height: 180 } },
+  });
 }
 const scrollTo = (y: number) =>
   act(() => {
@@ -44,27 +40,31 @@ const scrollTo = (y: number) =>
 const readStyle = getAnimatedStyle as unknown as (
   element: ReturnType<typeof screen.getByTestId>,
 ) => ViewStyle;
-const style = (id: string) => readStyle(screen.getByTestId(id));
+const style = () => readStyle(screen.getByTestId('picture'));
 
 it.each([
-  { at: 'the top', y: 0, moved: 0, opacity: 0 },
-  { at: 'the start', y: 7, moved: 4.2, opacity: 0.4 },
-  { at: 'the middle', y: 100, moved: 60, opacity: 1 },
-  { at: 'a place below it', y: 900, moved: 120, opacity: 1 },
-])('moves the picture by $moved at $at', async ({ y, moved, opacity }) => {
-  await show();
-  await scrollTo(y);
-  const [{ translateY }] = style('picture').transform as [
-    { translateY: number },
-  ];
-  expect(translateY).toBeCloseTo(moved);
-  expect(style('edge').opacity).toBeCloseTo(opacity);
+  { at: 'the top', y: 0, moved: 0, opacity: 1 },
+  { at: 'the middle', y: 130, moved: 52, opacity: 0.65 },
+  { at: 'where it has left', y: 300, moved: 120, opacity: 0.3 },
+  { at: 'a place below it', y: 900, moved: 120, opacity: 0.3 },
+])(
+  'moves the picture by $moved and fades it at $at',
+  async ({ y, moved, opacity }) => {
+    await show();
+    await scrollTo(y);
+    const [{ translateY }] = style().transform as [{ translateY: number }];
+    expect(translateY).toBeCloseTo(moved);
+    expect(style().opacity).toBeCloseTo(opacity);
+  },
+);
+
+it('knows when the picture has left', () => {
+  expect(leavesAfter(180)).toBeCloseTo(300);
 });
 
-it('keeps the picture still with reduced motion', async () => {
+it('keeps the picture as it is with reduced motion', async () => {
   mockIsMotionReduced = true;
   await show();
   await scrollTo(100);
-  expect(style('picture')).toMatchObject({ transform: [{ translateY: 0 }] });
-  expect(style('edge')).toMatchObject({ opacity: 0 });
+  expect(style()).toMatchObject({ transform: [{ translateY: 0 }], opacity: 1 });
 });

@@ -22,7 +22,7 @@ import { ComingUp } from '@/components/coming-up';
 import { HomeBirthday } from '@/components/home-birthday';
 import { HomeHabits, HomeHabitsLoading } from '@/components/home-habits';
 import { HomeSection } from '@/components/home-section';
-import { Lagging, LaggingEdge, LaggingScrollView } from '@/components/lagging';
+import { Lagging, LaggingScrollView, leavesAfter } from '@/components/lagging';
 import { ListRow } from '@/components/list-row';
 import { LoadError } from '@/components/load-error';
 import { MorningBriefing } from '@/components/morning-briefing';
@@ -146,7 +146,9 @@ export function HomeScreen() {
       <LaggingScrollView
         testID="home"
         onScroll={({ nativeEvent }) =>
-          setIsShipInView(nativeEvent.contentOffset.y < shipBottom.current)
+          setIsShipInView(
+            nativeEvent.contentOffset.y < leavesAfter(shipBottom.current),
+          )
         }
         // Leaves room to scroll the last row clear of the + button.
         contentContainerClassName="grow pb-24"
@@ -163,7 +165,7 @@ export function HomeScreen() {
             above her. */}
         <View
           testID="ship-space"
-          className="-mt-2 w-4/5 max-w-md self-center overflow-hidden"
+          className="-mt-2 w-4/5 max-w-md self-center"
           onLayout={({ nativeEvent: { layout } }) => {
             shipBottom.current = layout.y + layout.height;
           }}
@@ -171,7 +173,6 @@ export function HomeScreen() {
           <Lagging>
             <Ship isInView={isShipInView} />
           </Lagging>
-          <LaggingEdge />
         </View>
         <View className="gap-1 px-4 pt-1 pb-2">
           <Text className="text-sm text-muted-foreground">

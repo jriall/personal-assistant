@@ -64,13 +64,14 @@ export function Cover({ editor }: { editor: CoverEditor }) {
   return (
     <>
       {(cover || isAdding) && (
-        <View
-          role="region"
-          aria-label="Cover"
-          className="-mx-4 -mt-4 h-45 overflow-hidden bg-muted"
-        >
-          {cover && (
-            <Lagging style={fill}>
+        <View role="region" aria-label="Cover" className="-mx-4 -mt-4 h-45">
+          <Lagging
+            style={[
+              fill,
+              { overflow: 'hidden', backgroundColor: colors.muted },
+            ]}
+          >
+            {cover && (
               <CoverPicture
                 key={cover.id}
                 id={cover.id}
@@ -79,8 +80,19 @@ export function Cover({ editor }: { editor: CoverEditor }) {
                 onShow={() => setShownId(cover.id)}
                 onFail={refresh}
               />
-            </Lagging>
-          )}
+            )}
+            {/* Fades into the page, so that no edge shows behind the text. */}
+            <View
+              style={{
+                position: 'absolute',
+                left: 0,
+                right: 0,
+                bottom: 0,
+                height: '55%',
+                backgroundImage: `linear-gradient(to top, ${colors.background}, ${colors.background}00)`,
+              }}
+            />
+          </Lagging>
           {cover &&
             (editor.isMoving ? (
               <MoveCover

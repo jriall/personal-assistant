@@ -1197,10 +1197,10 @@ describe('the homepage', () => {
     });
     expect(player().playing).toBe(true);
 
-    // Part of her can still be seen.
-    await scrollTo(259);
+    // Part of her can still be seen, because she comes down as the page scrolls.
+    await scrollTo(433);
     expect(player().playing).toBe(true);
-    await scrollTo(260);
+    await scrollTo(434);
     expect(player().playing).toBe(false);
     await scrollTo(100);
     expect(player().playing).toBe(true);
