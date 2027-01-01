@@ -135,7 +135,7 @@ function CoverChoices({
           aria-label={`Cover ${index + 1}`}
           aria-pressed={coverId === marked}
           aria-disabled={isBusy}
-          className="rounded-[4px] ring-offset-2 ring-offset-popover outline-none hover:ring-2 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-4 aria-pressed:ring-primary"
+          className="rounded-[4px] ring-offset-2 ring-offset-popover outline-none hover:ring-2 hover:ring-border focus-visible:ring-2 focus-visible:ring-ring aria-pressed:ring-2 aria-pressed:ring-primary"
           onClick={() => {
             if (isBusy || coverId === current) return;
             editor.replace(() => choose.mutate(coverId));
