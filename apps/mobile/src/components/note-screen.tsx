@@ -3,17 +3,19 @@ import { TITLE_MAX } from '@personal-assistant/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { Cover } from '@/components/cover';
+import { AddCoverButton, Cover } from '@/components/cover';
 import {
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
+  ItemHeader,
   Properties,
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
 import { RefreshError } from '@/components/refresh-error';
 import { PlaceFields, type Place } from '@/components/place-fields';
+import { useCoverEditor } from '@/hooks/use-cover-editor';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { useItemText } from '@/hooks/use-item-text';
 import { areasQuery, noteQuery, projectsQuery } from '@/lib/api';
@@ -77,9 +79,15 @@ function NoteEditor({
   const { pending, change } = useFieldChanges<Place>((changes, property) =>
     update(note.id, changes, property),
   );
+  const cover = useCoverEditor('note', note);
   return (
     <FormScreen>
-      <Cover kind="note" item={note} />
+      <ItemHeader
+        kind="note"
+        item={note}
+        extraButton={<AddCoverButton editor={cover} />}
+      />
+      <Cover editor={cover} />
       {notice}
       <HeadingInput
         label="Title"
