@@ -171,7 +171,7 @@ test('write a note, file it in a project, and find it again', async ({
   await cover.evaluate((element) =>
     window.scrollTo(0, element.getBoundingClientRect().top + 100),
   );
-  await expect.poll(lag).toBeCloseTo(30, 0);
+  await expect.poll(lag).toBeCloseTo(60, 0);
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.setViewportSize(size);
   await cover.hover();

@@ -13,7 +13,7 @@ import Animated, {
 import { colors } from '@/lib/theme';
 
 /** How much slower a picture leaves than the page. The same in the web app. */
-const LAG = 0.3;
+const LAG = 0.6;
 
 const OffsetContext = createContext<SharedValue<number> | undefined>(undefined);
 
@@ -33,7 +33,8 @@ export function LaggingScrollView({
 }
 
 /**
- * Moves down a little as the page scrolls up. It goes at the top of a
+ * Moves down as the page scrolls up, so that what is below seems to slide over
+ * it. It goes at the top of a
  * `LaggingScrollView`, in something that hides what leaves it.
  */
 export function Lagging({ style, ...props }: ViewProps) {
@@ -68,7 +69,7 @@ export function LaggingEdge({ testID }: { testID?: string }) {
       : interpolate(
           offset?.get() ?? 0,
           // Before the picture has moved far enough for the cut to be seen.
-          [0, Math.max(height.get(), 1) / 2],
+          [0, Math.max(height.get(), 1) / 4],
           [0, 1],
           Extrapolation.CLAMP,
         ),

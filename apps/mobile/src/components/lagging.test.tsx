@@ -48,9 +48,9 @@ const style = (id: string) => readStyle(screen.getByTestId(id));
 
 it.each([
   { at: 'the top', y: 0, moved: 0, opacity: 0 },
-  { at: 'the start', y: 7, moved: 2.1, opacity: 0.2 },
-  { at: 'the middle', y: 100, moved: 30, opacity: 1 },
-  { at: 'a place below it', y: 900, moved: 60, opacity: 1 },
+  { at: 'the start', y: 7, moved: 4.2, opacity: 0.4 },
+  { at: 'the middle', y: 100, moved: 60, opacity: 1 },
+  { at: 'a place below it', y: 900, moved: 120, opacity: 1 },
 ])('moves the picture by $moved at $at', async ({ y, moved, opacity }) => {
   await show();
   await scrollTo(y);
