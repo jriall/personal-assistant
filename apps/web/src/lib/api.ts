@@ -483,6 +483,14 @@ export async function getCoverLink(id: string) {
   );
 }
 
+/** The same for the smaller copies of up to 100 covers. */
+export async function getSmallCoverLinks(ids: string[]) {
+  const { items } = unwrap(
+    await client.GET('/covers/links', { params: { query: { ids } } }),
+  );
+  return items;
+}
+
 export async function moveCover(id: string, position: number) {
   return unwrap(
     await client.PATCH('/covers/{id}', {

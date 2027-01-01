@@ -33,15 +33,15 @@ type Props = { book: Book };
 
 export function BookTitleCell({
   book,
-  className,
-}: Props & { className?: string }) {
+  ...style
+}: Props & { className?: string; linesMax?: string }) {
   const save = useUpdateBook(book, 'title');
   return (
     <TextCell
       label="Title"
       value={book.title}
       maxLength={TITLE_MAX}
-      className={className}
+      {...style}
       isSaving={save.isPending}
       onSave={(title, onSuccess) => save.mutate({ title }, { onSuccess })}
     />

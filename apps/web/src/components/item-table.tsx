@@ -24,11 +24,11 @@ import {
   type MouseEvent,
   type ReactNode,
 } from 'react';
-import { Ship } from '@/components/ship';
-import { ListSkeleton } from '@/components/list-page';
-import { LoadError } from '@/components/load-error';
-import { LoadMore } from '@/components/load-more';
-import { SortMenu } from '@/components/sort-menu';
+import {
+  ItemList,
+  useItemList,
+  type ItemListName,
+} from '@/components/item-list';
 import { buttonVariants } from '@/components/ui/button';
 import {
   Table,
@@ -39,10 +39,8 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { useKeepFocus } from '@/hooks/use-keep-focus';
-import { usePagedList } from '@/hooks/use-paged-list';
 import { useSlideRows } from '@/hooks/use-slide-rows';
-import { defaultSortParams, useSort, type SortParams } from '@/hooks/use-sort';
+import type { SortParams } from '@/hooks/use-sort';
 import { cn } from '@/lib/utils';
 
 const ariaSort = { asc: 'ascending', desc: 'descending' } as const;
@@ -60,6 +58,8 @@ export type Column<Key> = {
   /** Puts it before the others on a card. */
   isFirstOnCard?: boolean;
   isHiddenOnCard?: boolean;
+  /** Gives it a line of its own on a card, straight after the title. */
+  isLineOnCard?: boolean;
 };
 
 /**
@@ -88,21 +88,14 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   queryKey,
   list,
   columns,
-  sortParams = defaultSortParams,
+  sortParams,
   lead,
   empty,
-  isPlainWhenEmpty = false,
+  isPlainWhenEmpty,
   children,
 }: {
   /** What the list holds. */
-  name:
-    | 'tasks'
-    | 'recurring tasks'
-    | 'projects'
-    | 'areas'
-    | 'books'
-    | 'notes'
-    | 'birthdays';
+  name: ItemListName;
   /** Says which items to list. The sort is added to it. */
   queryKey: [string, object];
   /** Asks the API for a page of the items, in order. */
@@ -118,115 +111,89 @@ export function ItemTable<Item extends { id: string }, Key extends string>({
   isPlainWhenEmpty?: boolean;
   children: (item: Item) => ReactNode;
 }) {
-  const sortChoices = columns.flatMap(({ sortKey, label }) =>
-    sortKey ? { sortKey, label } : [],
-  );
-  const { sort, changeSort, cycleSort } = useSort(
-    sortChoices.map(({ sortKey }) => sortKey),
+  const items = useItemList({
+    queryKey,
+    list,
     sortParams,
-  );
-  const paged = usePagedList([...queryKey, sort], (paging) =>
-    list({ ...sort, ...paging }),
-  );
-  const { query } = paged;
-  // A change can move the item being edited to another tab, and Load More goes
-  // away at the end.
-  const container = useKeepFocus(query.data);
+    sortChoices: columns.flatMap(({ sortKey, label }) =>
+      sortKey ? { sortKey, label } : [],
+    ),
+  });
+  const { sort, cycleSort, paged } = items;
   const body = useSlideRows<HTMLTableSectionElement>(
-    query.data,
+    paged.query.data,
     paged.shownKey,
   );
 
-  if (!query.data) {
-    return query.error ? (
-      <LoadError title={`Could not load your ${name}`} queries={[query]} />
-    ) : (
-      <ListSkeleton label={`Loading ${name}`} />
-    );
-  }
-  const { items, total } = query.data;
   return (
-    <div {...container} className="animate-in outline-none fade-in-0">
-      {items.length === 0 && isPlainWhenEmpty ? (
-        <p className="text-sm text-muted-foreground">{empty}</p>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center gap-4 py-6 text-lg text-muted-foreground">
-          <Ship />
-          <p>{empty}</p>
-        </div>
-      ) : (
-        <>
-          {sortChoices.length > 0 && (
-            <div className="flex justify-end border-b wide:hidden">
-              <SortMenu
-                choices={sortChoices}
-                sort={sort}
-                onChange={changeSort}
-              />
-            </div>
-          )}
-          <Table
-            // The lines belong to the cells, because the table would otherwise
-            // draw them itself and leave them behind when a row slides.
-            className="table-fixed border-separate border-spacing-0 max-wide:block wide:min-w-5xl wide:[&_tbody_tr:last-child_td]:border-b-0 wide:[&_td]:border-b wide:[&_th]:border-b"
-          >
-            <TableHeader className="max-wide:hidden">
-              <TableRow>
-                {lead && (
-                  <TableHead className="w-10">
-                    <span className="sr-only">{lead}</span>
-                  </TableHead>
-                )}
-                {columns.map(({ label, sortKey, width }) => {
-                  if (!sortKey) {
-                    return (
-                      <TableHead key={label} className={width}>
-                        {label}
-                      </TableHead>
-                    );
-                  }
-                  const direction =
-                    sort.sort === sortKey ? sort.direction : undefined;
+    <ItemList
+      name={name}
+      list={items}
+      empty={empty}
+      isPlainWhenEmpty={isPlainWhenEmpty}
+      hasHeadings
+    >
+      {({ items, total }) => (
+        <Table
+          // The lines belong to the cells, because the table would otherwise
+          // draw them itself and leave them behind when a row slides.
+          className="table-fixed border-separate border-spacing-0 max-wide:block wide:min-w-5xl wide:[&_tbody_tr:last-child_td]:border-b-0 wide:[&_td]:border-b wide:[&_th]:border-b"
+        >
+          <TableHeader className="max-wide:hidden">
+            <TableRow>
+              {lead && (
+                <TableHead className="w-10">
+                  <span className="sr-only">{lead}</span>
+                </TableHead>
+              )}
+              {columns.map(({ label, sortKey, width }) => {
+                if (!sortKey) {
                   return (
-                    <TableHead
-                      key={label}
-                      aria-sort={direction && ariaSort[direction]}
-                      className={width}
-                    >
-                      <button
-                        type="button"
-                        className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 outline-none pointer-coarse:py-3 hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
-                        onClick={() => cycleSort(sortKey)}
-                      >
-                        {label}
-                        {direction === 'asc' && (
-                          <ArrowUpIcon className="size-3.5" />
-                        )}
-                        {direction === 'desc' && (
-                          <ArrowDownIcon className="size-3.5" />
-                        )}
-                      </button>
+                    <TableHead key={label} className={width}>
+                      {label}
                     </TableHead>
                   );
-                })}
-                <TableHead className="w-12">
-                  <span className="sr-only">Open or archive</span>
-                </TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody ref={body} className="max-wide:block">
-              <ColumnsContext value={columns}>
-                {items.map(children)}
-              </ColumnsContext>
-            </TableBody>
-            <TableCaption className="px-2 text-left max-wide:block">
-              {countLabel(total, name.slice(0, -1))}
-            </TableCaption>
-          </Table>
-        </>
+                }
+                const direction =
+                  sort.sort === sortKey ? sort.direction : undefined;
+                return (
+                  <TableHead
+                    key={label}
+                    aria-sort={direction && ariaSort[direction]}
+                    className={width}
+                  >
+                    <button
+                      type="button"
+                      className="-mx-1.5 inline-flex items-center gap-1 rounded-md px-1.5 py-1 outline-none pointer-coarse:py-3 hover:bg-accent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
+                      onClick={() => cycleSort(sortKey)}
+                    >
+                      {label}
+                      {direction === 'asc' && (
+                        <ArrowUpIcon className="size-3.5" />
+                      )}
+                      {direction === 'desc' && (
+                        <ArrowDownIcon className="size-3.5" />
+                      )}
+                    </button>
+                  </TableHead>
+                );
+              })}
+              <TableHead className="w-12">
+                <span className="sr-only">Open or archive</span>
+              </TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody ref={body} className="max-wide:block">
+            <ColumnsContext value={columns}>
+              {items.map(children)}
+            </ColumnsContext>
+          </TableBody>
+          <TableCaption className="px-2 text-left max-wide:block">
+            {countLabel(total, name.slice(0, -1))}
+          </TableCaption>
+        </Table>
       )}
-      <LoadMore name={name} list={paged} />
-    </div>
+    </ItemList>
   );
 }
 
@@ -268,6 +235,7 @@ function ListRow({
           cardIcon: Icon,
           isFirstOnCard,
           isHiddenOnCard,
+          isLineOnCard,
         } = columns[index] ?? {};
         return (
           <TableCell
@@ -277,8 +245,11 @@ function ListRow({
               index === 0
                 ? 'whitespace-normal max-wide:order-1 max-wide:min-w-0 max-wide:flex-1 max-wide:p-0 max-wide:text-base max-wide:pointer-coarse:pb-1.5'
                 : 'max-wide:flex max-wide:max-w-full max-wide:min-w-0 max-wide:items-center max-wide:gap-2.5 max-wide:px-0 max-wide:py-1 max-wide:pointer-coarse:py-1.5 max-wide:has-[[data-empty]]:hidden',
+              isLineOnCard && 'max-wide:basis-full',
               index > 0 &&
-                (isFirstOnCard ? 'max-wide:order-3' : 'max-wide:order-4'),
+                (isFirstOnCard || isLineOnCard
+                  ? 'max-wide:order-3'
+                  : 'max-wide:order-4'),
               cell === EMPTY && 'text-muted-foreground max-wide:hidden',
               isHiddenOnCard && 'max-wide:hidden',
             )}
@@ -313,6 +284,7 @@ export function ItemRow({
   repeats,
   address,
   lead,
+  cover,
   cells,
   archiveButton,
 }: {
@@ -323,6 +295,8 @@ export function ItemRow({
   repeats?: string;
   address: string;
   lead?: ReactNode;
+  /** A picture beside the title, as wide as it is given. */
+  cover?: ReactNode;
   cells: ReactNode[];
   archiveButton: ReactNode;
 }) {
@@ -340,36 +314,53 @@ export function ItemRow({
   }
 
   const [title, ...properties] = cells;
+  const heading =
+    hasDescription || repeats ? (
+      <div className="flex gap-2">
+        {/* Level with the first line of a long title. */}
+        <span className="mt-1 flex h-lh shrink-0 items-center gap-1 text-muted-foreground pointer-coarse:mt-1.5">
+          {hasDescription && (
+            <FileTextIcon
+              role="img"
+              aria-label="Has a description"
+              className="size-4"
+            />
+          )}
+          {repeats && (
+            <span role="img" aria-label={repeats} title={repeats}>
+              <RepeatIcon aria-hidden className="size-4" />
+            </span>
+          )}
+        </span>
+        <div className="min-w-0 flex-1">{title}</div>
+      </div>
+    ) : (
+      title
+    );
   return (
     <ListRow
-      className="cursor-pointer has-aria-expanded:bg-muted"
+      className={cn(
+        'cursor-pointer has-aria-expanded:bg-muted',
+        // On a card, the cover is beside everything, and the card is at least
+        // as high as the highest one.
+        cover &&
+          'max-wide:relative max-wide:min-h-32 max-wide:content-start max-wide:pt-3 max-wide:pl-21.5',
+      )}
       onPointerDown={() => {
         wasEditing.current = document.activeElement instanceof HTMLInputElement;
       }}
       onClick={openFromWhiteSpace}
       lead={lead}
       cells={[
-        hasDescription || repeats ? (
-          <div className="flex gap-2">
-            {/* Level with the first line of a long title. */}
-            <span className="mt-1 flex h-lh shrink-0 items-center gap-1 text-muted-foreground pointer-coarse:mt-1.5">
-              {hasDescription && (
-                <FileTextIcon
-                  role="img"
-                  aria-label="Has a description"
-                  className="size-4"
-                />
-              )}
-              {repeats && (
-                <span role="img" aria-label={repeats} title={repeats}>
-                  <RepeatIcon aria-hidden className="size-4" />
-                </span>
-              )}
-            </span>
-            <div className="min-w-0 flex-1">{title}</div>
+        cover ? (
+          <div className="flex items-center gap-3.5">
+            <div className="shrink-0 max-wide:absolute max-wide:top-3 max-wide:left-2">
+              {cover}
+            </div>
+            <div className="min-w-0 flex-1">{heading}</div>
           </div>
         ) : (
-          title
+          heading
         ),
         ...properties,
       ]}

@@ -10,6 +10,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Pill } from '@/components/pill';
+import { Stars } from '@/components/stars';
 
 /** A dropdown. Other props go to the button that opens it. */
 export function OptionSelect<Value extends string | number | null>({
@@ -165,10 +166,8 @@ export const OptionLabel = ({
     </span>
   ) : option.color ? (
     <Pill color={option.color}>{option.label}</Pill>
-  ) : option.spokenLabel ? (
-    <span role="img" aria-label={option.spokenLabel}>
-      {option.label}
-    </span>
+  ) : option.stars ? (
+    <Stars count={option.stars} label={option.spokenLabel} />
   ) : (
     option.label
   );

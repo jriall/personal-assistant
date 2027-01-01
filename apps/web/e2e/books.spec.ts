@@ -70,16 +70,13 @@ test('track a book from wanting to read it to finishing it', async ({
   await expect(page.getByText('No books to read yet.')).toBeVisible();
   await tab('Reading').click();
   // The API fills in today.
-  const started = page.getByRole('button', { name: 'Start date of Dune' });
-  await expect(started).toHaveText(/\d{4}$/);
+  const card = page.getByRole('article', { name: 'Dune' });
+  await expect(card).toContainText(/Started .*\d{4}/);
 
-  // White space in the row opens the book.
-  await row
-    .getByRole('cell')
-    .first()
-    .click({ position: { x: 2, y: 2 } });
+  await card.getByRole('link', { name: 'Open Dune' }).click();
   await expect(page).toHaveURL(/\/books\/[\w-]{36}$/);
   await expect(page).toHaveTitle('Book - Dune');
+  const started = page.getByRole('button', { name: 'Start date of Dune' });
   const finished = page.getByRole('button', { name: 'Finish date of Dune' });
   await expect(started).toBeVisible();
   await expect(finished).toHaveCount(0);
@@ -136,4 +133,19 @@ test('track a book from wanting to read it to finishing it', async ({
   await tab('Archived').click();
   await row.getByRole('button', { name: 'Restore Dune' }).click();
   await expect(page.getByText('Nothing is archived.')).toBeVisible();
+
+  // Books that have been read are covers, which can become rows instead.
+  await tab('Read').click();
+  const year = page.getByRole('region', { name: /^\d{4}$/ });
+  await expect(
+    year.getByRole('link', { name: 'Open Dune, 4 stars' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'List' }).click();
+  await expect(page).toHaveURL(/show=list/);
+  // White space in the row opens the book.
+  await row
+    .getByRole('cell')
+    .first()
+    .click({ position: { x: 2, y: 2 } });
+  await expect(page).toHaveTitle('Book - Dune');
 });
