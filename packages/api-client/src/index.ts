@@ -101,6 +101,7 @@ export type CalendarEvent = components['schemas']['CalendarEvent'];
 export type Attachment = components['schemas']['Attachment'];
 export type Cover = components['schemas']['Cover'];
 export type CoverItemType = components['schemas']['CoverItemType'];
+export type SmallCoverLinks = components['schemas']['SmallCoverLinks'];
 export type CoverLink = components['schemas']['CoverLink'];
 export type Image = components['schemas']['Image'];
 export type UploadItemType = components['schemas']['UploadItemType'];

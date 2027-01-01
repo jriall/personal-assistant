@@ -23,7 +23,7 @@ const file = new File(Paths.cache, 'saved-lists.json');
  * A hash of the API's types for what is saved. A test fails when they change,
  * and gives the new one.
  */
-export const API_SHAPE = '002ec41cb88d';
+export const API_SHAPE = '79b7e3b1dc67';
 
 /**
  * Raise this when the app expects something else of a copy for any other

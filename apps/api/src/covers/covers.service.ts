@@ -14,13 +14,21 @@ import {
   coverUpdatedEvent,
 } from './cover-events.js';
 import { coverSelect } from './cover-rows.js';
-import type { Cover, CoverItem, CoverLink, UpdateCover } from './cover.dto.js';
+import type {
+  Cover,
+  CoverItem,
+  CoverLink,
+  SmallCoverLinks,
+  UpdateCover,
+} from './cover.dto.js';
 
 /**
  * Much longer than an image's thumbnail, because a cover fills the width of a
  * phone, which shows this copy.
  */
 const SMALL_SIDE = 1280;
+/** A book's is only part of the width, and lists load many at once. */
+const BOOK_SMALL_SIDE = 720;
 /** Long enough to load the cover of an item that has just been opened. */
 const LINK_LIFETIME = 10 * 60_000;
 
@@ -51,6 +59,22 @@ export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
       expiresAt,
       ...(await this.storage.link(cover.fileKey, expiresAt)),
     };
+  }
+
+  /** Links to the smaller copies. Leaves out any that the user does not have. */
+  async linkMany(userId: string, ids: string[]): Promise<SmallCoverLinks> {
+    const covers = await this.prisma.cover.findMany({
+      where: { id: { in: ids }, userId, deletedAt: null },
+      select: { id: true, fileKey: true },
+    });
+    const expiresAt = new Date(Date.now() + LINK_LIFETIME);
+    const items = await Promise.all(
+      covers.map(async ({ id, fileKey }) => ({
+        id,
+        thumbnailUrl: await this.storage.linkThumbnail(fileKey, expiresAt),
+      })),
+    );
+    return { expiresAt, items };
   }
 
   update(
@@ -84,8 +108,11 @@ export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
     await this.removeDeletedFiles(userId);
   }
 
-  protected prepare({ content }: Upload) {
-    return cleanImage(content, SMALL_SIDE);
+  protected prepare({ content }: Upload, { itemType }: CoverItem) {
+    return cleanImage(
+      content,
+      itemType === 'book' ? BOOK_SMALL_SIDE : SMALL_SIDE,
+    );
   }
 
   protected saveFiles(
@@ -197,9 +224,10 @@ export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
       db.cover.findUnique({ where: { id, userId, deletedAt: null } });
     const cover = await find();
     if (!cover) throw notFound();
-    const { projectId, areaId, noteId } = cover;
+    const { projectId, areaId, bookId, noteId } = cover;
     if (projectId) await lockItem(db, userId, 'project', projectId);
     if (areaId) await lockItem(db, userId, 'area', areaId);
+    if (bookId) await lockItem(db, userId, 'book', bookId);
     if (noteId) await lockItem(db, userId, 'note', noteId);
     // It may have been moved, replaced or removed while waiting.
     const current = await find();
@@ -212,6 +240,7 @@ export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
 const coverColumns = ({ itemType, itemId }: CoverItem) => ({
   projectId: itemType === 'project' ? itemId : null,
   areaId: itemType === 'area' ? itemId : null,
+  bookId: itemType === 'book' ? itemId : null,
   noteId: itemType === 'note' ? itemId : null,
 });
 

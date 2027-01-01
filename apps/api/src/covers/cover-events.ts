@@ -5,6 +5,7 @@ import type { Cover } from '../generated/prisma/client.js';
 interface CoverState {
   projectId: string | null;
   areaId: string | null;
+  bookId: string | null;
   noteId: string | null;
   width: number;
   height: number;
@@ -43,6 +44,7 @@ export interface CoverDeletedEvent extends BaseEvent {
 const toState = (cover: Cover): CoverState => ({
   projectId: cover.projectId,
   areaId: cover.areaId,
+  bookId: cover.bookId,
   noteId: cover.noteId,
   width: cover.width,
   height: cover.height,

@@ -43,7 +43,8 @@ afterEach(() => {
 afterAll(storage.stop);
 
 async function createItem(itemType: string): Promise<Item> {
-  const input = itemType === 'note' ? { title: 'Trip' } : { name: 'Trip' };
+  const isTitled = itemType === 'note' || itemType === 'book';
+  const input = isTitled ? { title: 'Trip' } : { name: 'Trip' };
   const { body } = await send('post', `/${itemType}s`, input).expect(201);
   expect(body).toMatchObject({ cover: null });
   return { itemType, itemId: (body as Cover).id };
@@ -86,66 +87,128 @@ it.each([
   ['patch', `/covers/${UNKNOWN_ID}`],
   ['delete', `/covers/${UNKNOWN_ID}`],
   ['get', `/covers/${UNKNOWN_ID}/link`],
+  ['get', `/covers/links?ids=${UNKNOWN_ID}`],
 ] as const)('requires sign-in to %s %s', async (method, path) => {
   await app.sendSignedOut(method, path).expect(401);
 });
 
-describe.each(['project', 'area', 'note'])('the cover of a %s', (itemType) => {
-  it('is part of it, wherever it is returned', async () => {
-    const item = await createItem(itemType);
-    const cover = await add(jpeg, { item });
-    expect(cover).toEqual({
-      id: expect.any(String),
-      width: 60,
-      height: 40,
-      position: 50,
+describe.each(['project', 'area', 'book', 'note'])(
+  'the cover of a %s',
+  (itemType) => {
+    it('is part of it, wherever it is returned', async () => {
+      const item = await createItem(itemType);
+      const cover = await add(jpeg, { item });
+      expect(cover).toEqual({
+        id: expect.any(String),
+        width: 60,
+        height: 40,
+        position: 50,
+      });
+      const path = `/${itemType}s/${item.itemId}`;
+      const { body } = await send('get', `/${itemType}s`).expect(200);
+      const listed = (body as { items: { id: string }[] }).items;
+      expect(listed.find(({ id }) => id === item.itemId)).toMatchObject({
+        cover,
+        images: [],
+      });
+      const changes = [
+        await send('get', path).expect(200),
+        await send('patch', path, { description: 'A' }).expect(200),
+        await send('post', `${path}/archive`).expect(200),
+        await send('post', `${path}/archive`).expect(200),
+        await send('post', `${path}/restore`).expect(200),
+        await send('post', `${path}/restore`).expect(200),
+      ];
+      for (const response of changes) {
+        expect(response.body).toMatchObject({ cover });
+        expect(response.body).not.toHaveProperty('covers');
+      }
     });
-    const path = `/${itemType}s/${item.itemId}`;
-    const { body } = await send('get', `/${itemType}s`).expect(200);
-    const listed = (body as { items: { id: string }[] }).items;
-    expect(listed.find(({ id }) => id === item.itemId)).toMatchObject({
-      cover,
-      images: [],
-    });
-    const changes = [
-      await send('get', path).expect(200),
-      await send('patch', path, { description: 'A' }).expect(200),
-      await send('post', `${path}/archive`).expect(200),
-      await send('post', `${path}/archive`).expect(200),
-      await send('post', `${path}/restore`).expect(200),
-      await send('post', `${path}/restore`).expect(200),
-    ];
-    for (const response of changes) {
-      expect(response.body).toMatchObject({ cover });
-      expect(response.body).not.toHaveProperty('covers');
-    }
-  });
 
-  it('can be replaced and removed', async () => {
-    const item = await createItem(itemType);
-    await add(jpeg, { item });
-    const second = await add(await picture(30, 50), { item });
-    expect(await coverOf(item)).toEqual(second);
-    await send('delete', `/covers/${second.id}`).expect(204);
-    expect(await coverOf(item)).toBeNull();
-  });
-});
+    it('can be replaced and removed', async () => {
+      const item = await createItem(itemType);
+      await add(jpeg, { item });
+      const second = await add(await picture(30, 50), { item });
+      expect(await coverOf(item)).toEqual(second);
+      await send('delete', `/covers/${second.id}`).expect(204);
+      expect(await coverOf(item)).toBeNull();
+    });
+  },
+);
+
+async function sizeOf(address: string) {
+  const response = await fetch(address);
+  const { width, height } = await sharp(
+    Buffer.from(await response.arrayBuffer()),
+  ).metadata();
+  return { width, height };
+}
 
 it('keeps a copy that is large enough for a phone', async () => {
   const { id } = await add(await picture(5000, 2500));
   const { url, thumbnailUrl, expiresAt } = await linkTo(id);
-  const widthOf = async (address: string) => {
-    const response = await fetch(address);
-    const { width } = await sharp(
-      Buffer.from(await response.arrayBuffer()),
-    ).metadata();
-    return width;
-  };
-  expect(await widthOf(url)).toBe(2560);
-  expect(await widthOf(thumbnailUrl)).toBe(1280);
+  expect(await sizeOf(url)).toEqual({ width: 2560, height: 1280 });
+  expect(await sizeOf(thumbnailUrl)).toEqual({ width: 1280, height: 640 });
   const lifetime = new Date(expiresAt).getTime() - Date.now();
   expect(lifetime).toBeGreaterThan(9 * 60_000);
   expect(lifetime).toBeLessThanOrEqual(10 * 60_000);
+});
+
+it('keeps a smaller copy for a book, which is never as wide as the phone', async () => {
+  const item = await createItem('book');
+  const { id } = await add(await picture(1000, 1500), { item });
+  const { url, thumbnailUrl } = await linkTo(id);
+  expect(await sizeOf(url)).toEqual({ width: 1000, height: 1500 });
+  expect(await sizeOf(thumbnailUrl)).toEqual({ width: 480, height: 720 });
+});
+
+describe('links to several', () => {
+  const linkToAll = (ids: string[]) =>
+    send('get', `/covers/links?${ids.map((id) => `ids=${id}`).join('&')}`);
+
+  it('has the smaller copy of each, and when they expire', async () => {
+    const book = await createItem('book');
+    const covers = [
+      await add(),
+      await add(await picture(1000, 1500), { item: book }),
+    ];
+    const response = await linkToAll(covers.map(({ id }) => id)).expect(200);
+    expect(response.headers['cache-control']).toBe('no-store');
+    const { items, expiresAt } = response.body as {
+      items: { id: string; thumbnailUrl: string }[];
+      expiresAt: string;
+    };
+    expect(items).toHaveLength(2);
+    for (const { id, width } of covers) {
+      const link = items.find((item) => item.id === id);
+      expect(Object.keys(link ?? {})).toEqual(['id', 'thumbnailUrl']);
+      expect(await sizeOf(link?.thumbnailUrl ?? '')).toMatchObject({
+        width: width === 1000 ? 480 : width,
+      });
+    }
+    const lifetime = new Date(expiresAt).getTime() - Date.now();
+    expect(lifetime).toBeGreaterThan(9 * 60_000);
+    expect(lifetime).toBeLessThanOrEqual(10 * 60_000);
+  });
+
+  it('leaves out any that were replaced, or are not there', async () => {
+    const first = await add();
+    const second = await add();
+    const { body } = await linkToAll([first.id, second.id, UNKNOWN_ID]).expect(
+      200,
+    );
+    expect((body as { items: Cover[] }).items).toEqual([
+      { id: second.id, thumbnailUrl: expect.any(String) },
+    ]);
+  });
+
+  it.each([
+    ['none', []],
+    ['something that is not an ID', ['links']],
+    ['over 100', Array.from({ length: 101 }, () => randomUUID())],
+  ])('refuses %s', async (_case, ids) => {
+    await linkToAll(ids).expect(400);
+  });
 });
 
 it('labels both files with what is needed to add a lost row again', async () => {
@@ -327,7 +390,7 @@ describe('removing', () => {
 });
 
 describe('refuses', () => {
-  it.each(['task', 'book', 'user'])('a %s', async (itemType) => {
+  it.each(['task', 'user'])('a %s', async (itemType) => {
     await upload(jpeg, { item: { itemType, itemId: UNKNOWN_ID } }).expect(400);
   });
 
@@ -340,7 +403,7 @@ describe('refuses', () => {
 });
 
 describe("another user's", () => {
-  it.each(['project', 'area', 'note'] as const)(
+  it.each(['project', 'area', 'book', 'note'] as const)(
     '%s cannot be used, as if it were missing',
     async (itemType) => {
       for (const itemId of [app.others[`${itemType}s`], UNKNOWN_ID]) {
@@ -371,6 +434,8 @@ describe("another user's", () => {
       await send('patch', path, { position: 1 }).expect(404);
       await send('delete', path).expect(404);
     }
+    const { body } = await send('get', `/covers/links?ids=${id}`).expect(200);
+    expect(body).toMatchObject({ items: [] });
     expect(await findRow(id)).toMatchObject({ position: 50, deletedAt: null });
     // Nor can its ID be used.
     await upload(jpeg, { id }).expect(409);
