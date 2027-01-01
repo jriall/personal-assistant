@@ -519,7 +519,7 @@
             "name": "sort",
             "required": false,
             "in": "query",
-            "description": "Newest first unless given",
+            "description": "By name unless given",
             "schema": {
               "$ref": "#/components/schemas/AreaSort"
             }
@@ -576,7 +576,7 @@
             }
           }
         },
-        "summary": "List areas, newest first unless sorted",
+        "summary": "List areas, from A to Z unless sorted",
         "tags": [
           "areas"
         ]
@@ -1041,7 +1041,7 @@
             "name": "sort",
             "required": false,
             "in": "query",
-            "description": "Newest first unless given",
+            "description": "By name unless given",
             "schema": {
               "$ref": "#/components/schemas/ProjectSort"
             }
@@ -1098,7 +1098,7 @@
             }
           }
         },
-        "summary": "List projects, optionally limited by status, due date or area, newest first unless sorted",
+        "summary": "List projects, optionally limited by status, due date or area, from A to Z unless sorted",
         "tags": [
           "projects"
         ]
@@ -6283,6 +6283,387 @@
         ]
       }
     },
+    "/covers/{id}": {
+      "put": {
+        "description": "The app chooses the ID, and can safely try again with the same one. The old cover stays until the new one is saved. Takes a still JPEG, PNG or WebP image of up to 8 MB and 50 megapixels. Only one cover, image or attachment can be added at a time.",
+        "operationId": "CoversController_add",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "itemType",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "$ref": "#/components/schemas/CoverItemType"
+            }
+          },
+          {
+            "name": "itemId",
+            "required": true,
+            "in": "query",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cover"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ID is already used, including by a cover that was replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Another file is being added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Add a cover to an item, replacing any other",
+        "tags": [
+          "covers"
+        ]
+      },
+      "patch": {
+        "operationId": "CoversController_update",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateCover"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Cover"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Move a cover up or down",
+        "tags": [
+          "covers"
+        ]
+      },
+      "delete": {
+        "operationId": "CoversController_delete",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Remove a cover",
+        "tags": [
+          "covers"
+        ]
+      }
+    },
+    "/covers/{id}/link": {
+      "get": {
+        "description": "Anyone who has a link can see the cover until it expires, so do not store or log them.",
+        "operationId": "CoversController_link",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverLink"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get links to a cover",
+        "tags": [
+          "covers"
+        ]
+      }
+    },
     "/attachments/{id}": {
       "put": {
         "description": "The app chooses the ID, and can safely try again with the same one. Takes a PDF of up to 20 MB. Only one attachment or image can be added at a time.",
@@ -7303,6 +7684,33 @@
           "name"
         ]
       },
+      "Cover": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "width": {
+            "type": "integer"
+          },
+          "height": {
+            "type": "integer"
+          },
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom"
+          }
+        },
+        "required": [
+          "id",
+          "width",
+          "height",
+          "position"
+        ]
+      },
       "Image": {
         "type": "object",
         "properties": {
@@ -7364,6 +7772,16 @@
             "type": "string",
             "nullable": true
           },
+          "cover": {
+            "nullable": true,
+            "description": "Not one of its images. A link to it is a separate request",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Cover"
+              }
+            ]
+          },
           "images": {
             "description": "Oldest first. Links to them are a separate request",
             "type": "array",
@@ -7397,6 +7815,7 @@
           "id",
           "name",
           "description",
+          "cover",
           "images",
           "attachments",
           "archivedAt",
@@ -7534,6 +7953,16 @@
             "format": "uuid",
             "nullable": true
           },
+          "cover": {
+            "nullable": true,
+            "description": "Not one of its images. A link to it is a separate request",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Cover"
+              }
+            ]
+          },
           "images": {
             "description": "Oldest first. Links to them are a separate request",
             "type": "array",
@@ -7570,6 +7999,7 @@
           "status",
           "dueDate",
           "areaId",
+          "cover",
           "images",
           "attachments",
           "archivedAt",
@@ -8771,6 +9201,16 @@
             "nullable": true,
             "description": "The project's area if the note is in a project, otherwise its own"
           },
+          "cover": {
+            "nullable": true,
+            "description": "Not one of its images. A link to it is a separate request",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Cover"
+              }
+            ]
+          },
           "images": {
             "description": "Oldest first. Links to them are a separate request",
             "type": "array",
@@ -8806,6 +9246,7 @@
           "description",
           "projectId",
           "areaId",
+          "cover",
           "images",
           "attachments",
           "archivedAt",
@@ -10003,6 +10444,51 @@
         "required": [
           "expiresAt",
           "items"
+        ]
+      },
+      "CoverItemType": {
+        "type": "string",
+        "enum": [
+          "project",
+          "area",
+          "note"
+        ]
+      },
+      "CoverLink": {
+        "type": "object",
+        "properties": {
+          "expiresAt": {
+            "format": "date-time",
+            "type": "string",
+            "description": "When the links stop working"
+          },
+          "url": {
+            "type": "string",
+            "description": "The whole cover, at most 2560 pixels long"
+          },
+          "thumbnailUrl": {
+            "type": "string",
+            "description": "A smaller copy, at most 1280 pixels long"
+          }
+        },
+        "required": [
+          "expiresAt",
+          "url",
+          "thumbnailUrl"
+        ]
+      },
+      "UpdateCover": {
+        "type": "object",
+        "properties": {
+          "position": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100,
+            "description": "Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom"
+          }
+        },
+        "required": [
+          "position"
         ]
       },
       "AttachmentLink": {

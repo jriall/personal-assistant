@@ -62,6 +62,7 @@ describe.each([
       name: 'Home',
       description: null,
       ...extra,
+      cover: null,
       images: [],
       attachments: [],
       archivedAt: null,
@@ -73,7 +74,17 @@ describe.each([
     expect(await list(path)).toEqual([item]);
   });
 
-  it("lists the user's own items, newest first", async () => {
+  it("lists the user's own items from A to Z", async () => {
+    for (const name of ['banana', 'Apple', 'cherry']) {
+      await create(path, { name });
+    }
+    const names = async (query: string) =>
+      (await list(`${path}${query}`)).map(({ name }) => name);
+    expect(await names('')).toEqual(['Apple', 'banana', 'cherry']);
+    expect(await names('?view=active&limit=2')).toEqual(['Apple', 'banana']);
+  });
+
+  it('lists items with the same name newest first', async () => {
     const newer = await create(path);
     const older = await create(path);
     await change(older.id, { createdAt: new Date('2026-01-01T00:00:00Z') });

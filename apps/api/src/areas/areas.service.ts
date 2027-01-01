@@ -7,6 +7,7 @@ import {
   attachmentsSql,
   itemAttachments,
 } from '../attachments/attachment-rows.js';
+import { coverSql, itemCovers, withCover } from '../covers/cover-rows.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
 import { holdItem, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -30,6 +31,7 @@ const select = {
   id: true,
   name: true,
   description: true,
+  covers: itemCovers,
   images: itemImages,
   attachments: itemAttachments,
   archivedAt: true,
@@ -52,18 +54,18 @@ export class AreasService {
         select,
       });
       await this.events.record(db, userId, areaCreatedEvent(area));
-      return area;
+      return withCover(area);
     });
   }
 
-  /** Newest first unless sorted, and including archived areas by default. */
+  /** From A to Z unless sorted, and including archived areas by default. */
   list(
     userId: string,
-    { view, sort, direction, ...paging }: ListAreas,
+    { view, direction, ...paging }: ListAreas,
   ): Promise<AreaList> {
     const order = [
-      // The name is the only choice.
-      ...(sort ? [sortSql(Prisma.sql`lower(name)`, direction)] : []),
+      // The name is the only choice of sort, and also the default.
+      sortSql(Prisma.sql`lower(name)`, direction),
       Prisma.sql`created_at DESC`,
       Prisma.sql`id DESC`,
     ];
@@ -73,6 +75,7 @@ export class AreasService {
     const areas = this.prisma.$queryRaw<Area[]>`
       SELECT
         id, name, description,
+        ${coverSql(Prisma.sql`cov.area_id`, Prisma.sql`areas.id`)},
         ${imagesSql(Prisma.sql`i.area_id`, Prisma.sql`areas.id`)},
         ${attachmentsSql(Prisma.sql`att.area_id`, Prisma.sql`areas.id`)},
         archived_at AS "archivedAt", created_at AS "createdAt",
@@ -101,7 +104,7 @@ export class AreasService {
     });
     // Also used for another user's area, so as not to reveal that it exists.
     if (!area) throw new NotFoundException('Area not found');
-    return area;
+    return withCover(area);
   }
 
   update(
@@ -118,7 +121,7 @@ export class AreasService {
       });
       const event = areaUpdatedEvent(before, after);
       if (hasChanges(event)) await this.events.record(db, userId, event);
-      return after;
+      return withCover(after);
     });
   }
 
@@ -133,7 +136,7 @@ export class AreasService {
         select,
       });
       await this.events.record(db, userId, areaArchivedEvent(after));
-      return after;
+      return withCover(after);
     });
   }
 
@@ -147,7 +150,7 @@ export class AreasService {
         select,
       });
       await this.events.record(db, userId, areaRestoredEvent(before, after));
-      return after;
+      return withCover(after);
     });
   }
 

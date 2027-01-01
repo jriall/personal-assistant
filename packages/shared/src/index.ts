@@ -4,6 +4,7 @@ export * from './birthdays';
 export * from './books';
 export * from './calendar';
 export * from './changes';
+export * from './covers';
 export * from './dates';
 export * from './due-dates';
 export * from './error-reports';

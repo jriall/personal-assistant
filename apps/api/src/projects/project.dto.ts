@@ -5,6 +5,7 @@ import {
   Attachment,
   AttachmentsProperty,
 } from '../attachments/attachment.dto.js';
+import { Cover, CoverProperty } from '../covers/cover.dto.js';
 import { Image, ImagesProperty } from '../images/image.dto.js';
 import { IsDateOnly } from '../validation/date.js';
 import {
@@ -121,7 +122,7 @@ export class ListProjects extends Paging {
   )
   due?: ProjectDue;
 
-  @OptionalEnum(ProjectSort, 'ProjectSort', 'Newest first unless given')
+  @OptionalEnum(ProjectSort, 'ProjectSort', 'By name unless given')
   sort?: ProjectSort;
 
   @SortDirectionParam()
@@ -146,6 +147,9 @@ export class Project {
 
   @ApiProperty({ type: String, format: 'uuid', nullable: true })
   areaId: string | null;
+
+  @CoverProperty()
+  cover: Cover | null;
 
   @ImagesProperty()
   images: Image[];

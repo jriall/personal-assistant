@@ -214,11 +214,21 @@ export const ItemHeader = ({
   kind,
   item,
   button = <ArchiveButton kind={kind} item={item} />,
-}: ArchiveProps & { button?: ReactNode }) => (
+  extraButton,
+}: ArchiveProps & {
+  button?: ReactNode;
+  /** Before the other. */
+  extraButton?: ReactNode;
+}) => (
   <Stack.Screen
     options={{
       title: item.archivedAt === null ? capitalise(kind) : `Archived ${kind}`,
-      headerRight: () => button,
+      headerRight: () => (
+        <View className="flex-row">
+          {extraButton}
+          {button}
+        </View>
+      ),
     }}
   />
 );

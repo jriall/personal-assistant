@@ -3,6 +3,7 @@ import {
   Attachment,
   AttachmentsProperty,
 } from '../attachments/attachment.dto.js';
+import { Cover, CoverProperty } from '../covers/cover.dto.js';
 import { Image, ImagesProperty } from '../images/image.dto.js';
 import {
   ItemView,
@@ -46,7 +47,7 @@ export class ListAreas extends Paging {
   @OptionalEnum(ItemView, 'ItemView', 'Both active and archived unless given')
   view?: ItemView;
 
-  @OptionalEnum(AreaSort, 'AreaSort', 'Newest first unless given')
+  @OptionalEnum(AreaSort, 'AreaSort', 'By name unless given')
   sort?: AreaSort;
 
   @SortDirectionParam()
@@ -62,6 +63,9 @@ export class Area {
 
   @ApiProperty({ type: String, nullable: true })
   description: string | null;
+
+  @CoverProperty()
+  cover: Cover | null;
 
   @ImagesProperty()
   images: Image[];

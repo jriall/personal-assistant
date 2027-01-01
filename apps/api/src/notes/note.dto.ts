@@ -5,6 +5,7 @@ import {
   Attachment,
   AttachmentsProperty,
 } from '../attachments/attachment.dto.js';
+import { Cover, CoverProperty } from '../covers/cover.dto.js';
 import { Image, ImagesProperty } from '../images/image.dto.js';
 import {
   ItemView,
@@ -143,6 +144,9 @@ export class Note {
       "The project's area if the note is in a project, otherwise its own",
   })
   areaId: string | null;
+
+  @CoverProperty()
+  cover: Cover | null;
 
   @ImagesProperty()
   images: Image[];

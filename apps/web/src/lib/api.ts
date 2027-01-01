@@ -10,6 +10,7 @@ import {
   type CountNotes,
   type CountProjects,
   type CountTasks,
+  CoverItemType,
   type CreateArea,
   type CreateBirthday,
   type CreateHabit,
@@ -447,6 +448,51 @@ export async function getImageLinks(itemType: UploadItemType, itemId: string) {
 
 export async function deleteImage(id: string) {
   const { response, error } = await client.DELETE('/images/{id}', {
+    params: { path: { id } },
+  });
+  if (!response.ok) throw toRequestError(response.status, error);
+}
+
+/** Replaces any other cover. Trying again with the same ID is safe. */
+export async function addCover(
+  itemType: CoverItemType,
+  itemId: string,
+  id: string,
+  file: File,
+) {
+  return unwrap(
+    await client.PUT('/covers/{id}', {
+      params: { path: { id }, query: { itemType, itemId } },
+      // The spec can only describe a file as text.
+      body: { file: '' },
+      bodySerializer: () => {
+        const form = new FormData();
+        form.set('file', file);
+        return form;
+      },
+      signal: AbortSignal.timeout(UPLOAD_TIMEOUT),
+    }),
+  );
+}
+
+/** Links that let anyone see the cover for 10 minutes. Never store or log. */
+export async function getCoverLink(id: string) {
+  return unwrap(
+    await client.GET('/covers/{id}/link', { params: { path: { id } } }),
+  );
+}
+
+export async function moveCover(id: string, position: number) {
+  return unwrap(
+    await client.PATCH('/covers/{id}', {
+      params: { path: { id } },
+      body: { position },
+    }),
+  );
+}
+
+export async function removeCover(id: string) {
+  const { response, error } = await client.DELETE('/covers/{id}', {
     params: { path: { id } },
   });
   if (!response.ok) throw toRequestError(response.status, error);

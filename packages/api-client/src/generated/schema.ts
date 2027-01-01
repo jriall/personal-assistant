@@ -130,7 +130,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List areas, newest first unless sorted */
+        /** List areas, from A to Z unless sorted */
         get: operations["AreasController_list"];
         put?: never;
         /** Create an area */
@@ -200,7 +200,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** List projects, optionally limited by status, due date or area, newest first unless sorted */
+        /** List projects, optionally limited by status, due date or area, from A to Z unless sorted */
         get: operations["ProjectsController_list"];
         put?: never;
         /** Create a project */
@@ -1090,6 +1090,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/covers/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Add a cover to an item, replacing any other
+         * @description The app chooses the ID, and can safely try again with the same one. The old cover stays until the new one is saved. Takes a still JPEG, PNG or WebP image of up to 8 MB and 50 megapixels. Only one cover, image or attachment can be added at a time.
+         */
+        put: operations["CoversController_add"];
+        post?: never;
+        /** Remove a cover */
+        delete: operations["CoversController_delete"];
+        options?: never;
+        head?: never;
+        /** Move a cover up or down */
+        patch: operations["CoversController_update"];
+        trace?: never;
+    };
+    "/covers/{id}/link": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get links to a cover
+         * @description Anyone who has a link can see the cover until it expires, so do not store or log them.
+         */
+        get: operations["CoversController_link"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attachments/{id}": {
         parameters: {
             query?: never;
@@ -1331,6 +1373,14 @@ export interface components {
             name: string;
             description?: string | null;
         };
+        Cover: {
+            /** Format: uuid */
+            id: string;
+            width: number;
+            height: number;
+            /** @description Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom */
+            position: number;
+        };
         Image: {
             /** Format: uuid */
             id: string;
@@ -1354,6 +1404,8 @@ export interface components {
             id: string;
             name: string;
             description: string | null;
+            /** @description Not one of its images. A link to it is a separate request */
+            cover: components["schemas"]["Cover"] | null;
             /** @description Oldest first. Links to them are a separate request */
             images: components["schemas"]["Image"][];
             /** @description Oldest first. A link to open one is a separate request */
@@ -1405,6 +1457,8 @@ export interface components {
             dueDate: string | null;
             /** Format: uuid */
             areaId: string | null;
+            /** @description Not one of its images. A link to it is a separate request */
+            cover: components["schemas"]["Cover"] | null;
             /** @description Oldest first. Links to them are a separate request */
             images: components["schemas"]["Image"][];
             /** @description Oldest first. A link to open one is a separate request */
@@ -1836,6 +1890,8 @@ export interface components {
              * @description The project's area if the note is in a project, otherwise its own
              */
             areaId: string | null;
+            /** @description Not one of its images. A link to it is a separate request */
+            cover: components["schemas"]["Cover"] | null;
             /** @description Oldest first. Links to them are a separate request */
             images: components["schemas"]["Image"][];
             /** @description Oldest first. A link to open one is a separate request */
@@ -2264,6 +2320,23 @@ export interface components {
             /** @description Oldest first */
             items: components["schemas"]["ImageLink"][];
         };
+        /** @enum {string} */
+        CoverItemType: "project" | "area" | "note";
+        CoverLink: {
+            /**
+             * Format: date-time
+             * @description When the links stop working
+             */
+            expiresAt: string;
+            /** @description The whole cover, at most 2560 pixels long */
+            url: string;
+            /** @description A smaller copy, at most 1280 pixels long */
+            thumbnailUrl: string;
+        };
+        UpdateCover: {
+            /** @description Which part to show when it is taller than its space, from 0 for the top to 100 for the bottom */
+            position: number;
+        };
         AttachmentLink: {
             /**
              * Format: date-time
@@ -2610,7 +2683,7 @@ export interface operations {
                 offset?: number;
                 /** @description Both active and archived unless given */
                 view?: components["schemas"]["ItemView"];
-                /** @description Newest first unless given */
+                /** @description By name unless given */
                 sort?: components["schemas"]["AreaSort"];
                 /** @description Ascending unless given. Empty values come last in both directions */
                 direction?: components["schemas"]["SortDirection"];
@@ -2933,7 +3006,7 @@ export interface operations {
                 status?: components["schemas"]["ProjectStatus"];
                 /** @description Overdue is before today, and within a week is from today to 7 days ahead. Both leave out finished and archived projects. None is every project without a due date */
                 due?: components["schemas"]["ProjectDue"];
-                /** @description Newest first unless given */
+                /** @description By name unless given */
                 sort?: components["schemas"]["ProjectSort"];
                 /** @description Ascending unless given. Empty values come last in both directions */
                 direction?: components["schemas"]["SortDirection"];
@@ -6303,6 +6376,260 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ImageLinks"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    CoversController_add: {
+        parameters: {
+            query: {
+                itemType: components["schemas"]["CoverItemType"];
+                itemId: string;
+            };
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "multipart/form-data": {
+                    /** Format: binary */
+                    file: string;
+                };
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cover"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description The ID is already used, including by a cover that was replaced */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Another file is being added */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    CoversController_delete: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    CoversController_update: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UpdateCover"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Cover"];
+                };
+            };
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    CoversController_link: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CoverLink"];
                 };
             };
             400: {

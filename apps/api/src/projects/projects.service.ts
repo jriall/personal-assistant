@@ -8,6 +8,7 @@ import {
   attachmentsSql,
   itemAttachments,
 } from '../attachments/attachment-rows.js';
+import { coverSql, itemCovers, withCover } from '../covers/cover-rows.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
 import { holdItem, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -24,7 +25,7 @@ import {
   type Project,
   type ProjectCounts,
   type ProjectList,
-  type ProjectSort,
+  ProjectSort,
   type UpdateProject,
 } from './project.dto.js';
 import {
@@ -41,6 +42,7 @@ const select = {
   status: true,
   dueDate: true,
   areaId: true,
+  covers: itemCovers,
   images: itemImages,
   attachments: itemAttachments,
   archivedAt: true,
@@ -49,11 +51,15 @@ const select = {
 } satisfies Prisma.ProjectSelect;
 
 type ProjectRow = Prisma.ProjectGetPayload<{ select: typeof select }>;
+/** From SQL, which gives the cover itself. */
+type ListedProject = Omit<Project, 'dueDate'> & { dueDate: Date | null };
 
-const toProject = (project: ProjectRow): Project => ({
-  ...project,
-  dueDate: project.dueDate && fromDatabaseDate(project.dueDate),
+const withDueDate = <Row extends { dueDate: Date | null }>(row: Row) => ({
+  ...row,
+  dueDate: row.dueDate && fromDatabaseDate(row.dueDate),
 });
+
+const toProject = (row: ProjectRow): Project => withDueDate(withCover(row));
 
 /** Leaves alone a date that is null or omitted. */
 const toDueDate = (date?: string | null) => date && toDatabaseDate(date);
@@ -133,22 +139,31 @@ export class ProjectsService {
     });
   }
 
-  /** Newest first unless sorted, and including archived projects by default. */
+  /** From A to Z unless sorted, and including archived projects by default. */
   async list(
     userId: string,
     timeZone: string,
-    { view, areaId, status, due, sort, direction, ...paging }: ListProjects,
+    {
+      view,
+      areaId,
+      status,
+      due,
+      sort = ProjectSort.name,
+      direction,
+      ...paging
+    }: ListProjects,
   ): Promise<ProjectList> {
     const order = [
-      ...(sort ? [sortSql(sortColumns[sort], direction)] : []),
+      sortSql(sortColumns[sort], direction),
       Prisma.sql`p.created_at DESC`,
       Prisma.sql`p.id DESC`,
     ];
     const where = matchesSql(userId, timeZone, { view, areaId, status, due });
-    const projects = this.prisma.$queryRaw<ProjectRow[]>`
+    const projects = this.prisma.$queryRaw<ListedProject[]>`
       SELECT
         p.id, p.name, p.description, p.status, p.due_date AS "dueDate",
         p.area_id AS "areaId",
+        ${coverSql(Prisma.sql`cov.project_id`, Prisma.sql`p.id`)},
         ${imagesSql(Prisma.sql`i.project_id`, Prisma.sql`p.id`)},
         ${attachmentsSql(Prisma.sql`att.project_id`, Prisma.sql`p.id`)},
         p.archived_at AS "archivedAt", p.created_at AS "createdAt",
@@ -164,7 +179,7 @@ export class ProjectsService {
         SELECT count(*)::int AS total FROM projects p WHERE ${where}`,
       ),
     );
-    return { items: items.map(toProject), total };
+    return { items: items.map(withDueDate), total };
   }
 
   async count(
