@@ -8,7 +8,7 @@ import { MorningBriefingService } from './morning-briefing.service.js';
  * Called by Cloud Scheduler at 05:00. Public only so that it does not need a
  * session, which a schedule cannot have: its own guard decides who may use it.
  * It takes no input and returns nothing, and is not in the OpenAPI spec because
- * no app uses it. It succeeds even if there is no briefing, because the first
+ * no app uses it. It succeeds even if there is no briefing, because a later
  * visit tries again.
  */
 @Public()
