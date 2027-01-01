@@ -12,6 +12,7 @@ import {
 } from '@personal-assistant/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { randomUUID } from 'expo-crypto';
+import { useNetworkState } from 'expo-network';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
@@ -23,11 +24,13 @@ import {
   RepeatFields,
   RepeatPreview,
 } from '@/components/repeat-fields';
+import { SuggestedArea } from '@/components/suggested-area';
 import { TaskFields, type TaskFieldValues } from '@/components/task-fields';
 import { DescriptionField, TextField } from '@/components/text-field';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Text } from '@/components/ui/text';
+import { useAreaSuggestion } from '@/hooks/use-area-suggestion';
 import { useItemChange } from '@/hooks/use-item-change';
 import { areasQuery, projectsQuery } from '@/lib/api';
 import { createRecurring } from '@/lib/recurring-task-changes';
@@ -92,8 +95,29 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
   // Kept while the form is open, so that trying again cannot create two.
   const [id] = useState(() => refused?.id ?? randomUUID());
   const [showsMissing, setShowsMissing] = useState(false);
+  // Setting it back to none is a choice too, so nothing is suggested after it.
+  const [hasChosenArea, setHasChosenArea] = useState(fields.areaId !== null);
+  // Unknown for a moment at first.
+  const isOffline = useNetworkState().isConnected === false;
+  const suggested = useAreaSuggestion({
+    taskId: id,
+    title,
+    areas,
+    isWanted:
+      fields.projectId === null &&
+      !hasChosenArea &&
+      !refused &&
+      !isOffline &&
+      !isPending &&
+      !isSuccess,
+  });
   const schedule = repeat && toSchedule(repeat);
   const isDueDateMissing = !repeat && needsDueDate(fields);
+
+  function change(changes: Partial<TaskFieldValues>) {
+    setFields({ ...fields, ...changes });
+    if (changes.areaId !== undefined) setHasChosenArea(true);
+  }
 
   function submit() {
     // It would cover a message about a failure.
@@ -139,7 +163,13 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         dueDateError={
           showsMissing && isDueDateMissing ? DUE_DATE_NEEDED : undefined
         }
-        onChange={(changes) => setFields({ ...fields, ...changes })}
+        areaSuggestion={
+          <SuggestedArea
+            area={suggested}
+            onAccept={({ id: areaId }) => change({ areaId })}
+          />
+        }
+        onChange={change}
       />
       {!refused && (
         <View>

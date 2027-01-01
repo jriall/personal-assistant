@@ -43,6 +43,7 @@ import {
   type UpdateProject,
   type UpdateRecurringTask,
   type UpdateTask,
+  type SuggestArea,
   type Weather,
   type WeatherLocation,
 } from '@personal-assistant/api-client';
@@ -666,6 +667,10 @@ export const morningBriefingQuery = (today: string) =>
     // It would only keep the placeholder there for longer.
     retry: false,
   });
+
+/** Null when there is no suggestion. The title goes in the body, like a location. */
+export const suggestArea = async (body: SuggestArea): Promise<string | null> =>
+  unwrap(await client.POST('/area-suggestions', { body })).areaId;
 
 /** The location goes in the body, because Cloud Run logs addresses. */
 export const getWeather = async (body: WeatherLocation): Promise<Weather> =>
