@@ -7,6 +7,7 @@ import {
   CreateDialog,
   CreateForm,
   FormField,
+  FormProperties,
 } from '@/components/create-dialog';
 import { DescriptionField } from '@/components/description';
 import { OptionSelect } from '@/components/option-select';
@@ -22,7 +23,7 @@ type FormProps = {
 };
 
 export const CreateNote = (props: FormProps) => (
-  <CreateDialog title="New note">
+  <CreateDialog title="New note" fillsPhone>
     {(close) => <NoteForm {...props} onCreated={close} />}
   </CreateDialog>
 );
@@ -70,27 +71,29 @@ function NoteForm({
         />
       </FormField>
       <DescriptionField value={description} onChange={setDescription} />
-      <div className="grid grid-cols-2 gap-4">
-        <FormField id="project" label="Project">
-          <OptionSelect
-            id="project"
-            className="w-full"
-            value={projectId}
-            options={available(projects)}
-            onChange={setProjectId}
-          />
-        </FormField>
-        <FormField id="area" label="Area">
-          <OptionSelect
-            id="area"
-            className="w-full"
-            disabled={project !== undefined}
-            value={project ? project.areaId : ownAreaId}
-            options={available(areas, project?.areaId)}
-            onChange={setOwnAreaId}
-          />
-        </FormField>
-      </div>
+      <FormProperties>
+        <div className="sm:grid sm:grid-cols-2 sm:gap-4">
+          <FormField id="project" label="Project">
+            <OptionSelect
+              id="project"
+              className="w-full"
+              value={projectId}
+              options={available(projects)}
+              onChange={setProjectId}
+            />
+          </FormField>
+          <FormField id="area" label="Area">
+            <OptionSelect
+              id="area"
+              className="w-full"
+              disabled={project !== undefined}
+              value={project ? project.areaId : ownAreaId}
+              options={available(areas, project?.areaId)}
+              onChange={setOwnAreaId}
+            />
+          </FormField>
+        </div>
+      </FormProperties>
     </CreateForm>
   );
 }

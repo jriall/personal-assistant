@@ -75,7 +75,7 @@ export class AreaSuggestions {
 export const findSuggestedArea = (areas: Area[], id: string | null) =>
   areas.find((area) => area.id === id && !area.archivedAt);
 
-export const SUGGESTED = 'Suggested:';
+const SUGGESTED = 'Suggested:';
 
 export const suggestedAreaLabel = ({ name }: Pick<Area, 'name'>) =>
   `${SUGGESTED} ${name}`;

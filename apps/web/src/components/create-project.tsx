@@ -11,6 +11,7 @@ import {
   CreateDialog,
   CreateForm,
   FormField,
+  FormProperties,
 } from '@/components/create-dialog';
 import { DescriptionField } from '@/components/description';
 import { FormDatePicker } from '@/components/date-picker';
@@ -26,7 +27,7 @@ type FormProps = {
 };
 
 export const CreateProject = (props: FormProps) => (
-  <CreateDialog title="New project">
+  <CreateDialog title="New project" fillsPhone>
     {(close) => <ProjectForm {...props} onCreated={close} />}
   </CreateDialog>
 );
@@ -70,34 +71,36 @@ function ProjectForm({
         />
       </FormField>
       <DescriptionField value={description} onChange={setDescription} />
-      <div className="grid grid-cols-2 gap-4">
-        <FormField id="status" label="Status">
+      <FormProperties>
+        <div className="sm:grid sm:grid-cols-2 sm:gap-4">
+          <FormField id="status" label="Status">
+            <OptionSelect
+              id="status"
+              className="w-full"
+              value={status}
+              options={projectStatusOptions}
+              onChange={setStatus}
+            />
+          </FormField>
+          <FormField id="due-date" label="Due date">
+            <FormDatePicker
+              id="due-date"
+              label="Due date"
+              value={dueDate}
+              onChange={setDueDate}
+            />
+          </FormField>
+        </div>
+        <FormField id="area" label="Area">
           <OptionSelect
-            id="status"
+            id="area"
             className="w-full"
-            value={status}
-            options={projectStatusOptions}
-            onChange={setStatus}
+            value={areaId}
+            options={available(areas)}
+            onChange={setAreaId}
           />
         </FormField>
-        <FormField id="due-date" label="Due date">
-          <FormDatePicker
-            id="due-date"
-            label="Due date"
-            value={dueDate}
-            onChange={setDueDate}
-          />
-        </FormField>
-      </div>
-      <FormField id="area" label="Area">
-        <OptionSelect
-          id="area"
-          className="w-full"
-          value={areaId}
-          options={available(areas)}
-          onChange={setAreaId}
-        />
-      </FormField>
+      </FormProperties>
     </CreateForm>
   );
 }
