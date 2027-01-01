@@ -9,16 +9,16 @@ export const COVER_WARNING = 'This cannot be undone.';
 
 type Size = { width: number; height: number };
 
-const limit = (position: number) =>
-  Math.min(100, Math.max(0, Math.round(position)));
+const limit = (position: number) => Math.min(100, Math.max(0, position));
 
 /** One press of an arrow key. */
 export const stepCover = (position: number, steps: number) =>
-  limit(position + steps * 5);
+  limit(Math.round(position) + steps * 5);
 
 /**
  * The position after dragging a cover down by a distance, which shows more of
- * its top. `space` is where it is shown.
+ * its top. `space` is where it is shown. Round it only to save it, because
+ * steps of 1% are large enough to see.
  */
 export function dragCover(
   position: number,
