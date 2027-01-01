@@ -1,9 +1,14 @@
+import type {
+  Cover as ItemCover,
+  CoverItemType,
+} from '@personal-assistant/api-client';
 import { EMPTY, formatTime } from '@personal-assistant/shared';
 import Link from 'next/link';
-import type { ComponentProps, ReactNode } from 'react';
-import { Cover } from '@/components/cover';
+import type { ReactNode } from 'react';
+import { AddCoverButton, Cover } from '@/components/cover';
 import { InSection } from '@/components/create-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
+import { useCoverEditor } from '@/hooks/use-cover-editor';
 import { cn } from '@/lib/utils';
 
 type Item =
@@ -30,6 +35,50 @@ export const TabTitle = ({ item, name }: { item: Item; name?: string }) => (
   <title>{name ? `${capitalise(item)} - ${name}` : capitalise(item)}</title>
 );
 
+type CoverOwner = {
+  kind: CoverItemType;
+  item: { id: string; cover: ItemCover | null };
+};
+
+type HeadingProps = {
+  title: ReactNode;
+  /** Other buttons, which are below the title on a phone. */
+  actions?: ReactNode;
+  archiveButton?: ReactNode;
+};
+
+const Heading = ({
+  title,
+  actions,
+  addCoverButton,
+  archiveButton,
+}: HeadingProps & { addCoverButton?: ReactNode }) => (
+  <div className="flex items-start gap-x-2 gap-y-4 max-sm:flex-wrap">
+    <h1 className="min-w-0 flex-1 text-3xl sm:mr-2 sm:text-4xl">{title}</h1>
+    {actions && (
+      <div className="max-sm:order-last max-sm:w-full">{actions}</div>
+    )}
+    {addCoverButton}
+    {archiveButton}
+  </div>
+);
+
+function HeadingWithCover({
+  cover: { kind, item },
+  ...heading
+}: HeadingProps & { cover: CoverOwner }) {
+  const editor = useCoverEditor(kind, item);
+  return (
+    <>
+      <Cover editor={editor} />
+      <Heading
+        {...heading}
+        addCoverButton={<AddCoverButton editor={editor} />}
+      />
+    </>
+  );
+}
+
 /**
  * The layout shared by the pages of a single item, such as a task. On a wide
  * screen the properties are beside the text, or in a line above the lists of an
@@ -46,15 +95,11 @@ export const DetailsPage = ({
   times,
   hasLists = false,
   children,
-}: {
+}: HeadingProps & {
   item: Item;
   name: string;
   /** What its cover belongs to, if it can have one. */
-  cover?: Pick<ComponentProps<typeof Cover>, 'kind' | 'item'>;
-  title: ReactNode;
-  /** Other buttons, which are below the title on a phone. */
-  actions?: ReactNode;
-  archiveButton?: ReactNode;
+  cover?: CoverOwner;
   /** Leave out if there are none. */
   properties?: ReactNode;
   times: ItemTimes;
@@ -62,25 +107,14 @@ export const DetailsPage = ({
   /** Leave out if the item is only properties. */
   children?: ReactNode;
 }) => {
-  const heading = (addCover?: ReactNode) => (
-    <div className="flex items-start gap-x-2 gap-y-4 max-sm:flex-wrap">
-      <h1 className="min-w-0 flex-1 text-3xl sm:mr-2 sm:text-4xl">{title}</h1>
-      {actions && (
-        <div className="max-sm:order-last max-sm:w-full">{actions}</div>
-      )}
-      {addCover}
-      {archiveButton}
-    </div>
-  );
+  const heading = { title, actions, archiveButton };
   return (
     <article className="flex animate-in flex-col gap-8 fade-in-0">
       <TabTitle item={item} name={name} />
       {cover ? (
-        <Cover key={cover.item.id} {...cover}>
-          {heading}
-        </Cover>
+        <HeadingWithCover key={cover.item.id} cover={cover} {...heading} />
       ) : (
-        heading()
+        <Heading {...heading} />
       )}
       <div
         className={cn(

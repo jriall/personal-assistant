@@ -8,11 +8,12 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { BookSection, useActiveBooks } from '@/components/book-section';
-import { Cover } from '@/components/cover';
+import { AddCoverButton, Cover } from '@/components/cover';
 import {
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
+  ItemHeader,
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
@@ -22,6 +23,7 @@ import { NoteSection, useActiveNotes } from '@/components/note-section';
 import { ProjectRow } from '@/components/project-row';
 import { RefreshError } from '@/components/refresh-error';
 import { TaskSection } from '@/components/task-section';
+import { useCoverEditor } from '@/hooks/use-cover-editor';
 import { useActiveTasks } from '@/hooks/use-active-tasks';
 import { useItemText } from '@/hooks/use-item-text';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
@@ -95,9 +97,15 @@ function AreaEditor({
       items: saved.items.filter(({ areaId }) => areaId === area.id),
     },
   );
+  const cover = useCoverEditor('area', area);
   return (
     <FormScreen>
-      <Cover kind="area" item={area} />
+      <ItemHeader
+        kind="area"
+        item={area}
+        extraButton={<AddCoverButton editor={cover} />}
+      />
+      <Cover editor={cover} />
       <RefreshError
         name="this area"
         queries={[

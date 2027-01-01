@@ -7,8 +7,9 @@ import {
 } from '@tanstack/react-query';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { useCoverEditor } from '@/hooks/use-cover-editor';
 import { addCover, getCoverLink, moveCover, removeCover } from '@/lib/api';
-import { Cover } from './cover';
+import { AddCoverButton, Cover } from './cover';
 import { toast } from './ui/toast';
 
 vi.mock('@/lib/api');
@@ -70,12 +71,16 @@ function Page() {
     queryKey: ['notes', 'n1'],
     queryFn: () => Promise.resolve({ id: 'n1', cover: saved }),
   });
+  return data && <Editor note={data} />;
+}
+
+function Editor({ note }: { note: { id: string; cover: ItemCover | null } }) {
+  const editor = useCoverEditor('note', note);
   return (
-    data && (
-      <Cover kind="note" item={data}>
-        {(addButton) => <header>{addButton}</header>}
-      </Cover>
-    )
+    <>
+      <Cover editor={editor} />
+      <AddCoverButton editor={editor} />
+    </>
   );
 }
 

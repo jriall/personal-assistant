@@ -2,11 +2,9 @@
 
 import type {
   Cover as ItemCover,
-  CoverItemType,
   CoverLink,
 } from '@personal-assistant/api-client';
 import {
-  checkImageFile,
   COVER_QUESTIONS,
   COVER_WARNING,
   dragCover,
@@ -21,10 +19,8 @@ import {
 import {
   useEffect,
   useRef,
-  useState,
   type ComponentProps,
   type KeyboardEvent,
-  type ReactNode,
 } from 'react';
 import { flushSync } from 'react-dom';
 import { FailedUploads } from '@/components/failed-uploads';
@@ -40,12 +36,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import {
-  useCoverLink,
-  useCoverUploads,
-  useMoveCover,
-  useRemoveCover,
-} from '@/hooks/use-covers';
+import type { CoverEditor } from '@/hooks/use-cover-editor';
+import { useCoverLink } from '@/hooks/use-covers';
 import { IMAGE_ACCEPT } from '@/hooks/use-images';
 import { cn } from '@/lib/utils';
 
@@ -56,62 +48,36 @@ const BAND =
 const CONTROLS =
   'absolute inset-x-0 bottom-3 mx-auto flex max-w-7xl justify-end gap-2 px-4 sm:bottom-4 sm:px-6';
 
-type Question =
-  { kind: 'remove'; id: string } | { kind: 'replace'; file: File };
+/** Shows nothing while there is a cover, which has its own buttons. */
+export const AddCoverButton = ({
+  editor: { cover, isAdding, addButtonRef, openFiles },
+}: {
+  editor: CoverEditor;
+}) =>
+  !cover && (
+    <Button
+      ref={addButtonRef}
+      variant="ghost"
+      // Only the icon on a phone, as for archiving.
+      className="text-muted-foreground max-sm:min-w-11 max-sm:[&_svg]:size-5"
+      // Disabling it would lose keyboard focus.
+      aria-disabled={isAdding}
+      onClick={openFiles}
+    >
+      <ImageIcon />
+      <span className="max-sm:sr-only">Add cover</span>
+    </Button>
+  );
 
 /**
- * The cover of an item, which can be added, replaced, moved and removed. Gives
- * the button for adding one to the line with the title, while there is none.
+ * The cover of an item, with the buttons for changing it, and anything that went
+ * wrong. Needed even while there is no cover, to add one.
  */
-export function Cover({
-  kind,
-  item,
-  children,
-}: {
-  kind: CoverItemType;
-  item: { id: string; cover: ItemCover | null };
-  children: (addButton: ReactNode) => ReactNode;
-}) {
-  const { cover } = item;
-  const uploads = useCoverUploads(kind, item.id);
-  const removal = useRemoveCover(kind);
-  const move = useMoveCover(kind);
+export function Cover({ editor }: { editor: CoverEditor }) {
+  const { cover, uploads, isAdding, inputRef, addButtonRef } = editor;
   const { query, refresh } = useCoverLink(cover);
-  /** Where it has been moved to, until that is saved. */
-  const [moved, setMoved] = useState<number | null>(null);
-  // Kept while the question closes, so that its words do not change.
-  const [question, setQuestion] = useState<Question>();
-  const [isAsking, setIsAsking] = useState(false);
-  const input = useRef<HTMLInputElement>(null);
-  const addButton = useRef<HTMLButtonElement>(null);
   const changeButton = useRef<HTMLButtonElement>(null);
   const moveButton = useRef<HTMLButtonElement>(null);
-
-  const isAdding = uploads.waiting.length > 0;
-  const choose = () => !isAdding && input.current?.click();
-  const ask = (next: Question) => {
-    setQuestion(next);
-    setIsAsking(true);
-  };
-  function add(file: File) {
-    // Choosing another file is instead of trying the last one again.
-    uploads.failed.forEach(({ id }) => uploads.remove(id));
-    uploads.add([file]);
-  }
-  function confirm() {
-    if (question?.kind === 'replace') {
-      add(question.file);
-      setIsAsking(false);
-    } else if (question && !removal.isPending) {
-      removal.mutate(question.id, { onSuccess: () => setIsAsking(false) });
-    }
-  }
-
-  const words = COVER_QUESTIONS[question?.kind ?? 'remove'];
-  const savedPosition =
-    move.isPending && move.variables.id === cover?.id
-      ? move.variables.position
-      : (cover?.position ?? 50);
 
   return (
     <>
@@ -122,24 +88,19 @@ export function Cover({
               key={cover.id}
               cover={cover}
               link={query.data}
-              position={moved ?? savedPosition}
+              position={editor.position}
               onFail={refresh}
             />
           )}
-          {cover && moved !== null ? (
+          {cover && editor.isMoving ? (
             <MoveCover
               cover={cover}
-              position={moved}
-              onMove={setMoved}
-              onSave={() => {
-                const position = Math.round(moved);
-                if (position !== savedPosition) {
-                  move.mutate({ id: cover.id, position });
-                }
-              }}
+              position={editor.position}
+              onMove={editor.moveTo}
+              onSave={editor.savePosition}
               onClose={() => {
                 // So that the button is back before it gets focus.
-                flushSync(() => setMoved(null));
+                flushSync(editor.stopMoving);
                 moveButton.current?.focus();
               }}
             />
@@ -154,7 +115,7 @@ export function Cover({
                 <CoverButton
                   ref={moveButton}
                   aria-disabled={isAdding}
-                  onClick={() => !isAdding && setMoved(savedPosition)}
+                  onClick={editor.startMoving}
                 >
                   <MoveVerticalIcon />
                   Reposition
@@ -163,7 +124,7 @@ export function Cover({
                   ref={changeButton}
                   aria-label="Change cover"
                   aria-disabled={isAdding}
-                  onClick={choose}
+                  onClick={editor.openFiles}
                 >
                   <ImageIcon />
                   Change
@@ -171,9 +132,7 @@ export function Cover({
                 <CoverButton
                   aria-label="Remove cover"
                   aria-disabled={isAdding}
-                  onClick={() =>
-                    !isAdding && ask({ kind: 'remove', id: cover.id })
-                  }
+                  onClick={editor.remove}
                 >
                   <XIcon />
                   Remove
@@ -202,24 +161,8 @@ export function Cover({
           <FailedUploads uploads={uploads} />
         </div>
       )}
-      {children(
-        !cover && (
-          <Button
-            ref={addButton}
-            variant="ghost"
-            // Only the icon on a phone, as for archiving.
-            className="text-muted-foreground max-sm:min-w-11 max-sm:[&_svg]:size-5"
-            // Disabling it would lose keyboard focus.
-            aria-disabled={isAdding}
-            onClick={choose}
-          >
-            <ImageIcon />
-            <span className="max-sm:sr-only">Add cover</span>
-          </Button>
-        ),
-      )}
       <input
-        ref={input}
+        ref={inputRef}
         type="file"
         accept={IMAGE_ACCEPT}
         hidden
@@ -227,48 +170,53 @@ export function Cover({
           const file = target.files?.[0];
           // Otherwise choosing the same file again would do nothing.
           target.value = '';
-          if (!file) return;
-          // One that cannot be used replaces nothing, so there is no question.
-          if (cover && canUse(file)) ask({ kind: 'replace', file });
-          else add(file);
+          if (file) editor.choose(file);
         }}
       />
-      <Dialog open={isAsking} onOpenChange={setIsAsking}>
-        <DialogContent
-          role="alertdialog"
-          showCloseButton={false}
-          // The button that opened it goes with the cover.
-          finalFocus={() => changeButton.current ?? addButton.current}
-        >
-          <DialogHeader>
-            <DialogTitle>{words.title}</DialogTitle>
-            <DialogDescription>{COVER_WARNING}</DialogDescription>
-          </DialogHeader>
-          <DialogFooter>
-            <DialogClose render={<Button variant="secondary" />}>
-              Cancel
-            </DialogClose>
-            <Button
-              variant="destructive"
-              aria-disabled={removal.isPending}
-              onClick={confirm}
-            >
-              {words.confirm}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+      <CoverQuestion
+        editor={editor}
+        // The button that opened it goes with the cover.
+        finalFocus={() => changeButton.current ?? addButtonRef.current}
+      />
     </>
   );
 }
 
-function canUse(file: File) {
-  try {
-    checkImageFile(file);
-    return true;
-  } catch {
-    return false;
-  }
+/** Asks before replacing or removing a cover, which cannot be undone. */
+function CoverQuestion({
+  editor: { question, isAsking, setIsAsking, isRemoving, confirm },
+  finalFocus,
+}: {
+  editor: CoverEditor;
+  finalFocus: () => HTMLElement | null;
+}) {
+  const words = COVER_QUESTIONS[question];
+  return (
+    <Dialog open={isAsking} onOpenChange={setIsAsking}>
+      <DialogContent
+        role="alertdialog"
+        showCloseButton={false}
+        finalFocus={finalFocus}
+      >
+        <DialogHeader>
+          <DialogTitle>{words.title}</DialogTitle>
+          <DialogDescription>{COVER_WARNING}</DialogDescription>
+        </DialogHeader>
+        <DialogFooter>
+          <DialogClose render={<Button variant="secondary" />}>
+            Cancel
+          </DialogClose>
+          <Button
+            variant="destructive"
+            aria-disabled={isRemoving}
+            onClick={confirm}
+          >
+            {words.confirm}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
 }
 
 /** Solid, because it is on top of a photo. Without its icon on a phone. */

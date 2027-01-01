@@ -1,7 +1,4 @@
-import type {
-  CoverItemType,
-  Cover as ItemCover,
-} from '@personal-assistant/api-client';
+import type { Cover as ItemCover } from '@personal-assistant/api-client';
 import {
   COVER_QUESTIONS,
   COVER_WARNING,
@@ -9,9 +6,7 @@ import {
   errorMessage,
   stepCover,
 } from '@personal-assistant/shared';
-import { useMutation } from '@tanstack/react-query';
 import { Image as Picture } from 'expo-image';
-import { useNetworkState } from 'expo-network';
 import {
   CameraIcon,
   ImageIcon,
@@ -22,114 +17,51 @@ import {
 import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
-import { ItemHeader } from '@/components/details';
 import { HeaderButton } from '@/components/header-buttons';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Sheet, SheetButton } from '@/components/ui/sheet';
 import { Text } from '@/components/ui/text';
 import { FailedUpload, Problem } from '@/components/uploads';
-import {
-  useCoverLink,
-  useCoverUploads,
-  useMoveCover,
-  useRemoveCover,
-} from '@/hooks/use-cover';
+import { useCoverLink } from '@/hooks/use-cover';
+import type { CoverEditor } from '@/hooks/use-cover-editor';
 import { apiUrl } from '@/lib/api';
-import {
-  pickImages,
-  type ChosenImage,
-  type ImageSource,
-} from '@/lib/image-files';
 import { toSavedSource } from '@/lib/storage-source';
-import { deleteFile } from '@/lib/temporary-files';
 import { colors } from '@/lib/theme';
-import { showFailure } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 import type { Size } from '@/lib/zoom';
 
 const fill = { position: 'absolute', inset: 0 } as const;
 
-type Question =
-  { kind: 'remove'; id: string } | { kind: 'replace'; file: ChosenImage };
+/** For the header. Shows nothing while there is a cover, which has its own. */
+export const AddCoverButton = ({
+  editor: { cover, isOffline, cannotChange, openSheet },
+}: {
+  editor: CoverEditor;
+}) =>
+  !cover && (
+    <HeaderButton
+      label={isOffline ? 'Connect to add a cover' : 'Add cover'}
+      icon={ImageIcon}
+      disabled={cannotChange}
+      onPress={openSheet}
+    />
+  );
 
 /**
- * The header of an item and, below it, its cover, which can be added, replaced,
- * moved and removed. The button for adding one is in the header. It goes first
- * in a `FormScreen`, whose space around it the cover fills.
+ * The cover of an item, and what opens to change it. Needed even while there is
+ * no cover, to add one. It goes first in a `FormScreen`, whose space around it
+ * the cover fills.
  */
-export function Cover({
-  kind,
-  item,
-}: {
-  kind: CoverItemType;
-  item: { id: string; archivedAt: string | null; cover: ItemCover | null };
-}) {
-  const { cover } = item;
-  const uploads = useCoverUploads(kind, item.id);
-  const removal = useRemoveCover(kind);
-  const move = useMoveCover(kind);
+export function Cover({ editor }: { editor: CoverEditor }) {
+  const { cover, uploads, isAdding, isOffline, cannotChange } = editor;
   /** The one on the screen, which the phone then has a copy of. */
   const [shownId, setShownId] = useState<string>();
   const isShown = cover !== null && shownId === cover.id;
   const { query, refresh } = useCoverLink(cover, isShown);
-  const [isChoosing, setIsChoosing] = useState(false);
-  /** Where it has been moved to, until that is saved. */
-  const [moved, setMoved] = useState<number | null>(null);
-  // Kept while the question fades out, so that its words do not change.
-  const [question, setQuestion] = useState<Question>();
-  const [isAsking, setIsAsking] = useState(false);
-  // Unknown for a moment at first.
-  const isOffline = useNetworkState().isConnected === false;
-
-  const ask = (next: Question) => {
-    setQuestion(next);
-    setIsAsking(true);
-  };
-  function add(file: ChosenImage) {
-    // Choosing another photo is instead of trying the last one again.
-    uploads.failed.forEach(uploads.remove);
-    uploads.add([file]);
-  }
-  const picking = useMutation({
-    mutationFn: (source: ImageSource) => pickImages(source, 1),
-    onSuccess: ([file]) => {
-      if (!file) return;
-      if (cover) ask({ kind: 'replace', file });
-      else add(file);
-    },
-    onError: (error) => showFailure({ verb: 'add', item: 'cover' }, error),
-  });
-  const pick = (source: ImageSource) => {
-    setIsChoosing(false);
-    picking.mutate(source);
-  };
-
-  const isAdding = uploads.waiting.length > 0;
-  const cannotChange =
-    isOffline || isAdding || picking.isPending || removal.isPending;
-  const words = COVER_QUESTIONS[question?.kind ?? 'remove'];
-  const savedPosition =
-    move.isPending && move.variables.id === cover?.id
-      ? move.variables.position
-      : (cover?.position ?? 50);
 
   return (
     <>
-      <ItemHeader
-        kind={kind}
-        item={item}
-        extraButton={
-          !cover && (
-            <HeaderButton
-              label={isOffline ? 'Connect to add a cover' : 'Add cover'}
-              icon={ImageIcon}
-              disabled={cannotChange}
-              onPress={() => setIsChoosing(true)}
-            />
-          )
-        }
-      />
       {(cover || isAdding) && (
         <View
           role="region"
@@ -141,13 +73,21 @@ export function Cover({
               key={cover.id}
               id={cover.id}
               link={query.data?.thumbnailUrl}
-              position={moved ?? savedPosition}
+              position={editor.position}
               onShow={() => setShownId(cover.id)}
               onFail={refresh}
             />
           )}
           {cover &&
-            (moved === null ? (
+            (editor.isMoving ? (
+              <MoveCover
+                cover={cover}
+                position={editor.position}
+                onMove={editor.moveTo}
+                onCancel={editor.stopMoving}
+                onSave={editor.savePosition}
+              />
+            ) : (
               <Pressable
                 role="button"
                 accessibilityLabel={
@@ -158,27 +98,13 @@ export function Cover({
                   'absolute right-1.5 bottom-1.5 size-12 items-center justify-center active:opacity-70',
                   cannotChange && 'opacity-50',
                 )}
-                onPress={() => setIsChoosing(true)}
+                onPress={editor.openSheet}
               >
                 {/* Solid, because it is on top of a photo. */}
                 <View className="size-9 items-center justify-center rounded-full bg-background/90">
                   <PencilIcon size={18} color={colors.foreground} />
                 </View>
               </Pressable>
-            ) : (
-              <MoveCover
-                cover={cover}
-                position={moved}
-                onMove={setMoved}
-                onCancel={() => setMoved(null)}
-                onSave={() => {
-                  const position = Math.round(moved);
-                  setMoved(null);
-                  if (position !== savedPosition) {
-                    move.mutate({ id: cover.id, position });
-                  }
-                }}
-              />
             ))}
           {isAdding && (
             <View
@@ -220,60 +146,51 @@ export function Cover({
           onDismiss={() => uploads.remove(upload)}
         />
       ))}
-      <Sheet
-        title={cover ? 'Cover' : 'Add a cover'}
-        isOpen={isChoosing}
-        onClose={() => setIsChoosing(false)}
-      >
-        <SheetButton
-          icon={CameraIcon}
-          label="Take a photo"
-          onPress={() => pick('camera')}
-        />
-        <SheetButton
-          icon={ImageIcon}
-          label="Choose a photo"
-          onPress={() => pick('photos')}
-        />
-        {cover && (
-          <>
-            <SheetButton
-              icon={MoveVerticalIcon}
-              label="Reposition"
-              onPress={() => {
-                setIsChoosing(false);
-                setMoved(savedPosition);
-              }}
-            />
-            <SheetButton
-              icon={Trash2Icon}
-              label="Remove cover"
-              onPress={() => {
-                setIsChoosing(false);
-                ask({ kind: 'remove', id: cover.id });
-              }}
-            />
-          </>
-        )}
-      </Sheet>
+      <CoverSheet editor={editor} />
       <ConfirmDialog
-        title={words.title}
+        title={COVER_QUESTIONS[editor.question].title}
         description={COVER_WARNING}
-        confirmLabel={words.confirm}
-        isOpen={isAsking}
-        onClose={() => {
-          setIsAsking(false);
-          if (question?.kind === 'replace') deleteFile(question.file.uri);
-        }}
-        onConfirm={() => {
-          setIsAsking(false);
-          if (question?.kind === 'replace') add(question.file);
-          else if (question) removal.mutate(question.id);
-        }}
+        confirmLabel={COVER_QUESTIONS[editor.question].confirm}
+        isOpen={editor.isAsking}
+        onClose={editor.cancel}
+        onConfirm={editor.confirm}
       />
     </>
   );
 }
+
+const CoverSheet = ({ editor }: { editor: CoverEditor }) => (
+  <Sheet
+    title={editor.cover ? 'Cover' : 'Add a cover'}
+    isOpen={editor.isSheetOpen}
+    onClose={editor.closeSheet}
+  >
+    <SheetButton
+      icon={CameraIcon}
+      label="Take a photo"
+      onPress={() => editor.pick('camera')}
+    />
+    <SheetButton
+      icon={ImageIcon}
+      label="Choose a photo"
+      onPress={() => editor.pick('photos')}
+    />
+    {editor.cover && (
+      <>
+        <SheetButton
+          icon={MoveVerticalIcon}
+          label="Reposition"
+          onPress={editor.startMoving}
+        />
+        <SheetButton
+          icon={Trash2Icon}
+          label="Remove cover"
+          onPress={editor.remove}
+        />
+      </>
+    )}
+  </Sheet>
+);
 
 /** Has no description, because it is only for show. */
 function CoverPicture({

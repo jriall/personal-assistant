@@ -2,11 +2,12 @@ import type { Area, Project } from '@personal-assistant/api-client';
 import { NAME_MAX, projectDue } from '@personal-assistant/shared';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
-import { Cover } from '@/components/cover';
+import { AddCoverButton, Cover } from '@/components/cover';
 import {
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
+  ItemHeader,
   Properties,
   Times,
 } from '@/components/details';
@@ -18,6 +19,7 @@ import {
 } from '@/components/project-fields';
 import { RefreshError } from '@/components/refresh-error';
 import { TaskSection } from '@/components/task-section';
+import { useCoverEditor } from '@/hooks/use-cover-editor';
 import { useActiveTasks } from '@/hooks/use-active-tasks';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { useItemText } from '@/hooks/use-item-text';
@@ -73,9 +75,15 @@ function ProjectEditor({
     (changes, property) => update(project.id, changes, property),
   );
   const values = { ...project, ...pending };
+  const cover = useCoverEditor('project', project);
   return (
     <FormScreen>
-      <Cover kind="project" item={project} />
+      <ItemHeader
+        kind="project"
+        item={project}
+        extraButton={<AddCoverButton editor={cover} />}
+      />
+      <Cover editor={cover} />
       <RefreshError
         name="this project"
         queries={[
