@@ -1,6 +1,6 @@
 import type { Option } from '@personal-assistant/shared';
 import { useRouter, type Href } from 'expo-router';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Field } from '@/components/field';
 import { OpenButton } from '@/components/open-button';
 import { OptionLabel, OptionSheet } from '@/components/option-sheet';
@@ -13,6 +13,7 @@ export function OptionField<Value extends string | number | null>({
   href,
   isBoxed,
   isShared,
+  trailing,
   onChange,
 }: {
   label: string;
@@ -25,6 +26,8 @@ export function OptionField<Value extends string | number | null>({
   isBoxed?: boolean;
   /** Shares a line with another, so a long value is cut short. */
   isShared?: boolean;
+  /** At the end of the row, instead of the button to open it. */
+  trailing?: ReactNode;
   onChange: (value: Value) => void;
 }) {
   const router = useRouter();
@@ -47,8 +50,10 @@ export function OptionField<Value extends string | number | null>({
         isShared={isShared}
         onPress={() => setIsOpen(true)}
         trailing={
-          href && (
+          href ? (
             <OpenButton name={text} onPress={() => router.navigate(href)} />
+          ) : (
+            trailing
           )
         }
       >

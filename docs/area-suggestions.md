@@ -1,10 +1,10 @@
 # Area suggestions
 
-Claude Haiku 5.5 suggests one of the owner's areas for a new task, from its title. The API does this at `POST /area-suggestions`. The form for a new task in the web app shows a button by the Area field, such as “Suggested: Garden”, and pressing it fills in the area. Ignoring it changes nothing. It is off unless `AREA_SUGGESTIONS_ENABLED` is `true`.
+Claude Haiku 5.5 suggests one of the owner's areas for a new task, from its title. The API does this at `POST /area-suggestions`. The form for a new task, in both apps, shows a button by the Area field, such as “Suggested: Garden”, and pressing it fills in the area. Ignoring it changes nothing. It is off unless `AREA_SUGGESTIONS_ENABLED` is `true`.
 
 ## How it works
 
-1. `AreaSuggestions` in `packages/shared` decides when to ask: 0.6 seconds after typing stops, once the title has 3 characters. It asks nothing once a project or area has been chosen, even if that is none.
+1. `AreaSuggestions` in `packages/shared` decides when to ask: 0.6 seconds after typing stops, once the title has 3 characters. It asks nothing once a project or area has been chosen, even if it is then set back to none, or without a connection.
 2. `area-suggestions.service.ts` reads the areas that are not archived, each time, so a change to one counts at once.
 3. `prompt.ts` writes the request. Claude can only answer with the number of an area, or 0 for none.
 4. `area-suggester.ts` sends it to Anthropic and checks the answer. It waits at most 4 seconds and never tries again, because a late suggestion is of no use.

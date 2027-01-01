@@ -11,6 +11,7 @@ import type {
   Project,
   RecurringTask,
   SearchResult,
+  SuggestArea,
   Task,
 } from '@personal-assistant/api-client';
 import {
@@ -501,6 +502,10 @@ const inDays = (days: number) => {
   return fromDate(date);
 };
 
+/** What the API suggests for every new task, and what it was asked. */
+let suggestedAreaId: string | null = null;
+const suggestionsAsked: SuggestArea[] = [];
+
 /** Answers like the API, keeping changes to these tasks. */
 function serveTasks(...tasks: Task[]) {
   const isIn = (view: string | null) => (item: Task) =>
@@ -525,6 +530,10 @@ function serveTasks(...tasks: Task[]) {
     if (pathname === '/auth/me') return reply(200, owner);
     if (collection === 'calendar') return reply(200, calendar);
     if (collection === 'morning-briefing') return answerBriefing();
+    if (collection === 'area-suggestions') {
+      suggestionsAsked.push((await request.json()) as SuggestArea);
+      return reply(200, { areaId: suggestedAreaId });
+    }
     if (collection === 'projects') {
       return reply(200, { items: [house], total: 1 });
     }
@@ -544,7 +553,9 @@ function serveTasks(...tasks: Task[]) {
       return reply(200, { items: [], total: 0 });
     }
     if (request.method === 'POST' && !id) {
-      const created = { ...task, ...((await request.json()) as Task) };
+      const body = (await request.json()) as Task;
+      createdBodies.push(body);
+      const created = { ...task, ...body };
       const existing = tasks.find((item) => item.id === created.id);
       if (existing) return reply(201, existing);
       tasks.push(created);
@@ -649,6 +660,8 @@ afterEach(async () => {
   createdBodies.length = 0;
   mockDeleted.length = 0;
   mockImageCount = 0;
+  suggestedAreaId = null;
+  suggestionsAsked.length = 0;
   mockIsConnected = true;
   jest.mocked(captureException).mockClear();
   jest.mocked(performAndroidHapticsAsync).mockClear();
@@ -2226,6 +2239,73 @@ describe('adding a task', () => {
     await press('Discard');
     expect(await screen.findByText('Nothing to do next.')).toBeOnTheScreen();
     expect(screen.queryByDisplayValue('Dentist')).toBeNull();
+  });
+});
+
+describe('the suggested area of a new task', () => {
+  const accept = 'Use suggested area, Home';
+  const type = async (title: string) =>
+    fireEvent.changeText(await screen.findByLabelText('Title'), title);
+  /** Long enough for it to ask, if it is going to. */
+  const settle = () => act(() => jest.advanceTimersByTimeAsync(800));
+
+  beforeEach(() => {
+    startSession('session');
+    serveTasks();
+    suggestedAreaId = home.id;
+  });
+
+  it('is filled in only once it is pressed, and then saved', async () => {
+    await openApp();
+    await press('New task');
+    await type('Fix the tap');
+    expect(
+      await screen.findByRole('button', { name: accept }),
+    ).toBeOnTheScreen();
+    expect(screen.getByLabelText('Area: none')).toBeOnTheScreen();
+
+    await press(accept);
+    expect(screen.getByLabelText('Area: Home')).toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: accept })).toBeNull();
+    await type('Fix the kitchen tap');
+    await settle();
+    expect(suggestionsAsked).toHaveLength(1);
+
+    await press('Create');
+    expect(await screen.findByText('Fix the kitchen tap')).toBeOnTheScreen();
+    expect(createdBodies).toMatchObject([
+      { title: 'Fix the kitchen tap', areaId: home.id },
+    ]);
+    // The same ID, so that the two can be compared.
+    expect(suggestionsAsked).toEqual([
+      { taskId: (createdBodies[0] as Task).id, title: 'Fix the tap' },
+    ]);
+    // The title must never be in the copy on the phone.
+    expect(mockSaved).not.toContain('Fix the tap');
+  });
+
+  it('goes away when a project is chosen', async () => {
+    await openApp();
+    await press('New task');
+    await type('Fix the tap');
+    await screen.findByRole('button', { name: accept });
+    await press('Project: none');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'House' }));
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: accept })).toBeNull(),
+    );
+    await type('Fix the kitchen tap');
+    await settle();
+    expect(suggestionsAsked).toHaveLength(1);
+  });
+
+  it('is not asked for without a connection', async () => {
+    mockIsConnected = false;
+    await openApp();
+    await press('New task');
+    await type('Fix the tap');
+    await settle();
+    expect(suggestionsAsked).toEqual([]);
   });
 });
 

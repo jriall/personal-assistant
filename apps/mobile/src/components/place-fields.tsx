@@ -1,6 +1,7 @@
 import type { Area, Project } from '@personal-assistant/api-client';
 import { available } from '@personal-assistant/shared';
 import type { Href } from 'expo-router';
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import { OptionField } from '@/components/option-field';
 
@@ -23,6 +24,7 @@ export function PlaceFields({
   areas,
   canOpen = false,
   isOneLine = false,
+  areaSuggestion,
   onChange,
 }: {
   values: Place;
@@ -32,6 +34,8 @@ export function PlaceFields({
   canOpen?: boolean;
   /** Side by side, to leave more room for what is below. */
   isOneLine?: boolean;
+  /** Offers an area at the end of its row, for a new task. */
+  areaSuggestion?: ReactNode;
   /** `property` names what changed. */
   onChange: (changes: Partial<Place>, property: string) => void;
 }) {
@@ -59,6 +63,7 @@ export function PlaceFields({
         options={available(areas, areaId)}
         href={canOpen ? openPlace('areas', areas, areaId) : undefined}
         disabled={project !== undefined}
+        trailing={areaSuggestion}
         onChange={(newAreaId) => onChange({ areaId: newAreaId }, 'area')}
       />
     </>

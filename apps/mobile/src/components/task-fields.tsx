@@ -12,7 +12,7 @@ import {
   toOptions,
   type Due,
 } from '@personal-assistant/shared';
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { View } from 'react-native';
 import { DateField, DateSheet } from '@/components/date-field';
 import { OptionField } from '@/components/option-field';
@@ -75,6 +75,7 @@ export function TaskFields({
   dueDateError,
   isRepeating = false,
   canOpenPlaces,
+  areaSuggestion,
   onChange,
 }: {
   values: TaskFieldValues;
@@ -87,6 +88,8 @@ export function TaskFields({
   isRepeating?: boolean;
   /** For a saved task. */
   canOpenPlaces?: boolean;
+  /** For a new task. */
+  areaSuggestion?: ReactNode;
   onChange: ChangeTask;
 }) {
   return (
@@ -127,6 +130,7 @@ export function TaskFields({
         projects={projects}
         areas={areas}
         canOpen={canOpenPlaces}
+        areaSuggestion={areaSuggestion}
         onChange={onChange}
       />
     </View>
