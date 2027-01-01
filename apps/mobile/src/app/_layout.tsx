@@ -14,6 +14,7 @@ import { useEffect, useState } from 'react';
 import { AppState, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { useReducedMotion } from 'react-native-reanimated';
+import { ApplyUpdates } from '@/components/apply-updates';
 import { TabBar } from '@/components/tab-bar';
 import { Toaster } from '@/components/toaster';
 import { reportError, startErrorReports } from '@/lib/error-reports';
@@ -325,6 +326,7 @@ export default function RootLayout() {
             {isSignedIn && <Toaster />}
           </View>
           {isSignedIn && <TabBar />}
+          {isSignedIn && <ApplyUpdates />}
         </ThemeProvider>
         <PortalHost />
       </PersistQueryClientProvider>
