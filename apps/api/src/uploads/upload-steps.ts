@@ -14,10 +14,10 @@ import type { UploadQueue } from './upload-queue.js';
 const CLEANUP_MAX = 10;
 
 /** One attempt to add an upload to an item. */
-export type Attempt = {
+export type Attempt<Item extends UploadItem = UploadItem> = {
   userId: string;
   id: string;
-  item: UploadItem;
+  item: Item;
   /**
    * Where its files are. New for each attempt, so that cleaning up after one
    * cannot remove the files of another.
@@ -31,9 +31,14 @@ export type Attempt = {
  * kind says what is different about it.
  *
  * `Ready` is an upload that has been checked and can be saved. `Saved` is what
- * the API returns about it.
+ * the API returns about it. `Item` is what it can be added to, for a kind that
+ * only some items can have.
  */
-export abstract class UploadSteps<Ready, Saved> {
+export abstract class UploadSteps<
+  Ready,
+  Saved,
+  Item extends UploadItem = UploadItem,
+> {
   private readonly logger = new Logger(this.constructor.name);
 
   /** What it is called in messages, such as "image". */
@@ -52,7 +57,10 @@ export abstract class UploadSteps<Ready, Saved> {
   /** Checks the file, and makes what will be saved. */
   protected abstract prepare(upload: Upload): Promise<Ready>;
 
-  protected abstract saveFiles(attempt: Attempt, ready: Ready): Promise<void>;
+  protected abstract saveFiles(
+    attempt: Attempt<Item>,
+    ready: Ready,
+  ): Promise<void>;
 
   /** Succeeds if the files have already gone. */
   protected abstract removeFiles(fileKey: string): Promise<unknown>;
@@ -60,7 +68,7 @@ export abstract class UploadSteps<Ready, Saved> {
   /** Creates the row, and records that in the same transaction. */
   protected abstract createRow(
     db: Prisma.TransactionClient,
-    attempt: Attempt,
+    attempt: Attempt<Item>,
     ready: Ready,
   ): Promise<Saved>;
 
@@ -68,7 +76,7 @@ export abstract class UploadSteps<Ready, Saved> {
   protected abstract checkRoom(
     db: Prisma.TransactionClient,
     userId: string,
-    item: UploadItem,
+    item: Item,
   ): Promise<void>;
 
   /** Whether any user has this ID, even for one that was deleted. */
@@ -82,7 +90,7 @@ export abstract class UploadSteps<Ready, Saved> {
     db: Prisma.TransactionClient,
     userId: string,
     id: string,
-    item: UploadItem,
+    item: Item,
   ): Promise<Saved | null>;
 
   protected abstract findByFileKey(
@@ -109,7 +117,7 @@ export abstract class UploadSteps<Ready, Saved> {
   async add(
     userId: string,
     id: string,
-    item: UploadItem,
+    item: Item,
     /** Only called once the file is allowed, as it takes time and memory. */
     readUpload: () => Promise<Upload>,
   ): Promise<Saved> {
@@ -163,7 +171,7 @@ export abstract class UploadSteps<Ready, Saved> {
   private async save(
     userId: string,
     id: string,
-    item: UploadItem,
+    item: Item,
     upload: Upload,
   ): Promise<Saved> {
     const ready = await this.prepare(upload);
@@ -198,7 +206,7 @@ export abstract class UploadSteps<Ready, Saved> {
     userId,
     item,
     fileKey,
-  }: Attempt): Promise<Saved | null> {
+  }: Attempt<Item>): Promise<Saved | null> {
     try {
       const saved = await this.prisma.$transaction(async (db) => {
         // Waits for the attempt if the database is still saving its row, which
@@ -221,7 +229,7 @@ export abstract class UploadSteps<Ready, Saved> {
     db: Prisma.TransactionClient,
     userId: string,
     id: string,
-    item: UploadItem,
+    item: Item,
   ): Promise<Saved | null> {
     // Looks at every user's, because IDs are shared. The message is the same
     // whoever it belongs to, so as not to reveal that.

@@ -6,7 +6,6 @@ import { ImageStorage } from '../images/image-storage.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Upload } from '../uploads/read-upload.js';
-import type { UploadItem } from '../uploads/upload-item.js';
 import { UploadQueue } from '../uploads/upload-queue.js';
 import { UploadSteps, type Attempt } from '../uploads/upload-steps.js';
 import {
@@ -15,7 +14,7 @@ import {
   coverUpdatedEvent,
 } from './cover-events.js';
 import { coverSelect } from './cover-rows.js';
-import type { Cover, CoverLink, UpdateCover } from './cover.dto.js';
+import type { Cover, CoverItem, CoverLink, UpdateCover } from './cover.dto.js';
 
 /**
  * Much longer than an image's thumbnail, because a cover fills the width of a
@@ -27,7 +26,7 @@ const LINK_LIFETIME = 10 * 60_000;
 
 /** Every method is limited to one user's covers. */
 @Injectable()
-export class CoversService extends UploadSteps<CleanImage, Cover> {
+export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
   protected readonly noun = 'cover';
   /** Requests are stopped after 30 seconds, and removing can take several. */
   protected readonly cleanupBefore = 15_000;
@@ -89,7 +88,10 @@ export class CoversService extends UploadSteps<CleanImage, Cover> {
     return cleanImage(content, SMALL_SIDE);
   }
 
-  protected saveFiles({ id, item, fileKey }: Attempt, files: CleanImage) {
+  protected saveFiles(
+    { id, item, fileKey }: Attempt<CoverItem>,
+    files: CleanImage,
+  ) {
     return this.storage.save(fileKey, files, {
       coverId: id,
       ...item,
@@ -105,7 +107,7 @@ export class CoversService extends UploadSteps<CleanImage, Cover> {
   /** Replaces any other cover that the item has. */
   protected async createRow(
     db: Prisma.TransactionClient,
-    { userId, id, item, fileKey }: Attempt,
+    { userId, id, item, fileKey }: Attempt<CoverItem>,
     { image, width, height }: CleanImage,
   ): Promise<Cover> {
     await this.markDeleted(db, userId, coverColumns(item));
@@ -135,7 +137,7 @@ export class CoversService extends UploadSteps<CleanImage, Cover> {
     db: Prisma.TransactionClient,
     userId: string,
     id: string,
-    item: UploadItem,
+    item: CoverItem,
   ): Promise<Cover | null> {
     return db.cover.findUnique({
       where: { id, userId, deletedAt: null, ...coverColumns(item) },
@@ -207,7 +209,7 @@ export class CoversService extends UploadSteps<CleanImage, Cover> {
 }
 
 /** The columns that say which item a cover belongs to. */
-const coverColumns = ({ itemType, itemId }: UploadItem) => ({
+const coverColumns = ({ itemType, itemId }: CoverItem) => ({
   projectId: itemType === 'project' ? itemId : null,
   areaId: itemType === 'area' ? itemId : null,
   noteId: itemType === 'note' ? itemId : null,

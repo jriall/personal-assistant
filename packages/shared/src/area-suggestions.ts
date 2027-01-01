@@ -57,7 +57,9 @@ export class AreaSuggestions {
   private async ask(title: string) {
     const areaId = await this.options.ask(title).catch(() => null);
     if (this.pending !== title) return;
-    this.pending = null;
+    // Also stops the timer, which runs again if the title was changed and then
+    // changed back before this answer.
+    this.stop();
     this.answered = { title, areaId };
     this.show(areaId);
   }
