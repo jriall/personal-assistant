@@ -41,6 +41,8 @@
   --color-top-bar: var(--top-bar);
   --color-calendar-own: var(--calendar-own);
   --color-calendar-shared: var(--calendar-shared);
+  --color-star-empty: var(--star-empty);
+  --color-star-outline: var(--star-outline);
   --color-pill-blue-grey: var(--pill-blue-grey);
   --color-pill-ochre: var(--pill-ochre);
   --color-pill-ochre-tint: var(--pill-ochre-tint);
@@ -97,6 +99,11 @@
      calendar. */
   --calendar-own: #8fbf3f;
   --calendar-shared: #a873e8;
+
+  /* The stars that a book did not get, in lists. */
+  --star-empty: #5a5348;
+  /* The same where they are outlines, for choosing a rating. */
+  --star-outline: #81765f;
 
   /* The text of each pill. Its background is a tint of the same colour,
      except where that looks too much like another pill. */

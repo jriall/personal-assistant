@@ -108,6 +108,33 @@ pnpm test
 pnpm build
 ```
 
+### Before pushing
+
+CI runs the full set in about 3 minutes, so there is no need to repeat it locally. Commit, then check the formatting and lint of only the files that changed, and the types of everything, because a change can break the types of code elsewhere:
+
+```sh
+git fetch origin master
+git diff -z --name-only --diff-filter=d origin/master... | xargs -0 pnpm exec prettier --check --ignore-unknown
+git diff -z --name-only --diff-filter=d origin/master... -- '*.ts' '*.tsx' '*.js' | xargs -0 pnpm exec eslint --max-warnings 0 --no-warn-ignored
+pnpm typecheck
+```
+
+When only documentation has changed, checking the formatting is enough. Lint everything after changing `eslint.config.js` or updating packages, and check all formatting after changing Prettier's settings.
+
+Then run the tests of each part that changed. The API and the Android app have the slow suites, so choose their test files by name:
+
+```sh
+pnpm --filter @personal-assistant/api test habits
+pnpm --filter @personal-assistant/mobile test date-field
+pnpm --filter @personal-assistant/web test
+pnpm --filter @personal-assistant/shared test
+pnpm --filter @personal-assistant/api-client test
+```
+
+The web app and the shared packages run in full, because they are quick and a name does not narrow them. After changing `packages/shared`, also run the tests of the features that use it in the API and the Android app. Vitest's `related` command does not help with the API: its tests load the whole app, so nearly any change selects most of them.
+
+### In CI
+
 When only files in `docs/` and Markdown files at the top of the repository have changed, CI checks their formatting, the Terraform files and those scripts, and skips the other checks. `.github/actions/changes` decides this.
 
 GitHub blocks merging to `master` until they pass. The "Protect master" ruleset in the repository's settings lists the required checks by name, so update it when adding, renaming or removing a CI job. A required check that no longer runs blocks every pull request.

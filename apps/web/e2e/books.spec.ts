@@ -26,10 +26,15 @@ test('track a book from wanting to read it to finishing it', async ({
   // Starts with the status of the current tab.
   await page.getByRole('button', { name: 'New book' }).click();
   const dialog = page.getByRole('dialog', { name: 'New book' });
+  await dialog.getByRole('textbox', { name: 'Title' }).fill('Dune');
+  await dialog.getByRole('button', { name: 'Fill it in myself' }).click();
+  // What was typed is kept.
+  await expect(dialog.getByRole('textbox', { name: 'Title' })).toHaveValue(
+    'Dune',
+  );
   await expect(dialog.getByRole('combobox', { name: 'Status' })).toContainText(
     'Want to read',
   );
-  await dialog.getByLabel('Title').fill('Dune');
   await dialog.getByLabel('Author').fill('Frank Herbert');
   // Rich text, as on the page of the book.
   await dialog
@@ -70,26 +75,23 @@ test('track a book from wanting to read it to finishing it', async ({
   await expect(page.getByText('No books to read yet.')).toBeVisible();
   await tab('Reading').click();
   // The API fills in today.
-  const started = page.getByRole('button', { name: 'Start date of Dune' });
-  await expect(started).toHaveText(/\d{4}$/);
+  const card = page.getByRole('article', { name: 'Dune' });
+  await expect(card).toContainText(/Started .*\d{4}/);
 
-  // White space in the row opens the book.
-  await row
-    .getByRole('cell')
-    .first()
-    .click({ position: { x: 2, y: 2 } });
+  await card.getByRole('link', { name: 'Open Dune' }).click();
   await expect(page).toHaveURL(/\/books\/[\w-]{36}$/);
   await expect(page).toHaveTitle('Book - Dune');
+  const started = page.getByRole('button', { name: 'Start date of Dune' });
   const finished = page.getByRole('button', { name: 'Finish date of Dune' });
   await expect(started).toBeVisible();
   await expect(finished).toHaveCount(0);
-  await choose('Status', 'Read');
+  const status = page.getByRole('group', { name: 'Status' });
+  await status.getByRole('button', { name: 'Read', exact: true }).click();
   await expect(finished).toHaveText(/\d{4}$/);
-  await choose('Rating', '4 stars');
+  const rating = page.getByRole('group', { name: 'Rating' });
+  await rating.getByRole('button', { name: '4 stars' }).click();
   await expect(
-    page
-      .getByRole('combobox', { name: 'Rating of Dune' })
-      .getByRole('img', { name: '4 stars' }),
+    rating.getByRole('button', { name: '4 stars', pressed: true }),
   ).toBeVisible();
 
   // The author can be removed.
@@ -136,4 +138,64 @@ test('track a book from wanting to read it to finishing it', async ({
   await tab('Archived').click();
   await row.getByRole('button', { name: 'Restore Dune' }).click();
   await expect(page.getByText('Nothing is archived.')).toBeVisible();
+
+  // Books that have been read are covers, which can become rows instead.
+  await tab('Read').click();
+  const year = page.getByRole('region', { name: /^\d{4}$/ });
+  await expect(
+    year.getByRole('link', { name: 'Open Dune, 4 stars' }),
+  ).toBeVisible();
+  await page.getByRole('button', { name: 'List' }).click();
+  await expect(page).toHaveURL(/show=list/);
+  // White space in the row opens the book.
+  await row
+    .getByRole('cell')
+    .first()
+    .click({ position: { x: 2, y: 2 } });
+  await expect(page).toHaveTitle('Book - Dune');
+});
+
+test('add a book and its cover from Open Library', async ({
+  context,
+  page,
+  baseURL,
+}) => {
+  await signIn(context, baseURL ?? '');
+  await page.goto('/books?view=want_to_read');
+  await page.getByRole('button', { name: 'New book' }).click();
+  const dialog = page.getByRole('dialog', { name: 'New book' });
+  await dialog.getByRole('textbox', { name: 'Title' }).fill('lantern keep');
+  await dialog.getByRole('button', { name: /Mara Ellwood/ }).click();
+
+  // It opens at once, and its cover follows.
+  await expect(page).toHaveTitle('Book - The Lantern Keepers');
+  await expect(
+    page.getByRole('button', { name: 'Author of The Lantern Keepers' }),
+  ).toHaveText('Mara Ellwood');
+  const status = page.getByRole('group', { name: 'Status' });
+  await expect(
+    status.getByRole('button', { name: 'Want to read', pressed: true }),
+  ).toBeVisible();
+  const picture = page.locator('header img[src*="thumbnail"]').first();
+  await expect(picture).toBeVisible();
+
+  // Another can be chosen without being asked, because this one can be found
+  // again.
+  const firstPicture = await picture.getAttribute('src');
+  await page.getByRole('button', { name: 'Change cover' }).click();
+  const covers = page.getByRole('dialog', { name: 'Cover' });
+  await expect(
+    covers.getByRole('button', { name: 'Cover 1', pressed: true }),
+  ).toBeVisible();
+  await covers.getByRole('button', { name: 'Cover 2' }).click();
+  await expect(
+    covers.getByRole('button', { name: 'Cover 2', pressed: true }),
+  ).toBeVisible();
+  await covers.getByRole('button', { name: 'Done' }).click();
+  await expect(picture).not.toHaveAttribute('src', firstPicture ?? '');
+
+  await page.getByRole('button', { name: 'Change cover' }).click();
+  await covers.getByRole('button', { name: 'Remove cover' }).click();
+  await expect(page.getByText('Cover removed successfully')).toBeVisible();
+  await expect(picture).toHaveCount(0);
 });

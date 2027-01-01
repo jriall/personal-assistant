@@ -8,7 +8,7 @@ import {
 } from '@/hooks/use-covers';
 
 type Question =
-  { kind: 'remove'; id: string } | { kind: 'replace'; file: File };
+  { kind: 'remove'; id: string } | { kind: 'replace'; replace: () => void };
 
 export type CoverEditor = ReturnType<typeof useCoverEditor>;
 
@@ -19,6 +19,8 @@ export type CoverEditor = ReturnType<typeof useCoverEditor>;
 export function useCoverEditor(
   kind: CoverItemType,
   { id, cover }: { id: string; cover: Cover | null },
+  /** Off for a cover that can be found again. */
+  { asksFirst = true }: { asksFirst?: boolean } = {},
 ) {
   const uploads = useCoverUploads(kind, id);
   const removal = useRemoveCover(kind);
@@ -41,6 +43,10 @@ export function useCoverEditor(
     setQuestion(next);
     setIsAsking(true);
   };
+  function replace(replace: () => void) {
+    if (cover && asksFirst) ask({ kind: 'replace', replace });
+    else replace();
+  }
   function add(file: File) {
     // Choosing another file is instead of trying the last one again.
     uploads.failed.forEach((upload) => uploads.remove(upload.id));
@@ -58,11 +64,15 @@ export function useCoverEditor(
     },
     choose(file: File) {
       // One that cannot be used replaces nothing, so there is no question.
-      if (cover && canUse(file)) ask({ kind: 'replace', file });
+      if (canUse(file)) replace(() => add(file));
       else add(file);
     },
+    /** Runs this, after asking if that would lose the cover there is. */
+    replace,
     remove() {
-      if (cover && !isAdding) ask({ kind: 'remove', id: cover.id });
+      if (!cover || isAdding || removal.isPending) return;
+      if (asksFirst) ask({ kind: 'remove', id: cover.id });
+      else removal.mutate(cover.id);
     },
 
     position: moved ?? savedPosition,
@@ -84,7 +94,7 @@ export function useCoverEditor(
     isRemoving: removal.isPending,
     confirm() {
       if (question?.kind === 'replace') {
-        add(question.file);
+        question.replace();
         setIsAsking(false);
       } else if (question && !removal.isPending) {
         removal.mutate(question.id, { onSuccess: () => setIsAsking(false) });

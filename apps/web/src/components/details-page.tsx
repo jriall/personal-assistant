@@ -87,6 +87,7 @@ function HeadingWithCover({
 export const DetailsPage = ({
   item,
   name,
+  header,
   cover,
   title,
   actions,
@@ -95,9 +96,11 @@ export const DetailsPage = ({
   times,
   hasLists = false,
   children,
-}: HeadingProps & {
+}: Partial<HeadingProps> & {
   item: Item;
   name: string;
+  /** Instead of the cover, title and buttons, for a page with its own. */
+  header?: ReactNode;
   /** What its cover belongs to, if it can have one. */
   cover?: CoverOwner;
   /** Leave out if there are none. */
@@ -111,11 +114,12 @@ export const DetailsPage = ({
   return (
     <article className="isolate flex animate-in flex-col gap-8 fade-in-0">
       <TabTitle item={item} name={name} />
-      {cover ? (
-        <HeadingWithCover key={cover.item.id} cover={cover} {...heading} />
-      ) : (
-        <Heading {...heading} />
-      )}
+      {header ??
+        (cover ? (
+          <HeadingWithCover key={cover.item.id} cover={cover} {...heading} />
+        ) : (
+          <Heading {...heading} />
+        ))}
       <div
         className={cn(
           'flex flex-col gap-8',

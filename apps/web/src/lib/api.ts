@@ -5,6 +5,7 @@ import {
   type Book,
   type BookCounts,
   type Calendar,
+  type ChooseCover,
   type ConnectionRequest,
   type CountBooks,
   type CountNotes,
@@ -362,6 +363,38 @@ export async function updateBook(id: string, body: UpdateBook) {
   );
 }
 
+/** Books on Open Library with a title like this one. */
+export async function findBookMatches(title: string) {
+  const { items } = unwrap(
+    await client.POST('/book-covers/search', { body: { title } }),
+  );
+  return items;
+}
+
+/** The covers of a book on Open Library, and which one it uses. */
+export async function getCoverChoices(id: string) {
+  return unwrap(
+    await client.GET('/books/{id}/cover-choices', { params: { path: { id } } }),
+  );
+}
+
+/** Safe to send again with the same `coverId`. */
+export async function chooseBookCover(id: string, body: ChooseCover) {
+  return unwrap(
+    await client.PUT('/books/{id}/open-library-cover', {
+      params: { path: { id } },
+      body,
+    }),
+  );
+}
+
+/** Returns the book, which is unchanged if no cover was found. */
+export async function findBookCover(id: string) {
+  return unwrap(
+    await client.POST('/books/{id}/find-cover', { params: { path: { id } } }),
+  );
+}
+
 export async function archiveBook(id: string) {
   return unwrap(
     await client.POST('/books/{id}/archive', { params: { path: { id } } }),
@@ -481,6 +514,14 @@ export async function getCoverLink(id: string) {
   return unwrap(
     await client.GET('/covers/{id}/link', { params: { path: { id } } }),
   );
+}
+
+/** The same for the smaller copies of up to 100 covers. */
+export async function getSmallCoverLinks(ids: string[]) {
+  const { items } = unwrap(
+    await client.GET('/covers/links', { params: { query: { ids } } }),
+  );
+  return items;
 }
 
 export async function moveCover(id: string, position: number) {

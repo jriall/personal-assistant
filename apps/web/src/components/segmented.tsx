@@ -1,21 +1,27 @@
 import type { Option } from '@personal-assistant/shared';
+import { cn } from '@/lib/utils';
 
 /** A few choices side by side, of which one is always chosen. */
 export const Segmented = <Value extends string | number>({
   label,
   value,
   options,
+  className,
   onChange,
 }: {
   label: string;
   value: Value;
   options: Option<Value>[];
+  className?: string;
   onChange: (value: Value) => void;
 }) => (
   <div
     role="group"
     aria-label={label}
-    className="grid auto-cols-fr grid-flow-col gap-1 rounded-xl border bg-background p-1"
+    className={cn(
+      'grid auto-cols-fr grid-flow-col gap-1 rounded-xl border bg-background p-1',
+      className,
+    )}
   >
     {options.map((option) => (
       <button
