@@ -14,6 +14,18 @@ gcloud run jobs execute personal-assistant-backup --project personal-assistant-5
 
 ## Testing
 
+Every day at 03:30 UTC, another Cloud Run job, `personal-assistant-restore-check`, restores the latest backup into a temporary database inside its own container. `infra/restore-check.sh` does this with the same script as below. An email follows if the backup is more than 2 hours old, cannot be restored or has fewer records than its `.counts` file says, or if no check has worked for over a day. The job can read backups, but cannot change them or reach the live database.
+
+Its log never has PostgreSQL's own errors, because they can repeat what you wrote. To see them, restore the backup by hand into an empty local database. The job keeps the whole database in memory, so if it is stopped for using too much, raise its limit in `infra/restore-check.tf`.
+
+To check the latest backup now:
+
+```sh
+gcloud run jobs execute personal-assistant-restore-check --project personal-assistant-518815 --region europe-west2 --wait
+```
+
+It does not show that restoring to Neon works, or that the steps below are right. Once a year, follow steps 3 to 5 with a spare Neon database, run the API against it locally, and note how long it takes. Delete the database afterwards.
+
 CI runs `infra/backup.test.sh` on every pull request. It applies the real migrations to a temporary database, backs it up, restores it with the same script as below, and checks that both are the same. It does not use real backups or Neon. Run it from the root of the repository:
 
 ```sh
