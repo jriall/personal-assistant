@@ -14,7 +14,6 @@ import { Pressable, View, type TextInput } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Attachments } from '@/components/attachments';
 import { DescriptionEditor } from '@/components/description-editor';
-import { CompactFields } from '@/components/field';
 import { HeaderButton } from '@/components/header-buttons';
 import { Images } from '@/components/images';
 import { LoadError } from '@/components/load-error';
@@ -75,9 +74,7 @@ export const HeadingInput = ({
  * together, to leave room for the text.
  */
 export const Properties = ({ children }: { children: ReactNode }) => (
-  <CompactFields className="border-b border-border pb-2">
-    {children}
-  </CompactFields>
+  <View className="border-b border-border pb-2">{children}</View>
 );
 
 /** A row for a short text property, edited in place. It goes with `Field`s. */

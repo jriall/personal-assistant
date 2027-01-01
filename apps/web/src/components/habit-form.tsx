@@ -19,18 +19,13 @@ import { useState } from 'react';
 import {
   CreateDialog,
   CreateForm,
+  FormDialogContent,
   FormField,
 } from '@/components/create-dialog';
 import { OptionSelect } from '@/components/option-select';
 import { Segmented } from '@/components/segmented';
 import { Button } from '@/components/ui/button';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from '@/components/ui/dialog';
+import { Dialog, DialogTrigger } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { useCreateHabit, useUpdateHabit } from '@/hooks/use-habit-mutations';
 
@@ -72,12 +67,9 @@ export function EditHabit({ habit }: { habit: Habit }) {
         <PencilIcon />
         Edit
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle>Edit habit</DialogTitle>
-        </DialogHeader>
+      <FormDialogContent title="Edit habit">
         <EditHabitForm habit={habit} onClose={() => setOpen(false)} />
-      </DialogContent>
+      </FormDialogContent>
     </Dialog>
   );
 }

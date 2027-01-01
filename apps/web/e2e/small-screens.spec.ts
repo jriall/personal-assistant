@@ -240,7 +240,11 @@ for (const { name, propertyHeight, ...viewport } of screens) {
 
       await page.getByRole('button', { name: 'New habit' }).tap();
       await page.getByRole('button', { name: 'An amount' }).tap();
-      await expect.poll(() => findSmall(page.getByRole('dialog'))).toEqual([]);
+      const form = page.getByRole('dialog', { name: 'New habit' });
+      await expect.poll(() => findSmall(form)).toEqual([]);
+      if (name === 'phone') {
+        expect(await form.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
+      }
       await page.keyboard.press('Escape');
 
       await page.goto('/habits?view=history');

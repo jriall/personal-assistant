@@ -9,7 +9,6 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
-import { CompactFields } from '@/components/field';
 import { FormScreen } from '@/components/form-screen';
 import { LeaveForm } from '@/components/leave-form';
 import { LoadError } from '@/components/load-error';
@@ -74,13 +73,11 @@ function ProjectForm({ areas }: { areas: Area[] }) {
         onChangeText={setName}
       />
       <DescriptionField onChange={setDescription} />
-      <CompactFields>
-        <ProjectFields
-          values={fields}
-          areas={areas}
-          onChange={(changes) => setFields({ ...fields, ...changes })}
-        />
-      </CompactFields>
+      <ProjectFields
+        values={fields}
+        areas={areas}
+        onChange={(changes) => setFields({ ...fields, ...changes })}
+      />
       <Button
         disabled={name.trim() === '' || isPending || isSuccess}
         onPress={submit}

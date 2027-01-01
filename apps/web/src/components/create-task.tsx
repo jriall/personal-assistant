@@ -55,7 +55,7 @@ export const CreateTask = ({
   startsOpen,
   ...props
 }: FormProps & { startsOpen?: boolean }) => (
-  <CreateDialog title="New task" fillsPhone startsOpen={startsOpen}>
+  <CreateDialog title="New task" startsOpen={startsOpen}>
     {(close) => <TaskForm {...props} onCreated={close} />}
   </CreateDialog>
 );

@@ -31,13 +31,10 @@ const FillsPhone = createContext(false);
 export function CreateDialog({
   title,
   startsOpen = false,
-  fillsPhone = false,
   children,
 }: {
   title: string;
   startsOpen?: boolean;
-  /** Is a whole screen on a phone, for the form of an item with properties. */
-  fillsPhone?: boolean;
   children: (close: () => void) => ReactNode;
 }) {
   const isInSection = use(InSection);
@@ -58,46 +55,50 @@ export function CreateDialog({
       >
         <PlusIcon className={isInSection ? 'size-5' : 'size-6'} />
       </DialogTrigger>
-      <DialogContent
-        className={cn(
-          'sm:max-w-lg',
-          fillsPhone &&
-            'max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-none max-sm:content-start max-sm:gap-0 max-sm:rounded-none max-sm:bg-background max-sm:p-0 max-sm:ring-0 max-sm:*:data-[slot=dialog-close]:hidden',
-        )}
-      >
-        <DialogHeader
-          className={cn(
-            fillsPhone &&
-              'max-sm:sticky max-sm:top-0 max-sm:z-10 max-sm:flex-row max-sm:items-center max-sm:gap-5 max-sm:bg-top-bar max-sm:px-1.5 max-sm:py-1',
-          )}
-        >
-          {fillsPhone && (
-            <DialogClose
-              render={
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Back"
-                  className="text-primary sm:hidden"
-                />
-              }
-            >
-              <ArrowLeftIcon className="size-6" />
-            </DialogClose>
-          )}
-          <DialogTitle
-            className={cn(fillsPhone && 'max-sm:text-xl max-sm:text-primary')}
-          >
-            {title}
-          </DialogTitle>
-        </DialogHeader>
-        <FillsPhone value={fillsPhone}>
-          {children(() => setOpen(false))}
-        </FillsPhone>
-      </DialogContent>
+      <FormDialogContent title={title}>
+        {children(() => setOpen(false))}
+      </FormDialogContent>
     </Dialog>
   );
 }
+
+/**
+ * A form in a dialog, which is a whole screen on a phone, as in the Android
+ * app. Its buttons come from `CreateForm`.
+ */
+export const FormDialogContent = ({
+  title,
+  children,
+}: {
+  title: string;
+  children: ReactNode;
+}) => (
+  <DialogContent
+    className={cn(
+      'sm:max-w-lg',
+      'max-sm:inset-0 max-sm:h-dvh max-sm:max-h-none max-sm:max-w-none max-sm:translate-none max-sm:content-start max-sm:gap-0 max-sm:rounded-none max-sm:bg-background max-sm:p-0 max-sm:ring-0 max-sm:*:data-[slot=dialog-close]:hidden',
+    )}
+  >
+    <DialogHeader className="max-sm:sticky max-sm:top-0 max-sm:z-10 max-sm:flex-row max-sm:items-center max-sm:gap-5 max-sm:bg-top-bar max-sm:px-1.5 max-sm:py-1">
+      <DialogClose
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Back"
+            className="text-primary sm:hidden"
+          />
+        }
+      >
+        <ArrowLeftIcon className="size-6" />
+      </DialogClose>
+      <DialogTitle className="max-sm:text-xl max-sm:text-primary">
+        {title}
+      </DialogTitle>
+    </DialogHeader>
+    <FillsPhone value>{children}</FillsPhone>
+  </DialogContent>
+);
 
 export function CreateForm({
   submitLabel = 'Create',

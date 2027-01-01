@@ -27,7 +27,7 @@ type FormProps = {
 };
 
 export const CreateProject = (props: FormProps) => (
-  <CreateDialog title="New project" fillsPhone>
+  <CreateDialog title="New project">
     {(close) => <ProjectForm {...props} onCreated={close} />}
   </CreateDialog>
 );

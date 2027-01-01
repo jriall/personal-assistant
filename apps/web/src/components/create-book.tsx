@@ -35,7 +35,7 @@ type FormProps = {
 };
 
 export const CreateBook = (props: FormProps) => (
-  <CreateDialog title="New book" fillsPhone>
+  <CreateDialog title="New book">
     {(close) => <BookForm {...props} onCreated={close} />}
   </CreateDialog>
 );
