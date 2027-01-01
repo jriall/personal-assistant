@@ -114,8 +114,9 @@ function Backdrop({ book: { cover } }: { book: Book }) {
   return (
     <div
       aria-hidden
-      // As wide as the window, like the covers of other pages.
-      className="leaving absolute inset-y-0 left-[calc(50%-50vw)] w-screen overflow-hidden bg-muted wide:bottom-auto wide:h-50"
+      // As wide as the window, like the covers of other pages. Isolated, or the
+      // picture would be behind the colour of the band.
+      className="leaving isolate absolute inset-y-0 left-[calc(50%-50vw)] w-screen overflow-hidden bg-muted wide:bottom-auto wide:h-50"
     >
       {cover && query.data && (
         <div className="lag absolute inset-0">

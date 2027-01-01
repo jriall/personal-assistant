@@ -162,7 +162,7 @@ test('write a note, file it in a project, and find it again', async ({
     });
   expect(await sides()).toEqual({ isFull: true, scrolls: false });
   await expect(thumbnail).toBeHidden();
-  // The picture moves down inside it as the page scrolls up.
+  // The picture comes down as the page scrolls up, and the text goes over it.
   const size = page.viewportSize()!;
   const lag = async () =>
     (await coverImage.boundingBox())!.y - (await cover.boundingBox())!.y;
@@ -171,7 +171,18 @@ test('write a note, file it in a project, and find it again', async ({
   await cover.evaluate((element) =>
     window.scrollTo(0, element.getBoundingClientRect().top + 100),
   );
-  await expect.poll(lag).toBeCloseTo(30, 0);
+  await expect.poll(lag).toBeCloseTo(40, 0);
+  await cover.evaluate((element) =>
+    window.scrollBy(0, element.getBoundingClientRect().top + 200),
+  );
+  await expect.poll(lag).toBeCloseTo(80, 0);
+  const title = page.getByRole('heading', { level: 1 });
+  const picture = (await coverImage.boundingBox())!;
+  expect(picture.y + picture.height).toBeGreaterThan(
+    (await title.boundingBox())!.y + 20,
+  );
+  // Fails if the picture is in front.
+  await title.click({ trial: true });
   await page.evaluate(() => window.scrollTo(0, 0));
   await page.setViewportSize(size);
   await cover.hover();
