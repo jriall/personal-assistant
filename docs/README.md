@@ -1,6 +1,6 @@
 # Documentation
 
-Start with [Get started](../README.md#get-started) in the main README. The long-term decisions and conventions are in [CLAUDE.md](../CLAUDE.md).
+Start with [Get started](../README.md#get-started) in the main README. The long-term decisions and conventions are in [CLAUDE.md](../CLAUDE.md), and those for each part of the app are in [.claude/rules](../.claude/rules).
 
 ## Building it
 
