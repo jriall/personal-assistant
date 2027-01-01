@@ -97,11 +97,11 @@ export function DescriptionEditor({
         linkRegex={ADDRESS}
         cursorColor={colors.foreground}
         selectionColor={colors.primary}
-        // Without a box, nothing else shows where to tap.
-        placeholder={isFormField ? undefined : 'Add a description'}
+        placeholder="Add a description"
         placeholderTextColor={colors.mutedForeground}
         style={{
-          minHeight: 128,
+          // Shorter in a form, so that the rest of it fits on the screen.
+          minHeight: isFormField ? 96 : 128,
           fontSize: 16,
           lineHeight: 24,
           color: colors.foreground,

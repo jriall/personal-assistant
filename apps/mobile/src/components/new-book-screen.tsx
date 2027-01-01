@@ -11,6 +11,7 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
 import { BookFields, type BookFieldValues } from '@/components/book-fields';
+import { CompactFields } from '@/components/field';
 import { FormScreen } from '@/components/form-screen';
 import { LeaveForm } from '@/components/leave-form';
 import { LoadError } from '@/components/load-error';
@@ -87,12 +88,14 @@ function BookForm({ areas }: { areas: Area[] }) {
         onChangeText={setAuthor}
       />
       <DescriptionField onChange={setDescription} />
-      <BookFields
-        isNew
-        values={fields}
-        areas={areas}
-        onChange={(changes) => setFields({ ...fields, ...changes })}
-      />
+      <CompactFields>
+        <BookFields
+          isNew
+          values={fields}
+          areas={areas}
+          onChange={(changes) => setFields({ ...fields, ...changes })}
+        />
+      </CompactFields>
       <Button
         disabled={title.trim() === '' || isPending || isSuccess}
         onPress={submit}
