@@ -196,7 +196,11 @@ it('asks before removing', async () => {
 });
 
 it('moves with the keyboard, and saves only what was changed', async () => {
+  // React only says there that two elements share a key.
+  const logged = vi.spyOn(console, 'error');
   show(first);
+  await waitForButton('Reposition');
+  logged.mockClear();
   await click('Reposition');
   expect(document.activeElement).toBe(await slider());
   await press('ArrowDown', 'ArrowDown', 'ArrowUp');
@@ -216,6 +220,9 @@ it('moves with the keyboard, and saves only what was changed', async () => {
   await vi.waitFor(() => expect(moveCover).toHaveBeenCalledWith('first', 100));
   // Without going back to the old position while it is being saved.
   expect(shownPosition()).toBe('50% 100%');
+  expect(logged.mock.calls.filter(([text]) => /same key/.test(text))).toEqual(
+    [],
+  );
 });
 
 it('returns to the saved position when it cannot be changed', async () => {

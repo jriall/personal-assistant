@@ -128,7 +128,6 @@ export function Cover({
           )}
           {cover && moved !== null ? (
             <MoveCover
-              key={cover.id}
               cover={cover}
               position={moved}
               onMove={setMoved}
