@@ -162,6 +162,18 @@ test('write a note, file it in a project, and find it again', async ({
     });
   expect(await sides()).toEqual({ isFull: true, scrolls: false });
   await expect(thumbnail).toBeHidden();
+  // The picture moves down inside it as the page scrolls up.
+  const size = page.viewportSize()!;
+  const lag = async () =>
+    (await coverImage.boundingBox())!.y - (await cover.boundingBox())!.y;
+  await page.setViewportSize({ width: size.width, height: 300 });
+  expect(await lag()).toBe(0);
+  await cover.evaluate((element) =>
+    window.scrollTo(0, element.getBoundingClientRect().top + 100),
+  );
+  await expect.poll(lag).toBeCloseTo(30, 0);
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await page.setViewportSize(size);
   await cover.hover();
   await cover.getByRole('button', { name: 'Reposition' }).click();
   const handle = cover.getByRole('slider');

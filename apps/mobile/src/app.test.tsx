@@ -1186,7 +1186,7 @@ describe('the homepage', () => {
       fireEvent.scroll(screen.getByTestId('home'), {
         nativeEvent: { contentOffset: { x: 0, y } },
       });
-    await fireEvent(screen.getByTestId('ship'), 'layout', {
+    await fireEvent(screen.getByTestId('ship-space'), 'layout', {
       nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 260 } },
     });
     expect(player().playing).toBe(true);

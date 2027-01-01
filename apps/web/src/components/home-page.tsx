@@ -105,7 +105,12 @@ export function HomePage() {
     >
       {/* Her edges are the colour of the page, so the top goes into the space
           above her. */}
-      <Ship className="-mt-6 mb-1 w-78 max-w-[80vw] justify-self-center sm:-mt-8 wide:col-start-2 wide:-mt-6 wide:mb-2 wide:w-102 wide:max-w-full" />
+      <div className="leaving relative -mt-6 mb-1 w-78 max-w-[80vw] justify-self-center overflow-clip sm:-mt-8 wide:col-start-2 wide:-mt-6 wide:mb-2 wide:w-102 wide:max-w-full">
+        <Ship className="w-full max-wide:lag" />
+        {/* Her own faded edge is hidden once she moves. Without this, the cut
+            would show as a line. */}
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[35%] bg-linear-to-t from-background opacity-0 max-wide:lag-edge" />
+      </div>
       <div className="wide:col-start-1 wide:row-span-2 wide:row-start-1">
         <div className="flex flex-col gap-2 pb-7">
           <p className="text-sm text-muted-foreground sm:text-base">

@@ -18,6 +18,7 @@ import { useRef, useState } from 'react';
 import { ActivityIndicator, Pressable, View } from 'react-native';
 import { GestureDetector, usePanGesture } from 'react-native-gesture-handler';
 import { HeaderButton } from '@/components/header-buttons';
+import { Lagging } from '@/components/lagging';
 import { Button } from '@/components/ui/button';
 import { ConfirmDialog } from '@/components/ui/confirm-dialog';
 import { Sheet, SheetButton } from '@/components/ui/sheet';
@@ -69,14 +70,16 @@ export function Cover({ editor }: { editor: CoverEditor }) {
           className="-mx-4 -mt-4 h-45 overflow-hidden bg-muted"
         >
           {cover && (
-            <CoverPicture
-              key={cover.id}
-              id={cover.id}
-              link={query.data?.thumbnailUrl}
-              position={editor.position}
-              onShow={() => setShownId(cover.id)}
-              onFail={refresh}
-            />
+            <Lagging style={fill}>
+              <CoverPicture
+                key={cover.id}
+                id={cover.id}
+                link={query.data?.thumbnailUrl}
+                position={editor.position}
+                onShow={() => setShownId(cover.id)}
+                onFail={refresh}
+              />
+            </Lagging>
           )}
           {cover &&
             (editor.isMoving ? (
