@@ -5,6 +5,7 @@ import {
   type Book,
   type BookCounts,
   type Calendar,
+  type ChooseCover,
   type ConnectionRequest,
   type CountBooks,
   type CountNotes,
@@ -359,6 +360,38 @@ export async function createBook(body: CreateBook) {
 export async function updateBook(id: string, body: UpdateBook) {
   return unwrap(
     await client.PATCH('/books/{id}', { params: { path: { id } }, body }),
+  );
+}
+
+/** Books on Open Library with a title like this one. */
+export async function findBookMatches(title: string) {
+  const { items } = unwrap(
+    await client.POST('/book-covers/search', { body: { title } }),
+  );
+  return items;
+}
+
+/** The covers of a book on Open Library, and which one it uses. */
+export async function getCoverChoices(id: string) {
+  return unwrap(
+    await client.GET('/books/{id}/cover-choices', { params: { path: { id } } }),
+  );
+}
+
+/** Safe to send again with the same `coverId`. */
+export async function chooseBookCover(id: string, body: ChooseCover) {
+  return unwrap(
+    await client.PUT('/books/{id}/open-library-cover', {
+      params: { path: { id } },
+      body,
+    }),
+  );
+}
+
+/** Returns the book, which is unchanged if no cover was found. */
+export async function findBookCover(id: string) {
+  return unwrap(
+    await client.POST('/books/{id}/find-cover', { params: { path: { id } } }),
   );
 }
 

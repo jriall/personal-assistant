@@ -2,6 +2,7 @@ export * from './area-suggestions';
 export * from './attachments';
 export * from './autosave';
 export * from './birthdays';
+export * from './book-matches';
 export * from './books';
 export * from './calendar';
 export * from './changes';

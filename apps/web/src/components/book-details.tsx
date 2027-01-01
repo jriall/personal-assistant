@@ -3,14 +3,10 @@
 import { RequestError } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
 import { AreaLinks } from '@/components/area-links';
+import { BookHeader } from '@/components/book-header';
 import {
-  ArchiveBookButton,
-  AuthorCell,
   BookAreasCell,
-  BookStatusCell,
-  BookTitleCell,
   FinishDateCell,
-  RatingCell,
   StartDateCell,
 } from '@/components/book-cells';
 import { Description } from '@/components/description';
@@ -38,26 +34,25 @@ export function BookDetails({ id }: { id: string }) {
       <DetailsPage
         item="book"
         name={book.title}
-        title={<BookTitleCell book={book} className="font-semibold" />}
+        header={<BookHeader key={book.id} book={book} />}
         times={book}
-        archiveButton={<ArchiveBookButton book={book} />}
         properties={
           <>
-            <Property name="Author">
-              <AuthorCell book={book} />
-            </Property>
-            <Property name="Status">
-              <BookStatusCell book={book} />
-            </Property>
-            <Property name="Rating">
-              <RatingCell book={book} />
-            </Property>
             <Property name="Started">
               <StartDateCell book={book} />
             </Property>
-            <Property name="Finished">
-              <FinishDateCell book={book} />
-            </Property>
+            {book.status === 'read' ? (
+              <Property name="Finished">
+                <FinishDateCell book={book} />
+              </Property>
+            ) : (
+              // Left out on a phone, as in the Android app.
+              <div className="contents max-wide:hidden">
+                <Property name="Finished">
+                  <FinishDateCell book={book} />
+                </Property>
+              </div>
+            )}
             <Property name="Areas">
               <BookAreasCell book={book} areas={areas.data} />
               <AreaLinks ids={book.areaIds} areas={areas.data} />

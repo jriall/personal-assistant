@@ -3,6 +3,7 @@ import {
   batchCoverLinks,
   bookCoverShape,
   dragCover,
+  isOwnPhoto,
   stepCover,
 } from './covers';
 
@@ -79,4 +80,12 @@ it('fails for each cover when the links cannot be loaded, then tries again', asy
   expect(both.map(({ status }) => status)).toEqual(['rejected', 'rejected']);
   load.mockResolvedValueOnce([{ id: 'a', thumbnailUrl: 'link' }]);
   expect(await getLink('a')).toBe('link');
+});
+
+it('asks before losing a photo, or what may be one', () => {
+  const cover = { id: 'a' };
+  expect(isOwnPhoto(cover, null)).toBe(true);
+  expect(isOwnPhoto(cover, undefined)).toBe(true);
+  expect(isOwnPhoto(cover, 101)).toBe(false);
+  expect(isOwnPhoto(null, null)).toBe(false);
 });
