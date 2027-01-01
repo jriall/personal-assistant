@@ -12,6 +12,7 @@ import {
 const SIDE_MAX = 2560;
 
 export type ImageSource = 'camera' | 'photos';
+export type ChosenImage = Pick<ImagePickerAsset, 'uri' | 'mimeType'>;
 
 /** Copies of what was taken or chosen. Empty if the user went back. */
 export async function pickImages(
@@ -40,10 +41,7 @@ export async function pickImages(
  * Makes a smaller copy that the API accepts, which HEIC photos are not. The
  * caller must delete it.
  */
-export async function shrinkImage({
-  uri,
-  mimeType,
-}: Pick<ImagePickerAsset, 'uri' | 'mimeType'>) {
+export async function shrinkImage({ uri, mimeType }: ChosenImage) {
   // JPEG would turn transparent parts black, which photos do not have.
   const canBeTransparent = ['image/png', 'image/webp'].includes(mimeType ?? '');
   try {
@@ -71,7 +69,7 @@ export async function shrinkImage({
   }
 }
 
-/** Removes every thumbnail that was saved, and images still in memory. */
+/** Removes every thumbnail and cover that was saved, and images still in memory. */
 export function forgetImages() {
   for (const clear of [Image.clearDiskCache, Image.clearMemoryCache]) {
     // Tried again the next time the app starts signed out.

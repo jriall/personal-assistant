@@ -5,6 +5,7 @@ import {
   type Book,
   type BookView,
   type Calendar,
+  type CoverItemType,
   type CreateArea,
   type CreateBirthday,
   type CreateBook,
@@ -705,6 +706,47 @@ export const getImageLinks = async (itemType: UploadItemType, itemId: string) =>
 
 export async function deleteImage(id: string) {
   const { response, error } = await client.DELETE('/images/{id}', {
+    params: { path: { id } },
+  });
+  if (!response.ok) throw toRequestError(response.status, error);
+}
+
+/** Replaces any other cover. The same ID can safely be sent again. */
+export async function addCover(
+  itemType: CoverItemType,
+  itemId: string,
+  id: string,
+  uri: string,
+) {
+  return unwrap(
+    await client.PUT('/covers/{id}', {
+      params: { path: { id }, query: { itemType, itemId } },
+      // The spec can only describe a file as text.
+      body: { file: '' },
+      bodySerializer: () => {
+        const form = new FormData();
+        form.append('file', new File(uri));
+        return form;
+      },
+      fetch: (request) => fetchWithTimeout(request, UPLOAD_TIMEOUT),
+    }),
+  );
+}
+
+/** Anyone who has a link can see the cover, so never save or log them. */
+export const getCoverLink = async (id: string) =>
+  unwrap(await client.GET('/covers/{id}/link', { params: { path: { id } } }));
+
+export const moveCover = async (id: string, position: number) =>
+  unwrap(
+    await client.PATCH('/covers/{id}', {
+      params: { path: { id } },
+      body: { position },
+    }),
+  );
+
+export async function removeCover(id: string) {
+  const { response, error } = await client.DELETE('/covers/{id}', {
     params: { path: { id } },
   });
   if (!response.ok) throw toRequestError(response.status, error);
