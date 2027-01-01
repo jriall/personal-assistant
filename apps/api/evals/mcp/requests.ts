@@ -98,7 +98,7 @@ export const REQUESTS: Request[] = [
     },
   },
   {
-    name: 'says which area the app chose',
+    name: 'says briefly which area the app chose',
     says: 'Add a task to trim the hedge',
     added: [
       {
@@ -109,10 +109,11 @@ export const REQUESTS: Request[] = [
         area: 'Garden',
       },
     ],
-    replies: [/garden/i],
+    // The second fails if the reply explains the choice or offers another area.
+    replies: [/garden/i, /^(?![^]*(\bapp\b|different|another|change|move))/i],
     solution: {
       calls: () => [['create_task', { title: 'Trim the hedge' }]],
-      reply: 'Added to Garden, which the app chose from the title.',
+      reply: 'Done. Filed under Garden.',
     },
   },
   {

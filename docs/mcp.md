@@ -4,7 +4,7 @@ Claude can read and create tasks, notes, books and birthdays, change tasks, birt
 
 - `list_tasks`: lists tasks, without their descriptions. It can list only those in a project or area. `repeats` says how often a task repeats, if it does
 - `get_task`: gets one task in full
-- `create_task`: creates a task, in the inbox unless told otherwise. It can go in a project or an area. Without either, the app [chooses an area](area-suggestions.md) from the title, if that is on, and Claude says which. It cannot make a task repeat
+- `create_task`: creates a task, in the inbox unless told otherwise. It can go in a project or an area. Without either, the app [chooses an area](area-suggestions.md) from the title, if that is on, and Claude names it in a few words. It cannot make a task repeat
 - `update_task`: changes a task, such as its due date, and can finish or reopen it. If the task repeats, it changes only the current one, not the schedule or later ones. It cannot change the description, or archive or restore a task
 - `add_to_task_description`: adds text to the end of a task's description, below a line such as "Added by Claude on 5 January 2026 at 09:07", in the user's own time zone. It can never change or remove what is there. If the task repeats, it changes only the current one
 - `list_projects` and `list_areas`: list projects or areas, with their descriptions

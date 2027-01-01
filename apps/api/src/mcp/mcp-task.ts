@@ -57,7 +57,7 @@ export const createdTaskSchema = openedTaskSchema.extend({
   areaWasSuggested: z
     .boolean()
     .describe(
-      'True if the app chose the area from the title. Then tell the user which area it chose, so that they can correct it',
+      'True if the app chose the area from the title. Then name the area in a few words, such as “Filed under Health.”',
     ),
 });
 
