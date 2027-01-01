@@ -183,12 +183,13 @@ export function Cover({ editor }: { editor: CoverEditor }) {
 }
 
 /** Asks before replacing or removing a cover, which cannot be undone. */
-function CoverQuestion({
+export function CoverQuestion({
   editor: { question, isAsking, setIsAsking, isRemoving, confirm },
   finalFocus,
 }: {
   editor: CoverEditor;
-  finalFocus: () => HTMLElement | null;
+  /** Where to go instead of back to the button, if that may have gone. */
+  finalFocus?: () => HTMLElement | null;
 }) {
   const words = COVER_QUESTIONS[question];
   return (

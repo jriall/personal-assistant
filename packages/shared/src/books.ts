@@ -56,6 +56,15 @@ export const findBookView = (name: string | null) =>
 export const statusForNewBook = (view: BookView): Book['status'] =>
   view in bookStatusLabels ? (view as Book['status']) : 'want_to_read';
 
+/** Choosing the rating that a book has removes it. */
+export const toggleRating = (rating: number | null, chosen: number) =>
+  chosen === rating ? null : chosen;
+
+/** Said beside the stars for choosing a rating. */
+export const describeRating = (rating: number | null) =>
+  ratingOptions.find(({ value }) => value === rating)?.spokenLabel ??
+  'Rate this book';
+
 /** How a tab shows its books: in rows, or as a grid of covers. */
 export type BookLayout = 'list' | 'covers';
 

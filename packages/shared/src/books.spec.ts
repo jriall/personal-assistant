@@ -1,11 +1,13 @@
 import { expect, it } from 'vitest';
 import {
   coverTitle,
+  describeRating,
   findBookLayout,
   findBookView,
   groupByYear,
   ratingOptions,
   statusForNewBook,
+  toggleRating,
 } from './books';
 
 it('opens Reading when a view is missing or unknown', () => {
@@ -55,4 +57,12 @@ it('groups books by the year they were finished, without a date last', () => {
     { label: 'No date', items: [books[0], books[3]] },
   ]);
   expect(groupByYear([])).toEqual([]);
+});
+
+it('removes a rating by choosing it again', () => {
+  expect(toggleRating(null, 4)).toBe(4);
+  expect(toggleRating(3, 4)).toBe(4);
+  expect(toggleRating(4, 4)).toBeNull();
+  expect(describeRating(4)).toBe('4 stars');
+  expect(describeRating(null)).toBe('Rate this book');
 });

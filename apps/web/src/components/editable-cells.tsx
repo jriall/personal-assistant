@@ -54,6 +54,7 @@ export function TextCell({
   maxLength,
   className,
   linesMax,
+  placeholder = EMPTY,
   isSaving,
   isOptional,
   onSave,
@@ -64,6 +65,8 @@ export function TextCell({
   className?: string;
   /** Cuts long text short, such as `line-clamp-2`. */
   linesMax?: string;
+  /** Shown while it is empty. */
+  placeholder?: string;
   isSaving: boolean;
   /** Allows removing the text, which saves it as empty. */
   isOptional?: boolean;
@@ -113,9 +116,9 @@ export function TextCell({
     >
       {linesMax ? (
         // Within the button, whose padding would show part of the next line.
-        <span className={linesMax}>{value || EMPTY}</span>
+        <span className={linesMax}>{value || placeholder}</span>
       ) : (
-        value || EMPTY
+        value || placeholder
       )}
     </button>
   );

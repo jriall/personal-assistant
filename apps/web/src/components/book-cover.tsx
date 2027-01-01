@@ -13,10 +13,13 @@ import { cn } from '@/lib/utils';
 export function BookCover({
   book: { title, author, cover },
   className,
+  isLarge = false,
 }: {
   book: Pick<Book, 'title' | 'author' | 'cover'>;
   /** Its width, such as `w-12`. */
   className: string;
+  /** For its own page, where it is above the rest. */
+  isLarge?: boolean;
 }) {
   const { query, refresh } = useSmallCoverLink(cover);
   const [loadedUrl, setLoadedUrl] = useState<string>();
@@ -30,11 +33,14 @@ export function BookCover({
     <span aria-hidden className={cn('@container block shrink-0', className)}>
       <span
         className={cn(
-          'block overflow-hidden rounded-[4px]',
+          'block overflow-hidden',
+          isLarge ? 'rounded-md wide:rounded-lg' : 'rounded-[4px]',
           // While it loads, a plain block keeps its place.
           url && url === loadedUrl ? 'bg-transparent' : 'bg-muted',
           (isMissing || url === loadedUrl) &&
-            'shadow-[0_2px_6px_rgb(0_0_0/0.45)]',
+            (isLarge
+              ? 'shadow-[0_10px_28px_rgb(0_0_0/0.6)] wide:shadow-[0_16px_40px_rgb(0_0_0/0.6)]'
+              : 'shadow-[0_2px_6px_rgb(0_0_0/0.45)]'),
         )}
         style={{ aspectRatio: ratio, width: `${width * 100}%` }}
       >

@@ -7,6 +7,16 @@ export const COVER_QUESTIONS = {
 };
 export const COVER_WARNING = 'This cannot be undone.';
 
+/**
+ * Whether to ask before a book's cover is replaced or removed. One from Open
+ * Library can be chosen again, but a photo cannot. `current` is undefined until
+ * it is known which it is.
+ */
+export const isOwnPhoto = (
+  cover: { id: string } | null,
+  current: number | null | undefined,
+) => cover !== null && !current;
+
 type Size = { width: number; height: number };
 
 const limit = (position: number) => Math.min(100, Math.max(0, position));

@@ -24,7 +24,10 @@ import {
   useArchiveOrRestoreBook,
   useUpdateBook,
 } from '@/hooks/use-book-mutations';
+import { RatingStars } from '@/components/rating-stars';
+import { Segmented } from '@/components/segmented';
 import { currentValue } from '@/hooks/use-change';
+import { cn } from '@/lib/utils';
 
 // Each property of a book, shown and edited in place. Used by both the table
 // and the book's own page, so that saving works the same in each.
@@ -48,7 +51,11 @@ export function BookTitleCell({
   );
 }
 
-export function AuthorCell({ book }: Props) {
+export function AuthorCell({
+  book,
+  className,
+  placeholder,
+}: Props & { className?: string; placeholder?: string }) {
   const save = useUpdateBook(book, 'author');
   return (
     <TextCell
@@ -56,7 +63,11 @@ export function AuthorCell({ book }: Props) {
       value={book.author ?? ''}
       maxLength={AUTHOR_MAX}
       // Long names are cut short, so that every row has the same height.
-      className="max-w-[calc(100%+0.75rem)] truncate font-normal"
+      className={cn(
+        'max-w-[calc(100%+0.75rem)] truncate font-normal',
+        className,
+      )}
+      placeholder={placeholder}
       isSaving={save.isPending}
       isOptional
       onSave={(author, onSuccess) =>
@@ -142,6 +153,34 @@ export function BookAreasCell({ book, areas }: Props & { areas: Area[] }) {
       options={placeOptions(areas, book.areaIds)}
       empty="No areas yet."
       onSave={(areaIds) => save.mutate({ areaIds })}
+    />
+  );
+}
+
+/** The status as buttons, on the page of a book. */
+export function BookStatusButtons({ book }: Props) {
+  const save = useUpdateBook(book, 'status');
+  const value = currentValue(save, book, 'status');
+  return (
+    <Segmented
+      label="Status"
+      value={value}
+      options={toOptions(bookStatusLabels, bookStatusColors)}
+      // As wide as their words, which just fit on a small phone.
+      className="auto-cols-auto"
+      onChange={(status) => {
+        if (status !== value) save.mutate({ status });
+      }}
+    />
+  );
+}
+
+export function BookRatingStars({ book }: Props) {
+  const save = useUpdateBook(book, 'rating');
+  return (
+    <RatingStars
+      value={currentValue(save, book, 'rating')}
+      onChange={(rating) => save.mutate({ rating })}
     />
   );
 }
