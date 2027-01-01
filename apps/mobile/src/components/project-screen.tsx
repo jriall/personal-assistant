@@ -2,11 +2,11 @@ import type { Area, Project } from '@personal-assistant/api-client';
 import { NAME_MAX, projectDue } from '@personal-assistant/shared';
 import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
+import { Cover } from '@/components/cover';
 import {
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
-  ItemHeader,
   Properties,
   Times,
 } from '@/components/details';
@@ -75,7 +75,7 @@ function ProjectEditor({
   const values = { ...project, ...pending };
   return (
     <FormScreen>
-      <ItemHeader kind="project" item={project} />
+      <Cover kind="project" item={project} />
       <RefreshError
         name="this project"
         queries={[

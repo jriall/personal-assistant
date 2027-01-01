@@ -35,6 +35,7 @@ export function ProjectDetails({ id }: { id: string }) {
       <DetailsPage
         item="project"
         name={project.name}
+        cover={{ kind: 'project', item: project }}
         title={<ProjectNameCell project={project} className="font-semibold" />}
         times={project}
         hasLists

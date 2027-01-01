@@ -2,12 +2,12 @@ import type { AreaSort, ListAreas } from '@personal-assistant/api-client';
 import { areaSorts, type Sort } from '@personal-assistant/shared';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { AddButton } from '@/components/add-button';
 import { AreaRow } from '@/components/area-row';
 import { ArchiveViews } from '@/components/archive-views';
 import { ItemList } from '@/components/item-list';
 import { SortControl } from '@/components/list-controls';
-import { ListScreen } from '@/components/list-screen';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { areaListQuery, areaPages } from '@/lib/api';
 
@@ -15,7 +15,7 @@ export function AreaListScreen() {
   const [sort, setSort] = useState<Sort<AreaSort>>({});
   const router = useRouter();
   return (
-    <ListScreen>
+    <View className="flex-1 bg-background">
       <ArchiveViews
         onChange={() => setSort({})}
         controls={() => (
@@ -30,7 +30,7 @@ export function AreaListScreen() {
       >
         {(view) => <AreaList query={{ view, ...sort }} />}
       </ArchiveViews>
-    </ListScreen>
+    </View>
   );
 }
 

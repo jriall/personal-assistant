@@ -34,6 +34,7 @@ export function AreaDetails({ id }: { id: string }) {
       <DetailsPage
         item="area"
         name={area.name}
+        cover={{ kind: 'area', item: area }}
         title={<AreaNameCell area={area} className="font-semibold" />}
         archiveButton={<ArchiveAreaButton area={area} />}
         times={area}

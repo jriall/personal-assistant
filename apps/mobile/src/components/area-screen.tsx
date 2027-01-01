@@ -8,11 +8,11 @@ import { useQuery, type UseQueryResult } from '@tanstack/react-query';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { BookSection, useActiveBooks } from '@/components/book-section';
+import { Cover } from '@/components/cover';
 import {
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
-  ItemHeader,
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
@@ -97,7 +97,7 @@ function AreaEditor({
   );
   return (
     <FormScreen>
-      <ItemHeader kind="area" item={area} />
+      <Cover kind="area" item={area} />
       <RefreshError
         name="this area"
         queries={[

@@ -1,12 +1,15 @@
-import type { ReactNode } from 'react';
+import { createContext, useContext, type ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
+/** Whether rows are closer together, as on the page of an item. */
+export const CompactFieldsContext = createContext(false);
+
 /** A row naming a property, whose value opens a sheet when tapped. */
-export const Field = ({
+export function Field({
   label,
   value,
   disabled,
@@ -30,8 +33,9 @@ export const Field = ({
   /** Shares a line with another, with its name above its value. */
   isShared?: boolean;
   children: ReactNode;
-}) =>
-  isBoxed ? (
+}) {
+  const isCompact = useContext(CompactFieldsContext);
+  return isBoxed ? (
     <View className="gap-2">
       <Text className="text-sm font-medium">{label}</Text>
       <Pressable
@@ -63,7 +67,8 @@ export const Field = ({
         accessibilityLabel={`${label}: ${value}`}
         disabled={disabled}
         className={cn(
-          'min-h-12 py-2 active:bg-accent',
+          'active:bg-accent',
+          isCompact ? 'min-h-9 py-1' : 'min-h-12 py-2',
           isShared ? 'shrink grow' : 'flex-1 flex-row items-center gap-4',
         )}
         onPress={onPress}
@@ -80,3 +85,4 @@ export const Field = ({
       {trailing}
     </View>
   );
+}

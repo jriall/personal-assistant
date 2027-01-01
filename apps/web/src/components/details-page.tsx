@@ -1,6 +1,7 @@
 import { EMPTY, formatTime } from '@personal-assistant/shared';
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
+import { Cover } from '@/components/cover';
 import { InSection } from '@/components/create-dialog';
 import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
@@ -37,6 +38,7 @@ export const TabTitle = ({ item, name }: { item: Item; name?: string }) => (
 export const DetailsPage = ({
   item,
   name,
+  cover,
   title,
   actions,
   archiveButton,
@@ -47,6 +49,8 @@ export const DetailsPage = ({
 }: {
   item: Item;
   name: string;
+  /** What its cover belongs to, if it can have one. */
+  cover?: Pick<ComponentProps<typeof Cover>, 'kind' | 'item'>;
   title: ReactNode;
   /** Other buttons, which are below the title on a phone. */
   actions?: ReactNode;
@@ -57,51 +61,66 @@ export const DetailsPage = ({
   hasLists?: boolean;
   /** Leave out if the item is only properties. */
   children?: ReactNode;
-}) => (
-  <article className="flex animate-in flex-col gap-8 fade-in-0">
-    <TabTitle item={item} name={name} />
+}) => {
+  const heading = (addCover?: ReactNode) => (
     <div className="flex items-start gap-x-2 gap-y-4 max-sm:flex-wrap">
       <h1 className="min-w-0 flex-1 text-3xl sm:mr-2 sm:text-4xl">{title}</h1>
       {actions && (
         <div className="max-sm:order-last max-sm:w-full">{actions}</div>
       )}
+      {addCover}
       {archiveButton}
     </div>
-    <div
-      className={cn(
-        'flex flex-col gap-8',
-        children &&
-          !hasLists &&
-          'wide:grid wide:grid-cols-[minmax(0,42rem)_21rem] wide:items-start wide:justify-between wide:gap-12',
+  );
+  return (
+    <article className="flex animate-in flex-col gap-8 fade-in-0">
+      <TabTitle item={item} name={name} />
+      {cover ? (
+        <Cover key={cover.item.id} {...cover}>
+          {heading}
+        </Cover>
+      ) : (
+        heading()
       )}
-    >
-      {properties && (
-        <dl
-          className={cn(
-            'grid grid-cols-[6.5rem_1fr] items-center gap-y-1 text-sm pointer-coarse:gap-y-3 sm:grid-cols-[8rem_1fr]',
-            // The line above the times is enough when nothing is in between.
-            children && 'border-b pb-8',
-            children &&
-              (hasLists
-                ? // Each name is above its value.
-                  'wide:flex wide:items-start wide:gap-12 wide:pb-6 wide:*:block wide:*:min-w-0'
-                : 'wide:order-last wide:grid-cols-[6rem_1fr] wide:rounded-lg wide:border wide:bg-card wide:px-5 wide:py-4'),
-          )}
-        >
-          {properties}
-        </dl>
-      )}
-      {children && (
-        <div
-          className={cn('flex min-w-0 flex-col', hasLists ? 'gap-10' : 'gap-8')}
-        >
-          {children}
-        </div>
-      )}
-    </div>
-    <Times item={times} />
-  </article>
-);
+      <div
+        className={cn(
+          'flex flex-col gap-8',
+          children &&
+            !hasLists &&
+            'wide:grid wide:grid-cols-[minmax(0,42rem)_21rem] wide:items-start wide:justify-between wide:gap-12',
+        )}
+      >
+        {properties && (
+          <dl
+            className={cn(
+              'grid grid-cols-[6.5rem_1fr] items-center gap-y-1 text-sm sm:pointer-coarse:gap-y-3 sm:grid-cols-[8rem_1fr]',
+              // The line above the times is enough when nothing is in between.
+              children && 'border-b pb-8',
+              children &&
+                (hasLists
+                  ? // Each name is above its value.
+                    'wide:flex wide:items-start wide:gap-12 wide:pb-6 wide:*:block wide:*:min-w-0'
+                  : 'wide:order-last wide:grid-cols-[6rem_1fr] wide:rounded-lg wide:border wide:bg-card wide:px-5 wide:py-4'),
+            )}
+          >
+            {properties}
+          </dl>
+        )}
+        {children && (
+          <div
+            className={cn(
+              'flex min-w-0 flex-col',
+              hasLists ? 'gap-10' : 'gap-8',
+            )}
+          >
+            {children}
+          </div>
+        )}
+      </div>
+      <Times item={times} />
+    </article>
+  );
+};
 
 export const Property = ({
   name,
@@ -115,6 +134,8 @@ export const Property = ({
     <dd
       className={cn(
         'flex min-h-8 min-w-0 items-center',
+        // Rows are closer together on a phone, so what is tapped is less high.
+        'max-sm:pointer-coarse:[&_:is(a,button)]:-my-0.5 max-sm:pointer-coarse:[&_:is(a,button)]:py-2',
         children === EMPTY && 'text-muted-foreground',
       )}
     >

@@ -3,11 +3,11 @@ import { TITLE_MAX } from '@personal-assistant/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
+import { Cover } from '@/components/cover';
 import {
   DescriptionInput,
   DetailsPlaceholder,
   HeadingInput,
-  ItemHeader,
   Properties,
   Times,
 } from '@/components/details';
@@ -79,7 +79,7 @@ function NoteEditor({
   );
   return (
     <FormScreen>
-      <ItemHeader kind="note" item={note} />
+      <Cover kind="note" item={note} />
       {notice}
       <HeadingInput
         label="Title"

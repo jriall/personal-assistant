@@ -3,6 +3,7 @@ import type {
   Birthday,
   Book,
   Calendar,
+  Cover,
   Habit,
   HabitDay,
   Note,
@@ -44,6 +45,10 @@ import { performAndroidHapticsAsync } from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
 import { AccessibilityInfo } from 'react-native';
+import {
+  fireGestureHandler,
+  getByGestureTestId,
+} from 'react-native-gesture-handler/jest-utils';
 import * as Reanimated from 'react-native-reanimated';
 import Constants from 'expo-constants';
 import Account from '@/app/account';
@@ -324,7 +329,13 @@ const common = {
   createdAt: time,
   updatedAt: time,
 };
-const home: Area = { id: 'r1', name: 'Home', description: null, ...common };
+const home: Area = {
+  id: 'r1',
+  name: 'Home',
+  description: null,
+  cover: null,
+  ...common,
+};
 const house: Project = {
   id: 'p1',
   name: 'House',
@@ -332,6 +343,7 @@ const house: Project = {
   status: 'not_started',
   dueDate: null,
   areaId: 'r1',
+  cover: null,
   ...common,
 };
 const dune: Book = {
@@ -353,6 +365,7 @@ const paint: Note = {
   description: null,
   projectId: null,
   areaId: null,
+  cover: null,
   ...common,
 };
 
@@ -569,9 +582,7 @@ const press = async (name: string) =>
 const tabs = ['Home', 'Tasks', 'Notes', 'Books', 'Habits'];
 /** Opens a tab, or a page from the menu, which only the tabs have. */
 async function openPage(name: string) {
-  const index = tabs.indexOf(name);
-  if (index !== -1)
-    return press(`${name}, tab, ${index + 1} of ${tabs.length}`);
+  if (tabs.includes(name)) return openView(name);
   await press('Menu');
   await press(name);
 }
@@ -862,6 +873,7 @@ describe('push notifications', () => {
   it('gives the API the address at the start and when it changes', async () => {
     setUp();
     await openApp();
+    await openPage('Account');
     await waitFor(async () =>
       expect(await addresses()).toEqual([['PUT', 'address-1']]),
     );
@@ -1944,7 +1956,9 @@ describe('the menu', () => {
     await openApp();
     await openPage('Books');
     await openPage('Areas');
-    expect(await screen.findByLabelText('Home')).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: 'Home' }),
+    ).toBeOnTheScreen();
     expect(screen.queryByRole('heading', { name: 'Menu' })).toBeNull();
     expect(screen).toHavePathname('/areas');
 
@@ -1967,6 +1981,61 @@ describe('the menu', () => {
   });
 });
 
+describe('the tab bar', () => {
+  beforeEach(() => startSession('session'));
+
+  it('stays below a page, and marks the tab it was opened from', async () => {
+    serve({ books: [{ ...dune }], areas: [{ ...home }] });
+    await openApp();
+    await openPage('Books');
+    await openPage('Areas');
+    await press('Home');
+    expect(screen).toHavePathname('/areas/r1');
+    expect(screen.getByRole('tab', { name: 'Books' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Tasks' })).not.toBeSelected();
+  });
+
+  it('opens another tab from a page, and closes the page', async () => {
+    serve({ areas: [{ ...home }] });
+    await openApp();
+    await openPage('Areas');
+    await press('Home');
+    await openPage('Books');
+    expect(screen).toHavePathname('/books');
+    expect(screen.getByRole('tab', { name: 'Books' })).toBeSelected();
+    expect(router.canDismiss()).toBe(false);
+  });
+
+  it('returns to the list when its own tab is pressed on a page', async () => {
+    serve({ tasks: [{ ...task }] });
+    await openApp();
+    await act(() => router.navigate('/tasks/a1'));
+    expect(screen).toHavePathname('/tasks/a1');
+    await openPage('Tasks');
+    expect(screen).toHavePathname('/tasks');
+  });
+
+  it('asks before leaving a form with unsaved text', async () => {
+    serve({});
+    await openApp();
+    await act(() => router.navigate('/areas/new'));
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Garden');
+    await openPage('Books');
+    expect(await screen.findByText('Discard this area?')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/areas/new');
+    await press('Discard');
+    await waitFor(() => expect(screen).toHavePathname('/books'));
+  });
+
+  it('is not shown before signing in', async () => {
+    await act(() => endSession());
+    await openApp();
+    await signInButton();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Home' })).toBeNull();
+  });
+});
+
 describe('project and area lists', () => {
   beforeEach(() => startSession('session'));
 
@@ -1981,7 +2050,9 @@ describe('project and area lists', () => {
 
     await act(() => router.back());
     await openPage('Areas');
-    expect(await screen.findByLabelText('Home')).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: 'Home' }),
+    ).toBeOnTheScreen();
     expect(screen.getByText('1 area')).toBeOnTheScreen();
   });
 
@@ -3866,6 +3937,10 @@ describe('habits', () => {
       run(),
       savedHabit({ id: 'h3', name: 'Paint', pausedOn: '2026-07-03' }),
       savedHabit({ id: 'h4', name: 'Read', archivedAt: time }),
+      savedHabit(
+        { id: 'h5', name: 'Floss', targetAmount: 1 },
+        { [today()]: 1 },
+      ),
     );
     await openApp('/');
     expect(
@@ -3874,6 +3949,11 @@ describe('habits', () => {
     expect(
       screen.getByRole('button', { name: 'Stretch, 0 of 2 today' }),
     ).toBeOnTheScreen();
+    // The tick shows it, so only a screen reader says that it is done.
+    expect(
+      screen.getByRole('button', { name: 'Floss, Done' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Done')).toBeNull();
     expect(screen.queryByText('Paint')).toBeNull();
     expect(screen.queryByText('Read')).toBeNull();
     await press('Add one: Stretch');
@@ -5279,6 +5359,283 @@ describe('images', () => {
     expect(
       await screen.findByRole('button', { name: '20 images is the most' }),
     ).toBeDisabled();
+  });
+});
+
+describe('covers', () => {
+  const first: Cover = { id: 'c1', width: 1800, height: 1200, position: 50 };
+  const photo = (uri: string) => ({
+    canceled: false as const,
+    assets: [{ uri, mimeType: 'image/heic', width: 40, height: 30 }],
+  });
+  const choose = (uri: string) =>
+    jest.mocked(launchImageLibraryAsync).mockResolvedValueOnce(photo(uri));
+  /** What is given to the picture on the screen. */
+  const picture = () =>
+    screen
+      .getByLabelText('Cover')
+      .queryAll((element) => 'cachePolicy' in element.props)[0]!;
+
+  let note: Note;
+  /** Answers to changes, before they start to work. */
+  let errors: Response[];
+  let requests: string[];
+  beforeEach(() => {
+    startSession('token');
+    note = { ...paint };
+    errors = [];
+    requests = [];
+    mockDeleted.length = 0;
+    serve({ notes: [note], areas: [home], projects: [house] });
+    const answer = mockApi.getMockImplementation();
+    mockApi.mockImplementation(async (request) => {
+      const { pathname, search } = new URL(request.url);
+      if (!pathname.startsWith('/covers')) return answer!(request);
+      requests.push(`${request.method} ${pathname}${search}`);
+      const id = pathname.split('/')[2]!;
+      if (request.method === 'GET') {
+        return reply(200, {
+          expiresAt: time,
+          url: `https://storage.test/${id}/image`,
+          thumbnailUrl: `https://storage.test/${id}/thumbnail`,
+        });
+      }
+      const error = errors.shift();
+      if (error) return error;
+      if (request.method === 'DELETE') {
+        note.cover = null;
+        return new Response(null, { status: 204 });
+      }
+      note.cover =
+        request.method === 'PUT'
+          ? { ...first, id }
+          : { ...first, ...((await request.json()) as { position: number }) };
+      return reply(200, note.cover);
+    });
+    // Uploads have their own time limit, so they do not use the client's.
+    jest
+      .spyOn(globalThis, 'fetch')
+      .mockImplementation((request) => mockApi(request as Request));
+    jest.mocked(ImageManipulator.manipulate).mockImplementation(
+      (uri) =>
+        ({
+          renderAsync: async () => ({
+            saveAsync: async () => ({ uri: `${String(uri)}.small` }),
+            release: jest.fn(),
+          }),
+          release: jest.fn(),
+        }) as never,
+    );
+  });
+
+  const openNote = async () => {
+    await openApp();
+    await openPage('Notes');
+    await fireEvent.press(await screen.findByLabelText(/^Paint colours/));
+    await screen.findByDisplayValue('Paint colours');
+  };
+  /** Waits for the sheet to close, because some buttons share its words. */
+  const pressInSheet = async (name: string) => {
+    await press(name);
+    await waitFor(() =>
+      expect(screen.queryByRole('button', { name: 'Take a photo' })).toBeNull(),
+    );
+  };
+  const drag = (translationY: number) =>
+    act(() =>
+      fireGestureHandler(getByGestureTestId('move-cover'), [
+        { translationY: 0 },
+        { translationY: 0 },
+        { translationY },
+      ]),
+    );
+
+  it('adds a photo, smaller, without asking', async () => {
+    await openNote();
+    choose('a.heic');
+    await press('Add cover');
+    expect(await screen.findByText('Add a cover')).toBeOnTheScreen();
+    expect(screen.queryByText('Reposition')).toBeNull();
+    await press('Choose a photo');
+    expect(
+      await screen.findByRole('button', { name: 'Change cover' }),
+    ).toBeOnTheScreen();
+    expect(launchImageLibraryAsync).toHaveBeenLastCalledWith(
+      expect.objectContaining({ selectionLimit: 1 }),
+    );
+    expect(screen.queryByRole('button', { name: 'Add cover' })).toBeNull();
+    const { id } = note.cover!;
+    expect(requests[0]).toBe(`PUT /covers/${id}?itemType=note&itemId=n1`);
+    await waitFor(() =>
+      expect(picture().props).toMatchObject({
+        source: {
+          uri: `https://storage.test/${id}/thumbnail`,
+          cacheKey: `cover-${id}`,
+        },
+        cachePolicy: 'disk',
+        contentPosition: { left: '50%', top: '50%' },
+      }),
+    );
+    expect(mockDeleted).toEqual(
+      expect.arrayContaining(['a.heic', 'a.heic.small']),
+    );
+  });
+
+  it('asks before replacing, once the photo is chosen', async () => {
+    note.cover = { ...first };
+    await openNote();
+    choose('a.heic');
+    await press('Change cover');
+    await press('Choose a photo');
+    expect(await screen.findByText('Replace this cover?')).toBeOnTheScreen();
+    await press('Cancel');
+    expect(mockDeleted).toContain('a.heic');
+    expect(note.cover.id).toBe('c1');
+
+    choose('b.heic');
+    await press('Change cover');
+    await press('Choose a photo');
+    await press('Replace cover');
+    await waitFor(() => expect(note.cover?.id).not.toBe('c1'));
+    await waitFor(() =>
+      expect(picture().props.source).toMatchObject({
+        cacheKey: `cover-${note.cover?.id}`,
+      }),
+    );
+  });
+
+  it('tries again with the same ID', async () => {
+    await openNote();
+    errors = [reply(500)];
+    choose('a.heic');
+    await press('Add cover');
+    await press('Choose a photo');
+    expect(await screen.findByText(/^Couldn't add cover/)).toBeOnTheScreen();
+    await press('Retry adding cover');
+    await screen.findByRole('button', { name: 'Change cover' });
+    const [failed, added] = requests.filter((text) => text.startsWith('PUT'));
+    expect(added).toBe(failed);
+    expect(screen.queryByText(/^Couldn't add cover/)).toBeNull();
+  });
+
+  it('asks before removing', async () => {
+    note.cover = { ...first };
+    await openNote();
+    await press('Change cover');
+    await pressInSheet('Remove cover');
+    expect(await screen.findByText('Remove this cover?')).toBeOnTheScreen();
+    expect(note.cover).not.toBeNull();
+    await press('Remove cover');
+    expect(
+      await screen.findByRole('button', { name: 'Add cover' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByLabelText('Cover')).toBeNull();
+  });
+
+  it('moves by dragging, and saves only a change', async () => {
+    note.cover = { ...first };
+    await openNote();
+    await press('Change cover');
+    await pressInSheet('Reposition');
+    // Shown 260 high in a space of 180, so 80 is hidden.
+    await fireEvent(screen.getByTestId('move-cover-space'), 'layout', {
+      nativeEvent: { layout: { width: 390, height: 180 } },
+    });
+    await drag(20);
+    expect(picture().props.contentPosition).toMatchObject({ top: '25%' });
+    // Carries on from there.
+    await drag(-16);
+    expect(picture().props.contentPosition).toMatchObject({ top: '45%' });
+    await press('Cancel');
+    expect(picture().props.contentPosition).toMatchObject({ top: '50%' });
+
+    await press('Change cover');
+    await pressInSheet('Reposition');
+    await press('Save');
+    expect(requests.some((text) => text.startsWith('PATCH'))).toBe(false);
+
+    await press('Change cover');
+    await pressInSheet('Reposition');
+    await fireEvent(
+      screen.getByLabelText('Position of the cover'),
+      'accessibilityAction',
+      { nativeEvent: { actionName: 'increment' } },
+    );
+    await press('Save');
+    expect(picture().props.contentPosition).toMatchObject({ top: '55%' });
+    await waitFor(() => expect(note.cover?.position).toBe(55));
+  });
+
+  it('returns to the saved position when it cannot be changed', async () => {
+    note.cover = { ...first };
+    await openNote();
+    errors = [reply(500)];
+    await press('Change cover');
+    await pressInSheet('Reposition');
+    await fireEvent(
+      screen.getByLabelText('Position of the cover'),
+      'accessibilityAction',
+      { nativeEvent: { actionName: 'decrement' } },
+    );
+    await press('Save');
+    expect(
+      await screen.findByText("Couldn't update cover position"),
+    ).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(picture().props.contentPosition).toMatchObject({ top: '50%' }),
+    );
+  });
+
+  it('keeps showing the copy on the phone once it has loaded', async () => {
+    note.cover = { ...first };
+    const answer = mockApi.getMockImplementation();
+    let sendLink = () => {};
+    const wait = new Promise<void>((resolve) => (sendLink = resolve));
+    mockApi.mockImplementation(async (request) => {
+      if (request.url.includes('/covers/')) await wait;
+      return answer!(request);
+    });
+    await openNote();
+    const saved = { uri: 'https://saved.invalid/c1', cacheKey: 'cover-c1' };
+    expect(picture().props.source).toEqual(saved);
+    await fireEvent(picture(), 'load');
+    await act(async () => sendLink());
+    expect(picture().props.source).toEqual(saved);
+  });
+
+  it('shows the copy without a connection, but changes nothing', async () => {
+    note.cover = { ...first };
+    const answer = mockApi.getMockImplementation();
+    mockApi.mockImplementation((request) =>
+      request.url.includes('/covers')
+        ? Promise.reject(new TypeError('Network request failed'))
+        : answer!(request),
+    );
+    mockIsConnected = false;
+    await openNote();
+    expect(picture().props.source).toMatchObject({ cacheKey: 'cover-c1' });
+    // One that was never seen is only a plain band.
+    await fireEvent(picture(), 'error');
+    expect(screen.queryByText(/Could not load the cover/)).toBeNull();
+    expect(
+      screen.getByRole('button', { name: 'Connect to change the cover' }),
+    ).toBeDisabled();
+  });
+
+  it('can be added to projects and areas, but not to tasks', async () => {
+    serve({ areas: [home], projects: [house], tasks: [task] });
+    await openApp('/projects/p1');
+    expect(
+      await screen.findByRole('button', { name: 'Add cover' }),
+    ).toBeOnTheScreen();
+    await act(() => router.replace('/areas/r1'));
+    await screen.findByDisplayValue('Home');
+    expect(
+      await screen.findByRole('button', { name: 'Add cover' }),
+    ).toBeOnTheScreen();
+    await act(() => router.replace('/tasks/a1'));
+    await screen.findByDisplayValue('Buy milk');
+    expect(screen.queryByRole('button', { name: 'Add cover' })).toBeNull();
   });
 });
 

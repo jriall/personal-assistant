@@ -1,22 +1,17 @@
-import { randomUUID } from 'node:crypto';
 import {
   BadRequestException,
   ConflictException,
   Injectable,
-  Logger,
   NotFoundException,
 } from '@nestjs/common';
-import { describeError } from '../errors/describe-error.js';
 import { validateInput } from '../errors/validate-input.js';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
-import { isDuplicate } from '../prisma/is-duplicate.js';
-import { itemExists, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { waitForAll } from '../uploads/cloud-storage.js';
 import type { Upload } from '../uploads/read-upload.js';
 import { itemColumns, type UploadItem } from '../uploads/upload-item.js';
 import { UploadQueue } from '../uploads/upload-queue.js';
+import { UploadSteps, type Attempt } from '../uploads/upload-steps.js';
 import {
   attachmentCreatedEvent,
   attachmentDeletedEvent,
@@ -31,50 +26,26 @@ import {
 } from './attachment.dto.js';
 
 const ATTACHMENTS_MAX = 20;
-/** How many deleted attachments to clean up in one request. */
-const CLEANUP_MAX = 10;
-/**
- * How long an upload can have taken and still remove old files before replying.
- * Uploads are stopped after 60 seconds, and removing can take 10.
- */
-const CLEANUP_BEFORE = 40_000;
 /** Long enough to download the largest file over a slow connection. */
 const LINK_LIFETIME = 10 * 60_000;
 
+/** A file of an allowed type, with the name that it will have. */
+type CheckedFile = { content: Buffer; name: string; mimeType: string };
+
 /** Every method is limited to one user's attachments. */
 @Injectable()
-export class AttachmentsService {
-  private readonly logger = new Logger(AttachmentsService.name);
+export class AttachmentsService extends UploadSteps<CheckedFile, Attachment> {
+  protected readonly noun = 'attachment';
+  /** Uploads are stopped after 60 seconds, and removing can take 10. */
+  protected readonly cleanupBefore = 40_000;
 
   constructor(
-    private readonly prisma: PrismaService,
+    prisma: PrismaService,
+    queue: UploadQueue,
     private readonly storage: AttachmentStorage,
     private readonly events: EventsService,
-    private readonly queue: UploadQueue,
-  ) {}
-
-  /** Adds an attachment, or returns it if an earlier attempt did. */
-  async add(
-    userId: string,
-    id: string,
-    item: UploadItem,
-    /** Only called once the file is allowed, as it takes time and memory. */
-    readUpload: () => Promise<Upload>,
-  ): Promise<Attachment> {
-    const startedAt = Date.now();
-    await this.checkItem(this.prisma, userId, item);
-    const existing = await this.findExisting(this.prisma, userId, id, item);
-    if (existing) return existing;
-    await this.checkRoom(this.prisma, userId, item);
-
-    const attachment = await this.queue.run(async () =>
-      this.save(userId, id, item, await readUpload()),
-    );
-    // Otherwise it is left for next time, so that a slow upload still succeeds.
-    if (Date.now() - startedAt < CLEANUP_BEFORE) {
-      await this.removeDeletedFiles(userId);
-    }
-    return attachment;
+  ) {
+    super(prisma, queue);
   }
 
   /** A new link to one attachment, for opening it now. */
@@ -106,152 +77,46 @@ export class AttachmentsService {
     await this.removeDeletedFiles(userId);
   }
 
-  private async save(
-    userId: string,
-    id: string,
-    item: UploadItem,
-    { content, fields }: Upload,
-  ): Promise<Attachment> {
+  protected async prepare({ content, fields }: Upload): Promise<CheckedFile> {
     const details = await validateInput(AttachmentDetails, fields);
     const type = findType(content);
     if (!type) throw new BadRequestException('Only PDFs can be attached');
-    const file = {
+    return {
+      content,
       // Macs send accents as separate characters, which searches would miss.
       name: withEnding(details.name.normalize('NFC'), type.ending),
       mimeType: type.mimeType,
     };
-    const fileKey = randomUUID();
-    try {
-      await this.storage.save(fileKey, content, file, {
-        attachmentId: id,
-        ...item,
-      });
-      const { attachment, isNew } = await this.prisma.$transaction(
-        async (db) => {
-          // Makes uploads to the same item take turns from here.
-          await lockItem(db, userId, item.itemType, item.itemId);
-          await this.checkItem(db, userId, item);
-          const existing = await this.findExisting(db, userId, id, item);
-          if (existing) return { attachment: existing, isNew: false };
-          await this.checkRoom(db, userId, item);
-          const saved = await db.attachment.create({
-            data: {
-              id,
-              userId,
-              ...itemColumns(item),
-              fileKey,
-              ...file,
-              sizeBytes: content.length,
-            },
-          });
-          await this.events.record(db, userId, attachmentCreatedEvent(saved));
-          const attachment = { id, ...file, sizeBytes: saved.sizeBytes };
-          return { attachment, isNew: true };
-        },
-      );
-      if (!isNew) await this.discard(userId, item, fileKey);
-      return attachment;
-    } catch (error) {
-      const saved = await this.discard(userId, item, fileKey);
-      if (saved) return saved;
-      throw isDuplicate(error) ? idInUse() : error;
-    }
   }
 
-  /**
-   * Removes the file of an attempt that did not save its row. If the connection
-   * failed at the last moment, the row may have been saved after all: then this
-   * keeps the file and returns the attachment. Never fails.
-   */
-  private async discard(
-    userId: string,
-    item: UploadItem,
-    fileKey: string,
-  ): Promise<Attachment | null> {
-    try {
-      const saved = await this.prisma.$transaction(async (db) => {
-        // Waits for the attempt if the database is still saving its row, which
-        // could not be seen yet.
-        await lockItem(db, userId, item.itemType, item.itemId);
-        return db.attachment.findUnique({
-          where: { fileKey, userId },
-          select: attachmentSelect,
-        });
-      });
-      if (!saved) await this.storage.remove(fileKey);
-      return saved;
-    } catch (error) {
-      this.logger.error(
-        `An unused attachment file may be left: ${describeError(error)}`,
-      );
-      return null;
-    }
-  }
-
-  /**
-   * Removes the files of deleted attachments, including any left from an
-   * earlier failure. Never fails, because they have already been deleted.
-   */
-  private async removeDeletedFiles(userId: string) {
-    try {
-      const attachments = await this.prisma.attachment.findMany({
-        where: { userId, deletedAt: { not: null }, fileDeletedAt: null },
-        // The newest first, so that one that always fails cannot block others.
-        orderBy: { deletedAt: 'desc' },
-        take: CLEANUP_MAX,
-        select: { id: true, fileKey: true },
-      });
-      await waitForAll(
-        attachments.map(({ id, fileKey }) =>
-          this.removeFile(userId, id, fileKey),
-        ),
-      );
-    } catch (error) {
-      this.logger.error(
-        `Could not remove deleted attachments' files: ${describeError(error)}`,
-      );
-    }
-  }
-
-  private async removeFile(userId: string, id: string, fileKey: string) {
-    await this.storage.remove(fileKey);
-    await this.prisma.attachment.update({
-      where: { id, userId },
-      data: { fileDeletedAt: new Date() },
-    });
-  }
-
-  /** Finds what an earlier attempt saved, and refuses an ID used elsewhere. */
-  private async findExisting(
-    db: Prisma.TransactionClient,
-    userId: string,
-    id: string,
-    item: UploadItem,
-  ): Promise<Attachment | null> {
-    // Looks at every user's, because IDs are shared. The message is the same
-    // whoever it belongs to, so as not to reveal that.
-    const isUsed = await db.attachment.findUnique({ where: { id } });
-    if (!isUsed) return null;
-    const attachment = await db.attachment.findUnique({
-      where: { id, userId, deletedAt: null, ...itemColumns(item) },
-      select: attachmentSelect,
-    });
-    if (!attachment) throw idInUse();
-    return attachment;
-  }
-
-  private async checkItem(
-    db: Prisma.TransactionClient,
-    userId: string,
-    { itemType, itemId }: UploadItem,
+  protected saveFiles(
+    { id, item, fileKey }: Attempt,
+    { content, ...file }: CheckedFile,
   ) {
-    // Also used for another user's item, so as not to reveal that it exists.
-    if (!(await itemExists(db, userId, itemType, itemId))) {
-      throw new NotFoundException('Item not found');
-    }
+    return this.storage.save(fileKey, content, file, {
+      attachmentId: id,
+      ...item,
+    });
   }
 
-  private async checkRoom(
+  protected removeFiles(fileKey: string) {
+    return this.storage.remove(fileKey);
+  }
+
+  protected async createRow(
+    db: Prisma.TransactionClient,
+    { userId, id, item, fileKey }: Attempt,
+    { content, ...file }: CheckedFile,
+  ): Promise<Attachment> {
+    const sizeBytes = content.length;
+    const attachment = await db.attachment.create({
+      data: { id, userId, ...itemColumns(item), fileKey, ...file, sizeBytes },
+    });
+    await this.events.record(db, userId, attachmentCreatedEvent(attachment));
+    return { id, ...file, sizeBytes };
+  }
+
+  protected async checkRoom(
     db: Prisma.TransactionClient,
     userId: string,
     item: UploadItem,
@@ -265,6 +130,49 @@ export class AttachmentsService {
       );
     }
   }
+
+  protected async isUsed(db: Prisma.TransactionClient, id: string) {
+    return (await db.attachment.findUnique({ where: { id } })) !== null;
+  }
+
+  protected findOnItem(
+    db: Prisma.TransactionClient,
+    userId: string,
+    id: string,
+    item: UploadItem,
+  ): Promise<Attachment | null> {
+    return db.attachment.findUnique({
+      where: { id, userId, deletedAt: null, ...itemColumns(item) },
+      select: attachmentSelect,
+    });
+  }
+
+  protected findByFileKey(
+    db: Prisma.TransactionClient,
+    userId: string,
+    fileKey: string,
+  ): Promise<Attachment | null> {
+    return db.attachment.findUnique({
+      where: { fileKey, userId },
+      select: attachmentSelect,
+    });
+  }
+
+  protected findDeletedWithFiles(userId: string, limit: number) {
+    return this.prisma.attachment.findMany({
+      where: { userId, deletedAt: { not: null }, fileDeletedAt: null },
+      orderBy: { deletedAt: 'desc' },
+      take: limit,
+      select: { id: true, fileKey: true },
+    });
+  }
+
+  protected markFilesDeleted(userId: string, id: string) {
+    return this.prisma.attachment.update({
+      where: { id, userId },
+      data: { fileDeletedAt: new Date() },
+    });
+  }
 }
 
 /** An attachment of a hidden occurrence is as hidden as the task. */
@@ -276,6 +184,3 @@ const visible = (userId: string, id: string) => ({
 
 /** Also used for another user's, so as not to reveal that it exists. */
 const notFound = () => new NotFoundException('Attachment not found');
-
-const idInUse = () =>
-  new ConflictException('This attachment ID is already used');

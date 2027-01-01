@@ -4,7 +4,7 @@ import {
   type BaseEvent,
   type Changes,
 } from '../events/event.js';
-import type { Area } from './area.dto.js';
+import type { Area } from '../generated/prisma/client.js';
 
 /** What events say about an area. */
 interface AreaState {
@@ -40,7 +40,9 @@ export interface AreaRestoredEvent extends BaseEvent {
   };
 }
 
-const toState = (area: Area): AreaState => ({
+type AreaRow = Omit<Area, 'userId'>;
+
+const toState = (area: AreaRow): AreaState => ({
   nameLength: lengthOf(area.name),
   descriptionLength: lengthOf(area.description),
   archivedAt: area.archivedAt,
@@ -48,24 +50,24 @@ const toState = (area: Area): AreaState => ({
 });
 
 /** The text behind each length, which is only compared and never recorded. */
-const toText = (area: Area) => ({
+const toText = (area: AreaRow) => ({
   nameLength: area.name,
   descriptionLength: area.description,
 });
 
-const about = (area: Area) => ({
+const about = (area: AreaRow) => ({
   item: { type: 'area' as const, id: area.id },
 });
 
-export const areaCreatedEvent = (area: Area): AreaCreatedEvent => ({
+export const areaCreatedEvent = (area: AreaRow): AreaCreatedEvent => ({
   name: 'area.created',
   ...about(area),
   data: { state: toState(area) },
 });
 
 export const areaUpdatedEvent = (
-  before: Area,
-  after: Area,
+  before: AreaRow,
+  after: AreaRow,
 ): AreaUpdatedEvent => ({
   name: 'area.updated',
   ...about(after),
@@ -75,7 +77,7 @@ export const areaUpdatedEvent = (
   },
 });
 
-export const areaArchivedEvent = (area: Area): AreaArchivedEvent => ({
+export const areaArchivedEvent = (area: AreaRow): AreaArchivedEvent => ({
   name: 'area.archived',
   ...about(area),
   data: {
@@ -85,8 +87,8 @@ export const areaArchivedEvent = (area: Area): AreaArchivedEvent => ({
 });
 
 export const areaRestoredEvent = (
-  before: Area,
-  after: Area,
+  before: AreaRow,
+  after: AreaRow,
 ): AreaRestoredEvent => ({
   name: 'area.restored',
   ...about(after),

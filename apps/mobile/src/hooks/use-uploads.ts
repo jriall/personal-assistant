@@ -16,15 +16,15 @@ export type Upload<Chosen> = {
 /** Adds files one at a time, because the API refuses more than that. */
 export function useUploads<Chosen extends { uri: string }>(
   kind: UploadItemType,
-  item: 'image' | 'attachment',
+  item: 'image' | 'cover' | 'attachment',
   /** Fails with an `UploadFileError` if trying again would not help. */
   send: (id: string, file: Chosen) => Promise<unknown>,
 ) {
   const queryClient = useQueryClient();
   const [uploads, setUploads] = useState<Upload<Chosen>[]>([]);
   const { mutateAsync } = useMutation({
-    // Uploads in the same scope wait for each other, on every screen. Images and
-    // attachments share one, as they do in the API.
+    // Uploads in the same scope wait for each other, on every screen. Every kind
+    // of file shares one, as they do in the API.
     scope: { id: 'uploads' },
     mutationFn: ({ id, file }: Upload<Chosen>) => send(id, file),
     // Also happens after leaving the screen, which does not stop uploads.

@@ -6,6 +6,7 @@ const pastTense = {
   add: 'added',
   open: 'opened',
   delete: 'deleted',
+  remove: 'removed',
   pause: 'paused',
   resume: 'resumed',
   stop: 'stopped',
@@ -26,6 +27,7 @@ export type Change = {
     | 'birthday'
     | 'habit'
     | 'image'
+    | 'cover'
     | 'attachment'
     | 'device'
     | 'notification'

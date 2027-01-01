@@ -30,6 +30,8 @@ Deleted files can be recovered for 90 days, which is how long database backups a
 
 In December 2026, storage in London cost $0.023 per GB a month, including deleted files that can still be recovered, and viewing cost $0.12 per GB. Saving 1,000 files cost $0.005. Ten images a week should cost a few pence a month.
 
+The bucket also holds [covers](covers.md), in the same way.
+
 ## Recovering images
 
 Run the SQL below in Neon's SQL editor. Restore the files first, so that the app never shows an image without them.
@@ -61,11 +63,12 @@ gcloud storage ls --soft-deleted "gs://personal-assistant-518815-images/**"
 ```
 
 ```sql
-SELECT file_key FROM images WHERE deleted_at IS NULL;
+SELECT 'image' AS kind, file_key FROM images WHERE deleted_at IS NULL
+UNION ALL SELECT 'cover', file_key FROM covers WHERE deleted_at IS NULL;
 ```
 
 - If an image in the database has no files, it was deleted after the backup. Restore its files as above, or delete it again in the app.
-- If a file has no image in the database, it was added after the backup. Its labels, under `metadata`, say what it was:
+- If a file has no image or cover in the database, it was added after the backup. Its labels, under `metadata`, say what it was, and one with a `coverId` is a [cover](covers.md#recovering-covers):
 
   ```sh
   gcloud storage ls --json "gs://personal-assistant-518815-images/<file_key>/image.webp"

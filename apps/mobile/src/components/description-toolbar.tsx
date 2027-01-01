@@ -15,13 +15,12 @@ import {
   TextQuoteIcon,
   type LucideIcon,
 } from 'lucide-react-native';
-import { useEffect, useState, type RefObject } from 'react';
-import { Keyboard, Pressable, ScrollView, View } from 'react-native';
+import { useState, type RefObject } from 'react';
+import { Pressable, ScrollView, View } from 'react-native';
 import type {
   EnrichedMarkdownTextInputInstance as Editor,
   StyleState,
 } from 'react-native-enriched-markdown';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Text } from '@/components/ui/text';
@@ -140,8 +139,6 @@ export function DescriptionToolbar({
   onOpenLink: () => void;
   onCloseLink: (change?: (editor: Editor) => void) => void;
 }) {
-  const insets = useSafeAreaInsets();
-  const isKeyboardOpen = useIsKeyboardOpen();
   const button = ({ label, Icon, run, isActive, isDisabled }: Action) => (
     <ToolbarButton
       key={label}
@@ -153,11 +150,7 @@ export function DescriptionToolbar({
     />
   );
   return (
-    <View
-      className="border-t border-border bg-card"
-      // Android's back gesture closes the keyboard and leaves the cursor.
-      style={{ paddingBottom: isKeyboardOpen ? 0 : insets.bottom }}
-    >
+    <View className="border-t border-border bg-card">
       {link ? (
         <LinkForm link={link} onClose={onCloseLink} />
       ) : (
@@ -285,16 +278,4 @@ export function toUrl(address: string) {
   // Another kind, such as `javascript:`, but not a port as in `localhost:3000`.
   if (/^[a-z][a-z\d+.-]*:(?!\d)/i.test(trimmed)) return null;
   return `https://${trimmed}`;
-}
-
-function useIsKeyboardOpen() {
-  const [isOpen, setIsOpen] = useState(() => Keyboard.isVisible());
-  useEffect(() => {
-    const subscriptions = [
-      Keyboard.addListener('keyboardDidShow', () => setIsOpen(true)),
-      Keyboard.addListener('keyboardDidHide', () => setIsOpen(false)),
-    ];
-    return () => subscriptions.forEach((subscription) => subscription.remove());
-  }, []);
-  return isOpen;
 }

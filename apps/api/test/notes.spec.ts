@@ -66,6 +66,7 @@ it('creates a note', async () => {
     description: '# Blue',
     projectId: null,
     areaId: null,
+    cover: null,
     images: [],
     attachments: [],
     archivedAt: null,

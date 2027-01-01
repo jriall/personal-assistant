@@ -28,6 +28,7 @@ model User {
   notes       Note[]
   birthdays   Birthday[]
   images      Image[]
+  covers      Cover[]
   attachments Attachment[]
   events      Event[]
 
@@ -104,6 +105,7 @@ model Area {
   books       BookArea[]
   notes       Note[]
   images      Image[]
+  covers      Cover[]
   attachments Attachment[]
 
   recurringTasks RecurringTask[]
@@ -139,6 +141,7 @@ model Project {
   tasks       Task[]
   notes       Note[]
   images      Image[]
+  covers      Cover[]
   attachments Attachment[]
 
   recurringTasks RecurringTask[]
@@ -325,6 +328,7 @@ model Note {
   updatedAt   DateTime  @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   images Image[]
+  covers Cover[]
 
   attachments Attachment[]
 
@@ -490,6 +494,43 @@ model Image {
   @@index([bookId])
   @@index([noteId])
   @@map("images")
+}
+
+/// The wide image across the top of a project, area or note, separate from its
+/// images. Its two files are in the same bucket as theirs. The migration also
+/// adds checks, and indexes that allow one for each item, which Prisma cannot
+/// express: see `create_covers`.
+model Cover {
+  /// Chosen by the app, so that trying an upload again cannot replace it twice.
+  id             String    @id @db.Uuid
+  userId         String    @map("user_id") @db.Uuid
+  user           User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// Exactly one of these three is set.
+  projectId      String?   @map("project_id") @db.Uuid
+  project        Project?  @relation(fields: [projectId], references: [id], onDelete: Restrict)
+  areaId         String?   @map("area_id") @db.Uuid
+  area           Area?     @relation(fields: [areaId], references: [id], onDelete: Restrict)
+  noteId         String?   @map("note_id") @db.Uuid
+  note           Note?     @relation(fields: [noteId], references: [id], onDelete: Restrict)
+  /// Where its files are. New for each attempt to upload it, so that cleaning
+  /// up after one attempt cannot remove the files of another.
+  fileKey        String    @unique @map("file_key") @db.Uuid
+  width          Int
+  height         Int
+  sizeBytes      Int       @map("size_bytes")
+  /// Which part to show, from 0 for the top to 100 for the bottom.
+  position       Int       @default(50) @db.SmallInt
+  createdAt      DateTime  @default(now()) @map("created_at") @db.Timestamptz(3)
+  /// The row is kept, so that a fall in the number of rows means lost data.
+  deletedAt      DateTime? @map("deleted_at") @db.Timestamptz(3)
+  /// Empty for a deleted cover whose files still need to be removed.
+  filesDeletedAt DateTime? @map("files_deleted_at") @db.Timestamptz(3)
+
+  @@index([userId])
+  @@index([projectId])
+  @@index([areaId])
+  @@index([noteId])
+  @@map("covers")
 }
 
 /// A file on an item. Its content is in Cloud Storage. The migration also adds
