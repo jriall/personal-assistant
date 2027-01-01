@@ -1,5 +1,6 @@
-# Private images added to tasks, projects, areas, books and notes. The API
-# saves and deletes them, and gives out short-lived links for viewing them.
+# Private images added to tasks, projects, areas, books and notes, and the
+# covers of projects, areas and notes. The API saves and deletes them, and gives
+# out short-lived links for viewing them.
 
 resource "google_storage_bucket" "images" {
   name                        = "${local.project}-images"

@@ -6,6 +6,7 @@ import {
   attachmentsSql,
   itemAttachments,
 } from '../attachments/attachment-rows.js';
+import { coverSql, itemCovers, withCover } from '../covers/cover-rows.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
@@ -37,6 +38,7 @@ const select = {
   projectId: true,
   project: { select: { areaId: true } },
   areaId: true,
+  covers: itemCovers,
   images: itemImages,
   attachments: itemAttachments,
   archivedAt: true,
@@ -47,7 +49,7 @@ const select = {
 type NoteRow = Prisma.NoteGetPayload<{ select: typeof select }>;
 
 const toNote = ({ project, ...note }: NoteRow): Note => ({
-  ...note,
+  ...withCover(note),
   areaId: project ? project.areaId : note.areaId,
 });
 
@@ -129,6 +131,7 @@ export class NotesService {
       SELECT
         n.id, n.title, n.description, n.project_id AS "projectId",
         a.id AS "areaId",
+        ${coverSql(Prisma.sql`cov.note_id`, Prisma.sql`n.id`)},
         ${imagesSql(Prisma.sql`i.note_id`, Prisma.sql`n.id`)},
         ${attachmentsSql(Prisma.sql`att.note_id`, Prisma.sql`n.id`)},
         n.archived_at AS "archivedAt",

@@ -48,11 +48,15 @@ export type CleanImage = {
  * Makes new files from an uploaded one, which must be a still JPEG, PNG or WebP
  * image. They hold only pixels, so location and other metadata are left behind.
  */
-export async function cleanImage(upload: Buffer): Promise<CleanImage> {
+export async function cleanImage(
+  upload: Buffer,
+  /** The longest side of the smaller copy. */
+  thumbnailSide = THUMBNAIL_SIDE,
+): Promise<CleanImage> {
   await checkHeader(upload);
   try {
     const { data: image, info } = await resize(upload, IMAGE_SIDE);
-    const { data: thumbnail } = await resize(image, THUMBNAIL_SIDE);
+    const { data: thumbnail } = await resize(image, thumbnailSide);
     return { image, thumbnail, width: info.width, height: info.height };
   } catch (error) {
     logRefusal(error);

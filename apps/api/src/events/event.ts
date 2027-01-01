@@ -10,7 +10,13 @@ export interface BaseEvent {
   name: string;
   /** The item that it is about, if there is one. */
   item?: {
-    type: ItemType | 'image' | 'attachment' | 'notification' | 'habit_day';
+    type:
+      | ItemType
+      | 'image'
+      | 'cover'
+      | 'attachment'
+      | 'notification'
+      | 'habit_day';
     id: string;
   };
   /** Anything else about it. Never what the user wrote, only its length. */

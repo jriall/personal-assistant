@@ -8,5 +8,6 @@ import { ImagesService } from './images.service.js';
   imports: [UploadsModule],
   controllers: [ImagesController],
   providers: [ImagesService, ImageStorage],
+  exports: [ImageStorage],
 })
 export class ImagesModule {}

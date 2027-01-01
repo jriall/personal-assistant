@@ -2,7 +2,7 @@
 
 A Cloud Run job, `personal-assistant-backup`, saves the database to a private bucket every hour, on the hour. Backups are kept for 90 days, and can be recovered for 30 days after being deleted. `infra/backup.sh` does the work.
 
-Emails warn the owner when a backup fails, when there has been none for 2 hours, and when there are fewer users, areas, projects, tasks, recurring tasks, books, notes, birthdays, habits (with their targets, days and pauses), images, attachments, notifications or events than in the last backup. Their records are never deleted, even for a deleted image or attachment, so fewer means that data has been lost. That backup is still saved, and the email is sent only once. They do not notice data that was changed by mistake.
+Emails warn the owner when a backup fails, when there has been none for 2 hours, and when there are fewer users, areas, projects, tasks, recurring tasks, books, notes, birthdays, habits (with their targets, days and pauses), images, covers, attachments, notifications or events than in the last backup. Their records are never deleted, even for a deleted image, cover or attachment, so fewer means that data has been lost. That backup is still saved, and the email is sent only once. They do not notice data that was changed by mistake.
 
 The same email is sent when more items than last time have a [change missing from their events](events.md#checking-that-none-are-missing). The job's log says so with `More event_mismatches`. The backup itself is fine.
 
@@ -87,5 +87,5 @@ The backup goes into a new database, so the original is not touched until you ar
    Only do this if the error was that one. Any other means that something else is wrong.
 
 8. Bring the app back by planning and applying in `infra/`, then sign in and check it. Back up now, which may report fewer records than before the restore.
-9. Check that images and attachments added or deleted since the backup are right, as described in [Recovering images](images.md#recovering-images) and [Recovering attachments](attachments.md#recovering-attachments).
+9. Check that images, covers and attachments added or deleted since the backup are right, as described in [Recovering images](images.md#recovering-images), [Recovering covers](covers.md#recovering-covers) and [Recovering attachments](attachments.md#recovering-attachments).
 10. Delete `~/restore`, and run `unset RESTORE_URL`. Keep the original database for a week or so. To go back to it, add its connection string as a new version of the secret and release again.

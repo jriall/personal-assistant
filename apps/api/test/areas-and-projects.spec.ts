@@ -62,6 +62,7 @@ describe.each([
       name: 'Home',
       description: null,
       ...extra,
+      cover: null,
       images: [],
       attachments: [],
       archivedAt: null,
