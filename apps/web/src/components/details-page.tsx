@@ -78,7 +78,7 @@ export const DetailsPage = ({
       {properties && (
         <dl
           className={cn(
-            'grid grid-cols-[6.5rem_1fr] items-center gap-y-1 text-sm pointer-coarse:gap-y-3 sm:grid-cols-[8rem_1fr]',
+            'grid grid-cols-[6.5rem_1fr] items-center gap-y-1 text-sm sm:pointer-coarse:gap-y-3 sm:grid-cols-[8rem_1fr]',
             // The line above the times is enough when nothing is in between.
             children && 'border-b pb-8',
             children &&
@@ -115,6 +115,8 @@ export const Property = ({
     <dd
       className={cn(
         'flex min-h-8 min-w-0 items-center',
+        // Rows are closer together on a phone, so what is tapped is less high.
+        'max-sm:pointer-coarse:[&_:is(a,button)]:-my-0.5 max-sm:pointer-coarse:[&_:is(a,button)]:py-2',
         children === EMPTY && 'text-muted-foreground',
       )}
     >

@@ -3,29 +3,35 @@ import { serveCalendar } from './calendar';
 import { signIn } from './database';
 import { expect, test } from './test';
 
-/** Finds controls with less than 44 pixels that a finger can reach. */
-const findSmall = (container: Locator) =>
+/**
+ * Finds controls with less than 44 pixels that a finger can reach, or less than
+ * `propertyHeight` for the properties of an item.
+ */
+const findSmall = (container: Locator, propertyHeight = 44) =>
   container
     // Those for screen readers only appear for the keyboard, and nothing
     // happens when a disabled one is tapped.
     .locator(':is(button, a, input):not(.sr-only, :disabled)')
     .filter({ visible: true })
-    .evaluateAll((controls) =>
-      controls.flatMap((control) => {
-        control.scrollIntoView({ block: 'center' });
-        const { left, top, width, height } = control.getBoundingClientRect();
-        // Its own size is not enough, because a neighbour could cover part.
-        const reachable = Array.from({ length: Math.round(height) }).filter(
-          (_, y) =>
-            control.contains(
-              document.elementFromPoint(left + width / 2, top + y + 0.5),
-            ),
-        ).length;
-        // One is lost where an edge falls between two pixels.
-        return reachable < 43
-          ? [`${control.ariaLabel ?? control.textContent}: ${reachable}`]
-          : [];
-      }),
+    .evaluateAll(
+      (controls, propertyHeight) =>
+        controls.flatMap((control) => {
+          control.scrollIntoView({ block: 'center' });
+          const { left, top, width, height } = control.getBoundingClientRect();
+          // Its own size is not enough, because a neighbour could cover part.
+          const reachable = Array.from({ length: Math.round(height) }).filter(
+            (_, y) =>
+              control.contains(
+                document.elementFromPoint(left + width / 2, top + y + 0.5),
+              ),
+          ).length;
+          const needed = control.closest('dd') ? propertyHeight : 44;
+          // One is lost where an edge falls between two pixels.
+          return reachable < needed - 1
+            ? [`${control.ariaLabel ?? control.textContent}: ${reachable}`]
+            : [];
+        }),
+      propertyHeight,
     );
 
 /** Checks that the page does not scroll sideways. */
@@ -37,11 +43,11 @@ async function expectToFit(page: Page) {
 }
 
 const screens = [
-  { name: 'phone', width: 360, height: 780 },
-  { name: 'tablet', width: 800, height: 1280 },
+  { name: 'phone', width: 360, height: 780, propertyHeight: 36 },
+  { name: 'tablet', width: 800, height: 1280, propertyHeight: 44 },
 ];
 
-for (const { name, ...viewport } of screens) {
+for (const { name, propertyHeight, ...viewport } of screens) {
   test.describe(name, () => {
     test.use({ viewport, hasTouch: true, isMobile: true });
 
@@ -150,7 +156,13 @@ for (const { name, ...viewport } of screens) {
       if (!box) throw new Error('The card is not on the page');
       await row.tap({ position: { x: box.width - 10, y: box.height - 20 } });
       await expect(page.getByRole('heading', { name: title })).toBeVisible();
-      expect(await findSmall(page.getByRole('article'))).toEqual([]);
+      const article = page.getByRole('article');
+      expect(await findSmall(article, propertyHeight)).toEqual([]);
+      const action = await article.getByLabel('Action').boundingBox();
+      const status = await article.getByLabel('Status').boundingBox();
+      if (!action || !status) throw new Error('A property is missing');
+      // A row can be a pixel higher, where its text falls between two.
+      expect(status.y - action.y).toBeLessThan(propertyHeight + 2);
       await expectToFit(page);
       await page.getByRole('button', { name: 'Account' }).tap();
       await page.getByRole('menuitem', { name: 'Devices' }).tap();
