@@ -115,14 +115,16 @@ function Backdrop({ book: { cover } }: { book: Book }) {
     <div
       aria-hidden
       // As wide as the window, like the covers of other pages.
-      className="absolute inset-y-0 left-[calc(50%-50vw)] w-screen overflow-hidden bg-muted wide:bottom-auto wide:h-50"
+      className="leaving absolute inset-y-0 left-[calc(50%-50vw)] w-screen overflow-hidden bg-muted wide:bottom-auto wide:h-50"
     >
       {cover && query.data && (
-        <img
-          src={query.data}
-          alt=""
-          className="absolute -inset-10 size-[calc(100%+5rem)] max-w-none animate-in object-cover blur-[24px] brightness-60 saturate-115 fade-in-0 wide:-inset-15 wide:size-[calc(100%+7.5rem)] wide:blur-[40px]"
-        />
+        <div className="lag absolute inset-0">
+          <img
+            src={query.data}
+            alt=""
+            className="absolute -inset-10 size-[calc(100%+5rem)] max-w-none animate-in object-cover blur-[24px] brightness-60 saturate-115 fade-in-0 wide:-inset-15 wide:size-[calc(100%+7.5rem)] wide:blur-[40px]"
+          />
+        </div>
       )}
       <div className="absolute inset-0 bg-linear-to-b from-transparent from-45% to-background to-98% wide:hidden" />
     </div>
