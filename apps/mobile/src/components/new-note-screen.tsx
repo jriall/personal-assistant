@@ -4,6 +4,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
+import { CompactFields } from '@/components/field';
 import { FormScreen } from '@/components/form-screen';
 import { LeaveForm } from '@/components/leave-form';
 import { LoadError } from '@/components/load-error';
@@ -73,14 +74,14 @@ function NoteForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         onChangeText={setTitle}
       />
       <DescriptionField onChange={setDescription} />
-      <View>
+      <CompactFields>
         <PlaceFields
           values={fields}
           projects={projects}
           areas={areas}
           onChange={(changes) => setFields({ ...fields, ...changes })}
         />
-      </View>
+      </CompactFields>
       <Button
         disabled={title.trim() === '' || isPending || isSuccess}
         onPress={submit}

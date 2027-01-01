@@ -5,8 +5,21 @@ import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-/** Whether rows are closer together, as on the page of an item. */
-export const CompactFieldsContext = createContext(false);
+/** Whether rows are closer together. */
+const CompactFieldsContext = createContext(false);
+
+/** Puts the properties of an item closer together, on its page or in a form. */
+export const CompactFields = ({
+  className,
+  children,
+}: {
+  className?: string;
+  children: ReactNode;
+}) => (
+  <CompactFieldsContext value>
+    <View className={className}>{children}</View>
+  </CompactFieldsContext>
+);
 
 /** A row naming a property, whose value opens a sheet when tapped. */
 export function Field({

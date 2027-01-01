@@ -16,6 +16,7 @@ import { useNetworkState } from 'expo-network';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
+import { CompactFields } from '@/components/field';
 import { FormScreen } from '@/components/form-screen';
 import { LeaveForm } from '@/components/leave-form';
 import { LoadError } from '@/components/load-error';
@@ -155,41 +156,43 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         markdown={refused?.description ?? ''}
         onChange={setDescription}
       />
-      <TaskFields
-        values={fields}
-        projects={projects}
-        areas={areas}
-        isRepeating={repeat !== null}
-        dueDateError={
-          showsMissing && isDueDateMissing ? DUE_DATE_NEEDED : undefined
-        }
-        areaSuggestion={
-          <SuggestedArea
-            area={suggested}
-            onAccept={({ id: areaId }) => change({ areaId })}
-          />
-        }
-        onChange={change}
-      />
-      {!refused && (
-        <View>
-          <RepeatField
-            value={repeat}
-            startsOn={fields.dueDate}
-            onChange={(next) => {
-              setRepeat(next);
-              setShowsMissing(false);
-            }}
-          />
-          {repeat && (
-            <RepeatFields
-              value={repeat}
-              showsMissing={showsMissing}
-              onChange={setRepeat}
+      <CompactFields>
+        <TaskFields
+          values={fields}
+          projects={projects}
+          areas={areas}
+          isRepeating={repeat !== null}
+          dueDateError={
+            showsMissing && isDueDateMissing ? DUE_DATE_NEEDED : undefined
+          }
+          areaSuggestion={
+            <SuggestedArea
+              area={suggested}
+              onAccept={({ id: areaId }) => change({ areaId })}
             />
-          )}
-        </View>
-      )}
+          }
+          onChange={change}
+        />
+        {!refused && (
+          <>
+            <RepeatField
+              value={repeat}
+              startsOn={fields.dueDate}
+              onChange={(next) => {
+                setRepeat(next);
+                setShowsMissing(false);
+              }}
+            />
+            {repeat && (
+              <RepeatFields
+                value={repeat}
+                showsMissing={showsMissing}
+                onChange={setRepeat}
+              />
+            )}
+          </>
+        )}
+      </CompactFields>
       {schedule && <RepeatPreview schedule={schedule} query={schedule} />}
       <Button
         disabled={title.trim() === '' || isPending || isSuccess}
