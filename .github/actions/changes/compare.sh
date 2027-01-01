@@ -4,8 +4,10 @@
 set -euo pipefail
 
 if [[ -n "${BEFORE:-}" ]]; then
-  # A push can hold several commits.
-  git fetch --quiet --depth=1 origin "$BEFORE"
+  # A push can hold several commits. Only if it is missing, because this would
+  # cut off the history of a full copy.
+  git cat-file -e "$BEFORE^{commit}" 2> /dev/null ||
+    git fetch --quiet --depth=1 origin "$BEFORE"
 else
   BEFORE=HEAD^1
 fi

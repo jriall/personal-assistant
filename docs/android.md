@@ -13,7 +13,7 @@ They are built on your computer. EAS, Expo's service, keeps the signing keys, th
 
 This is for Linux, or WSL on Windows. It needs about 5 GB, but not Android Studio.
 
-1. Install EAS's command-line tool with `npm install -g eas-cli`, then run `eas login`.
+1. Run `pnpm exec eas login` in `apps/mobile`. EAS's command-line tool is installed with the other packages, so run any `eas` command here with `pnpm exec` in front, unless you have also installed it globally.
 2. Unpack [JDK 17](https://adoptium.net/temurin/releases/?version=17) into `~/.local/share/jdk-17`, or set `JAVA_HOME` to another copy.
 3. Unpack Android's [command-line tools](https://developer.android.com/studio#command-line-tools-only) into `~/Android/Sdk/cmdline-tools/latest`, or set `ANDROID_HOME` to another SDK.
 4. Install the versions that React Native uses, which are in its `gradle/libs.versions.toml`. This accepts Google's licences:
@@ -61,21 +61,48 @@ Then release it as below, and install it in the same way as the development app.
 
 ## Releasing the everyday app
 
-Merging does not release the Android app. There are two ways to release it, both started by hand from the latest `master`:
+There are two ways to release it:
 
-| Command                | When                                                                        | On the phone                 |
-| ---------------------- | --------------------------------------------------------------------------- | ---------------------------- |
-| `pnpm update:android`  | Most changes: screens, wording, styles, images and other code in TypeScript | Loads by itself              |
-| `pnpm release:android` | Changes to native code or settings, such as Expo, permissions or the icon   | Install the new app yourself |
+| How                            | When                                                                        | On the phone                 |
+| ------------------------------ | --------------------------------------------------------------------------- | ---------------------------- |
+| An update, sent after merging  | Most changes: screens, wording, styles, images and other code in TypeScript | Loads by itself              |
+| `pnpm release:android` by hand | Changes to native code or settings, such as Expo, permissions or the icon   | Install the new app yourself |
 
-Try the first. It sends nothing and says so if the app needs a new build. If the app needs something new from the API, wait until that has been released.
+### Updates after merging
+
+The `update-android` job in `.github/workflows/ci.yml` runs after the API and web app are released, so the app never arrives before the API that it needs. It compares the commit with the last update that was sent, and sends another if anything that the app is made from has changed. A commit whose update failed is therefore sent with the next one. To try again sooner, run the job again.
+
+If the app needs a new build, the job sends nothing. Another job then opens an issue, which GitHub sends by email, and closes it after the next update. Until the app is built, no update reaches the phone.
+
+Set this up once, **before** the variable in the last step exists, because that turns it on:
+
+1. In the repository's settings on GitHub, under **Environments**, create `android`. Under **Deployment branches and tags**, choose **Selected branches and tags** and add only `master`. Without this, any branch could read the secrets.
+2. On Expo, under [Access tokens](https://expo.dev/settings/access-tokens), add a robot user to the account that owns the project, with the role **Developer**, and create a token for it. Never use a token of your own account, which could do everything that you can.
+3. Save both secrets in that environment. The first command asks for the token, so that it is not saved in the terminal's history:
+
+   ```sh
+   gh secret set EXPO_TOKEN --env android
+   base64 -w0 apps/mobile/google-services.json | gh secret set GOOGLE_SERVICES_BASE64 --env android
+   ```
+
+4. Add `smoke test (android)` to the required checks in the "Protect master" ruleset, so that an app that does not open cannot be merged and sent.
+5. Record the native code of the app that is installed. `pnpm release:android` does this after each build, so it is only needed for one built earlier:
+
+   ```sh
+   gh api repos/{owner}/{repo}/actions/variables -f name=ANDROID_FINGERPRINT \
+     -f value="$(unzip -p apps/mobile/builds/everyday.apk assets/fingerprint)"
+   ```
+
+To stop updates, delete the variable `ANDROID_FINGERPRINT`. If the token may have leaked, delete it on Expo first, then check the list of updates there for any that did not come from a merge.
+
+### Sending an update by hand
+
+This is only needed when GitHub Actions cannot do it:
 
 ```sh
 git switch master && git pull
 pnpm update:android
 ```
-
-### Sending an update
 
 `update.sh` bundles the code and sends it to [Expo Update](https://docs.expo.dev/eas-update/introduction/), which is free for up to 1,000 phones a month. The app looks for an update each time it starts, downloads it in the background and uses it the next time it starts. To get one straight away:
 
@@ -84,11 +111,11 @@ pnpm update:android
 
 The first start of an update needs a connection to show the lists, because each version of the app discards the lists that another saved. Tasks that are waiting to be sent are kept.
 
-An update only reaches an app with the same native code. Expo compares a hash of it, the fingerprint, which `fingerprint.config.js` adds to. The script compares it with `apps/mobile/builds/everyday.apk`, the last app built on this computer, so install that app before sending updates and do not delete the file. Changing the scripts in `apps/mobile/package.json` also changes the hash, although it need not.
+An update only reaches an app with the same native code. Expo compares a hash of it, the fingerprint, which `fingerprint.config.js` adds to. By hand, the script compares it with `apps/mobile/builds/everyday.apk`, the last app built on this computer, so do not delete the file. GitHub Actions compares it with the variable `ANDROID_FINGERPRINT`, which each build sets. Install each build soon, because updates are then only sent to that one. Changing the scripts in `apps/mobile/package.json` also changes the hash, although it need not.
 
-To take back an update, revert the change on `master` and send another. If an update crashes as it first starts, the app goes back to the version before.
+To take back an update, revert the change and merge that, which sends another. If an update crashes as it first starts, the app goes back to the version before.
 
-Anyone who can sign in to the Expo account can send code to the phone, so keep two-factor authentication on. Expo signs updates only on its paid plans.
+Anyone who can sign in to the Expo account, or has the robot user's token, can send code to the phone, so keep two-factor authentication on. Expo signs updates only on its paid plans.
 
 ### Building the app
 
