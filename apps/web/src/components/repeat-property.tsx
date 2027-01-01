@@ -10,6 +10,7 @@ import { RepeatIcon } from 'lucide-react';
 import Link from 'next/link';
 import { useRef, useState, type FormEvent } from 'react';
 import { Property } from '@/components/details-page';
+import { FormProperties } from '@/components/create-dialog';
 import { valueButton } from '@/components/editable-cells';
 import {
   OftenSelect,
@@ -95,15 +96,17 @@ function RepeatForm({ task, onSaved }: { task: Task; onSaved: () => void }) {
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4">
-      <div className="grid grid-cols-2 gap-4">
-        <OftenSelect value={repeat} onChange={setRepeat} />
-        <RepeatFields
-          value={repeat}
-          onChange={setRepeat}
-          startsOnButton={startsOnButton}
-          showsMissing={showsMissing}
-        />
-      </div>
+      <FormProperties>
+        <div className="sm:grid sm:grid-cols-2 sm:gap-4">
+          <OftenSelect value={repeat} onChange={setRepeat} />
+          <RepeatFields
+            value={repeat}
+            onChange={setRepeat}
+            startsOnButton={startsOnButton}
+            showsMissing={showsMissing}
+          />
+        </div>
+      </FormProperties>
       {schedule && <RepeatPreview schedule={schedule} query={schedule} />}
       <DialogFooter>
         <Button type="submit" disabled={create.isPending}>

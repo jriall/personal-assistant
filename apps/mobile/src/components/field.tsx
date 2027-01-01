@@ -1,25 +1,9 @@
-import { createContext, useContext, type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import { ChevronDownIcon } from 'lucide-react-native';
 import { Pressable, View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
-
-/** Whether rows are closer together. */
-const CompactFieldsContext = createContext(false);
-
-/** Puts the properties of an item closer together, on its page or in a form. */
-export const CompactFields = ({
-  className,
-  children,
-}: {
-  className?: string;
-  children: ReactNode;
-}) => (
-  <CompactFieldsContext value>
-    <View className={className}>{children}</View>
-  </CompactFieldsContext>
-);
 
 /** A row naming a property, whose value opens a sheet when tapped. */
 export function Field({
@@ -47,7 +31,6 @@ export function Field({
   isShared?: boolean;
   children: ReactNode;
 }) {
-  const isCompact = useContext(CompactFieldsContext);
   return isBoxed ? (
     <View className="gap-2">
       <Text className="text-sm font-medium">{label}</Text>
@@ -80,8 +63,8 @@ export function Field({
         accessibilityLabel={`${label}: ${value}`}
         disabled={disabled}
         className={cn(
-          'active:bg-accent',
-          isCompact ? 'min-h-9 py-1' : 'min-h-12 py-2',
+          // Less high than other buttons, so that more fits on the screen.
+          'min-h-9 py-1 active:bg-accent',
           isShared ? 'shrink grow' : 'flex-1 flex-row items-center gap-4',
         )}
         onPress={onPress}

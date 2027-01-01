@@ -23,7 +23,7 @@ type FormProps = {
 };
 
 export const CreateNote = (props: FormProps) => (
-  <CreateDialog title="New note" fillsPhone>
+  <CreateDialog title="New note">
     {(close) => <NoteForm {...props} onCreated={close} />}
   </CreateDialog>
 );

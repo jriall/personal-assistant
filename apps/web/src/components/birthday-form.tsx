@@ -142,9 +142,8 @@ const BirthdayFields = ({ input, onChange }: FieldsProps) => (
         onChange={(event) => onChange({ name: event.target.value })}
       />
     </FormField>
-    {/* On a phone, the month needs more room than the numbers. */}
     <BirthDateFields
-      className="grid-cols-3 gap-4 max-sm:grid-cols-[3.5rem_1fr_6rem] max-sm:gap-3"
+      className="gap-4 max-sm:gap-6 sm:grid-cols-3"
       input={input}
       onChange={onChange}
     />

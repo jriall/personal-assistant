@@ -18,7 +18,7 @@ import {
   type RecurringTaskDraft,
 } from '@personal-assistant/shared';
 import { useRef, useState, type FormEvent } from 'react';
-import { FormField } from '@/components/create-dialog';
+import { FormField, FormProperties } from '@/components/create-dialog';
 import { DescriptionField } from '@/components/description';
 import { OptionSelect } from '@/components/option-select';
 import {
@@ -72,7 +72,10 @@ export function RecurringTaskForm({
   }
 
   return (
-    <form onSubmit={submit} className="flex max-w-2xl flex-col gap-4">
+    <form
+      onSubmit={submit}
+      className="flex max-w-2xl flex-col gap-4 max-sm:gap-6"
+    >
       <p className="text-sm text-muted-foreground">
         Changes apply to the upcoming task and all later ones, but keep anything
         you already changed on the upcoming one.
@@ -91,46 +94,48 @@ export function RecurringTaskForm({
         value={values.description}
         onChange={(description) => edit({ description })}
       />
-      <div className="grid grid-cols-2 gap-4">
-        <OftenSelect
-          value={values.repeat}
-          onChange={(repeat) => edit({ repeat })}
-        />
-        <RepeatFields
-          value={values.repeat}
-          onChange={(repeat) => edit({ repeat })}
-          startsOnButton={startsOnButton}
-          showsMissing={showsMissing}
-        />
-        <FormField id="priority" label="Priority">
-          <OptionSelect
-            id="priority"
-            className="w-full"
-            value={values.priority}
-            options={[NONE, ...toOptions(priorityLabels, priorityColors)]}
-            onChange={(priority) => edit({ priority })}
+      <FormProperties>
+        <div className="sm:grid sm:grid-cols-2 sm:gap-4">
+          <OftenSelect
+            value={values.repeat}
+            onChange={(repeat) => edit({ repeat })}
           />
-        </FormField>
-        <FormField id="project" label="Project">
-          <OptionSelect
-            id="project"
-            className="w-full"
-            value={values.projectId}
-            options={available(projects, saved.projectId)}
-            onChange={(projectId) => edit({ projectId })}
+          <RepeatFields
+            value={values.repeat}
+            onChange={(repeat) => edit({ repeat })}
+            startsOnButton={startsOnButton}
+            showsMissing={showsMissing}
           />
-        </FormField>
-        <FormField id="area" label="Area">
-          <OptionSelect
-            id="area"
-            className="w-full"
-            disabled={project !== undefined}
-            value={project ? project.areaId : values.areaId}
-            options={available(areas, project?.areaId ?? saved.areaId)}
-            onChange={(areaId) => edit({ areaId })}
-          />
-        </FormField>
-      </div>
+          <FormField id="priority" label="Priority">
+            <OptionSelect
+              id="priority"
+              className="w-full"
+              value={values.priority}
+              options={[NONE, ...toOptions(priorityLabels, priorityColors)]}
+              onChange={(priority) => edit({ priority })}
+            />
+          </FormField>
+          <FormField id="project" label="Project">
+            <OptionSelect
+              id="project"
+              className="w-full"
+              value={values.projectId}
+              options={available(projects, saved.projectId)}
+              onChange={(projectId) => edit({ projectId })}
+            />
+          </FormField>
+          <FormField id="area" label="Area">
+            <OptionSelect
+              id="area"
+              className="w-full"
+              disabled={project !== undefined}
+              value={project ? project.areaId : values.areaId}
+              options={available(areas, project?.areaId ?? saved.areaId)}
+              onChange={(areaId) => edit({ areaId })}
+            />
+          </FormField>
+        </div>
+      </FormProperties>
       {schedule && changes?.schedule && (
         <RepeatPreview
           schedule={schedule}

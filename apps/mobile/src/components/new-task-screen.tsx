@@ -16,7 +16,6 @@ import { useNetworkState } from 'expo-network';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, View } from 'react-native';
-import { CompactFields } from '@/components/field';
 import { FormScreen } from '@/components/form-screen';
 import { LeaveForm } from '@/components/leave-form';
 import { LoadError } from '@/components/load-error';
@@ -156,7 +155,7 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
         markdown={refused?.description ?? ''}
         onChange={setDescription}
       />
-      <CompactFields>
+      <View>
         <TaskFields
           values={fields}
           projects={projects}
@@ -192,7 +191,7 @@ function TaskForm({ projects, areas }: { projects: Project[]; areas: Area[] }) {
             )}
           </>
         )}
-      </CompactFields>
+      </View>
       {schedule && <RepeatPreview schedule={schedule} query={schedule} />}
       <Button
         disabled={title.trim() === '' || isPending || isSuccess}
