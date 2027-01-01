@@ -15,7 +15,14 @@ const UNTIL_HOUR = 18;
 
 const DAY = 24 * 60 * 60 * 1000;
 
-/** Undefined if it could not be written, so that the next visit tries again. */
+/**
+ * How long after asking Claude a failure stops visits from asking again. It
+ * does not grow, because that could hide the briefing for much of the morning
+ * after a short outage.
+ */
+const PAUSE = 10 * 60 * 1000;
+
+/** Undefined if it could not be written, so that a later visit tries again. */
 type Written = string | null | undefined;
 
 interface Kept {
@@ -32,6 +39,12 @@ interface Kept {
 export class MorningBriefingService {
   /** By user and time zone. */
   private readonly kept = new Map<string, Kept>();
+
+  /**
+   * When Claude was last asked, by user and time zone. There is one for each
+   * time zone at most, so none is ever removed.
+   */
+  private readonly askedAt = new Map<string, number>();
 
   constructor(
     private readonly prisma: PrismaService,
@@ -53,10 +66,13 @@ export class MorningBriefingService {
     const key = `${userId} ${toUsualName(timeZone)}`;
     const kept = this.kept.get(key);
     if (kept?.date === date) return (await kept.text) ?? null;
+    // None is kept, so if Claude was asked just now, that failed.
+    const askedAt = this.askedAt.get(key);
+    if (askedAt !== undefined && now.getTime() - askedAt < PAUSE) return null;
 
     // Today's can still be shown in a time zone where it is a day earlier.
     this.forgetBefore(today(timeZone, new Date(now.getTime() - DAY)));
-    const writing = { date, text: this.write(userId, timeZone, now) };
+    const writing = { date, text: this.write(userId, timeZone, now, key) };
     this.kept.set(key, writing);
     let text: Written;
     try {
@@ -81,6 +97,7 @@ export class MorningBriefingService {
     userId: string,
     timeZone: string,
     now: Date,
+    key: string,
   ): Promise<Written> {
     const [calendar, birthdays, tasks] = await Promise.all([
       this.calendar.get(timeZone),
@@ -99,6 +116,7 @@ export class MorningBriefingService {
     });
     // There is nothing to ask about.
     if (day.eventCount + day.birthdayCount + day.taskCount === 0) return null;
+    this.askedAt.set(key, Date.now());
     const reply = await this.writer.write(day.text);
     await this.events.record(
       this.prisma,

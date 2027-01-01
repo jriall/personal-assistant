@@ -27,6 +27,8 @@ process.env.CALENDAR_IDS = 'private@example.com, second@example.com';
 // Imported afterwards, because the settings are read when it loads.
 const { useSignedInApp } = await import('./signed-in-app.js');
 const { Logger } = await import('@nestjs/common');
+const { BirthdaysService } =
+  await import('../src/birthdays/birthdays.service.js');
 const { MorningBriefingService } =
   await import('../src/morning-briefing/morning-briefing.service.js');
 
@@ -76,7 +78,9 @@ const findEvents = () => app.prisma.event.findMany({ orderBy: { id: 'asc' } });
 beforeEach(async () => {
   anthropic.reset();
   google.reset();
-  app.find(MorningBriefingService)['kept'].clear();
+  const briefing = app.find(MorningBriefingService);
+  briefing['kept'].clear();
+  briefing['askedAt'].clear();
   printed.mockClear();
   logged = [];
   for (const level of ['warn', 'error'] as const) {
@@ -390,7 +394,7 @@ const failures: [string, Answer, string, string, number][] = [
 
 describe('when it fails', () => {
   it.each(failures)(
-    'because Claude %s, there is none until the next visit',
+    'because Claude %s, there is none until a visit 10 minutes later',
     async (_case, answer, outcome, message, requests) => {
       anthropic.answer(answer);
       expect(await get()).toBeNull();
@@ -405,6 +409,10 @@ describe('when it fails', () => {
       );
 
       anthropic.reset();
+      await goTo('05:09');
+      expect(await get()).toBeNull();
+      expect(anthropic.requests).toEqual([]);
+      await goTo('05:10');
       expect(await get()).toBe(BRIEFING);
     },
   );
@@ -448,7 +456,16 @@ describe('when it fails', () => {
     ]);
   });
 
-  it('because a calendar cannot be read, asks nothing', async () => {
+  it('waits again after each failure', async () => {
+    anthropic.answer((response) => sendReply(response, reply(' ')));
+    for (const time of ['05:00', '05:10', '05:19']) {
+      await goTo(time);
+      expect(await get()).toBeNull();
+    }
+    expect(anthropic.requests).toHaveLength(2);
+  });
+
+  it('because a calendar cannot be read, asks nothing and does not wait', async () => {
     google.before((path) =>
       path.startsWith('/calendars/second')
         ? { status: 500, body: '' }
@@ -461,8 +478,18 @@ describe('when it fails', () => {
     expect(await get()).toBe(BRIEFING);
   });
 
-  it('because of a mistake, tries again too', async () => {
+  it('because of a mistake after Claude was asked, waits too', async () => {
     vi.spyOn(app.prisma.event, 'create').mockRejectedValueOnce(new Error('A'));
+    await request().expect(500);
+    expect(await get()).toBeNull();
+    expect(anthropic.requests).toHaveLength(1);
+    await goTo('05:10');
+    expect(await get()).toBe(BRIEFING);
+  });
+
+  it('because of a mistake before Claude was asked, does not wait', async () => {
+    const birthdays = app.find(BirthdaysService);
+    vi.spyOn(birthdays, 'list').mockRejectedValueOnce(new Error('A'));
     await request().expect(500);
     expect(await get()).toBe(BRIEFING);
   });

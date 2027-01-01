@@ -42,7 +42,9 @@ beforeAll(async () => {
 
 beforeEach(async () => {
   anthropic.reset();
-  app.get(MorningBriefingService)['kept'].clear();
+  const briefing = app.get(MorningBriefingService);
+  briefing['kept'].clear();
+  briefing['askedAt'].clear();
   vi.useFakeTimers({ toFake: ['Date'], now: new Date('2027-05-05T04:00:00Z') });
   await clearDatabase(prisma);
   const { id: userId } = await prisma.user.create({
@@ -86,7 +88,7 @@ it('writes the briefing for the scheduler, once, and returns nothing', async () 
   ]);
 });
 
-it('succeeds when Claude fails, because the first visit tries again', async () => {
+it('succeeds when Claude fails, because a later visit tries again', async () => {
   anthropic.answer((response) => send(response, '{}', 400));
   await run(await google.idToken(AUDIENCE, claims)).expect(204);
   expect(await prisma.event.findMany()).toMatchObject([

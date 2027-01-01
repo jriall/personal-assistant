@@ -6,7 +6,7 @@ It is written once a day and stays the same until 18:00. There is none before 05
 
 ## How it is written
 
-1. A Cloud Scheduler job, `personal-assistant-morning-briefing`, calls `POST /morning-briefing/runs` at 05:01 in London. If that fails, the first visit of the day writes the briefing, which can take several seconds.
+1. A Cloud Scheduler job, `personal-assistant-morning-briefing`, calls `POST /morning-briefing/runs` at 05:01 in London. If that fails, a later visit writes the briefing, which can take several seconds.
 2. `describe-day.ts` turns today and the next 3 days into text. It works out the names of days and when the user is free, because the model makes mistakes with free time.
 3. `briefing-writer.ts` sends that text to Anthropic with the instructions in `prompt.ts`, and checks the answer. This takes at most 10 seconds, including one more try.
 4. `morning-briefing.service.ts` keeps the result in memory for the day. If a restart loses it, the next visit writes another, for the rest of the day.
@@ -25,7 +25,7 @@ The API never saves, logs or traces what was sent or written.
 
 ## When there is no briefing
 
-The apps show nothing, and the next visit tries again, unless Claude said that nothing was worth mentioning. The API's log has one line that says why:
+The apps show nothing. If Claude said that nothing was worth mentioning, that is final for the day. If asking Claude failed, the first visit at least 10 minutes later tries again, and visits before then do not ask Claude. If a calendar could not be read, Claude was not asked, so the next visit tries again. Restarting the API ends the pause. The API's log has one line that says why:
 
 - **Claude answered 401**: the key is wrong or was removed.
 - **Claude answered 400 or 403**, with Anthropic's code for the error: the credit may have run out, or the workspace may have reached its limit. The [Claude Console](https://platform.claude.com/) says which.
