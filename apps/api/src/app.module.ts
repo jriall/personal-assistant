@@ -11,6 +11,7 @@ import { AreasModule } from './areas/areas.module.js';
 import { AttachmentsModule } from './attachments/attachments.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BirthdaysModule } from './birthdays/birthdays.module.js';
+import { BookCoversModule } from './book-covers/book-covers.module.js';
 import { BooksModule } from './books/books.module.js';
 import { CalendarModule } from './calendar/calendar.module.js';
 import { validateEnv } from './config/env.js';
@@ -60,6 +61,7 @@ import { WeatherModule } from './weather/weather.module.js';
     SearchModule,
     ImagesModule,
     CoversModule,
+    BookCoversModule,
     AttachmentsModule,
     WeatherModule,
     PushModule,

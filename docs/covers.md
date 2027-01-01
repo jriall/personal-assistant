@@ -6,6 +6,8 @@ The API cleans a cover in the same way as an image, and keeps it in the same buc
 
 `position` is which part to show when the cover is taller than its space, from 0 for the top to 100 for the bottom. It is the same as `object-position: 50% <position>%` in CSS. Both apps use the same one, although their spaces have different shapes. A book's cover is shown whole, so its position is ignored.
 
+A book's cover can also come from [Open Library](https://openlibrary.org), when the app finds it by title and author or the user chooses one. It is then cleaned and kept like any other. `book_cover_searches` remembers what was found for each book, which the [rules for book covers](../.claude/rules/book-covers.md) explain.
+
 Adding a cover replaces any other. The old one stays until the new one is saved, and its files are then removed. They can be recovered for 90 days, like those of images.
 
 In the web app, **Add cover** is beside the title, and the buttons to move, change and remove a cover are on it. They appear when it is pointed at or reached with the keyboard, and are always there on a touch screen. It is 240 pixels high, or 180 on a phone. Its link is a request of its own, so the page never waits for the picture, but keeps room for it. The browser chooses between the two copies by the width of the screen.
@@ -46,3 +48,9 @@ FROM notes WHERE id = '<itemId>';
 ```
 
 Its position is not in the labels, so it starts in the middle again. Then record it as above.
+
+The app never looks for a book's cover again once it has one, or once the user has added or removed one, so nothing replaces a cover that you restore. To look for one again, delete the book's row:
+
+```sql
+DELETE FROM book_cover_searches WHERE book_id = '<book ID>';
+```

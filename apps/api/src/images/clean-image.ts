@@ -72,6 +72,18 @@ export async function cleanImage(
 const logRefusal = (error: unknown) =>
   logger.warn(`Image refused: ${describeError(error)}`);
 
+/** The size of an image as it is seen, or null if it cannot be opened. */
+export async function imageSize(file: Buffer) {
+  try {
+    const { autoOrient } = await sharp(file, {
+      limitInputPixels: PIXELS_MAX,
+    }).metadata();
+    return autoOrient;
+  } catch {
+    return null;
+  }
+}
+
 /** Reads only the start of the file, before anything is decoded. */
 async function checkHeader(upload: Buffer) {
   const header = await readHeader(upload);

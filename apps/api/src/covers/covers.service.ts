@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { EventsService } from '../events/events.service.js';
 import { Prisma } from '../generated/prisma/client.js';
 import { cleanImage, type CleanImage } from '../images/clean-image.js';
@@ -32,9 +36,22 @@ const BOOK_SMALL_SIDE = 720;
 /** Long enough to load the cover of an item that has just been opened. */
 const LINK_LIFETIME = 10 * 60_000;
 
+/** What a cover is added to, and where it came from. */
+export type CoverTarget = CoverItem & {
+  /** Only for a book's cover from Open Library, not one that was uploaded. */
+  openLibrary?: {
+    id: number;
+    /**
+     * What the cover was looked for with, if the user did not choose it. It is
+     * then only added if the book still says the same and has no cover.
+     */
+    foundFor?: { title: string; author: string | null };
+  };
+};
+
 /** Every method is limited to one user's covers. */
 @Injectable()
-export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
+export class CoversService extends UploadSteps<CleanImage, Cover, CoverTarget> {
   protected readonly noun = 'cover';
   /** Requests are stopped after 30 seconds, and removing can take several. */
   protected readonly cleanupBefore = 15_000;
@@ -99,10 +116,14 @@ export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
   async delete(userId: string, id: string): Promise<void> {
     const where = { id, userId };
     await this.prisma.$transaction(async (db) => {
+      const found = await db.cover.findUnique({ where });
+      // What is remembered about a book's cover only changes while it is locked.
+      if (found?.bookId) await lockItem(db, userId, 'book', found.bookId);
       const isDeleted = await this.markDeleted(db, userId, { id });
       // Deleting twice, such as on a retry, keeps the original time.
-      if (!isDeleted && !(await db.cover.findUnique({ where }))) {
-        throw notFound();
+      if (!isDeleted && !found) throw notFound();
+      if (isDeleted && found?.bookId) {
+        await rememberChoice(db, userId, found.bookId);
       }
     });
     await this.removeDeletedFiles(userId);
@@ -116,12 +137,13 @@ export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
   }
 
   protected saveFiles(
-    { id, item, fileKey }: Attempt<CoverItem>,
+    { id, item: { itemType, itemId }, fileKey }: Attempt<CoverTarget>,
     files: CleanImage,
   ) {
     return this.storage.save(fileKey, files, {
       coverId: id,
-      ...item,
+      itemType,
+      itemId,
       width: String(files.width),
       height: String(files.height),
     });
@@ -134,7 +156,7 @@ export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
   /** Replaces any other cover that the item has. */
   protected async createRow(
     db: Prisma.TransactionClient,
-    { userId, id, item, fileKey }: Attempt<CoverItem>,
+    { userId, id, item, fileKey }: Attempt<CoverTarget>,
     { image, width, height }: CleanImage,
   ): Promise<Cover> {
     await this.markDeleted(db, userId, coverColumns(item));
@@ -150,11 +172,34 @@ export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
       },
     });
     await this.events.record(db, userId, coverCreatedEvent(cover));
+    if (cover.bookId) {
+      await rememberChoice(db, userId, cover.bookId, item.openLibrary);
+    }
     return { id, width, height, position: cover.position };
   }
 
-  /** There always is, because a new cover replaces the old one. */
-  protected async checkRoom() {}
+  /**
+   * There always is for what the user adds, which replaces the old one. Nothing
+   * that was found automatically may replace or bring back a cover.
+   */
+  protected async checkRoom(
+    db: Prisma.TransactionClient,
+    userId: string,
+    { itemId, openLibrary }: CoverTarget,
+  ) {
+    if (!openLibrary?.foundFor) return;
+    const book = await db.book.findUnique({
+      where: {
+        id: itemId,
+        userId,
+        ...openLibrary.foundFor,
+        covers: { none: { deletedAt: null } },
+        NOT: { coverSearch: { status: 'manual' } },
+      },
+      select: { id: true },
+    });
+    if (!book) throw new ConflictException('This book has changed');
+  }
 
   protected async isUsed(db: Prisma.TransactionClient, id: string) {
     return (await db.cover.findUnique({ where: { id } })) !== null;
@@ -234,6 +279,29 @@ export class CoversService extends UploadSteps<CleanImage, Cover, CoverItem> {
     if (!current) throw notFound();
     return current;
   }
+}
+
+/**
+ * Remembers where a book's cover came from, so that the API never looks for one
+ * again after the user has added, chosen or removed it.
+ */
+async function rememberChoice(
+  db: Prisma.TransactionClient,
+  userId: string,
+  bookId: string,
+  openLibrary?: CoverTarget['openLibrary'],
+) {
+  const data = {
+    status: openLibrary?.foundFor ? ('found' as const) : ('manual' as const),
+    attempts: 0,
+    nextAttemptAt: null,
+    openLibraryCoverId: openLibrary?.id ?? null,
+  };
+  await db.bookCoverSearch.upsert({
+    where: { bookId, userId },
+    create: { bookId, userId, ...data },
+    update: data,
+  });
 }
 
 /** The columns that say which item a cover belongs to. */

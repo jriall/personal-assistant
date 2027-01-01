@@ -178,6 +178,16 @@ export class BooksService {
         },
       });
       const after = await this.get(userId, id, db);
+      if (before.title !== after.title || before.author !== after.author) {
+        // So that its cover is looked for again. Keeps one that was found.
+        await db.bookCoverSearch.deleteMany({
+          where: {
+            bookId: id,
+            userId,
+            status: { in: ['not_found', 'failed'] },
+          },
+        });
+      }
       const event = bookUpdatedEvent(before, after);
       if (hasChanges(event)) await this.events.record(db, userId, event);
       return after;

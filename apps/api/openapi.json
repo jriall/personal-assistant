@@ -6807,6 +6807,462 @@
         ]
       }
     },
+    "/book-covers/search": {
+      "post": {
+        "description": "Sends Open Library the title, without anything about the user. Nothing is saved.",
+        "operationId": "BookCoversController_search",
+        "parameters": [
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindBookMatches"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookMatches"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Open Library did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Find books on Open Library by their title",
+        "tags": [
+          "book covers"
+        ]
+      }
+    },
+    "/book-covers/previews/{coverId}": {
+      "get": {
+        "operationId": "BookCoversController_preview",
+        "parameters": [
+          {
+            "name": "coverId",
+            "required": true,
+            "in": "path",
+            "description": "Open Library’s number for a cover",
+            "schema": {
+              "minimum": 1,
+              "maximum": 2147483647,
+              "nullable": false,
+              "type": "integer"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Open Library did not answer",
+            "content": {
+              "image/jpeg": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get a picture of a cover from Open Library, to choose from",
+        "tags": [
+          "book covers"
+        ]
+      }
+    },
+    "/books/{id}/cover-choices": {
+      "get": {
+        "description": "Sends Open Library the title and author of the book.",
+        "operationId": "BookCoversController_choices",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CoverChoices"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Open Library did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Find covers to choose from for a book",
+        "tags": [
+          "book covers"
+        ]
+      }
+    },
+    "/books/{id}/open-library-cover": {
+      "put": {
+        "description": "The book’s cover is never changed automatically after this.",
+        "operationId": "BookCoversController_choose",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChooseCover"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The ID is already used, including by a cover that was replaced",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Another file is being added",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Open Library did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Use a cover from Open Library, replacing any other",
+        "tags": [
+          "book covers"
+        ]
+      }
+    },
+    "/books/{id}/find-cover": {
+      "post": {
+        "description": "Sends Open Library the title and author. Returns the book, which is unchanged if it has a cover, the user removed it, none was found or Open Library did not answer.",
+        "operationId": "BookCoversController_find",
+        "parameters": [
+          {
+            "name": "id",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Book"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Look for the cover of a book on Open Library now",
+        "tags": [
+          "book covers"
+        ]
+      }
+    },
     "/attachments/{id}": {
       "put": {
         "description": "The app chooses the ID, and can safely try again with the same one. Takes a PDF of up to 20 MB. Only one attachment or image can be added at a time.",
@@ -10716,6 +11172,118 @@
         },
         "required": [
           "position"
+        ]
+      },
+      "FindBookMatches": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 500,
+            "description": "All or part of a title. Sent to Open Library"
+          }
+        },
+        "required": [
+          "title"
+        ]
+      },
+      "BookMatch": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Different for each match"
+          },
+          "title": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string",
+            "nullable": true
+          },
+          "year": {
+            "type": "integer",
+            "nullable": true,
+            "description": "When it was first published, which is often wrong"
+          },
+          "pageCount": {
+            "type": "integer",
+            "nullable": true
+          },
+          "openLibraryCoverId": {
+            "type": "integer",
+            "nullable": true,
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Open Library’s number for a cover"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "author",
+          "year",
+          "pageCount",
+          "openLibraryCoverId"
+        ]
+      },
+      "BookMatches": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "maxItems": 8,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/BookMatch"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "CoverChoices": {
+        "type": "object",
+        "properties": {
+          "current": {
+            "type": "integer",
+            "nullable": true,
+            "description": "The cover in use, which is also among the items. Null if there is none, or it is a photo that the user added"
+          },
+          "items": {
+            "maxItems": 12,
+            "description": "Open Library’s numbers for the covers to choose from. Empty without an author, because many books share a title",
+            "type": "array",
+            "items": {
+              "type": "number"
+            }
+          }
+        },
+        "required": [
+          "current",
+          "items"
+        ]
+      },
+      "ChooseCover": {
+        "type": "object",
+        "properties": {
+          "coverId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID that the cover will have. The app chooses it, and can safely try again with the same one"
+          },
+          "openLibraryCoverId": {
+            "type": "integer",
+            "nullable": false,
+            "minimum": 1,
+            "maximum": 2147483647,
+            "description": "Open Library’s number for a cover"
+          }
+        },
+        "required": [
+          "coverId",
+          "openLibraryCoverId"
         ]
       },
       "AttachmentLink": {

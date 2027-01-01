@@ -54,6 +54,10 @@ The weather comes from [Open-Meteo](https://open-meteo.com/en/docs), which is fr
 
 To try it from the command line, use the middle of a city instead of where you are.
 
+## Book covers
+
+The covers of books come from [Open Library](https://openlibrary.org/developers/api), which is free and needs no account. Local development uses the real one, which is sent the titles and authors of your local books, and the tests use `apps/api/test/fake-open-library.ts`. To use another stand-in, set `OPEN_LIBRARY_ENDPOINT` and `OPEN_LIBRARY_COVERS_ENDPOINT` in `apps/api/.env`.
+
 ## Changing the API
 
 - After editing `apps/api/prisma/schema.prisma`, run `pnpm --filter @personal-assistant/api db:migrate` to create a migration, apply it and regenerate the Prisma client.

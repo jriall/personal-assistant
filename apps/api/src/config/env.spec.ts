@@ -171,6 +171,24 @@ describe('validateEnv', () => {
     ).toThrow(/WEATHER_ENDPOINT/);
   });
 
+  describe.each([
+    'OPEN_LIBRARY_ENDPOINT',
+    'OPEN_LIBRARY_COVERS_ENDPOINT',
+  ] as const)('%s', (name) => {
+    it.each([undefined, '', 'http://localhost:4444'])(
+      'accepts %s',
+      (address) => {
+        expect(validateEnv({ ...valid, [name]: address })[name]).toBe(address);
+      },
+    );
+
+    it('rejects an address with a path', () => {
+      expect(() =>
+        validateEnv({ ...valid, [name]: 'http://localhost:4444/search' }),
+      ).toThrow(new RegExp(name));
+    });
+  });
+
   it.each([undefined, '', 'https://abc123@o1.ingest.de.sentry.io/42'])(
     'accepts Sentry DSN %s',
     (SENTRY_DSN) => {
