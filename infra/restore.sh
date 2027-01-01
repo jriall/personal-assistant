@@ -1,7 +1,7 @@
 #!/bin/sh
 # Loads a backup into the empty database at RESTORE_URL, and checks it against
 # the numbers saved with it. Runs in the official PostgreSQL image; see
-# docs/backups.md.
+# docs/backups.md. restore-check.sh logs what this prints, but not its errors.
 #   sh restore.sh <name>.dump
 set -eu
 
@@ -47,6 +47,6 @@ awk '
     failed = 1
   }
   END { exit failed }
-' "$counts" "$restored" >&2 || fail 'The backup was restored, but is not complete'
+' "$counts" "$restored" || fail 'The backup was restored, but is not complete'
 
 echo 'The backup was restored and its numbers are right'
