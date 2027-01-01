@@ -1,0 +1,18 @@
+---
+paths:
+  - '{apps,packages}/**/*{notification,push,reminder}*'
+  - '{apps,packages}/**/*{notification,push,reminder}*/**'
+  - 'infra/{notifications,reminders,firebase}.tf'
+---
+
+# Notifications
+
+- **Push notifications in the Android app are off until they are turned on, on the account screen.** Only `push.ts` may import `expo-notifications`. The phone keeps only that they are on, never the address. A tap can only open what is in its `SCREENS`, never an address from the message, and anything newer opens the homepage. Android ignores changes to a channel's settings once it exists, so choose them carefully. `app.config.ts` blocks the permission to start with the phone, because the API sends every notification.
+- **Notification channels are pluggable.** Code that decides to notify must not know how the message is delivered. `src/reminders` decides what to say, `src/push` sends it to phones, and only `fcm.ts` there knows about Firebase Cloud Messaging.
+- A push notification passes through Google and shows on the lock screen, so it never holds what the user wrote, such as the name of a habit. Ask the owner before sending anything but a count. A phone's push address is kept on its session, so that signing out removes it. Never log, trace or record one, or put it in an address, and never log Firebase's own error messages, because they can repeat it.
+- Notifications are created by a check that runs every hour, never by the apps. Each kind is made with `defineNotification` in `src/notifications` and listed in `TYPES`: `facts` is the schema of what it saves, `find` returns what is due, and `describe` words it. The API sends the finished wording, so that an installed app can show kinds added after it was built. There is no rule engine or settings table until something needs one.
+- A notification's `key` stops it from being created twice, so it holds whatever should make another, such as the date of the birthday. Its `data` is a copy of the facts, so later changes to the item do not reach it. `describe` must be able to read what every earlier version saved. One that the running API cannot describe is left out, and only its type is logged.
+- A notification can suggest a task, as `taskTitle`. It comes from `describe`, so the apps hold no rules about kinds of notification. `POST /notifications/:id/task` adds the task to Next, without a due date, and dismisses the notification in the same transaction, so that trying again cannot add it twice. It takes no title from the app. Pressing a card never opens what it is about, because a birthday's page is only for changing it.
+- Push notifications are separate from these, because a reminder such as "3 habits left today" is wrong by the next day. Creating a notification sends nothing to the phone. A reminder is not saved, expires at midnight for the user, and is not sent when nothing is left to do. It counts habits that today can still decide, in `habit-reminder.ts`, so do not change `isNeededToday` for it. An address is only forgotten when Firebase says `UNREGISTERED`, because any other error could be our own mistake. A run that fails is tried again, and the same `tag` replaces the message on phones that already had it.
+- Notifications stay until they are dismissed, which is final. None expires, is replaced or is deleted. Their list is never a page, because the apps show how many there are. Claude has no access to them.
+- The Android app only shows notifications on the day that they were loaded, even with a connection, because their wording is about that day. A copy from before the app was opened cannot be dismissed or have its task added. Each dismissal hides its own IDs while it is being saved, and the list is never put back as it was, so that several can overlap.
