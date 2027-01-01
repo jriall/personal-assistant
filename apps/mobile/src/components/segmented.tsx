@@ -8,17 +8,25 @@ export const Segmented = <Value extends string | number>({
   label,
   value,
   options,
+  isLarge = false,
   onChange,
 }: {
   label: string;
   value: Value;
   options: Option<Value>[];
+  /** For a main property of a page. Each choice is as wide as its words. */
+  isLarge?: boolean;
   onChange: (value: Value) => void;
 }) => (
   <View
     role="radiogroup"
     aria-label={label}
-    className="flex-row rounded-lg bg-muted p-1"
+    className={cn(
+      'flex-row p-1',
+      isLarge
+        ? 'gap-1 rounded-xl border border-border bg-background'
+        : 'rounded-lg bg-muted',
+    )}
   >
     {options.map((option) => {
       const isChosen = option.value === value;
@@ -29,14 +37,25 @@ export const Segmented = <Value extends string | number>({
           aria-checked={isChosen}
           accessibilityLabel={option.label}
           // Makes it 48 high to tap, Android's minimum.
-          hitSlop={{ top: 6, bottom: 6 }}
+          hitSlop={isLarge ? { top: 2, bottom: 2 } : { top: 6, bottom: 6 }}
           className={cn(
-            'h-9 flex-1 items-center justify-center rounded-md',
-            isChosen ? 'bg-background' : 'active:bg-accent',
+            'items-center justify-center',
+            isLarge ? 'h-11 grow rounded-lg px-2' : 'h-9 flex-1 rounded-md',
+            isChosen
+              ? isLarge
+                ? 'bg-secondary'
+                : 'bg-background'
+              : 'active:bg-accent',
           )}
           onPress={() => onChange(option.value)}
         >
-          <Text className={cn('text-sm', !isChosen && 'text-muted-foreground')}>
+          <Text
+            className={cn(
+              'text-sm',
+              isLarge && 'font-medium',
+              !isChosen && 'text-muted-foreground',
+            )}
+          >
             {option.label}
           </Text>
         </Pressable>

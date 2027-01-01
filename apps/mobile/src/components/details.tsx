@@ -1,6 +1,5 @@
 import type { Attachment, Image } from '@personal-assistant/api-client';
 import {
-  EMPTY,
   errorMessage,
   formatTime,
   RequestError,
@@ -9,8 +8,8 @@ import {
 import type { UseQueryResult } from '@tanstack/react-query';
 import { Stack } from 'expo-router';
 import { ArchiveIcon, ArchiveRestoreIcon } from 'lucide-react-native';
-import { useRef, type ComponentRef, type ReactNode } from 'react';
-import { Pressable, View, type TextInput } from 'react-native';
+import type { ComponentProps, ReactNode } from 'react';
+import { View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { Attachments } from '@/components/attachments';
 import { DescriptionEditor } from '@/components/description-editor';
@@ -24,7 +23,6 @@ import { useItemChange } from '@/hooks/use-item-change';
 import type { useItemText } from '@/hooks/use-item-text';
 import { archiveOrRestore } from '@/lib/item-changes';
 import { fadeIn } from '@/lib/motion';
-import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 // What the screens of a single item, such as a task, have in common.
@@ -46,25 +44,38 @@ const oneLineProps = {
 const toOneLine = (text: string) => text.replace(/\n/g, ' ');
 
 /** The title or name of the item, edited in place. */
-export const HeadingInput = ({
+export const HeadingInput = (props: TextProps & { label: string }) => (
+  // The input has space of its own below the text.
+  <View className="-mb-4">
+    <LineInput {...props} className="text-2xl font-semibold" />
+  </View>
+);
+
+/** Text of one line that is edited where it is shown, without a box. */
+export const LineInput = ({
   label,
   text,
-  maxLength,
-  editable,
-}: TextProps & { label: string }) => (
-  // The input has space of its own below the text.
-  <View className="-mb-4 gap-1">
+  className,
+  messageClassName,
+  ...props
+}: TextProps & {
+  label: string;
+  messageClassName?: string;
+} & Pick<
+    ComponentProps<typeof Input>,
+    'className' | 'placeholder' | 'autoCapitalize'
+  >) => (
+  <View className="gap-1">
     <Input
       {...oneLineProps}
       accessibilityLabel={label}
-      editable={editable}
-      className="border-transparent bg-transparent px-0 text-2xl font-semibold"
-      maxLength={maxLength}
+      className={cn('border-transparent bg-transparent px-0', className)}
       value={text.value}
       onChangeText={(value) => text.change(toOneLine(value))}
       onBlur={text.finish}
+      {...props}
     />
-    <SaveMessage status={text.status} />
+    <SaveMessage status={text.status} className={messageClassName} />
   </View>
 );
 
@@ -76,44 +87,6 @@ export const HeadingInput = ({
 export const Properties = ({ children }: { children: ReactNode }) => (
   <View className="border-b border-border pb-2">{children}</View>
 );
-
-/** A row for a short text property, edited in place. It goes with `Field`s. */
-export function TextRow({
-  label,
-  text,
-  maxLength,
-  editable,
-}: TextProps & { label: string }) {
-  const input = useRef<ComponentRef<typeof TextInput>>(null);
-  return (
-    <Pressable
-      // A screen reader needs only the input, which has the same name.
-      accessible={false}
-      disabled={!editable}
-      className="flex-row items-center gap-4"
-      onPress={() => input.current?.focus()}
-    >
-      <Text className="w-24 text-muted-foreground">{label}</Text>
-      <View className="flex-1">
-        <Input
-          ref={input}
-          {...oneLineProps}
-          accessibilityLabel={label}
-          autoCapitalize="words"
-          placeholder={EMPTY}
-          placeholderTextColor={colors.mutedForeground}
-          editable={editable}
-          className="min-h-9 border-0 bg-transparent px-0 py-1"
-          maxLength={maxLength}
-          value={text.value}
-          onChangeText={(value) => text.change(toOneLine(value))}
-          onBlur={text.finish}
-        />
-        <SaveMessage status={text.status} className="pb-2" />
-      </View>
-    </Pressable>
-  );
-}
 
 /** Rich text, edited in place, below the item's images and attachments. */
 export const DescriptionInput = ({

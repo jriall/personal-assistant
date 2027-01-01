@@ -55,7 +55,7 @@ export const AddCoverButton = ({
  * the cover fills.
  */
 export function Cover({ editor }: { editor: CoverEditor }) {
-  const { cover, uploads, isAdding, isOffline, cannotChange } = editor;
+  const { cover, isAdding, isOffline } = editor;
   /** The one on the screen, which the phone then has a copy of. */
   const [shownId, setShownId] = useState<string>();
   const isShown = cover !== null && shownId === cover.id;
@@ -91,37 +91,9 @@ export function Cover({ editor }: { editor: CoverEditor }) {
                 onSave={editor.savePosition}
               />
             ) : (
-              <Pressable
-                role="button"
-                accessibilityLabel={
-                  isOffline ? 'Connect to change the cover' : 'Change cover'
-                }
-                disabled={cannotChange}
-                className={cn(
-                  'absolute right-1.5 bottom-1.5 size-12 items-center justify-center active:opacity-70',
-                  cannotChange && 'opacity-50',
-                )}
-                onPress={editor.openSheet}
-              >
-                {/* Solid, because it is on top of a photo. */}
-                <View className="size-9 items-center justify-center rounded-full bg-background/90">
-                  <PencilIcon size={18} color={colors.foreground} />
-                </View>
-              </Pressable>
+              <ChangeCoverButton editor={editor} />
             ))}
-          {isAdding && (
-            <View
-              accessible
-              accessibilityLabel="Adding cover"
-              pointerEvents="none"
-              style={fill}
-              className="items-center justify-center"
-            >
-              <View className="rounded-full bg-background/90 p-2">
-                <ActivityIndicator color={colors.ring} />
-              </View>
-            </View>
-          )}
+          {isAdding && <AddingCover />}
         </View>
       )}
       {query.error && !isShown && !isOffline && (
@@ -138,29 +110,82 @@ export function Cover({ editor }: { editor: CoverEditor }) {
           </Button>
         </Problem>
       )}
-      {uploads.failed.map((upload) => (
-        <FailedUpload
-          key={upload.id}
-          title="Couldn't add cover"
-          retryLabel="Retry adding cover"
-          dismissLabel="Dismiss failed cover"
-          error={upload.error}
-          onRetry={() => uploads.retry(upload)}
-          onDismiss={() => uploads.remove(upload)}
-        />
-      ))}
+      <FailedCovers editor={editor} />
       <CoverSheet editor={editor} />
-      <ConfirmDialog
-        title={COVER_QUESTIONS[editor.question].title}
-        description={COVER_WARNING}
-        confirmLabel={COVER_QUESTIONS[editor.question].confirm}
-        isOpen={editor.isAsking}
-        onClose={editor.cancel}
-        onConfirm={editor.confirm}
-      />
+      <CoverQuestion editor={editor} />
     </>
   );
 }
+
+/** The pencil on a cover. */
+export const ChangeCoverButton = ({
+  editor: { isOffline, cannotChange, openSheet },
+}: {
+  editor: CoverEditor;
+}) => (
+  <Pressable
+    role="button"
+    accessibilityLabel={
+      isOffline ? 'Connect to change the cover' : 'Change cover'
+    }
+    disabled={cannotChange}
+    className={cn(
+      'absolute right-1.5 bottom-1.5 size-12 items-center justify-center active:opacity-70',
+      cannotChange && 'opacity-50',
+    )}
+    onPress={openSheet}
+  >
+    {/* Solid, because it is on top of a photo. */}
+    <View className="size-9 items-center justify-center rounded-full bg-background/90">
+      <PencilIcon size={18} color={colors.foreground} />
+    </View>
+  </Pressable>
+);
+
+/** On top of a cover while another is being added. */
+export const AddingCover = () => (
+  <View
+    accessible
+    accessibilityLabel="Adding cover"
+    pointerEvents="none"
+    style={fill}
+    className="items-center justify-center"
+  >
+    <View className="rounded-full bg-background/90 p-2">
+      <ActivityIndicator color={colors.ring} />
+    </View>
+  </View>
+);
+
+/** The photos that could not be added, and what to do about them. */
+export const FailedCovers = ({
+  editor: { uploads },
+}: {
+  editor: CoverEditor;
+}) =>
+  uploads.failed.map((upload) => (
+    <FailedUpload
+      key={upload.id}
+      title="Couldn't add cover"
+      retryLabel="Retry adding cover"
+      dismissLabel="Dismiss failed cover"
+      error={upload.error}
+      onRetry={() => uploads.retry(upload)}
+      onDismiss={() => uploads.remove(upload)}
+    />
+  ));
+
+/** Asks before losing a cover, because the app cannot bring it back. */
+export const CoverQuestion = ({ editor }: { editor: CoverEditor }) => (
+  <ConfirmDialog
+    title={COVER_QUESTIONS[editor.question].title}
+    description={COVER_WARNING}
+    confirmLabel={COVER_QUESTIONS[editor.question].confirm}
+    isOpen={editor.isAsking}
+    onClose={editor.cancel}
+    onConfirm={editor.confirm}
+  />
+);
 
 const CoverSheet = ({ editor }: { editor: CoverEditor }) => (
   <Sheet

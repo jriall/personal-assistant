@@ -4,6 +4,7 @@ import {
   type Birthday,
   type Book,
   type BookView,
+  type ChooseCover,
   type Calendar,
   type CoverItemType,
   type CreateArea,
@@ -445,6 +446,37 @@ export const createBook = async (body: CreateBook) =>
 
 export const updateBook = async (id: string, body: UpdateBook) =>
   unwrap(await client.PATCH('/books/{id}', { params: { path: { id } }, body }));
+
+/** Books on Open Library with a title like this one. */
+export const findBookMatches = async (title: string) =>
+  unwrap(await client.POST('/book-covers/search', { body: { title } })).items;
+
+/** The covers of a book on Open Library, and which one it uses. */
+export const getCoverChoices = async (id: string) =>
+  unwrap(
+    await client.GET('/books/{id}/cover-choices', { params: { path: { id } } }),
+  );
+
+/** Safe to send again with the same `coverId`. */
+export const chooseBookCover = async (id: string, body: ChooseCover) =>
+  unwrap(
+    await client.PUT('/books/{id}/open-library-cover', {
+      params: { path: { id } },
+      body,
+    }),
+  );
+
+/** Returns the book, which is unchanged if no cover was found. */
+export const findBookCover = async (id: string) =>
+  unwrap(
+    await client.POST('/books/{id}/find-cover', { params: { path: { id } } }),
+  );
+
+/** Where to load a cover to choose from, which is not behind a link. */
+export const coverPreviewSource = (coverId: number) => ({
+  uri: `${apiUrl}/book-covers/previews/${coverId}`,
+  headers: { Authorization: `Bearer ${getSessionToken() ?? ''}` },
+});
 
 export const archiveBook = async (id: string) =>
   unwrap(

@@ -16,7 +16,13 @@ import { deleteFile } from '@/lib/temporary-files';
 import { showFailure } from '@/lib/toast';
 
 type Question =
-  { kind: 'remove'; id: string } | { kind: 'replace'; file: ChosenImage };
+  | { kind: 'remove'; id: string }
+  | {
+      kind: 'replace';
+      replace: () => void;
+      /** Tidies up when the answer is no. */
+      onCancel?: () => void;
+    };
 
 export type CoverEditor = ReturnType<typeof useCoverEditor>;
 
@@ -27,11 +33,21 @@ export type CoverEditor = ReturnType<typeof useCoverEditor>;
 export function useCoverEditor(
   kind: CoverItemType,
   { id, cover }: { id: string; cover: Cover | null },
+  {
+    asksFirst = true,
+    sheet,
+  }: {
+    /** Off for a cover that can be found again. */
+    asksFirst?: boolean;
+    /** From `useState`, if something else depends on whether it is open. */
+    sheet?: [boolean, (isOpen: boolean) => void];
+  } = {},
 ) {
   const uploads = useCoverUploads(kind, id);
   const removal = useRemoveCover(kind);
   const move = useMoveCover(kind);
-  const [isSheetOpen, setIsSheetOpen] = useState(false);
+  const ownSheet = useState(false);
+  const [isSheetOpen, setIsSheetOpen] = sheet ?? ownSheet;
   /** Where it has been moved to, until that is saved. */
   const [moved, setMoved] = useState<number | null>(null);
   // Kept while the question fades out, so that its words do not change.
@@ -49,12 +65,20 @@ export function useCoverEditor(
     uploads.failed.forEach(uploads.remove);
     uploads.add([file]);
   }
+  function replace(replace: () => void, onCancel?: () => void) {
+    if (!cover || !asksFirst) return replace();
+    // Two open at once would be easy to get lost in.
+    setIsSheetOpen(false);
+    ask({ kind: 'replace', replace, onCancel });
+  }
   const picking = useMutation({
     mutationFn: (source: ImageSource) => pickImages(source, 1),
     onSuccess: ([file]) => {
       if (!file) return;
-      if (cover) ask({ kind: 'replace', file });
-      else add(file);
+      replace(
+        () => add(file),
+        () => deleteFile(file.uri),
+      );
     },
     onError: (error) => showFailure({ verb: 'add', item: 'cover' }, error),
   });
@@ -83,8 +107,12 @@ export function useCoverEditor(
     },
     remove() {
       setIsSheetOpen(false);
-      if (cover) ask({ kind: 'remove', id: cover.id });
+      if (!cover) return;
+      if (asksFirst) ask({ kind: 'remove', id: cover.id });
+      else removal.mutate(cover.id);
     },
+    /** Runs this, after asking if that would lose the cover there is. */
+    replace: (run: () => void) => replace(run),
 
     position: moved ?? savedPosition,
     isMoving: moved !== null,
@@ -105,11 +133,11 @@ export function useCoverEditor(
     isAsking,
     cancel() {
       setIsAsking(false);
-      if (question?.kind === 'replace') deleteFile(question.file.uri);
+      if (question?.kind === 'replace') question.onCancel?.();
     },
     confirm() {
       setIsAsking(false);
-      if (question?.kind === 'replace') add(question.file);
+      if (question?.kind === 'replace') question.replace();
       else if (question) removal.mutate(question.id);
     },
   };
