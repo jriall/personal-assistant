@@ -66,7 +66,7 @@ backup || fail 'the first backup should succeed'
 
 # Rows of these are deleted in normal use, so fewer does not mean lost data.
 # Count any other new table in backup.sh.
-not_counted='book_areas oauth_records sessions used_id_tokens'
+not_counted='book_areas book_cover_searches oauth_records sessions used_id_tokens'
 app -c "SELECT tablename FROM pg_tables WHERE schemaname = 'public'" > "$work/tables"
 while read -r table; do
   case " $not_counted " in *" $table "*) continue ;; esac
