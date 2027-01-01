@@ -61,6 +61,22 @@ describe('validateEnv', () => {
     },
   );
 
+  it('only turns on area suggestions with a key for Anthropic', () => {
+    const validate = (AREA_SUGGESTIONS_ENABLED: string, key = '') =>
+      validateEnv({
+        ...valid,
+        AREA_SUGGESTIONS_ENABLED,
+        ANTHROPIC_API_KEY: key,
+      });
+    expect(() => validate('')).not.toThrow();
+    expect(() => validate('false')).not.toThrow();
+    expect(() => validate('true', 'sk-ant-test')).not.toThrow();
+    expect(() => validate('true')).toThrow(/needs ANTHROPIC_API_KEY/);
+    expect(() => validate('yes', 'sk-ant-test')).toThrow(
+      /AREA_SUGGESTIONS_ENABLED must be/,
+    );
+  });
+
   it('only accepts a stand-in for Anthropic on plain HTTP', () => {
     const validate = (ANTHROPIC_ENDPOINT: string) => () =>
       validateEnv({ ...valid, ANTHROPIC_ENDPOINT });

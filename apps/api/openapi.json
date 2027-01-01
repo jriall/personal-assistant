@@ -904,6 +904,80 @@
         ]
       }
     },
+    "/area-suggestions": {
+      "post": {
+        "description": "Claude chooses from the areas that are not archived. The title and the areas’ names and descriptions are sent to Anthropic, and the title is not saved. Succeeds even when Claude cannot be asked.",
+        "operationId": "AreaSuggestionsController_suggest",
+        "parameters": [
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestArea"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AreaSuggestion"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Suggest an area for a new task, from its title",
+        "tags": [
+          "area-suggestions"
+        ]
+      }
+    },
     "/projects": {
       "post": {
         "operationId": "ProjectsController_create",
@@ -7876,6 +7950,40 @@
             "maxLength": 20000
           }
         }
+      },
+      "SuggestArea": {
+        "type": "object",
+        "properties": {
+          "taskId": {
+            "type": "string",
+            "format": "uuid",
+            "description": "The ID that the new task or recurring task will be created with. Only used to compare the suggestion with what is saved"
+          },
+          "title": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Of the new task, as it is so far"
+          }
+        },
+        "required": [
+          "taskId",
+          "title"
+        ]
+      },
+      "AreaSuggestion": {
+        "type": "object",
+        "properties": {
+          "areaId": {
+            "type": "string",
+            "format": "uuid",
+            "nullable": true,
+            "description": "Null when there is no suggestion, whatever the reason, including when Claude could not be asked"
+          }
+        },
+        "required": [
+          "areaId"
+        ]
       },
       "ProjectStatus": {
         "type": "string",

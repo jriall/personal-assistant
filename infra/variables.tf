@@ -43,6 +43,17 @@ variable "morning_briefing_enabled" {
   default     = false
 }
 
+variable "area_suggestions_enabled" {
+  description = "Whether Claude suggests areas for new tasks, which sends their titles and the areas' names and descriptions to Anthropic. Needs the morning briefing, because the API only has a key for Anthropic with it."
+  type        = bool
+  default     = false
+
+  validation {
+    condition     = !var.area_suggestions_enabled || var.morning_briefing_enabled
+    error_message = "area_suggestions_enabled needs morning_briefing_enabled, which gives the API its key for Anthropic."
+  }
+}
+
 locals {
   project        = "personal-assistant-518815"
   project_number = "931112818529"

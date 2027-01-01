@@ -10,3 +10,5 @@ firebase_project_id = "example-push-000000"
 
 # Only once the secret anthropic-api-key has a value. See docs/morning-briefing.md.
 morning_briefing_enabled = false
+# Needs morning_briefing_enabled. See docs/area-suggestions.md.
+area_suggestions_enabled = false

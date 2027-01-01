@@ -1,16 +1,15 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import Anthropic from '@anthropic-ai/sdk';
 import { expect, it } from 'vitest';
+import { readAnswer, writeRequest } from '../../src/area-suggestions/prompt.js';
 import { chooseModel } from '../mcp/ask-claude.js';
 import {
-  answerSchema,
   Areas,
   isRight,
   LabelledTasks,
-  readAnswer,
   type Result,
   score,
-  writePrompt,
+  writeExamples,
 } from './suggest.js';
 
 // Asks the real Claude, so this runs only by hand, and only once the owner has
@@ -23,8 +22,6 @@ const DATA = new URL('./data/', import.meta.url);
 const RESULTS = new URL('./results/', import.meta.url);
 /** At a time, so that Anthropic does not refuse them. */
 const REQUESTS_MAX = 5;
-/** Leaves room for thinking, which counts towards it. */
-const TOKENS_MAX = 2000;
 
 const TASKS = process.env.EVALS_TASKS ?? 'synthetic';
 /** The file of areas, to compare descriptions. */
@@ -66,7 +63,8 @@ it(
       logLevel: 'off',
       openTelemetry: false,
     });
-    const system = writePrompt(areas, examples);
+    const system =
+      writeRequest('', areas).system + writeExamples(areas, examples);
     const results: (Result & { answer: string })[] = [];
     const durations: number[] = [];
     let cost = 0;
@@ -76,14 +74,9 @@ it(
       for (let task = waiting.shift(); task; task = waiting.shift()) {
         const start = performance.now();
         const message = await client.messages.create({
+          ...writeRequest(task.title, areas),
           model: model.id,
-          max_tokens: TOKENS_MAX,
-          output_config: {
-            effort: 'low',
-            format: { type: 'json_schema', schema: answerSchema(areas) },
-          },
           system,
-          messages: [{ role: 'user', content: task.title }],
         });
         durations.push(performance.now() - start);
         cost +=
@@ -95,7 +88,10 @@ it(
           .join('');
         results.push({
           task,
-          suggestion: readAnswer(text, areas),
+          suggestion: readAnswer(
+            text,
+            areas.map(({ name }) => name),
+          ),
           // Shows why one could not be used.
           answer: `${text} (${message.stop_reason})`,
         });

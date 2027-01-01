@@ -116,12 +116,19 @@ export class Env {
   })
   CALENDAR_IDS?: string;
 
-  /** Signs in to Anthropic. There is no morning briefing without it. */
+  /** Signs in to Anthropic. There is no morning briefing or area suggestion without it. */
   @ValidateIf((env: Env) => !!env.ANTHROPIC_API_KEY)
   @Matches(/^[\w-]+$/, {
     message: 'ANTHROPIC_API_KEY must have only letters, digits, - and _',
   })
   ANTHROPIC_API_KEY?: string;
+
+  /** Whether Claude suggests areas for new tasks. It does not unless this is `true`. */
+  @ValidateIf((env: Env) => !!env.AREA_SUGGESTIONS_ENABLED)
+  @IsIn(['true', 'false'], {
+    message: 'AREA_SUGGESTIONS_ENABLED must be true or false',
+  })
+  AREA_SUGGESTIONS_ENABLED?: string;
 
   /** A stand-in for Anthropic, which is used without it. */
   @ValidateIf((env: Env) => !!env.ANTHROPIC_ENDPOINT)
@@ -172,6 +179,9 @@ export function validateEnv(raw: Record<string, unknown>): Env {
   const problems = validateSync(env).flatMap((error) =>
     Object.values(error.constraints ?? {}),
   );
+  if (env.AREA_SUGGESTIONS_ENABLED === 'true' && !env.ANTHROPIC_API_KEY) {
+    problems.push('AREA_SUGGESTIONS_ENABLED needs ANTHROPIC_API_KEY');
+  }
   if (problems.length > 0) {
     // Values are left out because they can contain credentials.
     throw new Error(`Invalid environment:\n- ${problems.join('\n- ')}`);

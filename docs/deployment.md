@@ -126,7 +126,7 @@ Secret Manager holds three secrets. Add a new version by hand, then restart the 
 
 - `database-url`: Neon's direct connection string, not the pooled one. Its settings must include `sslmode=verify-full&sslaccept=strict`. The API reads the first setting and Prisma's migration tool reads the second; without it, migrations do not check the database's certificate.
 - `google-client-secret`: from the Google OAuth client, which also needs the redirect URI `/api/auth/google/callback` at both the [app's address and its Cloud Run address](#the-apps-address).
-- `anthropic-api-key`: from the Claude Console, for the [morning briefing](morning-briefing.md#turning-it-on-or-off). The API only uses it while `morning_briefing_enabled` is `true`.
+- `anthropic-api-key`: from the Claude Console, for the [morning briefing](morning-briefing.md#turning-it-on-or-off) and [area suggestions](area-suggestions.md#turning-it-on-or-off). The API only has it while `morning_briefing_enabled` is `true`.
 
 ## Staying awake
 
