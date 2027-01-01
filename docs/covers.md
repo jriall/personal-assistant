@@ -14,7 +14,7 @@ In the web app, **Add cover** is beside the title, and the buttons to move, chan
 
 A book's page shows the whole cover, above a blurred copy of itself. The pencil on it opens a dialog with covers from Open Library, and the buttons to upload or remove one. For a book without an author, it first offers authors, because a cover is only looked for with one.
 
-In the Android app, an image button in the header adds a cover, and a pencil on the cover opens a menu to change, move or remove it. It is 180 pixels high, and always the smaller copy. The phone saves that copy the first time it is shown, so it then needs neither a link nor a connection. Without a connection, one that the phone has never shown is a plain band, and covers cannot be changed.
+In the Android app, an image button in the header adds a cover, and a pencil on the cover opens a menu to change, move or remove it. It is 180 pixels high, and always the smaller copy. The phone saves that copy the first time it is shown, so it then needs neither a link nor a connection. Without a connection, one that the phone has never shown is a plain band, or for a book in a list its title and author, and covers cannot be changed. The covers in a list ask for the links that they need in one request.
 
 In both apps the picture scrolls away a little more slowly than the page, unless the device asks for reduced motion. In the web app this needs a browser with CSS scroll-driven animations, and others scroll it with the page.
 

@@ -188,6 +188,7 @@ jest.mock('expo-image', () => ({
     jest.requireActual<typeof import('react-native')>('react-native').View,
     {
       clearDiskCache: jest.fn(() => Promise.resolve(true)),
+      getCachePathAsync: jest.fn(async () => null),
       clearMemoryCache: jest.fn(() => Promise.resolve(true)),
     },
   ),
@@ -3140,6 +3141,9 @@ describe('the project and area screens', () => {
   });
 });
 
+const chooseLayout = async (name: 'List' | 'Covers') =>
+  fireEvent.press(await screen.findByRole('radio', { name }));
+
 describe('books', () => {
   const garden: Area = { ...home, id: 'r2', name: 'Garden' };
 
@@ -3165,12 +3169,178 @@ describe('books', () => {
       await screen.findByText("You're not reading anything."),
     ).toBeOnTheScreen();
     await openView('Read');
+    await chooseLayout('List');
     expect(
       await screen.findByLabelText(
         'Dune, by Frank Herbert, Read, 4 stars, Finished 3 Jul 2026',
       ),
     ).toBeOnTheScreen();
     expect(screen.getByText('1 book')).toBeOnTheScreen();
+  });
+
+  it('shows what is being read, and up to 6 books to read next', async () => {
+    const waiting = Array.from({ length: 7 }, (_, index): Book => ({
+      ...dune,
+      id: `w${index}`,
+      title: `Waiting ${index}`,
+      status: 'want_to_read',
+      areaIds: index === 3 ? ['r1'] : [],
+    }));
+    serve({
+      areas: [home, garden],
+      books: [
+        { ...dune, startDate: '2026-07-01', areaIds: ['r2', 'r1'] },
+        ...waiting,
+      ],
+    });
+    await openApp();
+    await openPage('Books');
+    expect(
+      await screen.findByLabelText('Dune, Reading, Started 1 Jul 2026'),
+    ).toBeOnTheScreen();
+    expect(screen.getByText('Garden, Home')).toBeOnTheScreen();
+    const upNext = within(await screen.findByLabelText('Up next'));
+    expect(upNext.getAllByRole('button', { name: /^Waiting/ })).toHaveLength(6);
+
+    await press('Filter by area: All areas');
+    await fireEvent.press(await screen.findByRole('radio', { name: /^Home/ }));
+    await waitFor(() =>
+      expect(upNext.getAllByRole('button', { name: /^Waiting/ })).toHaveLength(
+        1,
+      ),
+    );
+    await press('Waiting 3');
+    expect(await screen.findByDisplayValue('Waiting 3')).toBeOnTheScreen();
+  });
+
+  it('shows finished books as covers, by year, until the list is chosen', async () => {
+    const read: Book = { ...dune, status: 'read' };
+    serve({
+      areas: [],
+      books: [
+        { ...read, rating: 1, finishDate: '2026-07-03' },
+        { ...read, id: 'k2', title: 'Emma', finishDate: '2025-02-01' },
+        { ...read, id: 'k3', title: 'Undated' },
+      ],
+    });
+    await openApp();
+    await openPage('Books');
+    await openView('Read');
+    expect(
+      await screen.findByRole('button', { name: 'Dune, 1 star' }),
+    ).toBeOnTheScreen();
+    for (const name of ['2026', '2025', 'No date']) {
+      expect(screen.getByRole('heading', { name })).toBeOnTheScreen();
+    }
+    expect(screen.getByText('3 books')).toBeOnTheScreen();
+
+    await chooseLayout('List');
+    expect(
+      await screen.findByLabelText('Dune, Read, 1 star, Finished 3 Jul 2026'),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('2026')).toBeNull();
+    // Each view keeps what was chosen for it.
+    await openView('Want to read');
+    await chooseLayout('Covers');
+    await openView('Read');
+    expect(
+      await screen.findByLabelText('Emma, Read, Finished 1 Feb 2025'),
+    ).toBeOnTheScreen();
+    await openView('Want to read');
+    expect(screen.getByRole('radio', { name: 'Covers' })).toBeChecked();
+  });
+
+  describe('with covers', () => {
+    const cover: Cover = { id: 'c1', width: 400, height: 600, position: 50 };
+    const books = ['c1', 'c2', 'c3'].map((id): Book => ({
+      ...dune,
+      id: `k-${id}`,
+      title: `Book ${id}`,
+      status: 'want_to_read',
+      cover: { ...cover, id },
+    }));
+    /** What each picture in the covers on the screen is given. */
+    const pictures = () =>
+      screen
+        .getAllByTestId('book-cover', { includeHiddenElements: true })
+        .flatMap((element) =>
+          element.queryAll((child) => 'cachePolicy' in child.props),
+        );
+    let saved: string[];
+    let asked: string[][];
+    beforeEach(() => {
+      saved = [];
+      asked = [];
+      jest
+        .mocked(Picture.getCachePathAsync)
+        .mockImplementation(async (key) =>
+          saved.includes(key) ? `/cache/${key}` : null,
+        );
+      serve({ books });
+      const answer = mockApi.getMockImplementation()!;
+      mockApi.mockImplementation(async (request) => {
+        const { pathname, searchParams } = new URL(request.url);
+        if (pathname !== '/covers/links') return answer(request);
+        const ids = searchParams.getAll('ids');
+        asked.push(ids);
+        return reply(200, {
+          items: ids.map((id) => ({
+            id,
+            expiresAt: time,
+            thumbnailUrl: `https://storage.test/${id}/thumbnail`,
+          })),
+        });
+      });
+    });
+    const openBooks = async () => {
+      await openApp();
+      await openPage('Books');
+      await openView('Want to read');
+      await screen.findByLabelText('Book c1, Want to read');
+    };
+
+    it('asks for links only to those not on the phone, together', async () => {
+      saved = ['cover-c2'];
+      await openBooks();
+      await waitFor(() => expect(pictures()).toHaveLength(3));
+      expect(asked).toEqual([['c1', 'c3']]);
+      expect(pictures().map(({ props }) => props.source)).toEqual([
+        { uri: 'https://storage.test/c1/thumbnail', cacheKey: 'cover-c1' },
+        { uri: 'https://saved.invalid/c2', cacheKey: 'cover-c2' },
+        { uri: 'https://storage.test/c3/thumbnail', cacheKey: 'cover-c3' },
+      ]);
+      expect(pictures()[0]?.props.cachePolicy).toBe('disk');
+    });
+
+    it('asks for a link when the phone has deleted its copy', async () => {
+      saved = ['cover-c1', 'cover-c2', 'cover-c3'];
+      await openBooks();
+      await waitFor(() => expect(pictures()).toHaveLength(3));
+      expect(asked).toEqual([]);
+      await fireEvent(pictures()[1]!, 'error');
+      await waitFor(() => expect(asked).toEqual([['c2']]));
+    });
+
+    it('draws a cover that the phone does not have without a connection', async () => {
+      saved = ['cover-c1'];
+      const answer = mockApi.getMockImplementation()!;
+      mockApi.mockImplementation(async (request) => {
+        if (request.url.includes('/covers/')) {
+          throw new TypeError('Network request failed');
+        }
+        return answer(request);
+      });
+      await openBooks();
+      // Once in the cover and once beside it.
+      await waitFor(
+        () =>
+          expect(
+            screen.getAllByText('Book c2', { includeHiddenElements: true }),
+          ).toHaveLength(2),
+        { timeout: 4000 },
+      );
+      expect(pictures()).toHaveLength(1);
+    });
   });
 
   it('copes with a status and rating added after the app was built', async () => {
@@ -3336,7 +3506,7 @@ describe('books', () => {
     await openView('Archived');
     expect(await screen.findByText('Emma')).toBeOnTheScreen();
     await openView('Read');
-    await press('Dune, Read');
+    await press('Dune');
     for (const label of ['Title', 'Author', 'Description']) {
       expect((await screen.findByLabelText(label)).props.editable).toBe(false);
     }
@@ -5178,6 +5348,7 @@ describe('changing properties in a list', () => {
     await openApp();
     await openPage('Books');
     await openView('Read');
+    await chooseLayout('List');
     await choose('Status of Dune: Read', 'Reading');
     await waitFor(() => expect(saved.status).toBe('reading'));
     // As the API does for a book that has not been read.
@@ -5195,10 +5366,16 @@ describe('changing properties in a list', () => {
   });
 
   it('changes the rating and shown date of a book', async () => {
-    const saved: Book = { ...dune, rating: 4, startDate: '2026-07-01' };
+    const saved: Book = {
+      ...dune,
+      status: 'want_to_read',
+      rating: 4,
+      startDate: '2026-07-01',
+    };
     serve({ books: [saved] });
     await openApp();
     await openPage('Books');
+    await openView('Want to read');
     await choose('Rating of Dune: 4 stars', '5 stars');
     await waitFor(() => expect(saved.rating).toBe(5));
     await press('Started of Dune: 1 Jul 2026');

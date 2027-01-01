@@ -742,6 +742,11 @@ export async function addCover(
 export const getCoverLink = async (id: string) =>
   unwrap(await client.GET('/covers/{id}/link', { params: { path: { id } } }));
 
+/** Links to the smaller copies of many covers, leaving out any that are gone. */
+export const getSmallCoverLinks = async (ids: string[]) =>
+  unwrap(await client.GET('/covers/links', { params: { query: { ids } } }))
+    .items;
+
 export const moveCover = async (id: string, position: number) =>
   unwrap(
     await client.PATCH('/covers/{id}', {

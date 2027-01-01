@@ -6,9 +6,11 @@ import type {
 import {
   bookSorts,
   bookViews,
+  findBookLayout,
   findBookView,
   NO_MATCHES,
   statusForNewBook,
+  type BookLayout,
   type Sort,
 } from '@personal-assistant/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -16,6 +18,8 @@ import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { View } from 'react-native';
 import { AddButton } from '@/components/add-button';
+import { BookLayoutSwitch } from '@/components/book-layout-switch';
+import { CoverGrid, ReadingCard, UpNext } from '@/components/book-layouts';
 import { BookRow } from '@/components/book-row';
 import { ItemList } from '@/components/item-list';
 import {
@@ -33,9 +37,14 @@ export function BookListScreen() {
   const [current, setCurrent] = useState<BookView | null>(null);
   const [areaId, setAreaId] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort<BookSort>>({});
+  /** What was chosen for each view, until the app closes. */
+  const [layouts, setLayouts] = useState<Partial<Record<BookView, BookLayout>>>(
+    {},
+  );
   const areas = useQuery(areasQuery);
   const router = useRouter();
   const { view, empty } = findBookView(current);
+  const layout = findBookLayout(view, layouts[view] ?? null);
   const saved = useSavedList(booksQuery({ view }));
   return (
     <View className="flex-1 bg-background">
@@ -49,7 +58,14 @@ export function BookListScreen() {
             setSort({});
           }}
         />
-        <ListControls>
+        <ListControls
+          end={
+            <BookLayoutSwitch
+              value={layout}
+              onChange={(next) => setLayouts({ ...layouts, [view]: next })}
+            />
+          }
+        >
           <PlaceFilterControl
             name="area"
             items={areas.data}
@@ -67,6 +83,7 @@ export function BookListScreen() {
       <ViewContent tabs={bookViews} current={view}>
         <BookList
           query={{ view, areaId: areaId ?? undefined, ...sort }}
+          layout={layout}
           empty={areaId ? NO_MATCHES : empty}
         />
       </ViewContent>
@@ -86,11 +103,36 @@ export function BookListScreen() {
   );
 }
 
-function BookList({ query, empty }: { query: ListBooks; empty: string }) {
-  const books = usePagedList(bookPages(query), useSavedList(booksQuery(query)));
+function BookList({
+  query,
+  layout,
+  empty,
+}: {
+  query: ListBooks & { view: BookView };
+  layout: BookLayout;
+  empty: string;
+}) {
+  const list = usePagedList(bookPages(query), useSavedList(booksQuery(query)));
+  if (layout === 'covers') {
+    return <CoverGrid query={query} list={list} empty={empty} />;
+  }
+  const isReading = query.view === 'reading';
   return (
-    <ItemList item="book" list={books} empty={empty}>
-      {(book) => <BookRow book={book} view={query.view} />}
+    <ItemList
+      // Its rows are not those of the grid.
+      key="list"
+      item="book"
+      list={list}
+      empty={empty}
+      footer={isReading ? <UpNext areaId={query.areaId} /> : undefined}
+    >
+      {(book) =>
+        isReading ? (
+          <ReadingCard book={book} />
+        ) : (
+          <BookRow book={book} view={query.view} />
+        )
+      }
     </ItemList>
   );
 }

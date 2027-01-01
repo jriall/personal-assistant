@@ -2,6 +2,7 @@ import { FileTextIcon, RepeatIcon } from 'lucide-react-native';
 import { View } from 'react-native';
 import { Text } from '@/components/ui/text';
 import { colors } from '@/lib/theme';
+import { cn } from '@/lib/utils';
 
 const hasDescription = (description: string | null) => !!description?.trim();
 
@@ -14,11 +15,16 @@ export const RowTitle = ({
   title,
   description,
   isRecurring = false,
+  linesMax,
+  className,
 }: {
   title: string;
   description: string | null;
   /** Whether it belongs to a recurring task. */
   isRecurring?: boolean;
+  /** Cuts a longer title short. */
+  linesMax?: number;
+  className?: string;
 }) => (
   <View className="flex-row gap-2">
     {isRecurring && (
@@ -32,6 +38,11 @@ export const RowTitle = ({
         <FileTextIcon size={16} color={colors.mutedForeground} />
       </View>
     )}
-    <Text className="shrink font-medium">{title}</Text>
+    <Text
+      numberOfLines={linesMax}
+      className={cn('shrink font-medium', className)}
+    >
+      {title}
+    </Text>
   </View>
 );

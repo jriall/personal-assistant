@@ -29,13 +29,20 @@ import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
 /** The row of filters and sorting above a list. */
-export const ListControls = ({ children }: { children: ReactNode }) => (
-  <ScrollRow
-    className="border-b border-border"
-    contentContainerClassName="gap-2 px-4"
-  >
-    {children}
-  </ScrollRow>
+export const ListControls = ({
+  end,
+  children,
+}: {
+  /** Stays at the end of the row, however many filters there are. */
+  end?: ReactNode;
+  children: ReactNode;
+}) => (
+  <View className="shrink-0 flex-row items-center border-b border-border">
+    <ScrollRow className="flex-1" contentContainerClassName="gap-2 px-4">
+      {children}
+    </ScrollRow>
+    {end && <View className="pr-4">{end}</View>}
+  </View>
 );
 
 /** Shows one filter or the sort, and stands out when it is in use. */

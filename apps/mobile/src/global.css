@@ -29,6 +29,9 @@
   --color-top-bar: #100f0e;
   --color-top-bar-foreground: #d6cfc0;
 
+  /* The stars that a book did not get, in lists. */
+  --color-star-empty: #5a5348;
+
   /* The text of each pill. Its background is a tint of the same colour, except
      where that looks too much like another pill. */
   --color-pill-blue-grey: #a9bccf;
