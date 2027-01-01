@@ -58,6 +58,7 @@ To try it from the command line, use the middle of a city instead of where you a
 
 - After editing `apps/api/prisma/schema.prisma`, run `pnpm --filter @personal-assistant/api db:migrate` to create a migration, apply it and regenerate the Prisma client.
 - After changing endpoints, run `pnpm --filter @personal-assistant/api openapi` to update `apps/api/openapi.json`, then `pnpm --filter @personal-assistant/api-client generate` to update the typed client. The tests fail if either is out of date.
+- If that changes what a saved list holds, a test of the Android app fails and gives a new value for `API_SHAPE` in `apps/mobile/src/lib/saved-lists.ts`. Setting it makes the phone discard its copies of the lists, so the next start needs a connection to show them.
 
 ## Ships
 

@@ -109,7 +109,7 @@ pnpm update:android
 1. Close the app fully, by swiping it away from the recent apps, then open it with a connection.
 2. Wait a few seconds, then close it fully and open it again.
 
-The first start of an update needs a connection to show the lists, because each version of the app discards the lists that another saved. Tasks that are waiting to be sent are kept.
+The first start of an update can be without a connection, because it shows the lists that the version before saved. It needs one only when what the lists hold has changed, because those copies are then discarded. Tasks that are waiting to be sent are always kept.
 
 An update only reaches an app with the same native code. Expo compares a hash of it, the fingerprint, which `fingerprint.config.js` adds to. By hand, the script compares it with `apps/mobile/builds/everyday.apk`, the last app built on this computer, so do not delete the file. GitHub Actions compares it with the variable `ANDROID_FINGERPRINT`, which each build sets. Install each build soon, because updates are then only sent to that one. Changing the scripts in `apps/mobile/package.json` also changes the hash, although it need not.
 

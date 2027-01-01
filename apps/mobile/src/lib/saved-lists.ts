@@ -12,13 +12,24 @@ import type {
   PersistQueryClientOptions,
 } from '@tanstack/react-query-persist-client';
 import { File, Paths } from 'expo-file-system';
-import { updateId } from 'expo-updates';
 import { getSessionToken } from './session';
 
 // A copy of the lists, to show without a connection. The cache folder is
 // private to this app and is never backed up. Android may empty it when the
 // phone runs out of space, which only means loading the lists again.
 const file = new File(Paths.cache, 'saved-lists.json');
+
+/**
+ * A hash of the API's types for what is saved. A test fails when they change,
+ * and gives the new one.
+ */
+export const API_SHAPE = '002ec41cb88d';
+
+/**
+ * Raise this when the app expects something else of a copy for any other
+ * reason, such as a query that keeps different data under the same key.
+ */
+const APP_SHAPE = 1;
 
 const DAY = 24 * 60 * 60 * 1000;
 const startedAt = Date.now();
@@ -38,18 +49,21 @@ function itemsOf<Item>(data: unknown): Item[] | undefined {
 const isCurrentUser = ({ queryKey: [name], state }: Query) =>
   name === 'current-user' && state.data !== undefined;
 
+/** The lists that are saved, which the API has under the same names. */
+export const savedNames = [
+  'tasks',
+  'recurring-tasks',
+  'projects',
+  'areas',
+  'books',
+  'notes',
+  'birthdays',
+  'habits',
+  'notifications',
+];
+
 const isRecentList = ({ queryKey: [name], state }: Query) =>
-  [
-    'tasks',
-    'recurring-tasks',
-    'projects',
-    'areas',
-    'books',
-    'notes',
-    'birthdays',
-    'habits',
-    'notifications',
-  ].includes(String(name)) &&
+  savedNames.includes(String(name)) &&
   itemsOf(state.data) !== undefined &&
   // Otherwise every filter ever used would be kept.
   state.dataUpdatedAt > Date.now() - 30 * DAY;
@@ -90,9 +104,9 @@ export const createPersistOptions = (): Omit<
     serialize: (client) => JSON.stringify(withoutErrors(client)),
   }),
   maxAge: Infinity,
-  // A new version of the app may expect different data. Every build and every
-  // update has its own ID, and the development app has none.
-  buster: updateId ?? 'development',
+  // A copy with other data in it could crash the app, so it is discarded. Any
+  // other is kept, because the first start of an update may be offline.
+  buster: `${APP_SHAPE}-${API_SHAPE}`,
   dehydrateOptions: {
     shouldDehydrateQuery: (query) =>
       isRecentList(query) || isCurrentUser(query),
