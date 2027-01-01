@@ -49,12 +49,13 @@ export const HomeHabitsLoading = ({ count }: { count: number }) =>
 
 function HabitRow({ habit, canRecord }: { habit: Habit; canRecord: boolean }) {
   const router = useRouter();
-  const { isDoneToday, isUrgent, note, progress } = describeHabitToday(habit);
+  const { isDoneToday, isUrgent, note, progress, spokenProgress } =
+    describeHabitToday(habit);
   return (
     <View className="min-h-14 flex-row border-b border-border bg-background pt-1">
       <HabitRing habit={habit} canRecord={canRecord} />
       <RowPressable
-        accessibilityLabel={[habit.name, note, progress]
+        accessibilityLabel={[habit.name, note, spokenProgress]
           .filter(Boolean)
           .join(', ')}
         className="flex-1 pt-2 pr-4 pb-2"

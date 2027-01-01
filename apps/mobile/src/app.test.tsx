@@ -3924,6 +3924,10 @@ describe('habits', () => {
       run(),
       savedHabit({ id: 'h3', name: 'Paint', pausedOn: '2026-07-03' }),
       savedHabit({ id: 'h4', name: 'Read', archivedAt: time }),
+      savedHabit(
+        { id: 'h5', name: 'Floss', targetAmount: 1 },
+        { [today()]: 1 },
+      ),
     );
     await openApp('/');
     expect(
@@ -3932,6 +3936,11 @@ describe('habits', () => {
     expect(
       screen.getByRole('button', { name: 'Stretch, 0 of 2 today' }),
     ).toBeOnTheScreen();
+    // The tick shows it, so only a screen reader says that it is done.
+    expect(
+      screen.getByRole('button', { name: 'Floss, Done' }),
+    ).toBeOnTheScreen();
+    expect(screen.queryByText('Done')).toBeNull();
     expect(screen.queryByText('Paint')).toBeNull();
     expect(screen.queryByText('Read')).toBeNull();
     await press('Add one: Stretch');
