@@ -3,10 +3,7 @@
 # for a link that installs it. Unlike EAS's own builds, there is no monthly limit.
 set -eu
 
-fail() {
-  echo "Not building: $1" >&2
-  exit 1
-}
+. ./release-checks.sh
 
 profile="${1:-}"
 case "$profile" in
@@ -20,19 +17,8 @@ command -v eas >/dev/null || fail "install EAS with 'npm install -g eas-cli'."
 [ -x "$JAVA_HOME/bin/java" ] || fail 'Java is missing. See docs/android.md.'
 [ -d "$ANDROID_HOME/platform-tools" ] ||
   fail 'the Android SDK is missing. See docs/android.md.'
-[ -z "$(git status --porcelain)" ] || fail 'there are uncommitted changes.'
-
-# The everyday app must only hold what has been merged.
-if [ "$profile" = everyday ]; then
-  git fetch --quiet origin master
-  [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/master)" ] ||
-    fail "this is not the latest master. Run 'git switch master && git pull'."
-  # Firebase's settings, for push notifications. They are not in the repository,
-  # and EAS does not give files that it holds to builds on this computer.
-  export GOOGLE_SERVICES_JSON="$PWD/google-services.json"
-  [ -f "$GOOGLE_SERVICES_JSON" ] ||
-    fail 'google-services.json is missing. See docs/android.md.'
-fi
+check_committed
+[ "$profile" != everyday ] || check_everyday
 
 # Reuses what earlier builds compiled, and leaves room for other programs.
 export GRADLE_OPTS="${GRADLE_OPTS:-} -Dorg.gradle.caching=true -Dorg.gradle.workers.max=6"

@@ -11,8 +11,8 @@ import type {
   PersistedClient,
   PersistQueryClientOptions,
 } from '@tanstack/react-query-persist-client';
-import Constants from 'expo-constants';
 import { File, Paths } from 'expo-file-system';
+import { updateId } from 'expo-updates';
 import { getSessionToken } from './session';
 
 // A copy of the lists, to show without a connection. The cache folder is
@@ -90,8 +90,9 @@ export const createPersistOptions = (): Omit<
     serialize: (client) => JSON.stringify(withoutErrors(client)),
   }),
   maxAge: Infinity,
-  // A new version of the app may expect different data.
-  buster: String(Constants.expoConfig?.extra?.commit ?? 'development'),
+  // A new version of the app may expect different data. Every build and every
+  // update has its own ID, and the development app has none.
+  buster: updateId ?? 'development',
   dehydrateOptions: {
     shouldDehydrateQuery: (query) =>
       isRecentList(query) || isCurrentUser(query),
