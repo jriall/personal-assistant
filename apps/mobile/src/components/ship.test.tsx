@@ -3,8 +3,10 @@ import type { VideoPlayer } from 'expo-video';
 import { AppState, type AppStateStatus } from 'react-native';
 import { Ship } from '@/components/ship';
 
+let mockToday = '2026-07-03';
 let mockIsFocused = true;
 let mockIsMotionReduced = false;
+jest.mock('@/hooks/use-today', () => ({ useToday: () => mockToday }));
 jest.mock('expo-router', () => ({ useIsFocused: () => mockIsFocused }));
 jest.mock('react-native-reanimated', () => ({
   useReducedMotion: () => mockIsMotionReduced,
@@ -23,6 +25,7 @@ const video = () => screen.getByTestId('ship-video', hidden);
 const player = () => video().props.player as VideoPlayer;
 
 beforeEach(() => {
+  mockToday = '2026-07-03';
   mockIsFocused = true;
   mockIsMotionReduced = false;
   AppState.currentState = 'active';
@@ -32,6 +35,20 @@ afterEach(() => jest.restoreAllMocks());
 it('covers the video with the still until it has something to show', async () => {
   await render(<Ship />);
   expect(screen.getByTestId('ship-still')).toBeOnTheScreen();
+
+  await fireEvent(video(), 'firstFrameRender');
+  expect(screen.queryByTestId('ship-still')).toBeNull();
+});
+
+it('covers the next ship too, if the day changes while she is shown', async () => {
+  await render(<Ship />);
+  await fireEvent(video(), 'firstFrameRender');
+  const before = player();
+
+  mockToday = '2026-07-04';
+  await screen.rerender(<Ship />);
+  expect(screen.getByTestId('ship-still')).toBeOnTheScreen();
+  expect(player()).not.toBe(before);
 
   await fireEvent(video(), 'firstFrameRender');
   expect(screen.queryByTestId('ship-still')).toBeNull();

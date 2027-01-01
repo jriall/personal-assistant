@@ -1,4 +1,4 @@
-import type { ShipName } from '@personal-assistant/shared';
+import { shipOfTheDay, type ShipName } from '@personal-assistant/shared';
 import { useIsFocused } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
 import { useEffect, useState, useSyncExternalStore } from 'react';
@@ -11,30 +11,32 @@ import {
   type ViewProps,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
+import { useToday } from '@/hooks/use-today';
 import { cn } from '@/lib/utils';
+import cuttySarkVideo from '../../assets/ships/cutty-sark.mp4';
 import cuttySark from '../../assets/ships/cutty-sark.webp';
+import endeavourVideo from '../../assets/ships/endeavour.mp4';
 import endeavour from '../../assets/ships/endeavour.webp';
 import enduranceVideo from '../../assets/ships/endurance.mp4';
 import endurance from '../../assets/ships/endurance.webp';
+import goldenHindVideo from '../../assets/ships/golden-hind.mp4';
 import goldenHind from '../../assets/ships/golden-hind.webp';
+import hmsBeagleVideo from '../../assets/ships/hms-beagle.mp4';
 import hmsBeagle from '../../assets/ships/hms-beagle.webp';
+import hmsSurpriseVideo from '../../assets/ships/hms-surprise.mp4';
 import hmsSurprise from '../../assets/ships/hms-surprise.webp';
+import hmsVictoryVideo from '../../assets/ships/hms-victory.mp4';
 import hmsVictory from '../../assets/ships/hms-victory.webp';
 
-const ships: Record<ShipName, ImageSourcePropType> = {
-  'cutty-sark': cuttySark,
-  endeavour,
-  endurance,
-  'golden-hind': goldenHind,
-  'hms-beagle': hmsBeagle,
-  'hms-surprise': hmsSurprise,
-  'hms-victory': hmsVictory,
+const ships: Record<ShipName, { still: ImageSourcePropType; video: number }> = {
+  'cutty-sark': { still: cuttySark, video: cuttySarkVideo },
+  endeavour: { still: endeavour, video: endeavourVideo },
+  endurance: { still: endurance, video: enduranceVideo },
+  'golden-hind': { still: goldenHind, video: goldenHindVideo },
+  'hms-beagle': { still: hmsBeagle, video: hmsBeagleVideo },
+  'hms-surprise': { still: hmsSurprise, video: hmsSurpriseVideo },
+  'hms-victory': { still: hmsVictory, video: hmsVictoryVideo },
 };
-
-// Trial: only Endurance has a video, so she is shown every day. Go back to
-// shipOfTheDay before merging.
-const trialShip: ShipName = 'endurance';
-const trialVideo = enduranceVideo;
 
 const isAppOpen = () => AppState.currentState === 'active';
 function subscribe(onChange: () => void) {
@@ -101,7 +103,10 @@ export function Ship({
   onLayout?: ViewProps['onLayout'];
 }) {
   const isMotionReduced = useReducedMotion();
-  const [hasStarted, setHasStarted] = useState(false);
+  const name = shipOfTheDay(useToday());
+  const { still, video } = ships[name];
+  // Which ship, because another takes over if the app is open at midnight.
+  const [started, setStarted] = useState<ShipName>();
   return (
     <View
       testID="ship"
@@ -115,17 +120,18 @@ export function Ship({
           style={StyleSheet.absoluteFill}
         >
           <ShipVideo
-            source={trialVideo}
+            key={name}
+            source={video}
             isInView={isInView}
-            onStart={() => setHasStarted(true)}
+            onStart={() => setStarted(name)}
           />
         </View>
       )}
       {/* On top until the video has something to show, and if it never does. */}
-      {(isMotionReduced || !hasStarted) && (
+      {(isMotionReduced || started !== name) && (
         <Image
           testID="ship-still"
-          source={ships[trialShip]}
+          source={still}
           accessible={false}
           resizeMode="contain"
           className="size-full"

@@ -61,7 +61,7 @@ To try it from the command line, use the middle of a city instead of where you a
 
 ## Ships
 
-The homepage and empty lists of both apps show a different ship on each day of the week, chosen in `packages/shared/src/ships.ts`. `illustrations/models` holds a 3D model of each. The web app shows videos of the models, and the Android app shows still images of them. `kit.js` has what ships share, such as sails and rigging, `fittings.js` has smaller things such as flags, boats and anchors, `scene.js` has the sea and light, `ice.js` has the ice around Endurance, and each ship has a file of her own, which lists her historical sources. They load three.js from the internet, so it is not a dependency of the apps.
+The homepage and empty lists of both apps show a different ship on each day of the week, chosen in `packages/shared/src/ships.ts`. `illustrations/models` holds a 3D model of each. Both apps show videos of the models. `kit.js` has what ships share, such as sails and rigging, `fittings.js` has smaller things such as flags, boats and anchors, `scene.js` has the sea and light, `ice.js` has the ice around Endurance, and each ship has a file of her own, which lists her historical sources. They load three.js from the internet, so it is not a dependency of the apps.
 
 To see a model, run this in the root of the repository, then open `http://localhost:8000/illustrations/models/?ship=hms-beagle`, or leave out `ship` for HMS Surprise:
 
@@ -81,7 +81,7 @@ Then record her again, which takes about 15 minutes without a graphics card:
 node scripts/record-ship.ts hms-surprise /tmp/hms-surprise
 ```
 
-This needs a full copy of [ffmpeg](https://ffmpeg.org/download.html), with SVT-AV1 and x264. Set `FFMPEG` to its path if it is not on yours. It draws a loop of 10 seconds and saves it as AV1, as H.264 for browsers that cannot play that, and as a still for when the video is loading or the device asks for reduced motion. It also saves a larger still for the Android app. Movement in a model must go through `rate`, which adjusts its speed so that it repeats.
+This needs a full copy of [ffmpeg](https://ffmpeg.org/download.html), with SVT-AV1 and x264. Set `FFMPEG` to its path if it is not on yours. It draws a loop of 10 seconds and saves it as AV1, as H.264 for browsers that cannot play that, and as a still for when the video is loading or the device asks for reduced motion. For the Android app it also saves a smaller AV1 video and a larger still. Movement in a model must go through `rate`, which adjusts its speed so that it repeats.
 
 ## Checks
 

@@ -129,6 +129,8 @@ pnpm --filter @personal-assistant/mobile start
 
 Scan the QR code with the phone, which must be on the same Wi-Fi. The app finds the API on the same computer, on port 3001.
 
+The screen stays on while the development app is open, because Expo keeps it on. To see whether it turns off as it would in the everyday app, add `--no-dev --minify` to the command, then close the app fully and open it again.
+
 On Windows with WSL, set `networkingMode=mirrored` under `[wsl2]` in `.wslconfig`, and allow ports 8081 and 3001 through the Hyper-V firewall on private networks.
 
 ## Updating Expo
