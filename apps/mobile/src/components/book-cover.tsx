@@ -8,7 +8,12 @@ import { useSavedCover } from '@/hooks/use-cover';
 import { colors } from '@/lib/theme';
 import { cn } from '@/lib/utils';
 
-type Shown = Pick<Book, 'title' | 'author' | 'cover'>;
+type Props = {
+  book: Pick<Book, 'title' | 'author' | 'cover'>;
+  width: number;
+  /** For its own page, where it is above the rest. */
+  isLarge?: boolean;
+};
 
 /** Below this there is only room for an icon. */
 const TEXT_WIDTH_MIN = 60;
@@ -18,7 +23,7 @@ const TEXT_WIDTH_MIN = 60;
  * height follows from its shape. Shows the title and author instead while there
  * is none. Only for show, so what it is in must name the book.
  */
-export const BookCover = (props: { book: Shown; width: number }) => {
+export const BookCover = (props: Props) => {
   const { cover } = props.book;
   return cover ? (
     <SavedCover key={cover.id} {...props} cover={cover} />
@@ -27,20 +32,12 @@ export const BookCover = (props: { book: Shown; width: number }) => {
   );
 };
 
-function SavedCover({
-  book,
-  cover,
-  width,
-}: {
-  book: Shown;
-  cover: Cover;
-  width: number;
-}) {
+function SavedCover({ cover, ...props }: Props & { cover: Cover }) {
   const { isMissing, source, onLoad, onError } = useSavedCover(cover);
-  if (isMissing) return <DrawnCover book={book} width={width} />;
+  if (isMissing) return <DrawnCover {...props} />;
   return (
     // While it loads, a plain block keeps its place.
-    <Front width={width} cover={cover} className="bg-muted">
+    <Front {...props} cover={cover} className="bg-muted">
       {source && (
         <Picture
           // Android reports failures late, so without this, one could be blamed
@@ -60,13 +57,7 @@ function SavedCover({
 }
 
 /** Its text grows with its width. */
-function DrawnCover({
-  book: { title, author },
-  width,
-}: {
-  book: Shown;
-  width: number;
-}) {
+function DrawnCover({ book: { title, author }, width, isLarge }: Props) {
   const space = width * 0.06;
   // At the size of a picture, whatever size the phone's text is.
   const text = (size: number) => {
@@ -77,7 +68,12 @@ function DrawnCover({
     };
   };
   return (
-    <Front width={width} cover={null} className="bg-pill-ochre-tint">
+    <Front
+      width={width}
+      isLarge={isLarge}
+      cover={null}
+      className="bg-pill-ochre-tint"
+    >
       <View style={{ flex: 1, padding: space }}>
         <View
           style={{ padding: space }}
@@ -114,11 +110,11 @@ function DrawnCover({
 
 const Front = ({
   width,
+  isLarge = false,
   cover,
   className,
   children,
-}: {
-  width: number;
+}: Omit<Props, 'book'> & {
   cover: Cover | null;
   className: string;
   children: React.ReactNode;
@@ -135,7 +131,10 @@ const Front = ({
       <View
         style={{ width: width * shape.width, aspectRatio: shape.ratio }}
         className={cn(
-          'overflow-hidden rounded-[4px] shadow-[0_2px_6px_rgba(0,0,0,0.45)]',
+          'overflow-hidden',
+          isLarge
+            ? 'rounded-md shadow-[0_10px_28px_rgba(0,0,0,0.6)]'
+            : 'rounded-[4px] shadow-[0_2px_6px_rgba(0,0,0,0.45)]',
           className,
         )}
       >

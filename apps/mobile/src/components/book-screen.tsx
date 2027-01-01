@@ -3,18 +3,25 @@ import { AUTHOR_MAX, TITLE_MAX } from '@personal-assistant/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useLocalSearchParams } from 'expo-router';
 import type { ReactNode } from 'react';
-import { BookFields, type BookFieldValues } from '@/components/book-fields';
+import { View } from 'react-native';
+import {
+  BookFields,
+  statusOptions,
+  type BookFieldValues,
+} from '@/components/book-fields';
+import { BookHeader } from '@/components/book-header';
 import {
   DescriptionInput,
   DetailsPlaceholder,
-  HeadingInput,
   ItemHeader,
+  LineInput,
   Properties,
-  TextRow,
   Times,
 } from '@/components/details';
 import { FormScreen } from '@/components/form-screen';
+import { RatingStars } from '@/components/rating-stars';
 import { RefreshError } from '@/components/refresh-error';
+import { Segmented } from '@/components/segmented';
 import { useFieldChanges } from '@/hooks/use-field-changes';
 import { useItemText } from '@/hooks/use-item-text';
 import { areasQuery, bookQuery } from '@/lib/api';
@@ -72,37 +79,57 @@ function BookEditor({
   const { pending, change } = useFieldChanges<BookFieldValues>(
     (changes, property) => update(book.id, changes, property),
   );
+  const values = { ...book, ...pending };
   return (
     <FormScreen>
       <ItemHeader kind="book" item={book} />
-      {notice}
-      <HeadingInput
-        label="Title"
-        text={title}
-        maxLength={TITLE_MAX}
-        editable={canEditText}
-      />
-      <Properties>
-        <TextRow
-          label="Author"
-          text={author}
-          maxLength={AUTHOR_MAX}
+      <BookHeader book={book} />
+      <View className="-mt-5 gap-4">
+        {notice}
+        <View>
+          <LineInput
+            label="Title"
+            text={title}
+            maxLength={TITLE_MAX}
+            editable={canEditText}
+            className="min-h-0 py-1 text-center text-2xl font-semibold"
+            messageClassName="text-center"
+          />
+          <LineInput
+            label="Author"
+            text={author}
+            maxLength={AUTHOR_MAX}
+            editable={canEditText}
+            autoCapitalize="words"
+            placeholder="Add an author"
+            className="text-center"
+            messageClassName="text-center"
+          />
+        </View>
+        <Segmented
+          label="Status"
+          value={values.status}
+          options={statusOptions}
+          isLarge
+          onChange={(status) => {
+            if (status !== values.status) change({ status }, 'status');
+          }}
+        />
+        <RatingStars
+          value={values.rating}
+          onChange={(rating) => change({ rating }, 'rating')}
+        />
+        <Properties>
+          <BookFields values={values} areas={areas} onChange={change} />
+        </Properties>
+        <DescriptionInput
+          kind="book"
+          item={book}
+          text={description}
           editable={canEditText}
         />
-        <BookFields
-          values={{ ...book, ...pending }}
-          areas={areas}
-          canOpenAreas
-          onChange={change}
-        />
-      </Properties>
-      <DescriptionInput
-        kind="book"
-        item={book}
-        text={description}
-        editable={canEditText}
-      />
-      <Times item={book} />
+        <Times item={book} />
+      </View>
     </FormScreen>
   );
 }

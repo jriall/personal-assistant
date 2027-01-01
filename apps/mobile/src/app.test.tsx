@@ -2,8 +2,11 @@ import type {
   Area,
   Birthday,
   Book,
+  BookMatch,
+  ChooseCover,
   Calendar,
   Cover,
+  CoverChoices,
   Habit,
   HabitDay,
   Note,
@@ -604,7 +607,7 @@ function serveTasks(...tasks: Task[]) {
 
 const openView = async (name: string) =>
   fireEvent.press(await screen.findByRole('tab', { name }));
-const press = async (name: string) =>
+const press = async (name: string | RegExp) =>
   fireEvent.press(await screen.findByRole('button', { name }));
 const tabs = ['Home', 'Tasks', 'Notes', 'Books', 'Habits'];
 /** Opens a tab, or a page from the menu, which only the tabs have. */
@@ -3350,8 +3353,13 @@ describe('books', () => {
     await openPage('Areas');
     await press('Home');
     await press('Dune');
-    expect(await screen.findByLabelText('Status: Unknown')).toBeOnTheScreen();
-    expect(screen.getByLabelText('Rating: Unknown')).toBeOnTheScreen();
+    const status = within(await screen.findByLabelText('Status'));
+    for (const choice of status.getAllByRole('radio')) {
+      expect(choice).not.toBeChecked();
+    }
+    expect(
+      screen.getByText('Rate this book', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
   });
 
   it('adds a book, leaving the dates that the API fills in', async () => {
@@ -3362,7 +3370,9 @@ describe('books', () => {
     await openView('Read');
     await press('New book');
     await fireEvent.changeText(await screen.findByLabelText('Title'), 'Emma');
+    await press('Fill it in myself');
     await fireEvent.changeText(screen.getByLabelText('Author'), 'Jane Austen ');
+    expect(screen.getByLabelText('Title')).toHaveDisplayValue('Emma');
     expect(screen.getByLabelText('Finished: Today')).toBeOnTheScreen();
     await press('Rating: none');
     await fireEvent.press(
@@ -3473,6 +3483,7 @@ describe('books', () => {
     expect(await screen.findByLabelText('Dune, Reading')).toBeOnTheScreen();
     expect(screen.queryByText('Emma')).toBeNull();
     await press('New book');
+    await press('Fill it in myself');
     expect(await screen.findByLabelText('Areas: Home')).toBeOnTheScreen();
     expect(screen.getByLabelText('Status: Want to read')).toBeOnTheScreen();
   });
@@ -5688,6 +5699,189 @@ describe('images', () => {
     expect(
       await screen.findByRole('button', { name: '20 images is the most' }),
     ).toBeDisabled();
+  });
+});
+
+describe('books on Open Library', () => {
+  const match: BookMatch = {
+    key: '/works/OL1W',
+    title: 'The Lantern Keepers',
+    author: 'Mara Ellwood',
+    year: 1987,
+    pageCount: 312,
+    openLibraryCoverId: 101,
+  };
+  let books: Book[];
+  let matches: BookMatch[];
+  let choices: CoverChoices;
+  /** Answers to the next changes of a cover, before they start to work. */
+  let errors: Response[];
+  let requests: { address: string; body: unknown }[];
+  beforeEach(() => {
+    startSession('token');
+    books = [];
+    matches = [match];
+    choices = { items: [101, 102], current: null };
+    errors = [];
+    requests = [];
+    serve({ books, areas: [home] });
+    const answer = mockApi.getMockImplementation()!;
+    mockApi.mockImplementation(async (request) => {
+      const { pathname } = new URL(request.url);
+      const isOwn =
+        /^\/book-covers\/|^\/covers\/|\/(cover-choices|find-cover|open-library-cover)$/;
+      if (!isOwn.test(pathname)) return answer(request);
+      const text = await request.text();
+      const body: unknown = text ? JSON.parse(text) : undefined;
+      if (pathname === '/covers/links') return reply(200, { items: [] });
+      requests.push({ address: `${request.method} ${pathname}`, body });
+      if (pathname === '/book-covers/search') {
+        return reply(200, { items: matches });
+      }
+      if (pathname.endsWith('/cover-choices')) return reply(200, choices);
+      const error = errors.shift();
+      if (error) return error;
+      const book = books.find(({ id }) => pathname.includes(id));
+      if (request.method === 'DELETE') {
+        books.forEach((item) => (item.cover = null));
+        return new Response(null, { status: 204 });
+      }
+      if (book && pathname.endsWith('/open-library-cover')) {
+        const { coverId } = body as ChooseCover;
+        book.cover = { id: coverId, width: 400, height: 600, position: 50 };
+      }
+      return reply(200, book);
+    });
+  });
+  const changes = () =>
+    requests.filter(({ address }) => /^(PUT|DELETE)|find-cover/.test(address));
+  const openBook = async (book: Book) => {
+    books.push(book);
+    await openApp();
+    await openPage('Books');
+    await press(RegExp(`^${book.title}`));
+    await press('Change cover');
+  };
+
+  it('adds a book from a match, and opens it', async () => {
+    await openApp();
+    await openPage('Books');
+    await press('New book');
+    await fireEvent.changeText(
+      await screen.findByLabelText('Title'),
+      'lantern',
+    );
+    await press('The Lantern Keepers, Mara Ellwood, 1987 · 312 pages');
+    expect(await screen.findByLabelText('Author')).toHaveDisplayValue(
+      'Mara Ellwood',
+    );
+    expect(
+      requests.filter(({ address }) => address === 'POST /book-covers/search'),
+    ).toEqual([
+      { address: 'POST /book-covers/search', body: { title: 'lantern' } },
+    ]);
+    expect(createdBodies[0]).toEqual({
+      title: 'The Lantern Keepers',
+      author: 'Mara Ellwood',
+      status: 'reading',
+      areaIds: [],
+    });
+    await waitFor(() =>
+      expect(changes()).toEqual([
+        {
+          address: 'PUT /books/k9/open-library-cover',
+          body: { coverId: expect.any(String), openLibraryCoverId: 101 },
+        },
+      ]),
+    );
+    // Not to the matches.
+    await act(() => router.back());
+    expect(screen).toHavePathname('/books');
+  });
+
+  it('looks for the cover of a book that was typed in', async () => {
+    matches = [];
+    await openApp();
+    await openPage('Books');
+    await press('New book');
+    await fireEvent.changeText(await screen.findByLabelText('Title'), 'Emma');
+    expect(await screen.findByText(/^No matches/)).toBeOnTheScreen();
+    await press('Fill it in myself');
+    errors = [reply(500)];
+    await press('Create');
+    expect(await screen.findByLabelText('Emma, Reading')).toBeOnTheScreen();
+    await waitFor(() =>
+      expect(changes()).toEqual([
+        { address: 'POST /books/k9/find-cover', body: undefined },
+      ]),
+    );
+    // The API looks again by itself.
+    expect(screen.queryByText(/cover/)).toBeNull();
+  });
+
+  it('chooses another cover, asking only before losing a photo', async () => {
+    const cover: Cover = { id: 'c1', width: 400, height: 600, position: 50 };
+    await openBook({ ...dune, author: 'Mara Ellwood', cover });
+    await press('Cover 1');
+    expect(await screen.findByText('Replace this cover?')).toBeOnTheScreen();
+    expect(changes()).toEqual([]);
+    await press('Replace cover');
+    await waitFor(() => expect(books[0]?.cover?.id).not.toBe('c1'));
+
+    await press('Change cover');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Cover 1' })).toBeSelected(),
+    );
+    await press('Cover 2');
+    await waitFor(() =>
+      expect(screen.getByRole('button', { name: 'Cover 2' })).toBeSelected(),
+    );
+    expect(changes().map(({ body }) => body)).toMatchObject([
+      { openLibraryCoverId: 101 },
+      { openLibraryCoverId: 102 },
+    ]);
+    await press('Remove cover');
+    await waitFor(() => expect(books[0]?.cover).toBeNull());
+    expect(screen.queryByText('Remove this cover?')).toBeNull();
+  });
+
+  it('sends the session for previews, which it does not save', async () => {
+    await openBook({ ...dune, author: 'Mara Ellwood' });
+    const choice = await screen.findByRole('button', { name: 'Cover 1' });
+    const [picture] = choice.queryAll((child) => 'cachePolicy' in child.props);
+    expect(picture?.props).toMatchObject({
+      source: {
+        uri: 'http://api.test/book-covers/previews/101',
+        headers: { Authorization: 'Bearer token' },
+      },
+      cachePolicy: 'memory',
+    });
+  });
+
+  it('fills in who wrote a book, keeping its title', async () => {
+    matches = [match, { ...match, key: '/works/OL2W', author: null }];
+    await openBook({ ...dune });
+    await press('Mara Ellwood, The Lantern Keepers, 1987 · 312 pages');
+    await waitFor(() => expect(books[0]?.cover).not.toBeNull());
+    expect(books[0]).toMatchObject({ title: 'Dune', author: 'Mara Ellwood' });
+    await waitFor(() =>
+      expect(screen.getByLabelText('Author')).toHaveDisplayValue(
+        'Mara Ellwood',
+      ),
+    );
+    await waitFor(() => expect(screen.queryByText('Done')).toBeNull());
+  });
+
+  it('changes the status and rating with buttons', async () => {
+    const saved: Book = { ...dune, rating: 2 };
+    await openBook(saved);
+    await press('Done');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Read' }));
+    await waitFor(() => expect(saved.status).toBe('read'));
+    await press('4 stars');
+    await waitFor(() => expect(saved.rating).toBe(4));
+    await press('4 stars');
+    await waitFor(() => expect(saved.rating).toBeNull());
   });
 });
 
