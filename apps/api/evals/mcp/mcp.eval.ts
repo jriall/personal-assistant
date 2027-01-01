@@ -8,7 +8,7 @@ import { createApp } from '../../test/signed-in-app.js';
 import { type Answer, askClaude, chooseModel } from './ask-claude.js';
 import { findProblems } from './find-problems.js';
 import { REQUESTS } from './requests.js';
-import { openWorld, TODAY } from './world.js';
+import { openWorld, suggestAreas, TODAY } from './world.js';
 
 // Asks the real Claude to use the real tools, so this runs only by hand. See
 // docs/mcp.md.
@@ -37,6 +37,7 @@ beforeAll(async () => {
 
   vi.useFakeTimers({ now: new Date(`${TODAY}T12:00:00Z`), toFake: ['Date'] });
   app = await createApp();
+  suggestAreas(app);
   await app.listen(0, '127.0.0.1');
 
   const waiting = requests.flatMap((it) => Array<typeof it>(RUNS).fill(it));

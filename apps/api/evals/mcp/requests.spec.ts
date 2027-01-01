@@ -8,7 +8,7 @@ import { createApp } from '../../test/signed-in-app.js';
 import { askClaude, MODELS } from './ask-claude.js';
 import { findProblems } from './find-problems.js';
 import { REQUESTS } from './requests.js';
-import { nextOwnerEmail, openWorld, TODAY } from './world.js';
+import { nextOwnerEmail, openWorld, suggestAreas, TODAY } from './world.js';
 
 // Checks the evals themselves, without asking Claude, so that a change to the
 // tools cannot quietly make a request impossible.
@@ -18,6 +18,7 @@ describe('the requests for the MCP evals', () => {
   beforeAll(async () => {
     vi.useFakeTimers({ now: new Date(`${TODAY}T12:00:00Z`), toFake: ['Date'] });
     app = await createApp();
+    suggestAreas(app);
     await app.listen(0, '127.0.0.1');
   });
 

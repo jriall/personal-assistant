@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { AreaSuggestionsModule } from '../area-suggestions/area-suggestions.module.js';
 import { AreasModule } from '../areas/areas.module.js';
 import { AuthModule } from '../auth/auth.module.js';
 import { BirthdaysModule } from '../birthdays/birthdays.module.js';
@@ -26,6 +27,7 @@ import { TaskTools } from './task-tools.service.js';
     TasksModule,
     ProjectsModule,
     AreasModule,
+    AreaSuggestionsModule,
     NotesModule,
     BooksModule,
     BirthdaysModule,

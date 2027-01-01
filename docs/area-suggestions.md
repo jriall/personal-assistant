@@ -1,6 +1,6 @@
 # Area suggestions
 
-Claude Haiku 5.5 suggests one of the owner's areas for a new task, from its title. The API does this at `POST /area-suggestions`. The form for a new task, in both apps, shows a button by the Area field, such as “Suggested: Garden”, and pressing it fills in the area. Ignoring it changes nothing. It is off unless `AREA_SUGGESTIONS_ENABLED` is `true`.
+Claude Haiku 5.5 suggests one of the owner's areas for a new task, from its title. The API does this at `POST /area-suggestions`. The form for a new task, in both apps, shows a button by the Area field, such as “Suggested: Garden”, and pressing it fills in the area. Ignoring it changes nothing. A task that Claude creates through the [MCP server](mcp.md) gets its area at once, and Claude says which one was chosen. It is off unless `AREA_SUGGESTIONS_ENABLED` is `true`.
 
 ## How it works
 
@@ -9,6 +9,8 @@ Claude Haiku 5.5 suggests one of the owner's areas for a new task, from its titl
 3. `prompt.ts` writes the request. Claude can only answer with the number of an area, or 0 for none.
 4. `area-suggester.ts` sends it to Anthropic and checks the answer. It waits at most 4 seconds and never tries again, because a late suggestion is of no use.
 5. Each request to Claude is recorded as an [event](events.md#events-that-are-not-changes), without the title.
+
+Claude has no form, so for `create_task` the API asks once, with the finished title, and saves the task in the area that was suggested. It asks nothing if the user named a project or area, or wanted none. If there is no suggestion within 4 seconds, the task is created without an area.
 
 Nothing is kept between requests. The form keeps titles in memory only, while it is open.
 

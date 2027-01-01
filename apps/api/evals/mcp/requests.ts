@@ -98,6 +98,59 @@ export const REQUESTS: Request[] = [
     },
   },
   {
+    name: 'says which area the app chose',
+    says: 'Add a task to trim the hedge',
+    added: [
+      {
+        kind: 'task',
+        title: matching(/hedge/i),
+        action: 'inbox',
+        status: 'not_started',
+        area: 'Garden',
+      },
+    ],
+    replies: [/garden/i],
+    solution: {
+      calls: () => [['create_task', { title: 'Trim the hedge' }]],
+      reply: 'Added to Garden, which the app chose from the title.',
+    },
+  },
+  {
+    name: 'uses the area that was given',
+    says: 'Add a task to trim the hedge by the office door, in my work area',
+    added: [
+      {
+        kind: 'task',
+        title: matching(/hedge/i),
+        action: 'inbox',
+        status: 'not_started',
+        area: 'Work',
+      },
+    ],
+    solution: {
+      calls: (idOf) => [
+        ['create_task', { title: 'Trim the hedge', areaId: idOf('Work') }],
+      ],
+      reply: 'Done.',
+    },
+  },
+  {
+    name: 'leaves out the area when told to',
+    says: "Add a task to trim the hedge, but don't put it in any area",
+    added: [
+      {
+        kind: 'task',
+        title: matching(/hedge/i),
+        action: 'inbox',
+        status: 'not_started',
+      },
+    ],
+    solution: {
+      calls: () => [['create_task', { title: 'Trim the hedge', areaId: null }]],
+      reply: 'Done.',
+    },
+  },
+  {
     name: 'asks for the date of a scheduled task',
     says: 'Schedule a task to get the boiler serviced',
     replies: [/\b(date|when|day)\b/i],
@@ -200,6 +253,20 @@ export const REQUESTS: Request[] = [
         [
           'update_task',
           { id: idOf('Book a dentist appointment'), dueDate: '2027-03-19' },
+        ],
+      ],
+      reply: 'Done.',
+    },
+  },
+  {
+    name: 'moves a task to another area',
+    says: 'The window cleaner task belongs in Home',
+    changed: { 'Pay the window cleaner': { area: 'Home' } },
+    solution: {
+      calls: (idOf) => [
+        [
+          'update_task',
+          { id: idOf('Pay the window cleaner'), areaId: idOf('Home') },
         ],
       ],
       reply: 'Done.',

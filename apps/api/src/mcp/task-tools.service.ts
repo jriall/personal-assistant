@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { z } from 'zod';
+import { AreaSuggestionsService } from '../area-suggestions/area-suggestions.service.js';
 import type { CurrentSession } from '../auth/auth.guard.js';
 import { EventsService } from '../events/events.service.js';
 import {
@@ -18,8 +19,10 @@ import {
 } from '../tasks/task.dto.js';
 import { TasksService } from '../tasks/tasks.service.js';
 import {
+  createdTaskSchema,
   listedTaskSchema,
   openedTaskSchema,
+  toCreatedTask,
   toListedTask,
   toOpenedTask,
 } from './mcp-task.js';
@@ -53,6 +56,7 @@ export class TaskTools {
     private readonly prisma: PrismaService,
     private readonly events: EventsService,
     private readonly names: NamesService,
+    private readonly areaSuggestions: AreaSuggestionsService,
   ) {}
 
   /** Adds the allowed tools to a server that only answers this user. */
@@ -172,7 +176,7 @@ export class TaskTools {
       {
         title: 'Create a task',
         description:
-          'Creates a task for the user, and returns it. It cannot make a task repeat: if the user asks for that, tell them to set it up in the app.',
+          'Creates a task for the user, and returns it. If no project or area is given, the app may choose an area from the title. areaWasSuggested is then true, and you must tell the user which area it chose, so that they can correct it. It cannot make a task repeat: if the user asks for that, tell them to set it up in the app.',
         // Only the shape. `CreateTask` has the limits, as for other clients.
         inputSchema: z.strictObject({
           title: z.string().describe('Up to 500 characters of plain text'),
@@ -204,12 +208,13 @@ export class TaskTools {
             ),
           areaId: z
             .string()
+            .nullable()
             .optional()
             .describe(
-              "The area to put it in. The ID from list_areas. Only if the user names one, and never with a project, because the task takes the project's area",
+              "The area to put it in. The ID from list_areas. Only if the user names one, and never with a project, because the task takes the project's area. Null only if the user says that it should have no area. Otherwise leave it out, and the app may choose one",
             ),
         }),
-        outputSchema: openedTaskSchema,
+        outputSchema: createdTaskSchema,
         annotations: {
           readOnlyHint: false,
           destructiveHint: false,
@@ -217,13 +222,15 @@ export class TaskTools {
           openWorldHint: false,
         },
       },
-      (input) =>
+      (given) =>
         answer(async () => {
-          const task = await this.tasks.create(
+          const { input, wasSuggested } = await this.areaSuggestions.fillIn(
             userId,
-            await validateInput(CreateTask, input),
+            await validateInput(CreateTask, given),
           );
-          return toOpenedTask(task, await this.names.find(userId, [task]));
+          const task = await this.tasks.create(userId, input);
+          const names = await this.names.find(userId, [task]);
+          return toCreatedTask(task, names, wasSuggested);
         }),
     );
   }
