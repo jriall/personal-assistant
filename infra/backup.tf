@@ -110,7 +110,7 @@ resource "google_cloud_run_v2_job" "backup" {
 
 resource "google_service_account" "backup_scheduler" {
   account_id   = "backup-scheduler"
-  display_name = "Cloud Scheduler: start backups"
+  display_name = "Cloud Scheduler: start backups and restore checks"
 }
 
 resource "google_cloud_run_v2_job_iam_member" "backup_scheduler" {

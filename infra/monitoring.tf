@@ -60,6 +60,8 @@ resource "google_monitoring_alert_policy" "traffic" {
 locals {
   backup_runs = "run_googleapis_com:job_completed_execution_count{monitored_resource=\"cloud_run_job\", job_name=\"${google_cloud_run_v2_job.backup.name}\"}"
 
+  restore_check_runs = replace(local.backup_runs, google_cloud_run_v2_job.backup.name, google_cloud_run_v2_job.restore_check.name)
+
   health_alerts = {
     backup-failed = {
       display_name = "A database backup failed, or found missing data or events"
@@ -72,6 +74,20 @@ locals {
       display_name = "No database backup for 2 hours"
       query        = "(sum(increase(${replace(local.backup_runs, "}", ", result=\"succeeded\"}")}[2h])) or vector(0)) < 1"
       advice       = "Backups should run every hour. Check the schedule and the job's log. See docs/backups.md."
+    }
+    restore-check-failed = {
+      display_name = "The latest database backup could not be restored"
+      query        = "sum(increase(${replace(local.restore_check_runs, "}", ", result=\"failed\"}")}[15m])) > 0"
+      advice       = "The job's log says whether the backup is old, damaged or not complete. Until this is fixed, do not rely on recent backups. See \"Testing\" in docs/backups.md."
+    }
+    # Runs are a day apart, so this allows a little longer. There is no data until
+    # the first run, so run the job once soon after applying this, or it sends an
+    # email.
+    restore-check-missing = {
+      display_name = "No database backup was restored for over a day"
+      query        = "(sum(increase(${replace(local.restore_check_runs, "}", ", result=\"succeeded\"}")}[25h])) or vector(0)) < 1"
+      duration     = "1800s"
+      advice       = "A backup should be restored every day, to check that it works. Check the schedule and the job's log. See \"Testing\" in docs/backups.md."
     }
     api-errors = {
       display_name = "Over 4 API errors in 10 minutes"

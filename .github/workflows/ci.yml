@@ -240,8 +240,12 @@ jobs:
         run: |
           terraform init -backend=false -lockfile=readonly
           terraform validate
-      - name: Test the backup script
-        run: docker run --rm --user postgres -v "$PWD:/infra:ro" postgres:18-alpine sh /infra/backup.test.sh
+      - name: Test backing up and restoring
+        working-directory: .
+        run: docker run --rm --user postgres -v "$PWD:/repo:ro" -w /repo postgres:18-alpine sh infra/backup.test.sh
+      - name: Test the daily check of backups
+        working-directory: .
+        run: docker run --rm -v "$PWD:/repo:ro" -w /repo postgres:18-alpine sh infra/restore-check.test.sh
       - name: Test the release scripts
         run: bash ../.github/release/release.test.sh
       - name: Test the Cloudflare Worker

@@ -40,6 +40,9 @@ const googleServicesFile = isEveryday
   ? process.env.GOOGLE_SERVICES_JSON
   : undefined;
 
+// Identifies the project to EAS. Not a secret.
+const projectId = 'a78e52c1-c2fa-48ab-89bd-29abc30f3d46';
+
 const variant = isEveryday
   ? {
       name: 'Personal assistant',
@@ -63,6 +66,14 @@ export default {
   scheme: variant.scheme,
   platforms: ['android'],
   orientation: 'portrait',
+  // New code, without installing the app again. The development app loads its
+  // code from the computer instead.
+  updates: isEveryday
+    ? { url: `https://u.expo.dev/${projectId}` }
+    : { enabled: false },
+  // A hash of everything native. The phone only takes an update that was made
+  // from the same native code as the app that is installed.
+  runtimeVersion: { policy: 'fingerprint' },
   userInterfaceStyle: 'dark',
   backgroundColor: '#1c1b1a',
   icon: `./assets/${variant.icon}.png`,
@@ -121,10 +132,7 @@ export default {
   ],
   experiments: { reactCompiler: true },
   extra: {
-    // Identifies the project to EAS. Not a secret.
-    eas: { projectId: 'a78e52c1-c2fa-48ab-89bd-29abc30f3d46' },
-    // Each version of the app discards what an older one saved.
-    commit: process.env.EAS_BUILD_GIT_COMMIT_HASH,
+    eas: { projectId },
     hasPush: !!googleServicesFile,
   },
 } satisfies ExpoConfig;

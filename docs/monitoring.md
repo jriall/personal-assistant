@@ -53,7 +53,7 @@ Emails warn the owner about:
 
 - **API errors**: more than 4 requests to the API failed with a 5xx status within 10 minutes. The database may be unreachable, or a [release may be faulty](deployment.md#rolling-back-a-release).
 - **Web app down**: no scheduled request through the web app has worked for over 30 minutes. See [below](#when-the-web-app-is-down).
-- **Backups**: one [failed, is missing, or found missing data or events](backups.md).
+- **Backups**: one [failed, is missing, or found missing data or events](backups.md), or the daily [check that the latest can be restored](backups.md#testing) failed or did not run.
 - **Notifications**: there has been no successful [check](#notification-checks) for 3 hours.
 - **Reminders**: no run of the [evening reminders](#evening-reminders) has worked for over a day.
 - **Traffic and spending**: see [below](#unexpected-traffic-or-costs).

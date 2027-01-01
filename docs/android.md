@@ -61,7 +61,36 @@ Then release it as below, and install it in the same way as the development app.
 
 ## Releasing the everyday app
 
-Merging does not release the Android app. Everything is inside the APK, so any change to the app needs a build, which is started by hand:
+Merging does not release the Android app. There are two ways to release it, both started by hand from the latest `master`:
+
+| Command                | When                                                                        | On the phone                 |
+| ---------------------- | --------------------------------------------------------------------------- | ---------------------------- |
+| `pnpm update:android`  | Most changes: screens, wording, styles, images and other code in TypeScript | Loads by itself              |
+| `pnpm release:android` | Changes to native code or settings, such as Expo, permissions or the icon   | Install the new app yourself |
+
+Try the first. It sends nothing and says so if the app needs a new build. If the app needs something new from the API, wait until that has been released.
+
+```sh
+git switch master && git pull
+pnpm update:android
+```
+
+### Sending an update
+
+`update.sh` bundles the code and sends it to [Expo Update](https://docs.expo.dev/eas-update/introduction/), which is free for up to 1,000 phones a month. The app looks for an update each time it starts, downloads it in the background and uses it the next time it starts. To get one straight away:
+
+1. Close the app fully, by swiping it away from the recent apps, then open it with a connection.
+2. Wait a few seconds, then close it fully and open it again.
+
+The first start of an update needs a connection to show the lists, because each version of the app discards the lists that another saved. Tasks that are waiting to be sent are kept.
+
+An update only reaches an app with the same native code. Expo compares a hash of it, the fingerprint, which `fingerprint.config.js` adds to. The script compares it with `apps/mobile/builds/everyday.apk`, the last app built on this computer, so install that app before sending updates and do not delete the file. Changing the scripts in `apps/mobile/package.json` also changes the hash, although it need not.
+
+To take back an update, revert the change on `master` and send another. If an update crashes as it first starts, the app goes back to the version before.
+
+Anyone who can sign in to the Expo account can send code to the phone, so keep two-factor authentication on. Expo signs updates only on its paid plans.
+
+### Building the app
 
 ```sh
 git switch master && git pull
@@ -69,7 +98,7 @@ pnpm install
 pnpm release:android
 ```
 
-It builds and uploads the app in the same way as the development app. It stops if there are uncommitted changes or this is not the latest `master`, so that the app only holds what has been merged. If the app needs something new from the API, wait until that has been released.
+It builds and uploads the app in the same way as the development app. It stops if there are uncommitted changes or this is not the latest `master`, so that the app only holds what has been merged.
 
 When it finishes, open its link on the phone and install the APK over the old one, which keeps the app signed in.
 
@@ -112,5 +141,3 @@ pnpm --filter @personal-assistant/web update react react-dom
 ```
 
 Expo does not manage `react-native-enriched-markdown`, `react-native-nitro-google-signin` and `react-native-nitro-modules`. Check that they support the new React Native version and update them by hand.
-
-`patches` holds a fix to `react-native-enriched-markdown`, for descriptions that lost their last lines. It is for one exact version, so `pnpm install` stops when that changes. Check whether the new version still needs it: its `toDynamic` for `EnrichedMarkdownTextInputProps` should include `markdownStyle`, and `initialMeasure` should apply every style. If not, make the patch again with `pnpm patch`. Otherwise remove it.

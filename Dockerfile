@@ -17,7 +17,6 @@ RUN corepack enable
 # Downloads packages using only the lockfile, so that this layer is reused until
 # dependencies change.
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY patches/ patches/
 RUN pnpm fetch
 COPY . .
 
@@ -35,7 +34,6 @@ FROM openssl AS build-migrate
 WORKDIR /repo
 RUN corepack enable
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY patches/ patches/
 COPY packages/migrate/package.json packages/migrate/
 RUN pnpm --filter @personal-assistant/migrate deploy --prod /out
 
