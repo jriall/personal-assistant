@@ -117,6 +117,32 @@ gcloud logging read 'httpRequest.requestUrl:"/reminders/runs"' --project persona
 
 A 204 does not prove that the phone showed anything. For that, send a test from the app's account screen.
 
+## Book covers
+
+A Cloud Scheduler job, `personal-assistant-book-covers`, asks the API at four minutes past every hour to look for the [covers](covers.md) of books without one. Each run has time for about 6 books. There is no alert, because nothing depends on it: a book without a cover shows its title instead.
+
+It is defined in `infra/book-covers.tf`. To run it now, such as a few times to fill in covers sooner, then see what the API replied:
+
+```sh
+gcloud scheduler jobs run personal-assistant-book-covers --project personal-assistant-518815 --location europe-west2
+gcloud logging read 'httpRequest.requestUrl:"/book-covers/runs"' --project personal-assistant-518815 --freshness 1h --format 'table(timestamp, httpRequest.status)'
+```
+
+- **204**: it ran, which does not mean that it found anything.
+- **401**: the token was refused. The API's log says why, starting with `Authentication rejected`.
+- **403**: the token was for another account than the one in `BOOK_COVERS_ACCOUNT`.
+- **404**: the API has no such endpoint, because that variable is not set or its version is from before book covers.
+
+To see how far it has got, run this in Neon's SQL editor. Books that are waiting have no status:
+
+```sql
+SELECT s.status, count(*) FROM books b
+LEFT JOIN book_cover_searches s ON s.book_id = b.id
+WHERE b.archived_at IS NULL GROUP BY s.status;
+```
+
+If many have `failed`, the API's log says why, starting with `Open Library`.
+
 ## Unexpected traffic or costs
 
 Normal use should cost about £2 a month, mostly for the alerts, which Google starts charging for no sooner than September 2027. Emails warn the owner when:

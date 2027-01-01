@@ -138,6 +138,9 @@ describe('signed out or for somebody else', () => {
   });
 });
 
+it('has no endpoint for the hourly job unless an account may use it', () =>
+  send('post', '/book-covers/runs').expect(404));
+
 describe('POST /books/:id/find-cover', () => {
   it('adds the cover that it finds', async () => {
     const { id } = await createBook();

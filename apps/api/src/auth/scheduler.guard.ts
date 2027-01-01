@@ -28,7 +28,8 @@ export abstract class SchedulerGuard implements CanActivate {
     setting:
       | 'NOTIFICATION_CHECKS_ACCOUNT'
       | 'MORNING_BRIEFING_ACCOUNT'
-      | 'REMINDERS_ACCOUNT',
+      | 'REMINDERS_ACCOUNT'
+      | 'BOOK_COVERS_ACCOUNT',
     /** The endpoint's path, such as `/notification-checks`. */
     path: string,
   ) {

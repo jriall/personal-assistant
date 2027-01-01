@@ -11,6 +11,7 @@ import { AreasModule } from './areas/areas.module.js';
 import { AttachmentsModule } from './attachments/attachments.module.js';
 import { AuthModule } from './auth/auth.module.js';
 import { BirthdaysModule } from './birthdays/birthdays.module.js';
+import { BookCoverRunsModule } from './book-covers/book-cover-runs.module.js';
 import { BookCoversModule } from './book-covers/book-covers.module.js';
 import { BooksModule } from './books/books.module.js';
 import { CalendarModule } from './calendar/calendar.module.js';
@@ -83,6 +84,11 @@ import { WeatherModule } from './weather/weather.module.js';
     ConditionalModule.registerWhen(
       RemindersModule,
       ({ REMINDERS_ACCOUNT }) => !!REMINDERS_ACCOUNT,
+      { debug: false },
+    ),
+    ConditionalModule.registerWhen(
+      BookCoverRunsModule,
+      ({ BOOK_COVERS_ACCOUNT }) => !!BOOK_COVERS_ACCOUNT,
       { debug: false },
     ),
   ],

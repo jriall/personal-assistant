@@ -74,6 +74,7 @@ locals {
   # Called directly, not through the web app.
   notification_checks_url = "${local.api_url}/notification-checks"
   reminders_url           = "${local.api_url}/reminders/runs"
+  book_covers_url         = "${local.api_url}/book-covers/runs"
 
   # Only used to create a service. Releases change the image, not Terraform.
   placeholder_image = "us-docker.pkg.dev/cloudrun/container/hello"

@@ -21,6 +21,7 @@ describe('validateEnv', () => {
       'NOTIFICATION_CHECKS_ACCOUNT',
       'MORNING_BRIEFING_ACCOUNT',
       'REMINDERS_ACCOUNT',
+      'BOOK_COVERS_ACCOUNT',
     ]) {
       const validate = () => validateEnv({ ...valid, [name]: account });
       if (isValid) expect(validate).not.toThrow();

@@ -9,5 +9,6 @@ import { OpenLibrary } from './open-library.js';
   imports: [BooksModule, CoversModule],
   controllers: [BookCoversController],
   providers: [BookCoversService, OpenLibrary],
+  exports: [BookCoversService],
 })
 export class BookCoversModule {}
