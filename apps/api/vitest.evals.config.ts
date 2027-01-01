@@ -19,6 +19,12 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'area-suggestions',
+          include: ['evals/area-suggestions/*.eval.ts'],
+        },
+      },
+      {
+        test: {
           name: 'mcp',
           include: ['evals/mcp/*.eval.ts'],
           hookTimeout,

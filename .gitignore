@@ -30,3 +30,5 @@ next-env.d.ts
 __pycache__/
 # The briefings that the evals write
 apps/api/evals/**/results/
+# The owner's areas and labelled tasks, which are private
+apps/api/evals/area-suggestions/data/
