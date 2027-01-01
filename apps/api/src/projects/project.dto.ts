@@ -122,7 +122,7 @@ export class ListProjects extends Paging {
   )
   due?: ProjectDue;
 
-  @OptionalEnum(ProjectSort, 'ProjectSort', 'Newest first unless given')
+  @OptionalEnum(ProjectSort, 'ProjectSort', 'By name unless given')
   sort?: ProjectSort;
 
   @SortDirectionParam()

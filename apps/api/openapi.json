@@ -519,7 +519,7 @@
             "name": "sort",
             "required": false,
             "in": "query",
-            "description": "Newest first unless given",
+            "description": "By name unless given",
             "schema": {
               "$ref": "#/components/schemas/AreaSort"
             }
@@ -576,7 +576,7 @@
             }
           }
         },
-        "summary": "List areas, newest first unless sorted",
+        "summary": "List areas, from A to Z unless sorted",
         "tags": [
           "areas"
         ]
@@ -1115,7 +1115,7 @@
             "name": "sort",
             "required": false,
             "in": "query",
-            "description": "Newest first unless given",
+            "description": "By name unless given",
             "schema": {
               "$ref": "#/components/schemas/ProjectSort"
             }
@@ -1172,7 +1172,7 @@
             }
           }
         },
-        "summary": "List projects, optionally limited by status, due date or area, newest first unless sorted",
+        "summary": "List projects, optionally limited by status, due date or area, from A to Z unless sorted",
         "tags": [
           "projects"
         ]
