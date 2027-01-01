@@ -21,8 +21,11 @@ export function PageMain({ children }: { children: ReactNode }) {
   }, [pathname]);
 
   return (
-    <main ref={ref} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
-      {children}
-    </main>
+    // A cover is as wide as the window, which includes the scroll bar.
+    <div className="overflow-x-clip">
+      <main ref={ref} className="mx-auto max-w-7xl px-4 py-6 sm:px-6 sm:py-8">
+        {children}
+      </main>
+    </div>
   );
 }

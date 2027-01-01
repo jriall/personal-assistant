@@ -1,12 +1,13 @@
 'use client';
 
 import type { Image } from '@personal-assistant/api-client';
-import { IMAGE_TYPES, IMAGES_MAX } from '@personal-assistant/shared';
-import { ImageOffIcon, ImagePlusIcon, LoaderCircleIcon } from 'lucide-react';
-import { useRef, useState, type ComponentProps } from 'react';
+import { IMAGES_MAX } from '@personal-assistant/shared';
+import { ImagePlusIcon, LoaderCircleIcon } from 'lucide-react';
+import { useRef, useState } from 'react';
 import { AddFilesButton } from '@/components/add-files-button';
 import { FailedUploads } from '@/components/failed-uploads';
 import { LoadError } from '@/components/load-error';
+import { Picture } from '@/components/picture';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -20,14 +21,12 @@ import {
 } from '@/components/ui/dialog';
 import type { DescribedKind } from '@/hooks/use-description-autosave';
 import {
+  IMAGE_ACCEPT,
   useDeleteImage,
   useImageLinks,
   useImageUploads,
 } from '@/hooks/use-images';
 import { cn } from '@/lib/utils';
-
-// HEIC cannot be added, but can be chosen, so that a message can say why.
-const ACCEPT = [...IMAGE_TYPES, '.heic', '.heif'].join();
 
 const tile = 'size-28 overflow-hidden rounded-lg border bg-muted';
 
@@ -98,7 +97,7 @@ export function Images({
       <FailedUploads uploads={uploads} />
       <AddFilesButton
         ref={addButton}
-        accept={ACCEPT}
+        accept={IMAGE_ACCEPT}
         disabled={images.length >= IMAGES_MAX}
         onChoose={uploads.add}
       >
@@ -142,50 +141,6 @@ export function Images({
         )}
       </Dialog>
     </section>
-  );
-}
-
-/** Shows an icon instead when the image cannot be loaded. */
-function Picture({
-  src,
-  onFail,
-  fadesIn = false,
-  ...props
-}: ComponentProps<'img'> & {
-  src?: string;
-  onFail: () => void;
-  /** Hides it until all of it has loaded, so only for a small one. */
-  fadesIn?: boolean;
-}) {
-  const [failedSrc, setFailedSrc] = useState<string>();
-  const [hasLoaded, setHasLoaded] = useState(false);
-  if (!src) return null;
-  if (failedSrc === src) {
-    return (
-      <span
-        role="img"
-        aria-label="Could not load the image"
-        className="grid size-full min-h-24 min-w-24 place-items-center text-muted-foreground"
-      >
-        <ImageOffIcon />
-      </span>
-    );
-  }
-  return (
-    <img
-      {...props}
-      src={src}
-      style={
-        fadesIn
-          ? { opacity: hasLoaded ? 1 : 0, transition: 'opacity 150ms' }
-          : undefined
-      }
-      onLoad={() => setHasLoaded(true)}
-      onError={() => {
-        setFailedSrc(src);
-        onFail();
-      }}
-    />
   );
 }
 
