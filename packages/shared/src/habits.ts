@@ -448,6 +448,11 @@ export function describeHabitToday(habit: Habit) {
   // Only an amount can be added to again on the same day.
   const isUsedToday = !isDaily && unit === null && todayAmount > 0;
   const usableDays = isUsedToday ? daysLeft - 1 : daysLeft;
+  const progressText = !isOnce
+    ? describeCurrent(habit)
+    : isMet || isDaily
+      ? null
+      : `Once ${currentPeriods[current.period]}`;
   return {
     isDoneToday: isMet || isUsedToday,
     isUrgent: isNeededToday,
@@ -456,12 +461,8 @@ export function describeHabitToday(habit: Habit) {
       : !isMet && !isDaily && usableDays > 0 && usableDays <= 2
         ? `${countLabel(usableDays, 'day')} left`
         : null,
-    progress: !isOnce
-      ? describeCurrent(habit)
-      : isMet
-        ? 'Done'
-        : isDaily
-          ? null
-          : `Once ${currentPeriods[current.period]}`,
+    progress: progressText,
+    // The green tick shows this, but a screen reader cannot tell its colour.
+    spokenProgress: isOnce && isMet ? 'Done' : progressText,
   };
 }

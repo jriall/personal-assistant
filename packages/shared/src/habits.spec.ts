@@ -442,6 +442,7 @@ describe('the homepage', () => {
       isUrgent: false,
       note: null,
       progress: '1 of 3 this week',
+      spokenProgress: '1 of 3 this week',
     });
     expect(describeToday({ daysLeft: 2 }).note).toBe('2 days left');
     expect(describeToday({ daysLeft: 2, isNeededToday: true })).toMatchObject({
@@ -473,9 +474,15 @@ describe('the homepage', () => {
   it('does not count what is only done once', () => {
     const once = { targetAmount: 1 };
     expect(describeToday({}, once).progress).toBe('Once this week');
-    expect(describeHabitToday(daily).progress).toBe('Done');
     const current = { ...daily.progress.current, state: 'open' as const };
     expect(describeToday({ current }, once).progress).toBeNull();
+  });
+
+  it('only says to a screen reader that what is done once is done', () => {
+    const current = { ...result, state: 'met' as const };
+    const done = { progress: null, spokenProgress: 'Done' };
+    expect(describeHabitToday(daily)).toMatchObject(done);
+    expect(describeToday({ current }, { targetAmount: 1 })).toMatchObject(done);
   });
 
   it('counts the daily habits that are left', () => {

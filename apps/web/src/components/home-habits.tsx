@@ -14,7 +14,8 @@ export const HomeHabits = ({ habits }: { habits: Habit[] }) => (
 );
 
 function HabitRow({ habit }: { habit: Habit }) {
-  const { isDoneToday, isUrgent, note, progress } = describeHabitToday(habit);
+  const { isDoneToday, isUrgent, note, progress, spokenProgress } =
+    describeHabitToday(habit);
   return (
     <li className="flex min-h-14 items-center gap-2 border-b">
       <HabitButton habit={habit} isSmall />
@@ -38,7 +39,11 @@ function HabitRow({ habit }: { habit: Habit }) {
               {note}
             </span>
           )}
-          {progress && <span>{progress}</span>}
+          {spokenProgress && (
+            <span className={progress ? undefined : 'sr-only'}>
+              {spokenProgress}
+            </span>
+          )}
         </span>
       </Link>
     </li>
