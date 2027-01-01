@@ -104,10 +104,11 @@ git switch master && git pull
 pnpm update:android
 ```
 
-`update.sh` bundles the code and sends it to [Expo Update](https://docs.expo.dev/eas-update/introduction/), which is free for up to 1,000 phones a month. The app looks for an update each time it starts, downloads it in the background and uses it the next time it starts. To get one straight away:
+`update.sh` bundles the code and sends it to [Expo Update](https://docs.expo.dev/eas-update/introduction/), which is free for up to 1,000 phones a month. There is nothing to do on the phone. The app looks for an update when it starts and when you return to it, at most every 5 minutes, and downloads it in the background. It changes to the update the next time that it starts, or that you return to it after at least a minute away. This reloads the app, which then shows the homepage.
 
-1. Close the app fully, by swiping it away from the recent apps, then open it with a connection.
-2. Wait a few seconds, then close it fully and open it again.
+It waits for a later return if anything could be lost: if a page or form is open above the tabs, text has not been saved, or something is being saved or uploaded.
+
+To get an update straight away, close the app fully by swiping it away from the recent apps, open it with a connection, wait a few seconds, then do the same again.
 
 The first start of an update can be without a connection, because it shows the lists that the version before saved. It needs one only when what the lists hold has changed, because those copies are then discarded. Tasks that are waiting to be sent are always kept.
 

@@ -22,6 +22,10 @@ import { showFailure } from '@/lib/toast';
 const autosaves = new Map<string, Autosave>();
 const openKeys = new Set<string>();
 
+/** Whether closing the app now would lose any text, on any screen. */
+export const hasUnsavedText = () =>
+  [...autosaves.values()].some(({ hasUnsaved }) => hasUnsaved);
+
 const keyOf = <Item>({ id, change }: ItemText<Item>) =>
   `${id} ${change.property}`;
 
