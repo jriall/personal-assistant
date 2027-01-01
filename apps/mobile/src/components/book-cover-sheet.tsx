@@ -114,6 +114,7 @@ function CoverChoices({ editor, choices: { query, current }, choose }: Props) {
                 disabled={isBusy}
                 style={
                   isMarked && {
+                    outlineStyle: 'solid',
                     outlineWidth: 4,
                     outlineOffset: 2,
                     outlineColor: colors.primary,
