@@ -569,9 +569,7 @@ const press = async (name: string) =>
 const tabs = ['Home', 'Tasks', 'Notes', 'Books', 'Habits'];
 /** Opens a tab, or a page from the menu, which only the tabs have. */
 async function openPage(name: string) {
-  const index = tabs.indexOf(name);
-  if (index !== -1)
-    return press(`${name}, tab, ${index + 1} of ${tabs.length}`);
+  if (tabs.includes(name)) return openView(name);
   await press('Menu');
   await press(name);
 }
@@ -862,6 +860,7 @@ describe('push notifications', () => {
   it('gives the API the address at the start and when it changes', async () => {
     setUp();
     await openApp();
+    await openPage('Account');
     await waitFor(async () =>
       expect(await addresses()).toEqual([['PUT', 'address-1']]),
     );
@@ -1944,7 +1943,9 @@ describe('the menu', () => {
     await openApp();
     await openPage('Books');
     await openPage('Areas');
-    expect(await screen.findByLabelText('Home')).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: 'Home' }),
+    ).toBeOnTheScreen();
     expect(screen.queryByRole('heading', { name: 'Menu' })).toBeNull();
     expect(screen).toHavePathname('/areas');
 
@@ -1967,6 +1968,61 @@ describe('the menu', () => {
   });
 });
 
+describe('the tab bar', () => {
+  beforeEach(() => startSession('session'));
+
+  it('stays below a page, and marks the tab it was opened from', async () => {
+    serve({ books: [{ ...dune }], areas: [{ ...home }] });
+    await openApp();
+    await openPage('Books');
+    await openPage('Areas');
+    await press('Home');
+    expect(screen).toHavePathname('/areas/r1');
+    expect(screen.getByRole('tab', { name: 'Books' })).toBeSelected();
+    expect(screen.getByRole('tab', { name: 'Tasks' })).not.toBeSelected();
+  });
+
+  it('opens another tab from a page, and closes the page', async () => {
+    serve({ areas: [{ ...home }] });
+    await openApp();
+    await openPage('Areas');
+    await press('Home');
+    await openPage('Books');
+    expect(screen).toHavePathname('/books');
+    expect(screen.getByRole('tab', { name: 'Books' })).toBeSelected();
+    expect(router.canDismiss()).toBe(false);
+  });
+
+  it('returns to the list when its own tab is pressed on a page', async () => {
+    serve({ tasks: [{ ...task }] });
+    await openApp();
+    await act(() => router.navigate('/tasks/a1'));
+    expect(screen).toHavePathname('/tasks/a1');
+    await openPage('Tasks');
+    expect(screen).toHavePathname('/tasks');
+  });
+
+  it('asks before leaving a form with unsaved text', async () => {
+    serve({});
+    await openApp();
+    await act(() => router.navigate('/areas/new'));
+    await fireEvent.changeText(await screen.findByLabelText('Name'), 'Garden');
+    await openPage('Books');
+    expect(await screen.findByText('Discard this area?')).toBeOnTheScreen();
+    expect(screen).toHavePathname('/areas/new');
+    await press('Discard');
+    await waitFor(() => expect(screen).toHavePathname('/books'));
+  });
+
+  it('is not shown before signing in', async () => {
+    await act(() => endSession());
+    await openApp();
+    await signInButton();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('tab', { name: 'Home' })).toBeNull();
+  });
+});
+
 describe('project and area lists', () => {
   beforeEach(() => startSession('session'));
 
@@ -1981,7 +2037,9 @@ describe('project and area lists', () => {
 
     await act(() => router.back());
     await openPage('Areas');
-    expect(await screen.findByLabelText('Home')).toBeOnTheScreen();
+    expect(
+      await screen.findByRole('button', { name: 'Home' }),
+    ).toBeOnTheScreen();
     expect(screen.getByText('1 area')).toBeOnTheScreen();
   });
 

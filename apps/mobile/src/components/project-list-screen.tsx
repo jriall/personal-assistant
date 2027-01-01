@@ -14,6 +14,7 @@ import {
 import { useQuery } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
 import { useState } from 'react';
+import { View } from 'react-native';
 import { AddButton } from '@/components/add-button';
 import { ArchiveViews, type ItemView } from '@/components/archive-views';
 import { ItemList } from '@/components/item-list';
@@ -22,7 +23,6 @@ import {
   PlaceFilterControl,
   SortControl,
 } from '@/components/list-controls';
-import { ListScreen } from '@/components/list-screen';
 import { ProjectRow } from '@/components/project-row';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { useToday } from '@/hooks/use-today';
@@ -50,7 +50,7 @@ export function ProjectListScreen() {
         matchesProject(project, { areaId, status, due, ...changes }, today),
     ).length;
   return (
-    <ListScreen>
+    <View className="flex-1 bg-background">
       <ArchiveViews
         onChange={() => setSort({})}
         controls={(view) => (
@@ -110,7 +110,7 @@ export function ProjectListScreen() {
           />
         )}
       </ArchiveViews>
-    </ListScreen>
+    </View>
   );
 }
 
