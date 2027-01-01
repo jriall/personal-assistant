@@ -34,5 +34,3 @@ These variables change what is used:
 | `EVALS_MODEL`    | `haiku`, which is the default, `sonnet` or `opus`                                     |
 
 Each run prints a summary and writes the mistakes to `apps/api/evals/area-suggestions/results`, which Git also ignores. It fails only if an answer could not be used, so read the summary to judge the rest.
-
-`similar-titles.sql`, in the same folder as the evals, measures the free alternative: predicting the area from the titles of past tasks.
