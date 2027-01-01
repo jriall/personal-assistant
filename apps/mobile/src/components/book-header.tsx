@@ -34,16 +34,24 @@ export function BookHeader({ book }: { book: Book }) {
   });
   return (
     <>
-      <View className="-mx-4 -mt-4 items-center overflow-hidden bg-muted pt-6 pb-5">
-        {book.cover && <Backdrop key={book.cover.id} cover={book.cover} />}
-        <View
-          style={[
-            fill,
-            {
-              backgroundImage: `linear-gradient(to bottom, ${colors.background}00 45%, ${colors.background} 98%)`,
-            },
-          ]}
-        />
+      <View className="-mx-4 -mt-4 items-center pt-6 pb-5">
+        {/* Only this comes down behind the text, because a cover has words of
+            its own. */}
+        <Lagging
+          aria-hidden
+          style={[fill, { overflow: 'hidden', backgroundColor: colors.muted }]}
+        >
+          {book.cover && <Backdrop key={book.cover.id} cover={book.cover} />}
+          {/* Fades into the page, so that no edge shows behind the text. */}
+          <View
+            style={[
+              fill,
+              {
+                backgroundImage: `linear-gradient(to bottom, ${colors.background}00 45%, ${colors.background} 98%)`,
+              },
+            ]}
+          />
+        </Lagging>
         <BookCover book={book} width={148} isLarge />
         {(editor.isAdding || choose.isPending) && <AddingCover />}
         <ChangeCoverButton editor={editor} />
@@ -65,7 +73,7 @@ function Backdrop({ cover }: { cover: Cover }) {
   const { isMissing, source, onLoad, onError } = useSavedCover(cover);
   if (isMissing || !source) return null;
   return (
-    <Lagging testID="book-backdrop" aria-hidden style={fill}>
+    <View testID="book-backdrop" aria-hidden style={fill}>
       <Picture
         key={source.uri}
         source={source}
@@ -78,6 +86,6 @@ function Backdrop({ cover }: { cover: Cover }) {
         onError={onError}
       />
       <View style={fill} className="bg-black/40" />
-    </Lagging>
+    </View>
   );
 }
