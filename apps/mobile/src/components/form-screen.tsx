@@ -1,7 +1,8 @@
 import { PortalHost } from '@rn-primitives/portal';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { createContext, useId, type ReactNode } from 'react';
-import { KeyboardAvoidingView, ScrollView } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native';
+import { LaggingScrollView } from '@/components/lagging';
 
 /** Where a field can show its toolbar: below the form, above the keyboard. */
 export const ToolbarHostContext = createContext<string | undefined>(undefined);
@@ -16,13 +17,13 @@ export function FormScreen({ children }: { children: ReactNode }) {
       keyboardVerticalOffset={headerHeight}
       className="flex-1 bg-background"
     >
-      <ScrollView
+      <LaggingScrollView
         // A tap on a button works even while the keyboard is open.
         keyboardShouldPersistTaps="handled"
         contentContainerClassName="gap-6 p-4"
       >
         <ToolbarHostContext value={toolbarHost}>{children}</ToolbarHostContext>
-      </ScrollView>
+      </LaggingScrollView>
       <PortalHost name={toolbarHost} />
     </KeyboardAvoidingView>
   );

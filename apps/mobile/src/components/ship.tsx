@@ -8,7 +8,6 @@ import {
   StyleSheet,
   View,
   type ImageSourcePropType,
-  type ViewProps,
 } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useToday } from '@/hooks/use-today';
@@ -95,12 +94,10 @@ function ShipVideo({
 export function Ship({
   className,
   isInView = true,
-  onLayout,
 }: {
   className?: string;
   /** False once she has been scrolled past. */
   isInView?: boolean;
-  onLayout?: ViewProps['onLayout'];
 }) {
   const isMotionReduced = useReducedMotion();
   const name = shipOfTheDay(useToday());
@@ -110,7 +107,6 @@ export function Ship({
   return (
     <View
       testID="ship"
-      onLayout={onLayout}
       className={cn('aspect-[896/780] h-auto w-full max-w-md', className)}
     >
       {!isMotionReduced && (
