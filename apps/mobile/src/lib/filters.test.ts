@@ -9,6 +9,7 @@ const project: Project = {
   status: 'in_progress',
   dueDate: '2026-07-03',
   areaId: 'r1',
+  cover: null,
   images: [],
   attachments: [],
   archivedAt: null,

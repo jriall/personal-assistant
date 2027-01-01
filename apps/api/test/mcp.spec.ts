@@ -1510,6 +1510,39 @@ describe('mcp', () => {
     expect(JSON.stringify(found)).not.toContain('Boiler');
   });
 
+  it('never shows covers', async () => {
+    const note = await createNote({ title: 'Kitchen' });
+    const area = await createArea({ name: 'Home' });
+    const project = await createProject({ name: 'House' });
+    const { userId } = await app.prisma.note.findUniqueOrThrow({
+      where: { id: note.id },
+    });
+    const ids = { noteId: note.id, areaId: area.id, projectId: project.id };
+    await app.prisma.cover.createMany({
+      data: Object.entries(ids).map(([column, itemId]) => ({
+        id: randomUUID(),
+        userId,
+        [column]: itemId,
+        fileKey: randomUUID(),
+        width: 1,
+        height: 1,
+        sizeBytes: 1,
+      })),
+    });
+    for (const [name, input] of [
+      ['get_note', { id: note.id }],
+      ['get_area', { id: area.id }],
+      ['get_project', { id: project.id }],
+      ['list_notes', {}],
+      ['list_areas', {}],
+      ['list_projects', {}],
+    ] as const) {
+      const result = await call(name, input);
+      expect(result.isError).toBeFalsy();
+      expect(JSON.stringify(result)).not.toContain('cover');
+    }
+  });
+
   it('says when a search only finds similar spellings', async () => {
     await createBook({ title: 'Dune', author: 'Frank Herbert' });
     const { structuredContent } = await call('search', { text: 'Herbret' });

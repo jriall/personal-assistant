@@ -1,15 +1,15 @@
 # Events
 
-The `events` table is a history for analytics: every change to tasks, recurring tasks, projects, areas, books, notes, birthdays, habits, images, attachments and notifications, and also searches, what Claude reads, requests for the morning briefing, reminders sent to the phone, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
+The `events` table is a history for analytics: every change to tasks, recurring tasks, projects, areas, books, notes, birthdays, habits, images, covers, attachments and notifications, and also searches, what Claude reads, requests for the morning briefing, reminders sent to the phone, and signing in and out. Nothing shows or reads it yet. The rules for recording events are in [CLAUDE.md](../CLAUDE.md#data), and each feature lists its own beside its service, such as `task-events.ts`.
 
 ## What an event holds
 
 - `name`: what happened, such as `task.updated`.
 - `item_type` and `item_id`: the item that it is about, if there is one.
-- `source`: which app it came from: `web`, `android` or `claude`. It is `system` for work that nobody asked for, such as the scheduled check that creates notifications. It is also `system` for snapshots, and for changes made by hand, such as [recovering an image](images.md#recording-a-recovered-image) or [an attachment](attachments.md#recording-a-recovered-attachment).
+- `source`: which app it came from: `web`, `android` or `claude`. It is `system` for work that nobody asked for, such as the scheduled check that creates notifications. It is also `system` for snapshots, and for changes made by hand, such as recovering [an image](images.md#recording-a-recovered-image), [a cover](covers.md#recovering-covers) or [an attachment](attachments.md#recording-a-recovered-attachment).
 - `request_id`: shared by everything that one request or scheduled check did.
 - `time_zone`: the device's time zone, not the user's own setting. Empty if the app did not say, as Claude does not. The code calls it `deviceTimeZone`.
-- `data`: for an item, `state` is what it was like afterwards, and `changes` has the old and new value of each field that differs. `created` and `snapshot` events have no `changes`, and neither do `image.restored` and `attachment.restored`.
+- `data`: for an item, `state` is what it was like afterwards, and `changes` has the old and new value of each field that differs. `created` and `snapshot` events have no `changes`, and neither do `image.restored`, `cover.restored` and `attachment.restored`.
 
 ## Recurring tasks
 
@@ -41,6 +41,10 @@ A notification has `notification.created`, whose `source` is `system`, and `noti
 ## Attachments
 
 An attachment has `attachment.created` and `attachment.deleted`. Their `state` has its type and size, and which item it is on, but only the length of its name.
+
+## Covers
+
+A cover has `cover.created`, `cover.updated` when it is moved up or down, and `cover.deleted`. `position` in their `state` goes from 0 for the top to 100 for the bottom. Replacing one deletes it and creates another, so both events have the same `request_id`. The events of a project, area or note do not mention its cover.
 
 ## Events that are not changes
 

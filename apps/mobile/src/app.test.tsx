@@ -324,7 +324,13 @@ const common = {
   createdAt: time,
   updatedAt: time,
 };
-const home: Area = { id: 'r1', name: 'Home', description: null, ...common };
+const home: Area = {
+  id: 'r1',
+  name: 'Home',
+  description: null,
+  cover: null,
+  ...common,
+};
 const house: Project = {
   id: 'p1',
   name: 'House',
@@ -332,6 +338,7 @@ const house: Project = {
   status: 'not_started',
   dueDate: null,
   areaId: 'r1',
+  cover: null,
   ...common,
 };
 const dune: Book = {
@@ -353,6 +360,7 @@ const paint: Note = {
   description: null,
   projectId: null,
   areaId: null,
+  cover: null,
   ...common,
 };
 

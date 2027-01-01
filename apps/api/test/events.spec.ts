@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import {
   afterAll,
   afterEach,
@@ -70,6 +71,7 @@ function stateOf(item: Item) {
   const text = ['title', 'name', 'author', 'description'];
   const ignored = [
     'id',
+    'cover',
     'images',
     'attachments',
     'updatedAt',
@@ -319,6 +321,79 @@ describe('images', () => {
       changes: { deletedAt: { from: null, to } },
       state: { ...state, deletedAt: to },
     });
+  });
+});
+
+describe('covers', () => {
+  beforeAll(() => {
+    vi.spyOn(ImageStorage.prototype, 'save').mockResolvedValue(undefined);
+    vi.spyOn(ImageStorage.prototype, 'remove').mockResolvedValue(undefined);
+  });
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('are recorded when added, moved, replaced and removed', async () => {
+    const note = await create('/notes', { title: 'A' });
+    const file = await sharp({
+      create: { width: 6, height: 4, channels: 3, background: 'red' },
+    })
+      .png()
+      .toBuffer();
+    const [first, second] = [randomUUID(), randomUUID()];
+    const add = (id: string) =>
+      app
+        .sendSignedOut('put', `/covers/${id}?itemType=note&itemId=${note.id}`)
+        .auth(app.token, { type: 'bearer' })
+        .attach('file', file, 'a.png')
+        .expect(200);
+    // Only what changes something is recorded.
+    await add(first);
+    await add(first);
+    await change(`/covers/${first}`, { position: 20 });
+    await change(`/covers/${first}`, { position: 20 });
+    await add(second);
+    await send('delete', `/covers/${second}`).expect(204);
+    await send('delete', `/covers/${second}`).expect(204);
+
+    const events = await findEvents(first);
+    expect(events.map(({ name }) => name)).toEqual([
+      'cover.created',
+      'cover.updated',
+      'cover.deleted',
+    ]);
+    const { sizeBytes, createdAt, deletedAt } =
+      await app.prisma.cover.findUniqueOrThrow({ where: { id: first } });
+    const state = {
+      projectId: null,
+      areaId: null,
+      noteId: note.id,
+      width: 6,
+      height: 4,
+      sizeBytes,
+      position: 50,
+      createdAt: createdAt.toISOString(),
+      deletedAt: null,
+    };
+    const to = deletedAt?.toISOString();
+    expect(events.map(({ data }) => data)).toEqual([
+      { state },
+      {
+        changes: { position: { from: 50, to: 20 } },
+        state: { ...state, position: 20 },
+      },
+      {
+        changes: { deletedAt: { from: null, to } },
+        state: { ...state, position: 20, deletedAt: to },
+      },
+    ]);
+    const later = await findEvents(second);
+    expect(later.map(({ name }) => name)).toEqual([
+      'cover.created',
+      'cover.deleted',
+    ]);
+    // Replacing is one request that did both.
+    expect(later[0]?.requestId).toBe(events[2]?.requestId);
   });
 });
 
