@@ -165,6 +165,43 @@
   }
 }
 
+/* A picture at the top of a page leaves the window more slowly than the page
+   does, as in the Android app's lagging.tsx. `leaving` goes on what holds the
+   picture and hides the rest of it, and `lag` on the picture. Browsers that
+   cannot do this scroll them together. */
+@utility leaving {
+  view-timeline: --leaving;
+}
+@utility lag {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: lag linear both;
+      animation-timeline: --leaving;
+      animation-range: exit;
+    }
+  }
+}
+/* Fades in what covers the lower edge of a picture that lags. */
+@utility lag-edge {
+  @supports (animation-timeline: view()) {
+    @media (prefers-reduced-motion: no-preference) {
+      animation: lag-edge linear both;
+      animation-timeline: --leaving;
+      animation-range: exit 0% exit 17%;
+    }
+  }
+}
+@keyframes lag {
+  to {
+    transform: translateY(30%);
+  }
+}
+@keyframes lag-edge {
+  to {
+    opacity: 1;
+  }
+}
+
 /* Ends at once, so that anything waiting for an animation still continues. A
    spinner is all that shows that something is happening, so it keeps turning. */
 @media (prefers-reduced-motion: reduce) {

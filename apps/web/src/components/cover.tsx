@@ -43,7 +43,7 @@ import { cn } from '@/lib/utils';
 
 /** As wide as the window, and straight below the header. */
 const BAND =
-  'relative -mt-6 mx-[calc(50%-50vw)] h-45 w-screen overflow-hidden bg-muted sm:-mt-8 sm:h-60';
+  'relative leaving -mt-6 mx-[calc(50%-50vw)] h-45 w-screen overflow-hidden bg-muted sm:-mt-8 sm:h-60';
 /** In line with the rest of the page. */
 const CONTROLS =
   'absolute inset-x-0 bottom-3 mx-auto flex max-w-7xl justify-end gap-2 px-4 sm:bottom-4 sm:px-6';
@@ -259,7 +259,7 @@ function CoverPicture({
       draggable={false}
       onFail={onFail}
       fadesIn
-      className="size-full object-cover"
+      className="lag size-full object-cover"
       style={{ objectPosition: `50% ${position}%` }}
     />
   );
