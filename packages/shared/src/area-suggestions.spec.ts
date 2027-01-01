@@ -117,6 +117,17 @@ describe('AreaSuggestions', () => {
     expect(suggestions.areaId).toBe('garden');
   });
 
+  it('does not ask again when a title is changed back while waiting', async () => {
+    const { suggestions, type, request, titles } = setUp();
+    await type('Mow lawn');
+    suggestions.update('Mow lawns', true);
+    suggestions.update('Mow lawn', true);
+    await request(0).answer('garden');
+    expect(suggestions.areaId).toBe('garden');
+    await vi.advanceTimersByTimeAsync(600);
+    expect(titles()).toEqual(['Mow lawn']);
+  });
+
   it('sends and shows nothing while a project or area is chosen', async () => {
     const { suggestions, type, request, titles } = setUp();
     suggestions.update('Mow lawn', false);
