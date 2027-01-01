@@ -4,7 +4,7 @@ The app runs on Google Cloud Run in London (`europe-west2`), with its database o
 
 ## Releases
 
-Merging to `master` releases the API and web app, unless only documentation has changed. The Android app is [released by hand](android.md#releasing-the-everyday-app). In `.github/workflows/ci.yml`, `release-images` builds and uploads the images while the checks run. Once both have finished, the `deploy` job applies database migrations, releases the API and then the web app, and checks that the live app responds.
+Merging to `master` releases the API and web app, unless only documentation has changed. Updates to the Android app [follow](android.md#updates-after-merging), but a new build of it is made by hand. In `.github/workflows/ci.yml`, `release-images` builds and uploads the images while the checks run. Once both have finished, the `deploy` job applies database migrations, releases the API and then the web app, and checks that the live app responds.
 
 Each new version first runs without traffic, at an address of its own. It gets traffic only once it answers there: the API must reach the database, and the web app must show its sign-in page and reach the API. `.github/release/release.sh` does this. If a step fails, the later ones do not run and whatever was already live stays live. Only the last check runs after traffic has moved, so if that fails, [roll back](#rolling-back-a-release).
 
@@ -12,7 +12,7 @@ After a failed release, run its `deploy` job again if the cause was temporary, o
 
 Several commits can be checked at once, but their releases take turns. A commit is not released if a newer one is already live, so running an old release again does nothing: [roll back](#rolling-back-a-release) instead. Each version has a `commit` label, which is how a release knows what is live.
 
-GitHub signs in to Google Cloud with a short-lived token that is only issued for pushes to `master`, so no Google credentials are stored in GitHub.
+GitHub signs in to Google Cloud with a short-lived token that is only issued for pushes to `master`, so no Google credentials are stored in GitHub. It does hold an Expo token, for updates to the Android app.
 
 ## Rolling back a release
 

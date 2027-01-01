@@ -160,8 +160,8 @@ jobs:
           path: apps/mobile/smoke-test
           retention-days: 7
 
-  # Emails the owner, through GitHub's own notifications, because the smoke test
-  # does not block merging. A job of its own, so that nothing from the pull
+  # Emails the owner, through GitHub's own notifications, because this takes longer
+  # than the other checks. A job of its own, so that nothing from the pull
   # request runs with permission to write.
   report-smoke-test-android:
     name: report smoke test (android)
@@ -179,8 +179,7 @@ jobs:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           BODY: >-
             @${{ github.repository_owner }} The Android app's smoke test failed.
-            Do not release the app until it passes. The
-            [run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
+            The [run](${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }})
             has the logs and a screenshot.
 
   e2e:
@@ -247,7 +246,9 @@ jobs:
         working-directory: .
         run: docker run --rm -v "$PWD:/repo:ro" -w /repo postgres:18-alpine sh infra/restore-check.test.sh
       - name: Test the release scripts
-        run: bash ../.github/release/release.test.sh
+        run: |
+          bash ../.github/release/release.test.sh
+          bash ../.github/release/needs-android-update.test.sh
       - name: Test the Cloudflare Worker
         working-directory: infra/cloudflare
         run: node --test web-proxy.test.js
@@ -399,3 +400,75 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 5 --retry-all-errors "$WEB_URL/api/health/ready"
           curl --fail --silent --show-error --retry 5 --retry-all-errors --output /dev/null "$WEB_URL/sign-in"
+
+  # Sends the new code to the Android app. After the API, in case the app needs
+  # something new from it. Off until a build has recorded its fingerprint.
+  update-android:
+    name: update the Android app
+    needs: deploy
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master' && vars.ANDROID_FINGERPRINT != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Holds the secrets, and only gives them to jobs on master.
+    environment: android
+    outputs:
+      result: ${{ steps.update.outputs.result }}
+    concurrency:
+      group: update-android
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0 # to compare with the last update
+      # Before the steps with the token, so that install scripts never have it.
+      - uses: ./.github/actions/setup
+      - name: Compare with the last update
+        id: compare
+        working-directory: apps/mobile
+        run: pnpm exec bash ../../.github/release/needs-android-update.sh >> "$GITHUB_OUTPUT"
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      - name: Send the update
+        id: update
+        if: steps.compare.outputs.send == 'true'
+        working-directory: apps/mobile
+        run: |
+          base64 --decode <<< "$GOOGLE_SERVICES" > google-services.json
+          pnpm update:android
+        env:
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+          # In base64, because one different character changes the fingerprint.
+          GOOGLE_SERVICES: ${{ secrets.GOOGLE_SERVICES_BASE64 }}
+          BUILT_FINGERPRINT: ${{ vars.ANDROID_FINGERPRINT }}
+
+  # Keeps one issue open while the Android app needs a new build, which GitHub
+  # sends by email. A job of its own, so that nothing else may write issues.
+  report-android-build:
+    name: report whether the Android app needs a build
+    needs: update-android
+    if: needs.update-android.outputs.result != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - run: |
+          issue=$(gh issue list --app github-actions --state open --limit 100 \
+            --json number,title --jq 'map(select(.title == env.TITLE))[0].number // empty')
+          if [[ "$RESULT" == needs-build && -z "$issue" ]]; then
+            gh issue create --title "$TITLE" --body "$BODY"
+          elif [[ "$RESULT" == sent && -n "$issue" ]]; then
+            gh issue close "$issue" --comment 'An update was sent, so the app is up to date again.'
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RESULT: ${{ needs.update-android.outputs.result }}
+          TITLE: The Android app needs a new build
+          BODY: >-
+            @${{ github.repository_owner }} Native code or settings changed in
+            ${{ github.sha }}, so updates cannot reach the app that is installed.
+            Run `pnpm release:android` from the latest `master`, then install it.
+            This closes by itself after the next update.

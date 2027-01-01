@@ -23,7 +23,7 @@ It is a TypeScript monorepo, using pnpm:
 
 The API holds all the business logic and is the only part that uses the database. The web app, the Android app and Claude are all clients of it.
 
-The API and web app run on Google Cloud Run, with the database on Neon. Merging to `master` releases both.
+The API and web app run on Google Cloud Run, with the database on Neon. Merging to `master` releases both, and sends most changes to the Android app.
 
 ## Key decisions
 

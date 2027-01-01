@@ -8,6 +8,7 @@ allowBuilds:
   '@prisma/engines': true # downloads the engine used for migrations
   '@scarf/scarf': false # install telemetry
   '@sentry/cli': false # a ready-built version is installed instead
+  dtrace-provider: false # optional logging for macOS and Solaris
   prisma: false # only checks the Node version
   protobufjs: false # only checks its own version number
   react-native-enriched-markdown: false # downloads features we turn off
