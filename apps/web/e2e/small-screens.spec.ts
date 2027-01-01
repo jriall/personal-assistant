@@ -5,7 +5,7 @@ import { expect, test } from './test';
 
 /**
  * Finds controls with less than 44 pixels that a finger can reach, or less than
- * `propertyHeight` for the properties of an item.
+ * `propertyHeight` for the properties of an item, on its page or in a form.
  */
 const findSmall = (container: Locator, propertyHeight = 44) =>
   container
@@ -25,7 +25,9 @@ const findSmall = (container: Locator, propertyHeight = 44) =>
                 document.elementFromPoint(left + width / 2, top + y + 0.5),
               ),
           ).length;
-          const needed = control.closest('dd') ? propertyHeight : 44;
+          const needed = control.closest('dd, [data-slot=form-properties]')
+            ? propertyHeight
+            : 44;
           // One is lost where an edge falls between two pixels.
           return reachable < needed - 1
             ? [`${control.ariaLabel ?? control.textContent}: ${reachable}`]
@@ -138,7 +140,7 @@ for (const { name, propertyHeight, ...viewport } of screens) {
       const dialog = page.getByRole('dialog', { name: 'New task' });
       // It grows as it opens. Create cannot be tapped until there is a title.
       await dialog.getByLabel('Title').fill('Paint the fence');
-      await expect.poll(() => findSmall(dialog)).toEqual([]);
+      await expect.poll(() => findSmall(dialog, propertyHeight)).toEqual([]);
       await dialog.getByLabel('Due date').tap();
       const calendar = page.getByRole('dialog', { name: 'Due date' });
       await expect(calendar).toBeInViewport({ ratio: 1 });
@@ -148,7 +150,13 @@ for (const { name, propertyHeight, ...viewport } of screens) {
       expect(size?.width).toBeGreaterThanOrEqual(43);
       await page.keyboard.press('Escape');
       await expect(calendar).toBeHidden();
-      await page.keyboard.press('Escape');
+      if (name === 'phone') {
+        // The form is a screen of its own there, as in the Android app.
+        expect(await dialog.boundingBox()).toEqual({ x: 0, y: 0, ...viewport });
+        await dialog.getByRole('button', { name: 'Back' }).tap();
+      } else {
+        await page.keyboard.press('Escape');
+      }
       await expect(create).toBeHidden();
 
       // White space in the card opens the task.
