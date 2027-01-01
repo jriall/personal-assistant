@@ -1,6 +1,6 @@
 // Records a ship modelled in illustrations/models as the looping videos and
-// still image that the web app shows, and the still image that the Android app
-// shows. It loads three.js from the internet.
+// still images that the web and Android apps show. It loads three.js from the
+// internet.
 //
 // Run in apps/web: node scripts/record-ship.ts hms-surprise frames
 //
@@ -23,6 +23,8 @@ if (!name || !folder)
 const WIDTH = 896;
 const HEIGHT = 780;
 const ANDROID_WIDTH = 1080;
+// Smaller than the still, because every video is inside the Android app.
+const ANDROID_VIDEO_WIDTH = 720;
 const RATE = 30;
 const SECONDS = 10;
 const FRAMES = RATE * SECONDS;
@@ -133,26 +135,39 @@ const output = (type: string) =>
   fileURLToPath(
     new URL(`../src/components/ships/${name}.${type}`, import.meta.url),
   );
-const encode = (format: string, codec: string[], type: string) =>
+const androidOutput = (type: string) =>
+  fileURLToPath(
+    new URL(`../../mobile/assets/ships/${name}.${type}`, import.meta.url),
+  );
+const encode = (
+  format: string,
+  codec: string[],
+  file: string,
+  size = `${WIDTH}:${HEIGHT}`,
+) =>
   ffmpeg(
     ...['-i', loop, '-an', '-g', String(FRAMES), '-vf'],
-    `scale=out_color_matrix=bt709:out_range=tv:flags=accurate_rnd+full_chroma_int,format=${format}`,
+    `scale=${size}:out_color_matrix=bt709:out_range=tv:flags=lanczos+accurate_rnd+full_chroma_int,format=${format}`,
     ...codec,
     // Without these, a browser may show different colours from the page's.
     ...['-colorspace', 'bt709', '-color_primaries', 'bt709'],
     ...['-color_trc', 'bt709', '-color_range', 'tv'],
-    ...['-movflags', '+faststart', output(type)],
+    ...['-movflags', '+faststart', file],
   );
-// Both keep the quality even from frame to frame, for the same reason as above,
+const av1 = (quality: number) => [
+  ...['-c:v', 'libsvtav1', '-preset', '4', '-crf', String(quality)],
+  '-svtav1-params',
+  'tune=0:enable-variance-boost=1:qp-scale-compress-strength=3:enable-tf=0',
+];
+// All keep the quality even from frame to frame, for the same reason as above,
 // and spend more on what is faint, such as ropes against the sky.
 await Promise.all([
+  encode('yuv420p10le', av1(26), output('av1.mp4')),
   encode(
     'yuv420p10le',
-    [
-      ...['-c:v', 'libsvtav1', '-preset', '4', '-crf', '26', '-svtav1-params'],
-      'tune=0:enable-variance-boost=1:qp-scale-compress-strength=3:enable-tf=0',
-    ],
-    'av1.mp4',
+    av1(31),
+    androidOutput('mp4'),
+    `${ANDROID_VIDEO_WIDTH}:-2`,
   ),
   encode(
     'yuv420p',
@@ -160,7 +175,7 @@ await Promise.all([
       ...['-c:v', 'libx264', '-preset', 'veryslow', '-crf', '20'],
       ...['-x264-params', 'aq-mode=3:ipratio=1.1:pbratio=1.1'],
     ],
-    'h264.mp4',
+    output('h264.mp4'),
   ),
   // The first frame, so that nothing jumps when the video starts.
   ffmpeg(
@@ -171,9 +186,7 @@ await Promise.all([
   ffmpeg(
     ...['-i', frame(start), '-vf', `scale=${ANDROID_WIDTH}:-2:flags=lanczos`],
     ...['-c:v', 'libwebp', '-quality', '90'],
-    fileURLToPath(
-      new URL(`../../mobile/assets/ships/${name}.webp`, import.meta.url),
-    ),
+    androidOutput('webp'),
   ),
 ]);
 await Promise.all([whole, loop].map((file) => rm(file)));

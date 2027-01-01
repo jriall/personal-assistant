@@ -13,7 +13,7 @@ import {
 import type { Habit } from '@personal-assistant/api-client';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 import { AddButton } from '@/components/add-button';
@@ -81,6 +81,9 @@ export function HomeScreen() {
   const isCalendarUnavailable = calendar.data?.status === 'unavailable';
   // Only for a refresh that the user asked for.
   const [isRefreshing, setIsRefreshing] = useState(false);
+  // Her video stops once she has been scrolled past.
+  const shipBottom = useRef(Infinity);
+  const [isShipInView, setIsShipInView] = useState(true);
   const divided = dueSoon.data && divideDue(dueSoon.data, today);
   const due = divided?.due;
   // New tasks that the API does not have yet.
@@ -141,6 +144,9 @@ export function HomeScreen() {
     <View className="flex-1 bg-background">
       <ScrollView
         testID="home"
+        onScroll={({ nativeEvent }) =>
+          setIsShipInView(nativeEvent.contentOffset.y < shipBottom.current)
+        }
         // Leaves room to scroll the last row clear of the + button.
         contentContainerClassName="grow pb-24"
         refreshControl={
@@ -154,7 +160,13 @@ export function HomeScreen() {
       >
         {/* Her edges are the colour of the page, so the top goes into the space
             above her. */}
-        <Ship className="-mt-2 w-4/5 self-center" />
+        <Ship
+          className="-mt-2 w-4/5 self-center"
+          isInView={isShipInView}
+          onLayout={({ nativeEvent: { layout } }) => {
+            shipBottom.current = layout.y + layout.height;
+          }}
+        />
         <View className="gap-1 px-4 pt-1 pb-2">
           <Text className="text-sm text-muted-foreground">
             {formatToday(today)}

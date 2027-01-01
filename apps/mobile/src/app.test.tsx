@@ -45,7 +45,8 @@ import {
 import { performAndroidHapticsAsync } from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import * as SecureStore from 'expo-secure-store';
-import { AccessibilityInfo } from 'react-native';
+import type { VideoPlayer } from 'expo-video';
+import { AccessibilityInfo, AppState } from 'react-native';
 import {
   fireGestureHandler,
   getByGestureTestId,
@@ -185,6 +186,14 @@ jest.mock('expo-image', () => ({
       clearMemoryCache: jest.fn(() => Promise.resolve(true)),
     },
   ),
+}));
+// The real view does not pass on its player, and the player here is Expo's own
+// stand-in.
+jest.mock('expo-video', () => ({
+  useVideoPlayer:
+    jest.requireActual<typeof import('expo-video')>('expo-video')
+      .useVideoPlayer,
+  VideoView: 'VideoView',
 }));
 jest.mock('expo-image-picker', () => ({
   requestCameraPermissionsAsync: jest.fn(),
@@ -1139,7 +1148,11 @@ describe('notifications', () => {
 });
 
 describe('the homepage', () => {
-  beforeEach(() => startSession('session'));
+  beforeEach(() => {
+    // A function in React Native's own stand-in.
+    AppState.currentState = 'active';
+    startSession('session');
+  });
 
   it('greets the user, and shows what is due', async () => {
     serveTasks(
@@ -1161,6 +1174,30 @@ describe('the homepage', () => {
     expect(screen.queryByText('No date')).toBeNull();
     // The list it is in says nothing about what to do today.
     expect(screen.queryByRole('button', { name: /^Action of/ })).toBeNull();
+  });
+
+  it('stops the ship once she has been scrolled past', async () => {
+    serveTasks({ ...task, dueDate: today() });
+    await openApp('/');
+    const player = () =>
+      screen.getByTestId('ship-video', { includeHiddenElements: true }).props
+        .player as VideoPlayer;
+    const scrollTo = (y: number) =>
+      fireEvent.scroll(screen.getByTestId('home'), {
+        nativeEvent: { contentOffset: { x: 0, y } },
+      });
+    await fireEvent(screen.getByTestId('ship'), 'layout', {
+      nativeEvent: { layout: { x: 0, y: 0, width: 300, height: 260 } },
+    });
+    expect(player().playing).toBe(true);
+
+    // Part of her can still be seen.
+    await scrollTo(259);
+    expect(player().playing).toBe(true);
+    await scrollTo(260);
+    expect(player().playing).toBe(false);
+    await scrollTo(100);
+    expect(player().playing).toBe(true);
   });
 
   it('finishes a task, which can be undone, and opens one', async () => {
