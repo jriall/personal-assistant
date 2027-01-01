@@ -6,5 +6,6 @@ import { AreaSuggestionsService } from './area-suggestions.service.js';
 @Module({
   controllers: [AreaSuggestionsController],
   providers: [AreaSuggester, AreaSuggestionsService],
+  exports: [AreaSuggestionsService],
 })
 export class AreaSuggestionsModule {}

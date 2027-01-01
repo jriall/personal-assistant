@@ -4,6 +4,8 @@ import {
   StreamableHTTPClientTransport,
 } from '@modelcontextprotocol/client';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import { vi } from 'vitest';
+import { AreaSuggester } from '../../src/area-suggestions/area-suggester.js';
 import { hash } from '../../src/auth/session.service.js';
 import { PrismaService } from '../../src/prisma/prisma.service.js';
 import { Attempt } from '../../test/claude.js';
@@ -103,6 +105,27 @@ async function fill(create: (path: string, input: Item) => Promise<string>) {
     year: 1988,
   });
   await create('birthdays', { name: 'Nadia Okoro', day: 2, month: 4 });
+}
+
+/**
+ * Turns on area suggestions, which choose Garden for anything about a hedge and
+ * nothing else. They are not Claude's here, so that every run has the same ones.
+ */
+export function suggestAreas(app: NestExpressApplication) {
+  const suggester = app.get(AreaSuggester);
+  vi.spyOn(suggester, 'isOn', 'get').mockReturnValue(true);
+  vi.spyOn(suggester, 'suggest').mockImplementation((title, areas) => {
+    const garden = areas.find(({ name }) => name === 'Garden');
+    const areaId = (/hedge/i.test(title) && garden?.id) || null;
+    return Promise.resolve({
+      outcome: areaId ? 'suggested' : 'none',
+      areaId,
+      model: 'stand-in',
+      inputTokens: null,
+      outputTokens: null,
+      durationMs: 0,
+    });
+  });
 }
 
 /**

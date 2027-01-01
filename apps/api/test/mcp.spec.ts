@@ -5,6 +5,7 @@ import {
 } from '@modelcontextprotocol/client';
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { AreaSuggester } from '../src/area-suggestions/area-suggester.js';
 import { today } from '../src/validation/today.js';
 import { Attempt } from './claude.js';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
@@ -535,6 +536,118 @@ describe('mcp', () => {
     expect(isError).toBe(true);
     expect(JSON.stringify(content)).toContain(reason);
     expect((await listTasks()).total).toBe(0);
+  });
+
+  describe('creating a task with area suggestions on', () => {
+    let home: string;
+    let work: string;
+
+    function suggestArea(areaId: string | null) {
+      const suggester = app.find(AreaSuggester);
+      vi.spyOn(suggester, 'isOn', 'get').mockReturnValue(true);
+      return vi.spyOn(suggester, 'suggest').mockResolvedValue({
+        outcome: areaId ? 'suggested' : 'none',
+        areaId,
+        model: 'claude-haiku-5-5',
+        inputTokens: 1,
+        outputTokens: 1,
+        durationMs: 1,
+      });
+    }
+
+    beforeEach(async () => {
+      home = (await createArea({ name: 'Home' })).id;
+      work = (await createArea({ name: 'Work' })).id;
+    });
+
+    it('chooses the area, and says so', async () => {
+      const suggest = suggestArea(home);
+      const { structuredContent } = await call('create_task', {
+        title: ' Clean the oven ',
+      });
+      expect(structuredContent).toMatchObject({
+        title: 'Clean the oven',
+        area: 'Home',
+        areaWasSuggested: true,
+      });
+      expect(Object.keys(structuredContent as object)).toEqual([
+        ...LISTED_FIELDS,
+        'description',
+        'areaWasSuggested',
+      ]);
+      expect(suggest).toHaveBeenCalledExactlyOnceWith(
+        'Clean the oven',
+        expect.any(Array),
+      );
+    });
+
+    it('lets the area be corrected, which the events show', async () => {
+      suggestArea(home);
+      const { structuredContent } = await call('create_task', {
+        title: 'Clean the oven',
+      });
+      const { id } = structuredContent as { id: string };
+      const corrected = await call('update_task', { id, areaId: work });
+      expect(corrected.structuredContent).toMatchObject({ area: 'Work' });
+      expect(
+        await app.prisma.event.findMany({
+          where: {
+            OR: [{ itemId: id }, { name: 'area_suggestion.requested' }],
+          },
+          orderBy: { id: 'asc' },
+        }),
+      ).toMatchObject([
+        {
+          name: 'area_suggestion.requested',
+          source: 'claude',
+          data: { taskId: id, areaId: home },
+        },
+        { name: 'task.created', source: 'claude' },
+        {
+          name: 'task.updated',
+          source: 'claude',
+          data: { changes: { areaId: { from: home, to: work } } },
+        },
+      ]);
+    });
+
+    it('leaves out the area if none is suggested', async () => {
+      suggestArea(null);
+      const { structuredContent } = await call('create_task', {
+        title: 'Clean the oven',
+      });
+      expect(structuredContent).toMatchObject({
+        area: null,
+        areaWasSuggested: false,
+      });
+    });
+
+    it('asks nothing if the user said where it goes', async () => {
+      const suggest = suggestArea(home);
+      const { id: projectId } = await createProject({ name: 'Kitchen' });
+      for (const [place, area] of [
+        [{ areaId: work }, 'Work'],
+        [{ areaId: null }, null],
+        [{ projectId }, null],
+      ] as const) {
+        const { structuredContent } = await call('create_task', {
+          title: 'Clean the oven',
+          ...place,
+        });
+        expect(structuredContent).toMatchObject({
+          area,
+          areaWasSuggested: false,
+        });
+      }
+      expect(suggest).not.toHaveBeenCalled();
+    });
+
+    it('asks nothing about a task that is not valid', async () => {
+      const suggest = suggestArea(home);
+      const { isError } = await call('create_task', { title: ' ' });
+      expect(isError).toBe(true);
+      expect(suggest).not.toHaveBeenCalled();
+    });
   });
 
   it('changes only the due date of a task', async () => {

@@ -52,10 +52,20 @@ export const openedTaskSchema = listedTaskSchema.extend({
   description: z.string().nullable().describe('Markdown'),
 });
 
+/** The same, for a task that Claude has just created. */
+export const createdTaskSchema = openedTaskSchema.extend({
+  areaWasSuggested: z
+    .boolean()
+    .describe(
+      'True if the app chose the area from the title. Then tell the user which area it chose, so that they can correct it',
+    ),
+});
+
 export type ListedTask = z.infer<typeof listedTaskSchema>;
 export type OpenedTask = z.infer<typeof openedTaskSchema>;
+export type CreatedTask = z.infer<typeof createdTaskSchema>;
 
-// Both copy each field by name, so that a new one is not included by default.
+// These copy each field by name, so that a new one is not included by default.
 
 const toRepeats = ({ repeatFrom, every, unit }: Schedule) => ({
   repeatFrom,
@@ -83,3 +93,9 @@ export const toOpenedTask = (task: Task, names: Names): OpenedTask => ({
   ...toListedTask(task, names),
   description: task.description,
 });
+
+export const toCreatedTask = (
+  task: Task,
+  names: Names,
+  areaWasSuggested: boolean,
+): CreatedTask => ({ ...toOpenedTask(task, names), areaWasSuggested });
