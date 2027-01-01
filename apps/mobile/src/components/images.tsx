@@ -41,7 +41,7 @@ import {
 import { apiUrl } from '@/lib/api';
 import { growImage, placeOf, type Rect } from '@/lib/grow';
 import { pickImages, type ImageSource } from '@/lib/image-files';
-import { toStorageSource } from '@/lib/storage-source';
+import { toSavedSource, toStorageSource } from '@/lib/storage-source';
 import { easeOut } from '@/lib/motion';
 import { colors } from '@/lib/theme';
 import { showFailure } from '@/lib/toast';
@@ -244,10 +244,7 @@ type PictureProps = {
   onFail: () => void;
 };
 
-/**
- * Saved on the phone under the image's ID, so that it can be shown when its link
- * has expired or there is no connection.
- */
+/** Also shown from a copy on the phone, without a connection. */
 function Thumbnail({
   id,
   link,
@@ -262,10 +259,7 @@ function Thumbnail({
   transition?: number;
 }) {
   const [failedUri, setFailedUri] = useState<string>();
-  // Without a link, only the saved copy can be found: no such site can exist.
-  const source = link
-    ? toStorageSource(link, apiUrl)
-    : { uri: `https://saved.invalid/${id}` };
+  const source = toSavedSource(id, `thumbnail-${id}`, link, apiUrl);
   if (failedUri === source.uri) {
     return isLoading ? null : (
       <ImageOffIcon size={24} color={colors.mutedForeground} />
@@ -276,7 +270,7 @@ function Thumbnail({
       // Android reports failures late, so without this, not finding a saved copy
       // could be blamed on the link that has replaced it.
       key={source.uri}
-      source={{ ...source, cacheKey: `thumbnail-${id}` }}
+      source={source}
       cachePolicy="disk"
       contentFit={fit}
       transition={transition}

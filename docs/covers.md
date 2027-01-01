@@ -1,6 +1,6 @@
 # Covers
 
-A project, area or note can have a cover: a wide image across the top of its page. It is only for show, so it is separate from the item's [images](images.md) and does not count towards their limit. The Android app does not show covers yet.
+A project, area or note can have a cover: a wide image across the top of its page. It is only for show, so it is separate from the item's [images](images.md) and does not count towards their limit.
 
 The API cleans a cover in the same way as an image, and keeps it in the same bucket, so it needs no other setup. Its two files are also called `image.webp` and `thumbnail.webp`, but the smaller one is up to 1,280 pixels long instead of 400, because a phone shows it across the whole screen.
 
@@ -9,6 +9,8 @@ The API cleans a cover in the same way as an image, and keeps it in the same buc
 Adding a cover replaces any other. The old one stays until the new one is saved, and its files are then removed. They can be recovered for 90 days, like those of images.
 
 In the web app, **Add cover** is beside the title, and the buttons to move, change and remove a cover are on it. They appear when it is pointed at or reached with the keyboard, and are always there on a touch screen. It is 240 pixels high, or 180 on a phone. Its link is a request of its own, so the page never waits for the picture, but keeps room for it. The browser chooses between the two copies by the width of the screen.
+
+In the Android app, an image button in the header adds a cover, and a pencil on the cover opens a menu to change, move or remove it. It is 180 pixels high, and always the smaller copy. The phone saves that copy the first time it is shown, so it then needs neither a link nor a connection. Without a connection, one that the phone has never shown is a plain band, and covers cannot be changed.
 
 ## Recovering covers
 
