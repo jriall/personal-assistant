@@ -17,7 +17,7 @@ const space = { width: 1200, height: 300 };
 it.each([
   ['up', -50, 60],
   ['down', 50, 40],
-  ['by less than one percent', 1, 50],
+  ['by less than one percent', 1, 49.8],
   ['past the top', 400, 0],
   ['past the bottom', -400, 100],
 ])('follows a drag %s', (_, distance, expected) => {

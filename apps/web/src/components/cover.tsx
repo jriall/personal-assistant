@@ -77,7 +77,8 @@ export function Cover({
   const removal = useRemoveCover(kind);
   const move = useMoveCover(kind);
   const { query, refresh } = useCoverLink(cover);
-  const [isMoving, setIsMoving] = useState(false);
+  /** Where it has been moved to, until that is saved. */
+  const [moved, setMoved] = useState<number | null>(null);
   // Kept while the question closes, so that its words do not change.
   const [question, setQuestion] = useState<Question>();
   const [isAsking, setIsAsking] = useState(false);
@@ -116,69 +117,68 @@ export function Cover({
     <>
       {(cover || isAdding) && (
         <section aria-label="Cover" className={cn('group/cover', BAND)}>
-          {cover && isMoving ? (
-            <MoveCover
+          {cover && (
+            <CoverPicture
               key={cover.id}
               cover={cover}
               link={query.data}
-              start={savedPosition}
+              position={moved ?? savedPosition}
               onFail={refresh}
-              onSave={(position) => {
+            />
+          )}
+          {cover && moved !== null ? (
+            <MoveCover
+              cover={cover}
+              position={moved}
+              onMove={setMoved}
+              onSave={() => {
+                const position = Math.round(moved);
                 if (position !== savedPosition) {
                   move.mutate({ id: cover.id, position });
                 }
               }}
               onClose={() => {
                 // So that the button is back before it gets focus.
-                flushSync(() => setIsMoving(false));
+                flushSync(() => setMoved(null));
                 moveButton.current?.focus();
               }}
             />
           ) : (
             cover && (
-              <>
-                <CoverPicture
-                  key={cover.id}
-                  cover={cover}
-                  link={query.data}
-                  position={savedPosition}
-                  onFail={refresh}
-                />
-                <div
-                  className={cn(
-                    CONTROLS,
-                    'transition-opacity pointer-fine:opacity-0 pointer-fine:group-has-focus-visible/cover:opacity-100 pointer-fine:group-hover/cover:opacity-100',
-                  )}
+              <div
+                className={cn(
+                  CONTROLS,
+                  'transition-opacity pointer-fine:opacity-0 pointer-fine:group-has-focus-visible/cover:opacity-100 pointer-fine:group-hover/cover:opacity-100',
+                )}
+              >
+                <CoverButton
+                  ref={moveButton}
+                  aria-disabled={isAdding}
+                  onClick={() => !isAdding && setMoved(savedPosition)}
                 >
-                  <CoverButton
-                    ref={moveButton}
-                    aria-disabled={isAdding}
-                    onClick={() => !isAdding && setIsMoving(true)}
-                  >
-                    <MoveVerticalIcon />
-                    Reposition
-                  </CoverButton>
-                  <CoverButton
-                    ref={changeButton}
-                    aria-label="Change cover"
-                    aria-disabled={isAdding}
-                    onClick={choose}
-                  >
-                    <ImageIcon />
-                    Change
-                  </CoverButton>
-                  <CoverButton
-                    aria-label="Remove cover"
-                    aria-disabled={isAdding}
-                    onClick={() =>
-                      !isAdding && ask({ kind: 'remove', id: cover.id })
-                    }
-                  >
-                    <XIcon />
-                    Remove
-                  </CoverButton>
-                </div>
-              </>
+                  <MoveVerticalIcon />
+                  Reposition
+                </CoverButton>
+                <CoverButton
+                  ref={changeButton}
+                  aria-label="Change cover"
+                  aria-disabled={isAdding}
+                  onClick={choose}
+                >
+                  <ImageIcon />
+                  Change
+                </CoverButton>
+                <CoverButton
+                  aria-label="Remove cover"
+                  aria-disabled={isAdding}
+                  onClick={() =>
+                    !isAdding && ask({ kind: 'remove', id: cover.id })
+                  }
+                >
+                  <XIcon />
+                  Remove
+                </CoverButton>
+              </div>
             )
           )}
           {isAdding && (
@@ -319,20 +319,17 @@ function CoverPicture({
 /** Moves the cover up or down, by dragging or with the keyboard. */
 function MoveCover({
   cover,
-  link,
-  start,
-  onFail,
+  position,
+  onMove,
   onSave,
   onClose,
 }: {
   cover: ItemCover;
-  link: CoverLink | undefined;
-  start: number;
-  onFail: () => void;
-  onSave: (position: number) => void;
+  position: number;
+  onMove: (position: number) => void;
+  onSave: () => void;
   onClose: () => void;
 }) {
-  const [position, setPosition] = useState(start);
   const drag = useRef<{ y: number; position: number }>(null);
   const handle = useRef<HTMLDivElement>(null);
 
@@ -341,7 +338,7 @@ function MoveCover({
   }, []);
 
   const save = () => {
-    onSave(position);
+    onSave();
     onClose();
   };
   function onKeyDown(event: KeyboardEvent) {
@@ -351,7 +348,7 @@ function MoveCover({
       Home: 0,
       End: 100,
     }[event.key];
-    if (next !== undefined) setPosition(next);
+    if (next !== undefined) onMove(next);
     else if (event.key === 'Enter') save();
     else if (event.key === 'Escape') onClose();
     else return;
@@ -361,12 +358,6 @@ function MoveCover({
 
   return (
     <>
-      <CoverPicture
-        cover={cover}
-        link={link}
-        position={position}
-        onFail={onFail}
-      />
       <div
         ref={handle}
         role="slider"
@@ -375,8 +366,8 @@ function MoveCover({
         aria-orientation="vertical"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={position}
-        aria-valuetext={`${position}% from the top`}
+        aria-valuenow={Math.round(position)}
+        aria-valuetext={`${Math.round(position)}% from the top`}
         className="absolute inset-0 grid cursor-grab touch-none place-items-center bg-black/20 outline-none select-none focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:ring-inset active:cursor-grabbing"
         onPointerDown={(event) => {
           event.currentTarget.setPointerCapture(event.pointerId);
@@ -386,7 +377,7 @@ function MoveCover({
           const from = drag.current;
           if (!from) return;
           const space = currentTarget.getBoundingClientRect();
-          setPosition(dragCover(from.position, clientY - from.y, cover, space));
+          onMove(dragCover(from.position, clientY - from.y, cover, space));
         }}
         onPointerUp={() => (drag.current = null)}
         onPointerCancel={() => (drag.current = null)}
