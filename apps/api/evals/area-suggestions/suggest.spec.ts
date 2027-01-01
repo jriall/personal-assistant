@@ -18,7 +18,9 @@ describe('writePrompt', () => {
       { title: 'Send the "final" report', areas: ['Work', 'Garden'] },
       { title: 'Something else', areas: [null] },
     ]);
-    expect(prompt).toContain('"Send the \\"final\\" report" -> 2\n"Something else" -> 0');
+    expect(prompt).toContain(
+      '"Send the \\"final\\" report" -> 2\n"Something else" -> 0',
+    );
   });
 });
 
@@ -40,7 +42,10 @@ it('allows only the number of an area, or 0', () => {
 
 it('counts each way of being right and wrong', () => {
   const garden = { title: 'Sharpen the lawnmower', areas: ['Garden'] };
-  const either = { title: 'Order seeds for the office', areas: ['Work', 'Garden'] };
+  const either = {
+    title: 'Order seeds for the office',
+    areas: ['Work', 'Garden'],
+  };
   const maybe = { title: 'Replace the torn gloves', areas: ['Garden', null] };
   const none = { title: 'Something else', areas: [null] };
   expect(
