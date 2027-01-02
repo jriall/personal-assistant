@@ -168,7 +168,9 @@ describe('the daily notification', () => {
     await travelTo('2027-07-10T23:30:00Z');
     expect(await list()).toEqual([]);
     await check();
-    expect(await texts()).toEqual(['Time to look after the plants: 1 task overdue']);
+    expect(await texts()).toEqual([
+      'Time to look after the plants: 1 task overdue',
+    ]);
   });
 
   it('does not come back once it is dismissed', async () => {
