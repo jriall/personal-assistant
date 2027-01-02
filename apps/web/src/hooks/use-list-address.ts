@@ -1,7 +1,7 @@
 import { useRouter, useSearchParams } from 'next/navigation';
-import { defaultSortParams, replaceParams } from '@/hooks/use-sort';
+import { defaultSortParams } from '@/hooks/use-sort';
 
-type Param = 'view' | 'show' | 'project' | 'area' | 'status' | 'due';
+type Param = 'view' | 'project' | 'area' | 'status' | 'due';
 
 /** The tab and filters of a list, which are kept in the address. */
 export function useListAddress(path: string) {
@@ -12,9 +12,8 @@ export function useListAddress(path: string) {
     const next = new URLSearchParams(params);
     if (value === null) next.delete(param);
     else next.set(param, value);
-    // Each tab opens in its own order and layout.
+    // Each tab opens in its own order.
     if (param === 'view') {
-      next.delete('show');
       next.delete(defaultSortParams.sort);
       next.delete(defaultSortParams.direction);
     }
@@ -32,8 +31,5 @@ export function useListAddress(path: string) {
     withParam,
     set: (param: Param, value: string | null) =>
       router.push(withParam(param, value), { scroll: false }),
-    /** For how a list is shown, which going back skips. */
-    replace: (param: Param, value: string | null) =>
-      replaceParams(change(param, value)),
   };
 }

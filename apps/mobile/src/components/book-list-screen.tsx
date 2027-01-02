@@ -32,15 +32,13 @@ import { ViewContent } from '@/components/view-content';
 import { ViewTabs } from '@/components/view-tabs';
 import { usePagedList, useSavedList } from '@/hooks/use-paged-list';
 import { areasQuery, bookPages, booksQuery } from '@/lib/api';
+import { getSavedLayouts, saveLayout } from '@/lib/book-layouts';
 
 export function BookListScreen() {
   const [current, setCurrent] = useState<BookView | null>(null);
   const [areaId, setAreaId] = useState<string | null>(null);
   const [sort, setSort] = useState<Sort<BookSort>>({});
-  /** What was chosen for each view, until the app closes. */
-  const [layouts, setLayouts] = useState<Partial<Record<BookView, BookLayout>>>(
-    {},
-  );
+  const [layouts, setLayouts] = useState(getSavedLayouts);
   const areas = useQuery(areasQuery);
   const router = useRouter();
   const { view, empty } = findBookView(current);
@@ -62,7 +60,10 @@ export function BookListScreen() {
           end={
             <BookLayoutSwitch
               value={layout}
-              onChange={(next) => setLayouts({ ...layouts, [view]: next })}
+              onChange={(next) => {
+                setLayouts({ ...layouts, [view]: next });
+                saveLayout(view, next);
+              }}
             />
           }
         >
