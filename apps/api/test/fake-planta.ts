@@ -4,7 +4,7 @@ import type { AddressInfo } from 'node:net';
 export const CODE = 'ABC123';
 
 export const next = (date: string) => ({
-  next: { date: `${date}T00:00:00.000Z` },
+  next: { date: `${date}T00:00:00.000000000Z` },
   completed: null,
 });
 
@@ -23,7 +23,8 @@ interface Received {
 
 /**
  * A local Planta, so that tests never use the real one. Each refresh token works
- * once, which is stricter than Planta is known to be.
+ * once. Planta itself still accepted an old one in January 2027, but does not
+ * promise to.
  */
 export async function startFakePlanta() {
   const requests: Received[] = [];

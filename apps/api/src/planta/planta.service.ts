@@ -85,7 +85,7 @@ export class PlantaService {
     const signal = AbortSignal.timeout(TIMEOUT);
     try {
       const tokens = await this.planta.refresh(refreshToken, signal);
-      // Straight away, because the old one may not work again. If another check
+      // Straight away, because the old one may stop working. If another check
       // used the old one too and was refused, this also undoes that.
       await this.prisma.plantaConnection.updateMany({
         where,
