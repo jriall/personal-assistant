@@ -17,6 +17,7 @@ type Affected = (
   | 'birthdays'
   | 'habits'
   | 'sessions'
+  | 'planta'
 )[];
 
 /** The opposite change, which must also return what the API changed with it. */

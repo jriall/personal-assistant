@@ -12,6 +12,7 @@ const pastTense = {
   stop: 'stopped',
   skip: 'skipped',
   dismiss: 'dismissed',
+  connect: 'connected',
   'sign out': 'signed out',
 };
 
@@ -31,7 +32,8 @@ export type Change = {
     | 'attachment'
     | 'device'
     | 'notification'
-    | 'notifications';
+    | 'notifications'
+    | 'Planta';
   /** Names what changed, never its value. */
   property?: string;
 };
