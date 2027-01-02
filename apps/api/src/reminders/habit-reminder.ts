@@ -5,37 +5,37 @@ export type RemindableHabit = Pick<
   Habit,
   'archivedAt' | 'pausedOn' | 'unit'
 > & {
-  progress: Pick<Habit['progress'], 'daysLeft' | 'isNeededToday'> & {
+  progress: Pick<Habit['progress'], 'todayAmount'> & {
     current: Pick<Habit['progress']['current'], 'period' | 'state'>;
   };
 };
 
 /**
- * Whether today can still decide if the target is met. `isNeededToday` is never
- * true for an amount in a week or month, such as 20 km, so those count on the
- * last day.
+ * Whether there is still something to do for the day, week or month. Every
+ * evening until the target is met, because the owner prefers a daily nag to
+ * hearing about a weekly habit when it is nearly too late.
  */
-const isLeftToday = ({
+const isLeft = ({
   archivedAt,
   pausedOn,
   unit,
-  progress: { current, daysLeft, isNeededToday },
-}: RemindableHabit) =>
-  !archivedAt &&
-  !pausedOn &&
-  current.state !== 'met' &&
-  (current.period === 'day' ||
-    isNeededToday ||
-    (unit !== null && daysLeft === 1));
+  progress: { current, todayAmount },
+}: RemindableHabit) => {
+  if (archivedAt || pausedOn || current.state === 'met') return false;
+  // Without an amount, a weekly or monthly habit is done at most once a day.
+  const isDoneForToday =
+    unit === null && current.period !== 'day' && todayAmount > 0;
+  return !isDoneForToday;
+};
 
 /** Null when nothing is left to do. */
 export function describeHabitsLeft(
   habits: RemindableHabit[],
 ): { title: string; count: number } | null {
-  const count = habits.filter(isLeftToday).length;
+  const count = habits.filter(isLeft).length;
   if (count === 0) return null;
   return {
-    title: `${count} ${count === 1 ? 'habit' : 'habits'} left today`,
+    title: `${count} ${count === 1 ? 'habit' : 'habits'} still to do`,
     count,
   };
 }

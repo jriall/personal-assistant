@@ -44,7 +44,7 @@ function Setting() {
           Notifications
         </Text>
         <Text className="text-muted-foreground">
-          A reminder at 9 pm if any habits are left that day.
+          A reminder at 9 pm every day that any habits are still to do.
         </Text>
       </View>
       {isBlocked && (

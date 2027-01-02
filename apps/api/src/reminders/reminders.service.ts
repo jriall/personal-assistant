@@ -60,7 +60,7 @@ export class RemindersService {
       category: 'habits',
       screen: 'habits',
       tag: 'habits',
-      // "Today" would then be wrong.
+      // Tomorrow has its own count.
       expiresAt: endOfDay(timeZone, new Date()),
     });
     const phones = accepted + unregistered + failed;
