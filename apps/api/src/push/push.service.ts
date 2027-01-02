@@ -12,9 +12,11 @@ import {
 } from './push-events.js';
 import type { PushMessage } from './push-message.js';
 
-/** How many of the user's phones a message was accepted for, or failed for. */
+/** What happened to a message, as how many of the user's phones. */
 export interface PushResult {
   accepted: number;
+  /** Their address no longer works, and has been forgotten. */
+  unregistered: number;
   failed: number;
 }
 
@@ -91,9 +93,8 @@ export class PushService {
     );
   }
 
-  /** Neither accepted nor failed if a phone no longer has such an address. */
   async sendTo(phones: Phone[], message: PushMessage): Promise<PushResult> {
-    const result = { accepted: 0, failed: 0 };
+    const result = { accepted: 0, unregistered: 0, failed: 0 };
     if (phones.length === 0) return result;
     const outcomes = await sendToFcm(
       this.fcm,
@@ -105,6 +106,7 @@ export class PushService {
       if (outcome === 'accepted') {
         result.accepted += 1;
       } else if (outcome === 'unregistered') {
+        result.unregistered += 1;
         // Only if the phone has not sent a new one since.
         await this.prisma.$transaction((db) =>
           this.clear(db, phone, 'unregistered'),

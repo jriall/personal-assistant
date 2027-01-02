@@ -50,8 +50,12 @@ export class RemindersService {
       view: 'active',
     });
     const left = describeHabitsLeft(items);
-    if (!left) return 0;
-    const { accepted, failed } = await this.push.send(userId, {
+    // Each run says what it did, because one that sends nothing also succeeds.
+    if (!left) {
+      this.logger.log('Habit reminder: not sent, because none are left');
+      return 0;
+    }
+    const { accepted, unregistered, failed } = await this.push.send(userId, {
       title: left.title,
       category: 'habits',
       screen: 'habits',
@@ -59,6 +63,10 @@ export class RemindersService {
       // "Today" would then be wrong.
       expiresAt: endOfDay(timeZone, new Date()),
     });
+    const phones = accepted + unregistered + failed;
+    this.logger.log(
+      `Habit reminder: ${left.count} left, ${phones} phones, ${accepted} accepted, ${unregistered} unregistered, ${failed} failed`,
+    );
     if (accepted > 0) {
       await this.events.record(
         this.prisma,

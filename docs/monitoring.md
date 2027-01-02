@@ -109,13 +109,27 @@ gcloud scheduler jobs run personal-assistant-reminders --project personal-assist
 gcloud logging read 'httpRequest.requestUrl:"/reminders/runs"' --project personal-assistant-518815 --freshness 1h --format 'table(timestamp, httpRequest.status)'
 ```
 
-- **204**: it worked, which includes having nothing to send: no habits are left, or no phone has notifications on.
+- **204**: it worked, which includes having nothing to send: no habits are left, or no phone has notifications on. The API's log says which, [as below](#what-a-run-did).
 - **401**: the token was refused. The API's log says why, starting with `Authentication rejected`.
 - **403**: the token was for another account than the one in `REMINDERS_ACCOUNT`.
 - **404**: the API has no such endpoint, because that variable is not set or its version is from before reminders.
 - **500**: at least one phone's reminder was refused, or Google could not be reached. The API's log has Google's code. `403` there means that the API's account may not send through the Firebase project.
 
 A 204 does not prove that the phone showed anything. For that, send a test from the app's account screen.
+
+### What a run did
+
+Each run logs how many habits were left and what happened on each phone, but never the habits' names or a phone's address:
+
+```sh
+gcloud logging read 'jsonPayload.message:"Habit reminder"' --project personal-assistant-518815 --freshness 2d --format 'table(timestamp, jsonPayload.message)'
+```
+
+- **not sent, because none are left**: see [which habits count](push-notifications.md#how-it-works).
+- **0 phones**: no phone has notifications on. Turn them on from the app's account screen.
+- **unregistered**: Google said that the address no longer works, so the API forgot it. Open the app to send a new one.
+- **accepted**: Google took it, so look at the phone. Opening the app also removes the reminder.
+- **failed**: the log has Google's code just before this.
 
 ## Book covers
 
