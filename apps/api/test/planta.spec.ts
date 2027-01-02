@@ -83,7 +83,10 @@ describe('connecting', () => {
   it('keeps the old connection when a code is refused', async () => {
     await connect().expect(200);
     const { body } = await connect('WRONG1').expect(400);
-    expect(body).toMatchObject({ message: 'Planta did not accept this code' });
+    expect(body).toMatchObject({
+      message:
+        'Planta did not accept this code. Each works once, for 15 minutes',
+    });
     expect(await status()).toEqual({ status: 'connected' });
   });
 

@@ -44,7 +44,9 @@ export class PlantaService {
       if (!(error instanceof PlantaError)) throw error;
       this.logger.warn(error.message);
       throw error.isRejection
-        ? new BadRequestException('Planta did not accept this code')
+        ? new BadRequestException(
+            'Planta did not accept this code. Each works once, for 15 minutes',
+          )
         : new ServiceUnavailableException('Planta is not available');
     }
     // Another account could have other plants, so count them again.

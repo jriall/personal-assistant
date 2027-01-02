@@ -6,8 +6,10 @@
 
 Planta's API needs Planta Premium.
 
-1. Open [getplanta.com/apps/manage](https://getplanta.com/apps/manage), sign in and create a code for an app. It works once.
+1. Open [getplanta.com/apps/manage](https://getplanta.com/apps/manage), sign in and create a code for an app. It works once, for 15 minutes.
 2. Send the code to `POST /planta/connection`.
+
+The code is only for connecting. The connection itself lasts until Planta refuses it, because the API gets a new token every day. Planta does not say how long a token lasts without being used.
 
 The next [check](monitoring.md#notification-checks), at two minutes past the hour, counts the tasks. Connecting again replaces the connection, and does not remove the old one from Planta's website.
 
