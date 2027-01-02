@@ -125,7 +125,7 @@ describe('the daily notification', () => {
         id: expect.any(String) as string,
         type: 'plants_due',
         emoji: '🪴',
-        text: 'Time to water the plants: 2 tasks due today and 1 overdue',
+        text: 'Time to look after the plants: 2 tasks due today and 1 overdue',
         taskTitle: null,
         link: { label: 'Open Planta', url: 'https://link.getplanta.com' },
         createdAt: expect.any(String) as string,
@@ -163,12 +163,12 @@ describe('the daily notification', () => {
     // 23:30 in London, and then 00:30.
     await travelTo('2027-07-10T22:30:00Z');
     expect(await texts()).toEqual([
-      'Time to water the plants: 1 task due today',
+      'Time to look after the plants: 1 task due today',
     ]);
     await travelTo('2027-07-10T23:30:00Z');
     expect(await list()).toEqual([]);
     await check();
-    expect(await texts()).toEqual(['Time to water the plants: 1 task overdue']);
+    expect(await texts()).toEqual(['Time to look after the plants: 1 task overdue']);
   });
 
   it('does not come back once it is dismissed', async () => {

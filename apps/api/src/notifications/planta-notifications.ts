@@ -22,7 +22,7 @@ export function describePlants({
     due === 0
       ? `${countTasks(overdue)} overdue`
       : `${countTasks(due)} due today${overdue > 0 ? ` and ${overdue} overdue` : ''}`;
-  return `Time to water the plants: ${counts}`;
+  return `Time to look after the plants: ${counts}`;
 }
 
 /** Once a day, from what `PlantaService` counted. */

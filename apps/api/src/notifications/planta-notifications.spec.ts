@@ -9,6 +9,6 @@ it.each([
   [0, 1, '1 task overdue'],
 ])('words %i due and %i overdue', (due, overdue, counts) => {
   expect(describePlants({ due, overdue })).toBe(
-    `Time to water the plants: ${counts}`,
+    `Time to look after the plants: ${counts}`,
   );
 });
