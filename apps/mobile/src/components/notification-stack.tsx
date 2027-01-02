@@ -1,7 +1,7 @@
 import type { Notification } from '@personal-assistant/api-client';
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react-native';
 import { useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Linking, Pressable, View } from 'react-native';
 import Animated, { LayoutAnimationConfig } from 'react-native-reanimated';
 import { Button } from '@/components/ui/button';
 import { Text } from '@/components/ui/text';
@@ -13,10 +13,17 @@ import {
 } from '@/hooks/use-notifications';
 import { fadeIn, fadeOut, slide } from '@/lib/motion';
 import { colors } from '@/lib/theme';
+import { showFailure } from '@/lib/toast';
 import { cn } from '@/lib/utils';
 
 /** The edges of the cards behind the first, the nearest first. */
 const EDGES = ['mx-2', 'mx-4'];
+
+/** Opens another app, or the browser on a phone that does not have it. */
+const openLink = (url: string, onOpened: () => void) =>
+  void Linking.openURL(url).then(onOpened, (error: Error) =>
+    showFailure({ verb: 'open', item: 'link' }, error),
+  );
 
 /** Notifications, as a stack of cards that expands to show them all. */
 export function NotificationStack() {
@@ -97,7 +104,7 @@ export function NotificationStack() {
 }
 
 function Card({
-  notification: { emoji, text, taskTitle },
+  notification: { emoji, text, taskTitle, link },
   count,
   onExpand,
   onAddTask,
@@ -154,6 +161,17 @@ function Card({
             onPress={onAddTask}
           >
             <Text>Add task</Text>
+          </Button>
+        )}
+        {link?.url.startsWith('https://') && onDismiss && (
+          <Button
+            variant="secondary"
+            role="link"
+            className="mb-3 ml-13 self-start"
+            // What it says is out of date once the user has been there.
+            onPress={() => openLink(link.url, onDismiss)}
+          >
+            <Text>{link.label}</Text>
           </Button>
         )}
       </View>

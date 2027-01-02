@@ -30,6 +30,7 @@ export type Change = {
     | 'image'
     | 'cover'
     | 'attachment'
+    | 'link'
     | 'device'
     | 'notification'
     | 'notifications'
