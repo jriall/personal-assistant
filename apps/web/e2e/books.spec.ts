@@ -146,7 +146,19 @@ test('track a book from wanting to read it to finishing it', async ({
     year.getByRole('link', { name: 'Open Dune, 4 stars' }),
   ).toBeVisible();
   await page.getByRole('button', { name: 'List' }).click();
-  await expect(page).toHaveURL(/show=list/);
+  await expect(row).toBeVisible();
+  // The choice is kept in this browser, for this tab only.
+  // The buttons are for the tab before until the next one has opened.
+  await tab('Want to read').click();
+  await expect(tab('Want to read')).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('button', { name: 'Covers' }).click();
+  await tab('Read').click();
+  await expect(tab('Read')).toHaveAttribute('aria-current', 'page');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'List' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
   // White space in the row opens the book.
   await row
     .getByRole('cell')

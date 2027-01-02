@@ -2,7 +2,6 @@
 
 import {
   bookViews,
-  findBookLayout,
   findBookView,
   NO_MATCHES,
   statusForNewBook,
@@ -15,6 +14,7 @@ import { CreateBook } from '@/components/create-book';
 import { PlaceFilterSelect } from '@/components/filter-select';
 import { ListPage, ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
+import { useBookLayout } from '@/hooks/use-book-layout';
 import { useFilterCounts } from '@/hooks/use-filter-counts';
 import { useListAddress } from '@/hooks/use-list-address';
 import { useAreas } from '@/hooks/use-lists';
@@ -23,7 +23,7 @@ import { countBooks } from '@/lib/api';
 export function BookListPage() {
   const address = useListAddress('/books');
   const { view, empty } = findBookView(address.get('view'));
-  const layout = findBookLayout(view, address.get('show'));
+  const [layout, setLayout] = useBookLayout(view);
   const areas = useAreas();
   // Anything in the address that is not a known area is ignored.
   const area = areas.data?.find(({ id }) => id === address.get('area'));
@@ -56,10 +56,7 @@ export function BookListPage() {
       filters={
         areas.data && (
           <>
-            <BookLayoutSwitch
-              value={layout}
-              onChange={(layout) => address.replace('show', layout)}
-            />
+            <BookLayoutSwitch value={layout} onChange={setLayout} />
             <PlaceFilterSelect
               name="area"
               count={count('area')}

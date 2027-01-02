@@ -3253,6 +3253,38 @@ describe('books', () => {
     expect(screen.getByRole('radio', { name: 'Covers' })).toBeChecked();
   });
 
+  it('remembers on the phone how each view shows its books', async () => {
+    const stored = new Map([
+      ['book-layout-read', 'list'],
+      // Such as from a newer version of the app.
+      ['book-layout-want_to_read', 'unknown'],
+    ]);
+    jest.mocked(SecureStore.getItem).mockImplementation((key) => {
+      if (key === 'book-layout-archived') throw new Error('Cannot decrypt');
+      return stored.get(key) ?? null;
+    });
+    try {
+      serve({ areas: [], books: [{ ...dune, status: 'read' }] });
+      await openApp();
+      await openPage('Books');
+      const list = () => screen.getByRole('radio', { name: 'List' });
+      await openView('Archived');
+      expect(list()).toBeChecked();
+      await openView('Want to read');
+      expect(list()).toBeChecked();
+      await openView('Read');
+      expect(list()).toBeChecked();
+
+      await chooseLayout('Covers');
+      expect(SecureStore.setItem).toHaveBeenCalledWith(
+        'book-layout-read',
+        'covers',
+      );
+    } finally {
+      jest.mocked(SecureStore.getItem).mockReset().mockReturnValue(null);
+    }
+  });
+
   describe('with covers', () => {
     const cover: Cover = { id: 'c1', width: 400, height: 600, position: 50 };
     const books = ['c1', 'c2', 'c3'].map((id): Book => ({
