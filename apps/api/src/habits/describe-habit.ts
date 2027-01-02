@@ -1,4 +1,4 @@
-import { fromDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate } from '../dates/database-date.js';
 import {
   newestTarget,
   pausedOn,

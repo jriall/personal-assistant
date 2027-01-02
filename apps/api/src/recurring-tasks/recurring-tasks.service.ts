@@ -15,10 +15,10 @@ import { isDuplicate } from '../prisma/is-duplicate.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
-import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate, toDatabaseDate } from '../dates/database-date.js';
 import { itemViewSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 import {
   isOpen,
   OccurrencesService,

@@ -6,7 +6,7 @@ import {
 import { Logger } from '@nestjs/common';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AreaSuggester } from '../src/area-suggestions/area-suggester.js';
-import { today } from '../src/validation/today.js';
+import { today } from '../src/dates/today.js';
 import { Attempt } from './claude.js';
 import { UNKNOWN_ID, useSignedInApp } from './signed-in-app.js';
 

@@ -18,12 +18,12 @@ import { isDuplicate } from '../prisma/is-duplicate.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { PlaceService } from '../projects/place.service.js';
 import { OccurrencesService } from '../recurring-tasks/occurrences.service.js';
-import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate, toDatabaseDate } from '../dates/database-date.js';
 import { countValues } from '../validation/filter-counts.js';
 import { anyOfSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
 import { DESCRIPTION_MAX } from '../validation/text.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 import { withClaudeAddition } from './claude-addition.js';
 import type {
   AddToDescription,

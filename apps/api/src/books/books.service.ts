@@ -8,11 +8,11 @@ import { coverSql } from '../covers/cover-rows.js';
 import { imagesSql } from '../images/image-rows.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate, toDatabaseDate } from '../dates/database-date.js';
 import { countValues } from '../validation/filter-counts.js';
 import { sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 import { changeDates, type ReadingDates } from './book-dates.js';
 import {
   bookArchivedEvent,

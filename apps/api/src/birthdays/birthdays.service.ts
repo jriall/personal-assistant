@@ -9,7 +9,7 @@ import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 import type {
   Birthday,
   BirthdayList,

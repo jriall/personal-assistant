@@ -1,7 +1,7 @@
 import { Prisma } from '../generated/prisma/client.js';
 import type { TaskAction } from '../generated/prisma/enums.js';
 import { sortSql } from '../validation/list.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 
 export const TaskView = {
   inbox: 'inbox',

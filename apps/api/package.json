@@ -17,8 +17,8 @@
     "test": "vitest run",
     "evals": "vitest run --config vitest.evals.config.ts",
     "openapi": "vitest run test/openapi.spec.ts --update",
-    "notifications:check": "nest start --entryFile check-notifications",
-    "book-covers:find": "nest start --entryFile find-book-covers",
+    "notifications:check": "nest start --entryFile commands/check-notifications",
+    "book-covers:find": "nest start --entryFile commands/find-book-covers",
     "db:migrate": "prisma migrate dev && prisma generate"
   },
   "dependencies": {

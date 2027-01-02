@@ -1,4 +1,7 @@
-import { listGoogleEvents, toCalendarIds } from './calendar/google-calendar.js';
+import {
+  listGoogleEvents,
+  toCalendarIds,
+} from '../calendar/google-calendar.js';
 
 // Tests whether the API's service account can read each of the calendars in
 // CALENDAR_IDS, and says nothing about what is in them. Only works on Google
