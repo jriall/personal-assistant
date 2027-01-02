@@ -19,9 +19,11 @@ const FIELDS =
   'key,title,author_name,cover_i,first_publish_year,number_of_pages_median,edition_count';
 /** Becomes part of an address, so it must have exactly this form. */
 const workKey = z.string().regex(/^\/works\/OL\d+W$/);
+/** Searches list an edition that belongs to no work as if it were one. */
+const loneEditionKey = z.string().regex(/^\/works\/OL\d+M$/);
 
 const resultSchema = z.object({
-  key: workKey,
+  key: z.union([workKey, loneEditionKey]),
   title: z.string(),
   author_name: z.array(z.string()).optional(),
   /** Missing or -1 without a cover. */
@@ -104,15 +106,17 @@ export class OpenLibrary {
       fields: FIELDS,
     }).toString();
     const { docs } = await this.getJson(url, resultsSchema, signal);
-    return docs.map((result) => ({
-      key: result.key,
-      title: result.title,
-      authors: result.author_name ?? [],
-      coverId: toCoverId(result.cover_i),
-      year: result.first_publish_year ?? null,
-      pageCount: result.number_of_pages_median ?? null,
-      editionCount: result.edition_count ?? 0,
-    }));
+    return docs
+      .filter(({ key }) => workKey.safeParse(key).success)
+      .map((result) => ({
+        key: result.key,
+        title: result.title,
+        authors: result.author_name ?? [],
+        coverId: toCoverId(result.cover_i),
+        year: result.first_publish_year ?? null,
+        pageCount: result.number_of_pages_median ?? null,
+        editionCount: result.edition_count ?? 0,
+      }));
   }
 
   /** The front covers of a book's editions, without repeating any. */
