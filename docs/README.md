@@ -23,6 +23,12 @@ Start with [Get started](../README.md#get-started) in the main README. The long-
 - [Monitoring](monitoring.md): traces, logs, error reports, alerts, and unexpected traffic or costs
 - [Backups](backups.md): how the database is backed up, and restoring it
 
+## Instructions for agent skills
+
+- [Issue tracker](agents/issue-tracker.md): where specs and tickets are kept
+- [Triage labels](agents/triage-labels.md): what each label means
+- [Domain docs](agents/domain.md): where terms and decisions are recorded
+
 ## When something goes wrong
 
 - [A release is faulty](deployment.md#rolling-back-a-release)
