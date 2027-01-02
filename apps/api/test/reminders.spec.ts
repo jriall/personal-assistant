@@ -96,9 +96,11 @@ const run = (token?: string) => {
   return token === undefined ? sent : sent.auth(token, { type: 'bearer' });
 };
 const runNow = async () => run(await google.idToken(AUDIENCE, claims));
+const spyOnLog = () => vi.spyOn(Logger.prototype, 'log').mockReturnValue();
 const sentTo = () => fcm.requests.map(({ message }) => message.token).sort();
 
 it('sends how many habits are left to each phone, until midnight', async () => {
+  const log = spyOnLog();
   await addHabit();
   await addHabit();
   await addPhone('first');
@@ -117,8 +119,12 @@ it('sends how many habits are left to each phone, until midnight', async () => {
       notification: { channel_id: 'habits', tag: 'habits' },
     },
   });
-  // Neither to Google nor in the history.
+  expect(log).toHaveBeenCalledWith(
+    'Habit reminder: 2 left, 2 phones, 2 accepted, 0 unregistered, 0 failed',
+  );
+  // Neither to Google, nor in the log or the history.
   expect(JSON.stringify(fcm.requests)).not.toContain('Private');
+  expect(JSON.stringify(log.mock.calls)).not.toMatch(/Private|first|second/);
   const events = await prisma.event.findMany();
   expect(events).toMatchObject([
     {
@@ -130,6 +136,7 @@ it('sends how many habits are left to each phone, until midnight', async () => {
 });
 
 it('sends nothing when every habit is done', async () => {
+  const log = spyOnLog();
   const { id } = await addHabit();
   await prisma.habitDay.create({
     data: { habitId: id, date: new Date('2027-05-05'), amount: 1 },
@@ -137,23 +144,34 @@ it('sends nothing when every habit is done', async () => {
   await addPhone('first');
   expect((await runNow()).status).toBe(204);
   expect(fcm.requests).toEqual([]);
+  expect(log).toHaveBeenCalledWith(
+    'Habit reminder: not sent, because none are left',
+  );
   expect(await prisma.event.count()).toBe(0);
 });
 
 it('succeeds when no phone has notifications on', async () => {
+  const log = spyOnLog();
   await addHabit();
   await addPhone(null);
   expect((await runNow()).status).toBe(204);
+  expect(log).toHaveBeenCalledWith(
+    'Habit reminder: 1 left, 0 phones, 0 accepted, 0 unregistered, 0 failed',
+  );
   expect(await prisma.event.count()).toBe(0);
 });
 
 it('reaches the other phones when one address no longer works', async () => {
+  const log = spyOnLog();
   await addHabit();
   const { id } = await addPhone('old');
   await addPhone('new');
   fcm.answers.set('old', { status: 404, errorCode: 'UNREGISTERED' });
   expect((await runNow()).status).toBe(204);
   expect(sentTo()).toEqual(['new', 'old']);
+  expect(log).toHaveBeenCalledWith(
+    'Habit reminder: 1 left, 2 phones, 1 accepted, 1 unregistered, 0 failed',
+  );
   const { pushAddress } = await prisma.session.findUniqueOrThrow({
     where: { id },
   });
@@ -166,6 +184,7 @@ it('reaches the other phones when one address no longer works', async () => {
 });
 
 it('fails after trying every phone, so that it is tried again', async () => {
+  const info = spyOnLog();
   const log = vi.spyOn(Logger.prototype, 'error').mockReturnValue();
   await addHabit();
   await addPhone('broken');
@@ -177,6 +196,9 @@ it('fails after trying every phone, so that it is tried again', async () => {
     { name: 'reminder.sent' },
   ]);
   expect(log).toHaveBeenCalledWith('FCM answered 503 UNAVAILABLE');
+  expect(info).toHaveBeenCalledWith(
+    'Habit reminder: 1 left, 2 phones, 1 accepted, 0 unregistered, 1 failed',
+  );
   expect(JSON.stringify(log.mock.calls)).not.toContain('broken');
 });
 
