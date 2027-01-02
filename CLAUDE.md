@@ -116,3 +116,9 @@ pnpm monorepo in TypeScript.
 - When a pull request changes `infra/`, say so clearly in its description, and whether to apply the change before or after the app is released, and why.
 - Before applying a Terraform change, show the owner a summary of the plan, pointing out anything that is deleted, replaced or changes permissions. Apply only that saved plan, and only once the owner has agreed to it. If it has to be planned again, ask again.
 - Ask before making a decision that would be hard to reverse.
+
+## Agent skills
+
+- Before you create, read or change a spec or ticket, read `docs/agents/issue-tracker.md`.
+- Before you apply a triage label, read `docs/agents/triage-labels.md`.
+- Before you name a domain concept, read `docs/agents/domain.md`.
