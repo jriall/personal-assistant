@@ -1,5 +1,5 @@
 import type { Prisma } from '../generated/prisma/client.js';
-import { fromDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate } from '../dates/database-date.js';
 import type { Target } from './target.js';
 
 /** Everything that is needed to describe a habit. */

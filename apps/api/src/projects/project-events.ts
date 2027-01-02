@@ -5,7 +5,7 @@ import {
   type Changes,
 } from '../events/event.js';
 import type { Project } from '../generated/prisma/client.js';
-import { fromDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate } from '../dates/database-date.js';
 
 /** What events say about a project. */
 interface ProjectState {

@@ -8,7 +8,7 @@ import type {
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Task } from '../tasks/task.dto.js';
 import { TasksService } from '../tasks/tasks.service.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 import type { Notification, NotificationList } from './notification.dto.js';
 import {
   notificationCreatedEvent,

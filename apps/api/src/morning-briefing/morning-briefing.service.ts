@@ -4,7 +4,7 @@ import { CalendarService } from '../calendar/calendar.service.js';
 import { EventsService } from '../events/events.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TasksService } from '../tasks/tasks.service.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 import { BriefingWriter } from './briefing-writer.js';
 import { describeDay } from './describe-day.js';
 import { morningBriefingRequestedEvent } from './morning-briefing-events.js';

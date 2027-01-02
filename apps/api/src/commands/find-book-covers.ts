@@ -1,8 +1,8 @@
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module.js';
-import { BookCoversService } from './book-covers/book-covers.service.js';
-import { describeError } from './errors/describe-error.js';
-import { runAsSystem } from './request-context/request-context.js';
+import { AppModule } from '../app.module.js';
+import { BookCoversService } from '../book-covers/book-covers.service.js';
+import { describeError } from '../errors/describe-error.js';
+import { runAsSystem } from '../request-context/request-context.js';
 
 // Looks for the covers of a few books, as Cloud Scheduler does every hour on the
 // live app. For local development, where nothing calls the endpoint.

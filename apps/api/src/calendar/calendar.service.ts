@@ -1,7 +1,7 @@
 import { Inject, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { Env } from '../config/env.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 import type { Calendar } from './calendar.dto.js';
 import {
   GoogleCalendarError,

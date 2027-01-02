@@ -2,7 +2,8 @@ import { ApiProperty } from '@nestjs/swagger';
 import { IsEnum, IsInt, Max, Min } from 'class-validator';
 import type { RecurringTask } from '../generated/prisma/client.js';
 import { RepeatFrom, RepeatUnit } from '../generated/prisma/enums.js';
-import { fromDatabaseDate, IsDateOnly } from '../validation/date.js';
+import { fromDatabaseDate } from '../dates/database-date.js';
+import { IsDateOnly } from '../validation/date.js';
 
 export const REPEAT_MAX = 365;
 

@@ -15,7 +15,7 @@ import {
   taskUpdatedEvent,
 } from '../tasks/task-events.js';
 import type { Recurrence } from '../tasks/task.dto.js';
-import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate, toDatabaseDate } from '../dates/database-date.js';
 import { toSchedule } from './schedule.dto.js';
 import { isCloseToLast, nextDate, type Finished } from './schedule.js';
 

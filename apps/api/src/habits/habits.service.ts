@@ -11,9 +11,9 @@ import type { HabitPauseReason } from '../generated/prisma/enums.js';
 import { isDuplicate } from '../prisma/is-duplicate.js';
 import { lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate, toDatabaseDate } from '../dates/database-date.js';
 import type { ItemView } from '../validation/list.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 import {
   toChart,
   toHabit,

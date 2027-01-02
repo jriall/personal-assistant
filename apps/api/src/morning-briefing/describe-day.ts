@@ -2,7 +2,7 @@ import type { Birthday } from '../birthdays/birthday.dto.js';
 import type { CalendarEvent } from '../calendar/calendar.dto.js';
 import { daysBetween } from '../recurring-tasks/schedule.js';
 import type { Task } from '../tasks/task.dto.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 
 // This text is sent to Anthropic, so ask the owner before adding anything to it.
 // It has no network or clock, so that every kind of day can be tested.

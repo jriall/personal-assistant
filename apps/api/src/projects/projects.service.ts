@@ -12,11 +12,11 @@ import { coverSql, itemCovers, withCover } from '../covers/cover-rows.js';
 import { imagesSql, itemImages } from '../images/image-rows.js';
 import { holdItem, lockItem } from '../prisma/lock-item.js';
 import { PrismaService } from '../prisma/prisma.service.js';
-import { fromDatabaseDate, toDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate, toDatabaseDate } from '../dates/database-date.js';
 import { countValues, type FilterCounts } from '../validation/filter-counts.js';
 import { itemViewSql, sortSql } from '../validation/list.js';
 import { findPage, pageSql, toTotal } from '../validation/paging.js';
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 import {
   ProjectDue,
   type CountProjects,

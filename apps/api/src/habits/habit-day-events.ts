@@ -1,6 +1,6 @@
 import { findChanges, type BaseEvent, type Changes } from '../events/event.js';
 import type { HabitDay } from '../generated/prisma/client.js';
-import { fromDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate } from '../dates/database-date.js';
 
 /** What events say about how much of a habit was done on one day. */
 interface HabitDayState {

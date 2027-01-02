@@ -1,8 +1,8 @@
 import { NestFactory } from '@nestjs/core';
-import { AppModule } from './app.module.js';
-import { describeError } from './errors/describe-error.js';
-import { NotificationsService } from './notifications/notifications.service.js';
-import { runAsSystem } from './request-context/request-context.js';
+import { AppModule } from '../app.module.js';
+import { describeError } from '../errors/describe-error.js';
+import { NotificationsService } from '../notifications/notifications.service.js';
+import { runAsSystem } from '../request-context/request-context.js';
 
 // Creates the notifications that are due, as Cloud Scheduler does every hour on
 // the live app. For local development, where nothing calls the endpoint.

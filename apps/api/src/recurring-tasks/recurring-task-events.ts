@@ -5,7 +5,7 @@ import {
   type Changes,
 } from '../events/event.js';
 import type { RecurringTask } from '../generated/prisma/client.js';
-import { fromDatabaseDate } from '../validation/date.js';
+import { fromDatabaseDate } from '../dates/database-date.js';
 
 /** What events say about a recurring task. Its occurrences have their own. */
 interface RecurringTaskState {

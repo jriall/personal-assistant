@@ -1,4 +1,4 @@
-import { today } from '../validation/today.js';
+import { today } from '../dates/today.js';
 
 const HOUR = 60 * 60 * 1000;
 

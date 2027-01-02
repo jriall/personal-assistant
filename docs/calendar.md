@@ -28,7 +28,7 @@ gcloud run jobs deploy calendar-check --wait --max-retries 0 \
   --image "$(gcloud run services describe personal-assistant-api --format 'value(spec.template.spec.containers[0].image)')" \
   --service-account api-runtime@personal-assistant-518815.iam.gserviceaccount.com \
   --set-env-vars "^;^CALENDAR_IDS=$CALENDAR_IDS" \
-  --command node --args dist/check-calendar.js
+  --command node --args dist/commands/check-calendar.js
 gcloud logging read 'resource.labels.job_name="calendar-check" AND logName:"run.googleapis.com%2Fstd"' --freshness 10m --format 'value(textPayload)'
 gcloud run jobs delete calendar-check --quiet
 ```
