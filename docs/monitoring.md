@@ -100,7 +100,7 @@ gcloud logging read 'httpRequest.requestUrl:"/notification-checks"' --project pe
 
 ## Evening reminders
 
-A Cloud Scheduler job, `personal-assistant-reminders`, asks the API at 21:00 in London to send the [push notification](push-notifications.md) of the habits left today. A run that fails is tried twice more within a few minutes. An email arrives about an hour and a half after the first evening without one that worked.
+A Cloud Scheduler job, `personal-assistant-reminders`, asks the API at 21:00 in London to send the [push notification](push-notifications.md) of the habits still to do. A run that fails is tried twice more within a few minutes. An email arrives about an hour and a half after the first evening without one that worked.
 
 It is defined in `infra/reminders.tf`. To run it now, then see what the API replied:
 

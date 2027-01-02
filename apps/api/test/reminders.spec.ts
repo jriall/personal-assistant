@@ -59,14 +59,14 @@ const addPhone = (pushAddress: string | null, expiresAt = '2027-06-01') =>
       expiresAt: new Date(expiresAt),
     },
   });
-const addHabit = () =>
+const addHabit = (period: 'day' | 'week' = 'day') =>
   prisma.habit.create({
     data: {
       id: randomUUID(),
       userId,
       name: 'Private habit',
       targets: {
-        create: { startsOn: new Date('2027-05-01'), amount: 1, period: 'day' },
+        create: { startsOn: new Date('2027-05-01'), amount: 1, period },
       },
     },
   });
@@ -112,7 +112,7 @@ it('sends how many habits are left to each phone, until midnight', async () => {
   expect([response.status, response.text]).toEqual([204, '']);
   expect(sentTo()).toEqual(['first', 'second']);
   expect(fcm.requests[0]?.message).toMatchObject({
-    notification: { title: '2 habits left today' },
+    notification: { title: '2 habits still to do' },
     data: { screen: 'habits' },
     android: {
       ttl: '10800s',
@@ -133,6 +133,15 @@ it('sends how many habits are left to each phone, until midnight', async () => {
       data: { kind: 'habits', count: 2 },
     },
   ]);
+});
+
+it('reminds of a weekly habit days before the week ends', async () => {
+  await addHabit('week');
+  await addPhone('first');
+  expect((await runNow()).status).toBe(204);
+  expect(fcm.requests[0]?.message).toMatchObject({
+    notification: { title: '1 habit still to do' },
+  });
 });
 
 it('sends nothing when every habit is done', async () => {

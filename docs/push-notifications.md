@@ -1,8 +1,8 @@
 # Push notifications
 
-The API can send notifications to the Android app, through Firebase Cloud Messaging (FCM). There is one so far: a reminder at 21:00, London time, of how many habits are left today. It only holds the count, because Google and the phone's lock screen would both show anything else.
+The API can send notifications to the Android app, through Firebase Cloud Messaging (FCM). There is one so far: a reminder at 21:00, London time, of how many habits are still to do. It only holds the count, because Google and the phone's lock screen would both show anything else.
 
-These are separate from the notifications on the homepage, which stay until they are dismissed. "3 habits left today" would be wrong by the morning.
+These are separate from the notifications on the homepage, which stay until they are dismissed. "3 habits still to do" would be wrong by the morning.
 
 ## How it works
 
@@ -12,7 +12,7 @@ These are separate from the notifications on the homepage, which stay until they
 
 `src/push` knows how to send, and only `fcm.ts` there knows about FCM. `src/reminders` knows what to say.
 
-A habit counts if today can still decide whether its target is met: daily habits, weekly or monthly ones that can now only be met by doing them today, and weekly or monthly amounts, such as 20 km, on the last day. The homepage does not say that the last kind is needed today, and counts only daily habits, so the numbers can differ.
+A habit counts every evening until its target for the day, week or month is met, unless it is paused. So a habit for once a week is in the reminder from Monday until it is done. A weekly or monthly one that is done on several days, such as 3 times a week, does not count on a day that it was done, because nothing is left to do until tomorrow. An amount, such as 20 km a week, counts until all of it is done. The homepage counts only daily habits, so the numbers can differ.
 
 ## On the phone
 
