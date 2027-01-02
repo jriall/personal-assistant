@@ -6,6 +6,7 @@ import { useRef } from 'react';
 import { ListSkeleton } from '@/components/list-page';
 import { LoadError } from '@/components/load-error';
 import { LoadMore } from '@/components/load-more';
+import { PlantaSection } from '@/components/planta-section';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import {
@@ -123,6 +124,7 @@ export function DevicesPage() {
       ) : (
         <ListSkeleton label="Loading devices" />
       )}
+      <PlantaSection />
     </div>
   );
 }

@@ -38,6 +38,7 @@ import {
   type Note,
   type NoteCounts,
   type Notification,
+  type PlantaConnection,
   type PreviewDates,
   type Project,
   type ProjectCounts,
@@ -694,6 +695,16 @@ export async function restoreHabit(id: string) {
 }
 
 /** Every one not yet dismissed, the newest first. Never a page. */
+/** Whether the app for looking after plants is connected. */
+export async function getPlanta(): Promise<PlantaConnection> {
+  return unwrap(await client.GET('/planta/connection'));
+}
+
+/** Takes a code from Planta's website, which works once. */
+export async function connectPlanta(code: string): Promise<PlantaConnection> {
+  return unwrap(await client.POST('/planta/connection', { body: { code } }));
+}
+
 export async function listNotifications(): Promise<Notification[]> {
   return unwrap(await client.GET('/notifications')).items;
 }

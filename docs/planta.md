@@ -7,7 +7,7 @@
 Planta's API needs Planta Premium.
 
 1. Open [getplanta.com/apps/manage](https://getplanta.com/apps/manage), sign in and create a code for an app. It works once, for 15 minutes.
-2. Send the code to `POST /planta/connection`.
+2. In the web app, open **Devices** from the account menu, and paste the code under **Planta**.
 
 The code is only for connecting. The connection itself lasts until Planta refuses it, because the API gets a new token every day. Planta does not say how long a token lasts without being used.
 
@@ -15,7 +15,7 @@ The next [check](monitoring.md#notification-checks), at two minutes past the hou
 
 ## How it works
 
-The hourly check asks Planta for all the plants, until it has the counts for that day. It saves only the counts, in `planta_connections`, and creates a notification from them if there are any tasks. That notification is only shown on its own day.
+The hourly check asks Planta for all the plants, until it has the counts for that day. It saves only the counts, in `planta_connections`, and creates a notification from them if there are any tasks. On a phone, the notification has a button that opens Planta, which also dismisses it. A computer has none, because the link only leads to Planta's website there. That notification is only shown on its own day.
 
 There is no public documentation of Planta's API. This uses the [copy of its schema](https://github.com/natekspencer/ha-planta/blob/main/docs/openapi.json) in the Home Assistant integration, which follows the same API.
 

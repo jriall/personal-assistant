@@ -13,4 +13,8 @@ it('names the item, and the property if only one changed', () => {
   const project = { verb: 'archive', item: 'project' } as const;
   expect(successMessage(project)).toBe('Project archived successfully');
   expect(failureMessage(project)).toBe("Couldn't archive project");
+
+  const planta = { verb: 'connect', item: 'Planta' } as const;
+  expect(successMessage(planta)).toBe('Planta connected successfully');
+  expect(failureMessage(planta)).toBe("Couldn't connect Planta");
 });

@@ -4,7 +4,7 @@ import type { Notification } from '@personal-assistant/api-client';
 import { ChevronDownIcon, ChevronUpIcon, XIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Collapse } from '@/components/collapse';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { useKeepFocus } from '@/hooks/use-keep-focus';
 import { useLeaving } from '@/hooks/use-leaving';
 import {
@@ -111,7 +111,7 @@ export function NotificationStack({ className }: { className?: string }) {
 }
 
 const Card = ({
-  notification: { emoji, text, taskTitle },
+  notification: { emoji, text, taskTitle, link },
   count,
   onExpand,
   onAddTask,
@@ -142,6 +142,22 @@ const Card = ({
         >
           Add task
         </Button>
+      )}
+      {/* Only on a touch screen, because on a computer it opens no app. */}
+      {link?.url.startsWith('https://') && (
+        <a
+          href={link.url}
+          target="_blank"
+          rel="noreferrer"
+          className={cn(
+            buttonVariants({ variant: 'secondary', size: 'sm' }),
+            'relative z-1 hidden pointer-coarse:inline-flex',
+          )}
+          // What it says is out of date once the user has been there.
+          onClick={onDismiss}
+        >
+          {link.label}
+        </a>
       )}
     </div>
     {count > 1 && (

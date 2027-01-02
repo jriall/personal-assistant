@@ -181,6 +181,37 @@ it('adds the suggested task, and says so once it is saved', async () => {
   expect(dismissNotifications).not.toHaveBeenCalled();
 });
 
+it('dismisses the card when its link is opened', async () => {
+  await show('Ada', 'Grace');
+  expect(document.querySelector('li a')).toBeNull();
+  saved = [
+    {
+      ...notification('Alan'),
+      link: { label: 'Open Planta', url: 'https://example.com/' },
+    },
+  ];
+  refresh();
+  await showsCards('Alan');
+  const link = document.querySelector<HTMLAnchorElement>('li a');
+  expect(link?.textContent).toBe('Open Planta');
+  expect(link?.href).toBe('https://example.com/');
+  // The browser would otherwise try to leave the page.
+  link?.addEventListener('click', (event) => event.preventDefault());
+  link?.click();
+  await hasDismissals(1);
+  expect(dismissals[0]?.ids).toEqual(['Alan']);
+});
+
+it('has no link to anything but a secure address', async () => {
+  await show('Ada');
+  saved = [
+    { ...notification('Alan'), link: { label: 'Open', url: 'other:app' } },
+  ];
+  refresh();
+  await showsCards('Alan');
+  expect(document.querySelector('li a')).toBeNull();
+});
+
 it('returns the card if its task cannot be added, and says why', async () => {
   await show('Ada');
   button('Add task: Buy a gift for Ada').click();
