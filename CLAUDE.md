@@ -35,6 +35,7 @@ The rules for each part of the app are in `.claude/rules`. Claude Code loads a f
 - `notifications.md`: notifications, push notifications and reminders
 - `calendar.md`, `morning-briefing.md`, `area-suggestions.md`, `weather.md` and `search.md`: each of those features, and what may leave the app for it
 - `claude.md`: the MCP server, what Claude may see, and OAuth
+- `planta.md`: how many plants need care, and the connection to Planta
 - `monitoring.md`: what error reports and traces may hold
 - `infrastructure.md`: hosting, Terraform, releases and backups
 
@@ -98,7 +99,7 @@ pnpm monorepo in TypeScript.
 
 - Unit test logic with meaningful branches.
 - Evals, and any other script or test that calls a real LLM API, cost money. This applies in every folder and to every provider. Never run them in CI. Never run them locally without the owner's explicit permission for that run, after saying which model and about how much it will cost, even where this file or one in `.claude/rules` says to run them.
-- Test API behaviour over HTTP against a real PostgreSQL database; do not mock Prisma. Do mock third-party services. Tests and local development must never use the real images bucket: `IMAGES_ENDPOINT` points to a stand-in. Tests must never use the real Open-Meteo, Open Library, Anthropic or Firebase either: `WEATHER_ENDPOINT`, `OPEN_LIBRARY_ENDPOINT` and `OPEN_LIBRARY_COVERS_ENDPOINT`, `ANTHROPIC_ENDPOINT` and `FCM_ENDPOINT` point to theirs.
+- Test API behaviour over HTTP against a real PostgreSQL database; do not mock Prisma. Do mock third-party services. Tests and local development must never use the real images bucket: `IMAGES_ENDPOINT` points to a stand-in. Tests must never use the real Open-Meteo, Planta, Open Library, Anthropic or Firebase either: `WEATHER_ENDPOINT`, `PLANTA_ENDPOINT`, `OPEN_LIBRARY_ENDPOINT` and `OPEN_LIBRARY_COVERS_ENDPOINT`, `ANTHROPIC_ENDPOINT` and `FCM_ENDPOINT` point to theirs.
 - Keep Playwright end-to-end tests to the core user flows, because they are slow to run. Cover variations and edge cases with unit or API tests, and extend an existing flow before adding a new test.
 - Fix a bug by first writing a test that fails because of it.
 - Tests must be independent of each other, the current time and the network.

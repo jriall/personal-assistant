@@ -5894,6 +5894,130 @@
         ]
       }
     },
+    "/planta/connection": {
+      "get": {
+        "operationId": "PlantaController_find",
+        "parameters": [
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlantaConnection"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Get whether Planta is connected",
+        "tags": [
+          "planta"
+        ]
+      },
+      "post": {
+        "operationId": "PlantaController_connect",
+        "parameters": [
+          {
+            "name": "Time-Zone",
+            "in": "header",
+            "required": false,
+            "description": "The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored.",
+            "schema": {
+              "type": "string",
+              "example": "Europe/London"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConnectPlanta"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlantaConnection"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Includes a code that Planta does not accept",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Planta did not answer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiError"
+                }
+              }
+            }
+          }
+        },
+        "summary": "Connect Planta, to be notified of plants that need care",
+        "tags": [
+          "planta"
+        ]
+      }
+    },
     "/calendar": {
       "get": {
         "description": "The soonest first. There can be some from just before and after, because the days depend on where the device is.",
@@ -10680,6 +10804,25 @@
           }
         }
       },
+      "NotificationLink": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "example": "Open Planta",
+            "description": "What to call it"
+          },
+          "url": {
+            "type": "string",
+            "example": "https://link.getplanta.com",
+            "format": "uri"
+          }
+        },
+        "required": [
+          "label",
+          "url"
+        ]
+      },
       "Notification": {
         "type": "object",
         "properties": {
@@ -10707,6 +10850,16 @@
             "example": "Buy a gift for Ada",
             "description": "The title of the task that can be added from it. Null if there is none"
           },
+          "link": {
+            "nullable": true,
+            "description": "Somewhere to go because of it, which opens an app on a phone that has it. Null if there is none",
+            "type": "object",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/NotificationLink"
+              }
+            ]
+          },
           "createdAt": {
             "format": "date-time",
             "type": "string"
@@ -10718,6 +10871,7 @@
           "emoji",
           "text",
           "taskTitle",
+          "link",
           "createdAt"
         ]
       },
@@ -10749,6 +10903,45 @@
         },
         "required": [
           "ids"
+        ]
+      },
+      "PlantaStatus": {
+        "type": "string",
+        "enum": [
+          "not_connected",
+          "connected",
+          "rejected"
+        ],
+        "description": "`rejected` if Planta stopped accepting the connection, so it needs a new code"
+      },
+      "PlantaConnection": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "description": "`rejected` if Planta stopped accepting the connection, so it needs a new code",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/PlantaStatus"
+              }
+            ]
+          }
+        },
+        "required": [
+          "status"
+        ]
+      },
+      "ConnectPlanta": {
+        "type": "object",
+        "properties": {
+          "code": {
+            "type": "string",
+            "minLength": 6,
+            "maxLength": 200,
+            "description": "A code from https://getplanta.com/apps/manage, which works once. Replaces any connection that there is"
+          }
+        },
+        "required": [
+          "code"
         ]
       },
       "CalendarStatus": {

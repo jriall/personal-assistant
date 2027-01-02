@@ -73,6 +73,7 @@ describe('a check', () => {
         emoji: '🎂',
         text: 'Ada turns 38 today',
         taskTitle: null,
+        link: null,
         createdAt: expect.any(String) as string,
       },
     ]);
@@ -174,8 +175,8 @@ describe('a check', () => {
   });
 
   it('fails if one type does, but still checks the others', async () => {
-    const [soon] = TYPES;
-    if (!soon) throw new Error('There are no types');
+    const soon = TYPES.find(({ type }) => type === 'birthday_soon');
+    if (!soon) throw new Error('There is no such type');
     await addBirthday({ day: 3, month: 5 });
     await addBirthday({ day: 4, month: 5 });
     const find = vi.spyOn(soon, 'find').mockRejectedValue(new Error('Broken'));

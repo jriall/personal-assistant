@@ -36,6 +36,7 @@ model User {
   notifications     Notification[]
   habits            Habit[]
   bookCoverSearches BookCoverSearch[]
+  plantaConnection  PlantaConnection?
 
   @@map("users")
 }
@@ -457,6 +458,24 @@ model Notification {
 
   @@unique([userId, key])
   @@map("notifications")
+}
+
+/// The user's account with Planta, the app for looking after plants, and how many
+/// of its tasks there were at the last count. Nothing else from Planta is kept.
+model PlantaConnection {
+  userId       String    @id @map("user_id") @db.Uuid
+  user         User      @relation(fields: [userId], references: [id], onDelete: Restrict)
+  /// Replaced each time it is used. Private: never log, trace or record it.
+  refreshToken String    @map("refresh_token")
+  connectedAt  DateTime  @map("connected_at") @db.Timestamptz(3)
+  /// When Planta stopped accepting it. Nothing is asked of Planta after that.
+  rejectedAt   DateTime? @map("rejected_at") @db.Timestamptz(3)
+  /// The day that the counts are for. Null until there are any.
+  countedOn    DateTime? @map("counted_on") @db.Date
+  dueCount     Int       @default(0) @map("due_count")
+  overdueCount Int       @default(0) @map("overdue_count")
+
+  @@map("planta_connections")
 }
 
 /// An image added to a task, project, area, book or note. Its two files are in

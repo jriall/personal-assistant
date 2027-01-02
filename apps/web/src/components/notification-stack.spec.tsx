@@ -30,6 +30,7 @@ const notification = (id: string): Notification => ({
   emoji: '🎂',
   text: `${id} turns 36 today`,
   taskTitle: id === 'Ada' ? 'Buy a gift for Ada' : null,
+  link: null,
   createdAt: '2027-05-03T00:02:00Z',
 });
 

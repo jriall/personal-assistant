@@ -11,6 +11,7 @@ Start with [Get started](../README.md#get-started) in the main README. The long-
 - [Morning briefing](morning-briefing.md): how Claude writes it, what is sent to Anthropic, and why there may be none
 - [Area suggestions](area-suggestions.md): how Claude suggests an area for a new task, what is sent to Anthropic, and measuring how well it chooses
 - [Push notifications](push-notifications.md): the reminder on the phone, and why it may not arrive
+- [Planta](planta.md): how many plants need care, connecting it, and why there may be no notification
 - [Images](images.md): how images are stored, and recovering them
 - [Covers](covers.md): the wide image across the top of a page, the covers of books, and recovering one
 - [Attachments](attachments.md): how attachments are stored, and recovering them

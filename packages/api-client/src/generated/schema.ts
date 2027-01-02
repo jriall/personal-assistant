@@ -1009,6 +1009,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/planta/connection": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get whether Planta is connected */
+        get: operations["PlantaController_find"];
+        put?: never;
+        /** Connect Planta, to be notified of plants that need care */
+        post: operations["PlantaController_connect"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/calendar": {
         parameters: {
             query?: never;
@@ -2314,6 +2332,18 @@ export interface components {
             /** @description Applies from today, and starts a new streak */
             targetPeriod?: components["schemas"]["HabitPeriod"];
         };
+        NotificationLink: {
+            /**
+             * @description What to call it
+             * @example Open Planta
+             */
+            label: string;
+            /**
+             * Format: uri
+             * @example https://link.getplanta.com
+             */
+            url: string;
+        };
         Notification: {
             /** Format: uuid */
             id: string;
@@ -2334,6 +2364,8 @@ export interface components {
              * @example Buy a gift for Ada
              */
             taskTitle: string | null;
+            /** @description Somewhere to go because of it, which opens an app on a phone that has it. Null if there is none */
+            link: components["schemas"]["NotificationLink"] | null;
             /** Format: date-time */
             createdAt: string;
         };
@@ -2343,6 +2375,19 @@ export interface components {
         DismissNotifications: {
             /** @description Any that are unknown or already dismissed are ignored */
             ids: string[];
+        };
+        /**
+         * @description `rejected` if Planta stopped accepting the connection, so it needs a new code
+         * @enum {string}
+         */
+        PlantaStatus: "not_connected" | "connected" | "rejected";
+        PlantaConnection: {
+            /** @description `rejected` if Planta stopped accepting the connection, so it needs a new code */
+            status: components["schemas"]["PlantaStatus"];
+        };
+        ConnectPlanta: {
+            /** @description A code from https://getplanta.com/apps/manage, which works once. Replaces any connection that there is */
+            code: string;
         };
         /**
          * @description Off when no calendar has been set up, and unavailable when any of them could not be read. Neither has any events
@@ -6343,6 +6388,96 @@ export interface operations {
                 };
             };
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    PlantaController_find: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlantaConnection"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    PlantaController_connect: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description The device's IANA time zone, for the history of events and the morning briefing, whose day and times are the device's. Anything else is ignored. */
+                "Time-Zone"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConnectPlanta"];
+            };
+        };
+        responses: {
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PlantaConnection"];
+                };
+            };
+            /** @description Includes a code that Planta does not accept */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Planta did not answer */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };
