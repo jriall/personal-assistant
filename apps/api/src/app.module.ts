@@ -31,6 +31,7 @@ import { MorningBriefingModule } from './morning-briefing/morning-briefing.modul
 import { NotesModule } from './notes/notes.module.js';
 import { NotificationChecksModule } from './notifications/notification-checks.module.js';
 import { NotificationsModule } from './notifications/notifications.module.js';
+import { PlantaModule } from './planta/planta.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { ProjectsModule } from './projects/projects.module.js';
 import { PushModule } from './push/push.module.js';
@@ -65,6 +66,7 @@ import { WeatherModule } from './weather/weather.module.js';
     BookCoversModule,
     AttachmentsModule,
     WeatherModule,
+    PlantaModule,
     PushModule,
     ConditionalModule.registerWhen(
       McpModule,

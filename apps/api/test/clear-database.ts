@@ -7,6 +7,7 @@ export async function clearDatabase(prisma: PrismaService) {
   await prisma.cover.deleteMany();
   await prisma.attachment.deleteMany();
   await prisma.notification.deleteMany();
+  await prisma.plantaConnection.deleteMany();
   await prisma.birthday.deleteMany();
   await prisma.habitDay.deleteMany();
   await prisma.habitPause.deleteMany();

@@ -1,6 +1,14 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { IsArray, IsUUID } from 'class-validator';
 
+export class NotificationLink {
+  @ApiProperty({ example: 'Open Planta', description: 'What to call it' })
+  label: string;
+
+  @ApiProperty({ example: 'https://link.getplanta.com', format: 'uri' })
+  url: string;
+}
+
 export class Notification {
   @ApiProperty({ format: 'uuid' })
   id: string;
@@ -30,6 +38,14 @@ export class Notification {
       'The title of the task that can be added from it. Null if there is none',
   })
   taskTitle: string | null;
+
+  @ApiProperty({
+    type: NotificationLink,
+    nullable: true,
+    description:
+      'Somewhere to go because of it, which opens an app on a phone that has it. Null if there is none',
+  })
+  link: NotificationLink | null;
 
   @ApiProperty()
   createdAt: Date;

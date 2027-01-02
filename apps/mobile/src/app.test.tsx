@@ -409,6 +409,7 @@ const adaTurns: Notification = {
   emoji: '🎂',
   text: 'Ada turns 36 today',
   taskTitle: null,
+  link: null,
   createdAt: time,
 };
 

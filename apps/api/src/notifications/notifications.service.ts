@@ -5,6 +5,7 @@ import type {
   Notification as NotificationRow,
   Prisma,
 } from '../generated/prisma/client.js';
+import { PlantaService } from '../planta/planta.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { Task } from '../tasks/task.dto.js';
 import { TasksService } from '../tasks/tasks.service.js';
@@ -26,9 +27,10 @@ export class NotificationsService {
     private readonly prisma: PrismaService,
     private readonly events: EventsService,
     private readonly tasks: TasksService,
+    private readonly planta: PlantaService,
   ) {}
 
-  /** Every one that has not been dismissed, the newest first. */
+  /** Every one that is current and not dismissed, the newest first. */
   async list(userId: string, timeZone: string): Promise<NotificationList> {
     const rows = await this.prisma.notification.findMany({
       where: { userId, dismissedAt: null },
@@ -97,6 +99,13 @@ export class NotificationsService {
     const errors: unknown[] = [];
     for (const { id: userId, timeZone } of users) {
       const date = today(timeZone);
+      // Outside the transactions below, which should not wait for Planta.
+      try {
+        await this.planta.count(userId, date);
+      } catch (error) {
+        this.logger.error(`Counting plants failed: ${describeError(error)}`);
+        errors.push(error);
+      }
       const start = Date.now();
       for (const [index, { type, find }] of TYPES.entries()) {
         try {
@@ -142,16 +151,19 @@ export class NotificationsService {
   }
 
   /**
-   * Nothing if this version cannot describe it, such as after going back to one
-   * from before its type was added. The rest of the list must still load.
+   * Nothing if it was only for an earlier day. Nothing either if this version
+   * cannot describe it, such as after going back to one from before its type was
+   * added. The rest of the list must still load.
    */
   private toNotification(row: NotificationRow, date: string): Notification[] {
     const { id, type, data, createdAt } = row;
     try {
       const found = TYPES.find((known) => known.type === type);
       if (!found) throw new Error('Unknown type');
-      const { emoji, text, taskTitle = null } = found.describe(data, date);
-      return [{ id, type, emoji, text, taskTitle, createdAt }];
+      if (!found.isCurrent(data, date)) return [];
+      const wording = found.describe(data, date);
+      const { emoji, text, taskTitle = null, link = null } = wording;
+      return [{ id, type, emoji, text, taskTitle, link, createdAt }];
     } catch {
       // Without the error, which could repeat a name.
       this.logger.warn(`Left out a notification of type ${type}`);

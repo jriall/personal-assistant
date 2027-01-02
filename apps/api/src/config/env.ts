@@ -67,6 +67,13 @@ export class Env {
   })
   WEATHER_ENDPOINT?: string;
 
+  /** A stand-in for Planta, which is used without it. */
+  @ValidateIf((env: Env) => !!env.PLANTA_ENDPOINT)
+  @Matches(/^http:\/\/[\w.-]+:\d+$/, {
+    message: 'PLANTA_ENDPOINT must look like http://<host>:<port>',
+  })
+  PLANTA_ENDPOINT?: string;
+
   /** A stand-in for Open Library, which is used without it. */
   @ValidateIf((env: Env) => !!env.OPEN_LIBRARY_ENDPOINT)
   @Matches(/^http:\/\/[\w.-]+:\d+$/, {

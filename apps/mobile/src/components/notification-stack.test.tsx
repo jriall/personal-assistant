@@ -54,6 +54,7 @@ const notification = (id: string): Notification => ({
   emoji: '🎂',
   text: `${id} turns 36 today`,
   taskTitle: null,
+  link: null,
   createdAt: '2027-05-03T00:02:00Z',
 });
 
@@ -239,6 +240,7 @@ describe('with a task to add', () => {
   const ada: Notification = {
     ...notification('Ada'),
     taskTitle: 'Buy a gift for Ada',
+    link: null,
   };
   const addTask = 'Add task: Buy a gift for Ada';
 

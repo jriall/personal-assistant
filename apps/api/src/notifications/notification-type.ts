@@ -23,6 +23,8 @@ export interface Wording {
   text: string;
   /** What a task that can be added from it is called. */
   taskTitle?: string;
+  /** Somewhere outside the app to go. Only ever an address written in the code. */
+  link?: { label: string; url: `https://${string}` };
 }
 
 /** What a kind of notification is made from. `Facts` is what it saves. */
@@ -44,6 +46,11 @@ interface Definition<Facts extends Prisma.InputJsonObject> {
     /** As YYYY-MM-DD. */
     today: string,
   ): Promise<Due<Facts>[]>;
+  /**
+   * Whether to still show it. Leave out for one that stays until it is
+   * dismissed, which most should.
+   */
+  isCurrent?(facts: Facts, today: string): boolean;
   /** Worked out each time it is loaded, so that it stays true. */
   describe(facts: Facts, today: string): Wording;
 }
@@ -56,7 +63,8 @@ export interface NotificationType {
     userId: string,
     today: string,
   ): Promise<Due[]>;
-  /** Throws if it cannot read what was saved. */
+  /** Throws if it cannot read what was saved, as `describe` does. */
+  isCurrent(data: unknown, today: string): boolean;
   describe(data: unknown, today: string): Wording;
 }
 
@@ -68,9 +76,14 @@ export const defineNotification = <Facts extends Prisma.InputJsonObject>({
   type,
   facts,
   find,
+  isCurrent,
   describe,
 }: Definition<Facts>): NotificationType => ({
   type,
   find,
+  isCurrent: (data, today) => {
+    const saved = facts.parse(data);
+    return isCurrent?.(saved, today) ?? true;
+  },
   describe: (data, today) => describe(facts.parse(data), today),
 });
