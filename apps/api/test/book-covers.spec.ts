@@ -646,6 +646,13 @@ describe('POST /book-covers/search', () => {
     expect(items.map(({ author }) => author)).toEqual([AUTHOR, null]);
   });
 
+  it('leaves out an edition that belongs to no work', async () => {
+    library.setResults([result({ key: '/works/OL9M' }), LANTERNS]);
+    const { body } = await search('lantern').expect(200);
+    const { items } = body as { items: { key: string }[] };
+    expect(items.map(({ key }) => key)).toEqual(['/works/OL1W']);
+  });
+
   it.each([undefined, '', 'ab', '  ab  ', 'a'.repeat(501), 42])(
     'refuses the title %j',
     async (title) => {
