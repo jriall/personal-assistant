@@ -7,6 +7,7 @@ import {
   screen,
   waitFor,
 } from '@testing-library/react-native';
+import { Linking } from 'react-native';
 import { NotificationStack } from '@/components/notification-stack';
 import { showFailure, showToast } from '@/lib/toast';
 
@@ -286,6 +287,47 @@ describe('with a task to add', () => {
     expect(
       await screen.findByRole('button', { name: addTask }),
     ).toBeOnTheScreen();
+  });
+});
+
+describe('with a link', () => {
+  const plants: Notification = {
+    ...notification('Alan'),
+    link: { label: 'Open Planta', url: 'https://example.com' },
+  };
+  const openURL = jest.spyOn(Linking, 'openURL');
+  const pressLink = () =>
+    fireEvent.press(screen.getByRole('link', { name: 'Open Planta' }));
+
+  beforeEach(() => openURL.mockReset().mockResolvedValue());
+
+  it('opens it, and dismisses the card', async () => {
+    await showSaved(plants, notification('Grace'));
+    await pressLink();
+    expect(openURL).toHaveBeenCalledWith('https://example.com');
+    await showsCards('Grace');
+    await hasDismissals(1);
+    expect(mockDismissals[0]?.ids).toEqual(['Alan']);
+  });
+
+  it('keeps the card if it cannot be opened, and says so', async () => {
+    openURL.mockRejectedValue(new Error('No app'));
+    await showSaved(plants);
+    await pressLink();
+    await waitFor(() =>
+      expect(showFailure).toHaveBeenCalledWith(
+        { verb: 'open', item: 'link' },
+        new Error('No app'),
+      ),
+    );
+    expect(cards()).toEqual(['Alan']);
+    expect(mockDismissals).toHaveLength(0);
+  });
+
+  it('only opens secure addresses', async () => {
+    const link = { label: 'Open Planta', url: 'other:app' };
+    await showSaved({ ...plants, link });
+    expect(screen.queryByRole('link')).toBeNull();
   });
 });
 
